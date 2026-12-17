@@ -44,6 +44,7 @@ from app.models import (
     ProjectGoal,
     ProjectMembership,
     ProjectRelationship,
+    ProjectWorkflow,
     QuestionnaireDraft,
     QuestionnaireResponse,
     QuestionnaireShare,
@@ -95,6 +96,11 @@ from app.services.public_questionnaire import apply_questionnaire_response, vali
 from app.services.questionnaire import draft_question_read, reconcile_questionnaire_draft
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
+from app.services.workflows import (
+    reconcile_project_workflows,
+    verify_workflow_candidates,
+    workflow_read,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("briefready")
@@ -127,6 +133,7 @@ def brief_from_result(
     project_revision: int | None = None,
     questionnaire: list[dict] | None = None,
     goals: list[ProjectGoal] | None = None,
+    workflows: list[ProjectWorkflow] | None = None,
 ) -> BriefRead:
     ordered_requirements = sorted(
         requirements, key=lambda row: (row.status != "confirmed", row.title.casefold())
@@ -143,6 +150,7 @@ def brief_from_result(
         objective=result.get("objective", ""),
         project_type=result.get("project_type", "general"),
         goals=[goal_read(row) for row in (goals or [])],
+        workflows=[workflow_read(row) for row in (workflows or [])],
         deliverables=result.get("deliverables", []),
         requirements=output,
         open_questions=questions,
@@ -1042,7 +1050,14 @@ async def analyze_project(
         requirement_rows, candidate_to_requirement, match_review = reconcile_requirements(
             db, project, source, accepted
         )
+        verified_workflows, workflow_review = verify_workflow_candidates(
+            candidate, source.id, source_text, candidate_to_requirement
+        )
+        workflow_rows, changed_workflow_ids = reconcile_project_workflows(
+            db, project, verified_workflows
+        )
         review_items.extend(match_review)
+        review_items.extend(workflow_review)
         db.flush()
         expansion = expand_capability_requirements(db, project_id)
         requirement_rows = db.scalars(
@@ -1057,7 +1072,11 @@ async def analyze_project(
         current_requirements = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
         ).all()
-        if requirement_state_signature(current_requirements) != prior_signature or changed_goal_ids:
+        if (
+            requirement_state_signature(current_requirements) != prior_signature
+            or changed_goal_ids
+            or changed_workflow_ids
+        ):
             record_project_change(
                 db,
                 project,
@@ -1067,10 +1086,11 @@ async def analyze_project(
                     set(candidate_to_requirement.values())
                     | set(expansion.changed_ids)
                     | set(changed_goal_ids)
+                    | set(changed_workflow_ids)
                 ),
                 summary=(
                     f"Reconciled {len(accepted)} requirement candidates and "
-                    f"{len(verified_goals)} goals from a source."
+                    f"{len(verified_goals)} goals and {len(verified_workflows)} workflows from a source."
                 ),
             )
         graph_changed, graph_ids = resolve_project_architecture(
@@ -1115,6 +1135,7 @@ async def analyze_project(
             "objective": candidate.objective,
             "project_type": candidate.project_type,
             "goals": [goal_read(row) for row in goal_rows],
+            "workflows": [workflow_read(row) for row in workflow_rows],
             "domain_keys": list(registry_result.domain_keys),
             "project_revision": project.state_revision,
             "questionnaire_revision": questionnaire.revision,
@@ -1163,6 +1184,7 @@ async def analyze_project(
             analysis_result, requirement_rows, draft,
             project_revision=project.state_revision, questionnaire=persisted_questions,
             goals=goal_rows,
+            workflows=workflow_rows,
         ),
     )
 
@@ -1190,12 +1212,17 @@ def get_brief(
         select(ProjectGoal).where(ProjectGoal.project_id == project_id)
         .order_by(ProjectGoal.goal_type, ProjectGoal.created_at, ProjectGoal.id)
     ).all()
+    workflows = db.scalars(
+        select(ProjectWorkflow).where(ProjectWorkflow.project_id == project_id)
+        .order_by(ProjectWorkflow.actor, ProjectWorkflow.goal, ProjectWorkflow.id)
+    ).all()
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
     _, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
         result, requirements, draft, project_revision=project.state_revision,
         questionnaire=questionnaire if questionnaire else None,
         goals=goals,
+        workflows=workflows,
     )
 
 
@@ -1233,11 +1260,16 @@ def update_brief(
     db.commit()
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
     goals = db.scalars(select(ProjectGoal).where(ProjectGoal.project_id == project_id)).all()
+    workflows = db.scalars(
+        select(ProjectWorkflow).where(ProjectWorkflow.project_id == project_id)
+        .order_by(ProjectWorkflow.actor, ProjectWorkflow.goal, ProjectWorkflow.id)
+    ).all()
     _, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
         analysis.result, requirements, draft, project_revision=project.state_revision,
         questionnaire=questionnaire if questionnaire else None,
         goals=goals,
+        workflows=workflows,
     )
 
 

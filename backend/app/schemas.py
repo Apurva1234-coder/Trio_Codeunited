@@ -150,6 +150,21 @@ class GoalCandidate(BaseModel):
     uncertainty_reason: str | None = None
 
 
+class WorkflowCandidate(BaseModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    actor: str = Field(min_length=2, max_length=160)
+    goal: str = Field(min_length=3, max_length=500)
+    trigger: str = Field(default="", max_length=500)
+    preconditions: list[str] = Field(default_factory=list, max_length=12)
+    steps: list[str] = Field(min_length=1, max_length=16)
+    expected_outcome: str = Field(default="", max_length=500)
+    alternatives: list[str] = Field(default_factory=list, max_length=12)
+    failure_scenarios: list[str] = Field(default_factory=list, max_length=12)
+    related_requirement_titles: list[str] = Field(default_factory=list, max_length=16)
+    evidence: list[EvidenceCandidate] = Field(default_factory=list)
+    uncertainty_reason: str | None = None
+
+
 class QuestionCandidate(BaseModel):
     text: str = Field(min_length=5, max_length=500)
     why_it_matters: str = Field(default="", max_length=500)
@@ -175,6 +190,7 @@ class AnalysisCandidate(BaseModel):
     project_type: str = "general"
     domain_candidates: list[DomainCandidate] = Field(default_factory=list)
     goals: list[GoalCandidate] = Field(default_factory=list)
+    workflows: list[WorkflowCandidate] = Field(default_factory=list)
     overview: str = ""
     objective: str = ""
     requirements: list[RequirementCandidate] = Field(default_factory=list)
@@ -187,6 +203,14 @@ class AnalysisCandidate(BaseModel):
         keys = [goal.key for goal in values]
         if len(keys) != len(set(keys)):
             raise ValueError("Goal keys must be unique within an analysis.")
+        return values
+
+    @field_validator("workflows")
+    @classmethod
+    def workflow_keys_are_unique(cls, values: list[WorkflowCandidate]) -> list[WorkflowCandidate]:
+        keys = [workflow.key for workflow in values]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Workflow keys must be unique within an analysis.")
         return values
 
     @field_validator("requirements")
@@ -285,6 +309,24 @@ class GoalRead(BaseModel):
     review_state: str
 
 
+class WorkflowRead(BaseModel):
+    id: str
+    identity_key: str
+    actor: str
+    goal: str
+    trigger: str
+    preconditions: list[str]
+    steps: list[str]
+    expected_outcome: str
+    alternatives: list[str]
+    failure_scenarios: list[str]
+    related_requirement_ids: list[str]
+    evidence: list[EvidenceRead]
+    origin: str
+    review_state: str
+    uncertainty_reason: str | None = None
+
+
 class ReviewItem(BaseModel):
     title: str
     reason: str
@@ -327,6 +369,7 @@ class BriefRead(BaseModel):
     objective: str
     project_type: str
     goals: list[GoalRead] = Field(default_factory=list)
+    workflows: list[WorkflowRead] = Field(default_factory=list)
     deliverables: list[str]
     requirements: list[RequirementRead]
     open_questions: list[QuestionRead]

@@ -570,6 +570,60 @@ def test_goal_extraction_persists_traceability_across_reanalysis(monkeypatch):
         assert linked_requirement["parent_goal_id"] == goal["id"]
 
 
+def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(monkeypatch):
+    async def fake_analysis(source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "mobile application",
+                "requirements": [{
+                    "title": "Sticker creation",
+                    "status": "confirmed",
+                    "evidence": [{"quote": "create stickers"}],
+                }],
+                "workflows": [{
+                    "key": "create_and_share_sticker",
+                    "actor": "App user",
+                    "goal": "Create and share a sticker",
+                    "trigger": "The user opens the sticker editor.",
+                    "steps": ["Choose a photo", "Edit and preview it", "Share the sticker"],
+                    "expected_outcome": "The sticker is ready to share.",
+                    "related_requirement_titles": ["Sticker creation"],
+                    "evidence": [{"quote": source_text}],
+                }],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    first_source = "People create stickers by choosing a photo, editing it, previewing it, and sharing it."
+    second_source = "People create stickers and then save or share the finished result."
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Sticker workflow trace"}).json()
+        endpoint = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(endpoint, json={"source_text": first_source})
+        assert first.status_code == 200, first.text
+        workflow = first.json()["brief"]["workflows"][0]
+        workflow_id = workflow["id"]
+        requirement_id = next(
+            item["id"] for item in first.json()["brief"]["requirements"]
+            if item["title"] == "Sticker creation"
+        )
+        assert workflow["related_requirement_ids"] == [requirement_id]
+        assert workflow["evidence"][0]["quote"] == first_source
+        assert workflow["review_state"] == "required"
+
+        second = client.post(endpoint, json={"source_text": second_source})
+        assert second.status_code == 200, second.text
+        workflows = second.json()["brief"]["workflows"]
+        assert len(workflows) == 1
+        assert workflows[0]["id"] == workflow_id
+        assert workflows[0]["related_requirement_ids"] == [requirement_id]
+        assert {item["quote"] for item in workflows[0]["evidence"]} == {
+            first_source,
+            second_source,
+        }
+
+
 def test_architecture_review_survives_cached_reanalysis(monkeypatch):
     async def fake_analysis(_source_text):
         return (

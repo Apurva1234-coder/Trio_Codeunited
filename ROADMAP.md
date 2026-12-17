@@ -71,6 +71,9 @@ These items describe current repository state; they are not a claim that they we
 - [x] Compose verified secondary domains and deduplicate shared requirement slots
 - [x] Persist evidence-backed business/user goals and link requirements to stable goals
 - [x] Include goal evidence and requirement-to-goal traceability in the brief and review UI
+- [x] Persist source-verified user workflow candidates with stable requirement links and developer-review state
+- [x] Include workflow steps, outcomes, exceptions, and source evidence in the editable brief
+- [ ] Derive applicable requirements, exception questions, and readiness measures from reviewed workflows
 - [ ] Broaden capability coverage through additional reviewed modules
 - [ ] Add goal decomposition, workflow, quality-attribute, and project-specific semantic gap discovery
 - [ ] Improve transitive blocker explanations and answer-driven branch coverage

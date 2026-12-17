@@ -4,8 +4,8 @@ from hashlib import sha256
 
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-HARNESS_VERSION = "0.4.0"
-SCHEMA_VERSION = "0.4.0"
+HARNESS_VERSION = "0.5.0"
+SCHEMA_VERSION = "0.5.0"
 UNCERTAINTY_PATTERN = re.compile(
     r"\b(?:not sure|unsure|undecided|unclear|not decided|not specified|not clear|maybe|might|possibly|whether)\b",
     re.IGNORECASE,

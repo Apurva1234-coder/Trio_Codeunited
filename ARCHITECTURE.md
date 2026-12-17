@@ -40,6 +40,7 @@ The API supports authenticated project creation/listing, text analysis, brief re
 - `Source`: preserved original text plus SHA-256 fingerprint.
 - `Requirement`: canonical status, applicability, canonical structured answer, stable identity, manual field ownership, scope disposition, derivation rationale/parents, review state and legacy-compatible evidence JSON.
 - `ProjectGoal`: stable project-scoped business/user goal identity, verified source evidence, uncertainty, provenance, review state, and manual-field ownership. Requirements may link to a validated goal through a nullable foreign key; goal records are reconciled and accumulated rather than regenerated on each analysis.
+- `ProjectWorkflow`: stable project-scoped actor/goal workflow with user-visible steps, optional trigger/preconditions/outcomes/alternatives/failure scenarios, explicit requirement links, verified source evidence, and review state. AI-interpreted workflows remain marked for developer review and are reconciled without destructive replacement.
 - `RequirementEvidence`: normalized requirement/source provenance with verified quote spans.
 - `RequirementConflict`: conflicting inclusion/exclusion decisions retained for human review.
 - `ProjectCapability`: normalized abilities with stable IDs and supporting requirement IDs.
@@ -65,6 +66,8 @@ The domain registry currently supports generic software, websites, mobile applic
 Capability expansion is deliberately not a general semantic engine yet. It does not compose multiple domains, infer arbitrary capabilities, or claim completeness. New registry modules require human-reviewed rules, canonical question templates, and tests. Gemini remains a candidate source for unfamiliar semantics; it does not activate a capability by itself.
 
 Goal extraction is part of the versioned structured Gemini operation. Candidate goals require source quotations that verify against stored project source text; validated goals receive stable identities and are linked from requirements where requested by the candidate. These links improve rationale and brief traceability, but exact quotation validation does not prove the semantic entailment of a goal. Invalid or uncertain goal candidates remain review items. The current slice does not yet provide a separate goal editor or goal conflict-resolution UI.
+
+Workflow extraction uses the same candidate-validation boundary. A candidate must quote preserved source text and its requirement links must resolve to canonical requirement IDs. Stable workflow identity uses normalized actor and goal; source evidence accumulates across analyses. AI-interpreted steps are explicitly marked for developer review because quotation validation confirms provenance but not that every step is entailed. Workflows appear in the brief and evidence list; they do not yet activate workflow-derived requirements, architecture, or readiness calculations.
 
 ## Trust boundaries and limitations
 

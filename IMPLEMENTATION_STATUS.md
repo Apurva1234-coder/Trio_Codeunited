@@ -88,6 +88,15 @@ Last updated: 2026-12-17
 - Verified: Ruff passes; backend suite passes (53 passed, 1 opt-in PostgreSQL test skipped); Playwright passes 2 browser tests. The running local frontend and API both return HTTP 200. No provider call was used by these tests.
 - Limitation: the current discovery system exposes a bounded reviewed set of rules. This slice does not yet implement general workflow decomposition, broad quality-attribute discovery, or a held-out semantic evaluation corpus.
 
+### Evidence-backed workflow capture
+- Added structured workflow candidates for actor, goal, trigger, preconditions, steps, expected outcome, alternate paths, failure scenarios, related requirement titles, and source evidence.
+- Added persistent `ProjectWorkflow` records with stable actor/goal identity, project-scoped requirement links, evidence accumulation, and additive migration `9df72ab3c001`. Workflows survive later analyses; existing records are not deleted when a later source omits them.
+- Added source quote validation and requirement-link resolution. Workflow candidates with unverifiable quotations are rejected into review items; accepted AI-interpreted workflows remain explicitly `developer review required` because quote matching does not establish that each step is semantically entailed.
+- Added workflows and evidence to the canonical brief API and editable brief output. The extraction harness and cache/schema versions were bumped to `0.5.0`.
+- Added API coverage for source evidence, requirement traceability, stable workflow IDs, and evidence accumulation across two distinct sources.
+- Verified: Ruff passes; backend suite passes (54 passed, 1 opt-in PostgreSQL test skipped); dedicated PostgreSQL concurrency/rollback integration passes; migration upgrade/downgrade/re-upgrade and Alembic schema check pass on the dedicated test database; the configured PostgreSQL app database upgraded and reports no schema drift; frontend lint, TypeScript, production build, and 2 Playwright tests pass. No live Gemini quality evaluation was run.
+- Limitations: workflows are captured and reviewed but do not yet activate workflow-specific requirement modules, workflow exception questions, or readiness measures. Developer workflow editing is not yet exposed.
+
 ## Working
 - Next.js App Router workspace with responsive project creation, review, and source views.
 - FastAPI REST API backed by PostgreSQL and an Alembic initial migration.

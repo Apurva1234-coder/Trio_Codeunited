@@ -56,6 +56,9 @@ class Project(Base):
     goals: Mapped[list["ProjectGoal"]] = relationship(
         back_populates="project", cascade="all, delete-orphan"
     )
+    workflows: Mapped[list["ProjectWorkflow"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan"
+    )
 
 
 class User(Base):
@@ -149,6 +152,34 @@ class ProjectGoal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
     project: Mapped[Project] = relationship(back_populates="goals")
+
+
+class ProjectWorkflow(Base):
+    __tablename__ = "project_workflows"
+    __table_args__ = (
+        UniqueConstraint("project_id", "identity_key", name="uq_project_workflow_identity"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    identity_key: Mapped[str] = mapped_column(String(240), nullable=False)
+    actor: Mapped[str] = mapped_column(String(160), nullable=False)
+    goal: Mapped[str] = mapped_column(Text, nullable=False)
+    trigger: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    preconditions: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    steps: Mapped[list] = mapped_column(json_type, nullable=False)
+    expected_outcome: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    alternatives: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    failure_scenarios: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    related_requirement_ids: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    evidence: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    uncertainty_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    origin: Mapped[str] = mapped_column(String(24), default="ai", nullable=False)
+    manual_fields: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    review_state: Mapped[str] = mapped_column(String(24), default="clear", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    project: Mapped[Project] = relationship(back_populates="workflows")
 
 
 class Requirement(Base):
