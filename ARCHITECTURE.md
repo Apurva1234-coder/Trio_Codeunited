@@ -42,3 +42,5 @@ The backend remains a local single-user workspace. Authentication and project-le
 ## Planned boundaries
 
 Add modality-specific preprocessing behind source adapters; deterministic graph, readiness, ontology and questionnaire engines remain separate from the Gemini provider. Keep PostgreSQL as the source of truth; Redis remains optional.
+
+See [END_TO_END_TEXT_WORKFLOW_PLAN.md](docs/END_TO_END_TEXT_WORKFLOW_PLAN.md) for the staged text-first integration plan, canonical state contracts, verification gates, and acceptance journey.

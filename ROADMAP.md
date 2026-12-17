@@ -1,25 +1,54 @@
 # Roadmap
 
-## P0 — Mandatory text workflow
-- [x] Project creation and persistent source/requirement records
-- [x] Gemini structured extraction and modular runtime harness
-- [x] Exact quote verification and status normalization
-- [x] Evidence-backed deliverables, clarification questions, and editable saved brief
-- [x] Project-scoped application cache
-- [x] State-preserving requirement reconciliation and independent brief drafts
-- [x] Unsupported evidence review, basic negation/conflict detection, and normalized evidence provenance
-- [x] SQLite regression coverage and PostgreSQL concurrency/rollback integration coverage
-- [x] Requirement review, original source view, copyable checklist/questions/brief
-- [x] Backend tests, frontend lint/build, migrations, and CI workflow
-- [ ] Authentication and project access control before any shared deployment
+The implementation target is one integrated text-first workflow. Detailed contracts, gates, acceptance cases, and tests are in [END_TO_END_TEXT_WORKFLOW_PLAN.md](docs/END_TO_END_TEXT_WORKFLOW_PLAN.md).
 
-## P1 — Competitive differentiators
-- [ ] PDF and image ingestion
-- [ ] Dependency graph and localized blocker impact
-- [ ] Shareable questionnaire and response reconciliation
-- [ ] English, Hindi, and Marathi interface
+## Existing baseline — implemented before this roadmap
 
-## P2 — Advanced
-- [ ] Audio/video ingestion and timestamp-aware evidence
-- [ ] Scope change tracking and version comparison
-- [ ] Translation adapter and additional exports
+- [x] Pasted-text project intake and source preservation
+- [x] Gemini structured candidate extraction and modular prompt files
+- [x] Exact quote verification and confirmed/unclear/missing classifications
+- [x] Stable requirement reconciliation, manual-field protection, source evidence, and conflict records
+- [x] Separate extraction cache, analysis snapshots, and revisioned brief drafts
+- [x] Editable requirements and brief, clarification questions, copyable checklist
+- [x] SQLite tests, opt-in PostgreSQL concurrency/rollback test, migrations, CI
+
+These items describe current repository state; they are not a claim that they were created during a future hackathon build window. Preserve and disclose the genuine history.
+
+## Milestone A — Canonical contracts and registries
+
+- [ ] Finalize stable requirement, decision, capability, component, relationship, question, and revision contracts
+- [ ] Add validated versioned generic, website, mobile, e-commerce, SaaS, and internal-tool registries
+- [ ] Test applicability, aliases, conditional slots, and graceful generic fallback
+
+## Milestone B — Requirements to architecture and blockers
+
+- [ ] Persist mapped capabilities and reviewable architecture proposals
+- [ ] Resolve registered components and typed dependencies deterministically
+- [ ] Expose graph and blocker APIs backed by canonical project state
+- [ ] Render the actual graph in the frontend with evidence and blocker explanations
+
+## Milestone C — Developer-reviewed client questions
+
+- [ ] Generate a short prioritized batch from unresolved decisions
+- [ ] Add human-reviewed everyday-language question templates and conditional branching
+- [ ] Allow editing, review, and publication against a specific project revision
+
+## Milestone D — Secure client feedback loop
+
+- [ ] Add authentication, memberships, and project-level authorization
+- [ ] Add scoped, hashed, expiring, revocable questionnaire links
+- [ ] Process structured answers deterministically and open text selectively with Gemini
+- [ ] Reconcile responses transactionally with evidence, idempotency, and stale-version checks
+
+## Milestone E — Recalculation, approval, and final brief
+
+- [ ] Recalculate affected capabilities, architecture, blockers, and explainable readiness
+- [ ] Generate editable evidence-backed briefs from canonical project revisions
+- [ ] Record explicit approval and mark it stale after material scope changes
+- [ ] Verify the entire developer/client/developer workflow with Playwright
+
+## Deferred until the text loop is verified
+
+- [ ] PDF, image, audio, and video ingestion
+- [ ] Dynamic translation and additional export formats
+- [ ] Automatic project pricing

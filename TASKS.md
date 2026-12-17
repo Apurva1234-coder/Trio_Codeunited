@@ -1,29 +1,45 @@
 # Tasks
 
-## Active
-- [ ] Add authentication and project authorization before exposing projects beyond local development.
-- [ ] Add rate limiting and duplicate request protection.
-- [ ] Add source deletion and retention controls.
-- [ ] Improve long-running analysis feedback and validate latency across supported Gemini models.
-- [ ] Add Playwright end-to-end coverage for the browser workflow.
+## Current gate
 
-## Completed — Reliability and state integrity
-- [x] Replace destructive requirement replacement with stable transactional reconciliation.
-- [x] Preserve manual fields, IDs, source evidence, and question links across reanalysis.
-- [x] Separate immutable AI candidate cache from analysis snapshots and user brief drafts.
-- [x] Fix saved brief loading and frontend draft state resets.
-- [x] Reject unsupported citations into review instead of misclassifying them as missing decisions.
-- [x] Add basic negation, exclusion, uncertainty and contradiction rules with persistent conflict review.
-- [x] Add non-destructive PostgreSQL migration and verify local migration state.
-- [x] Add SQLite regression tests and opt-in PostgreSQL concurrency/rollback coverage in CI.
-- [ ] Add authentication and project authorization before exposing projects beyond local development.
-- [ ] Add rate limiting and duplicate request protection.
-- [ ] Add source deletion and retention controls.
-- [ ] Improve long-running analysis feedback and validate latency across supported Gemini models.
-- [ ] Add Playwright end-to-end coverage for the browser workflow.
+- [ ] Confirm the official build window is open and the team is eligible before application implementation.
+- [ ] Ask once for written organizer clarification about the product code committed during Round 1 before the Round 2 build window; preserve and disclose its genuine history.
 
-## Next
-- [ ] Add PDF and image ingestion with evidence navigation.
-- [ ] Add project-specific domain ontologies and dependency/blocker analysis.
-- [ ] Add a shareable questionnaire and response reconciliation.
-- [ ] Add English, Hindi, and Marathi UI localization.
+## Milestone A — Canonical contracts and registries
+
+- [ ] Define shared lifecycle, provenance, revision, and stable-ID rules.
+- [ ] Validate generic, website, mobile, e-commerce, SaaS, and internal-tool registries.
+- [ ] Add applicability and alias tests; prevent unrelated defaults from being suggested.
+
+## Milestone B — Architecture and dependencies
+
+- [ ] Map requirements and decisions to canonical capabilities.
+- [ ] Resolve reviewable logical architecture components from registries.
+- [ ] Persist typed relationships and blocker semantics; validate references and cycles.
+- [ ] Connect graph APIs and visual rendering to persisted project state.
+
+## Milestone C — Clarification questions
+
+- [ ] Prioritize unresolved decisions by criticality and affected components.
+- [ ] Add client-friendly question templates, technical intent, canonical answer values, and conditional rules.
+- [ ] Add developer review and questionnaire revisioning.
+
+## Milestone D — Authenticated client loop
+
+- [ ] Add authentication, memberships, project authorization, rate limits, and private data isolation.
+- [ ] Add secure hashed share tokens with expiry and revocation.
+- [ ] Add mobile-friendly client questionnaire and progress/submission states.
+- [ ] Reconcile structured and open-text answers idempotently and transactionally.
+
+## Milestone E — Readiness, approval, brief, and E2E
+
+- [ ] Recalculate affected graph, blockers, and explainable readiness after answers.
+- [ ] Generate revision-bound editable briefs with evidence and proposed architecture clearly distinguished.
+- [ ] Add explicit scope approval and stale-approval handling.
+- [ ] Add Playwright coverage for the full developer/client/developer journey and reload persistence.
+
+## Deferred
+
+- [ ] PDF/image/audio/video inputs.
+- [ ] Dynamic translation and advanced localization.
+- [ ] Automatic pricing or estimates.

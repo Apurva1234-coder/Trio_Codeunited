@@ -8,6 +8,8 @@ BriefReady turns scattered client communications into evidence-backed, structure
 
 Accept a pasted client request, preserve the original, extract deliverables and decisions, classify them as Confirmed / Unclear / Missing, attach source evidence to confirmed and unclear claims, identify vague wording and unanswered decisions, generate an editable brief, checklist, and prioritized clarification questions. Never promote unsupported assumptions to client facts.
 
+The product target is a single connected text-first workflow: developer intake -> evidence-backed requirements -> domain/capability mapping -> proposed architecture and dependencies -> developer-reviewed client questions -> secure client answers -> transactional reconciliation -> updated blockers/readiness -> revision-bound brief and explicit approval. Do not mark disconnected modules complete. The staged plan and acceptance gates are in `docs/END_TO_END_TEXT_WORKFLOW_PLAN.md`.
+
 ## Architecture
 
 This is a modular monolith. `frontend/` is Next.js App Router + strict TypeScript + React + Tailwind. `backend/` is FastAPI + Pydantic v2 + SQLAlchemy 2 + Alembic. PostgreSQL is authoritative storage. Gemini is reached only through the provider abstraction. Keep task prompts modular under `backend/app/ai/harness/`.
@@ -20,6 +22,10 @@ Gemini returns candidate data only. Validate structured output and verify each e
 
 Never commit `.env`, credentials, private client source, or API keys. Keep Gemini keys server-side. Uploaded/source content is untrusted. Enforce project authorization before exposing project data as authentication is added. Avoid logging raw client content. Keep CORS restricted to the configured frontend origin.
 
+## Hackathon integrity
+
+Before application implementation, verify the current organizer-published round, build window, and team eligibility. While the official build window is closed, limit work to planning and documentation. Preserve the real Git history and disclose existing work, significant AI assistance, libraries, and assets. Never backdate commits or present Round 1 code as Round 2 work. The repository contains product commits made during Round 1 before the Round 2 build window; obtain one written organizer clarification on the baseline's permitted use before treating it as eligible submission work.
+
 ## Conventions
 
 Use descriptive names, small modules, typed request/response schemas, migrations for database changes, and focused commits. Update the project status and docs when implementation changes. Do not mark scaffolding as complete. Keep dependencies and lockfiles current.
@@ -30,7 +36,6 @@ Add tests for deterministic business logic and API workflows. Mock Gemini in aut
 
 ## Current priorities
 
-1. Complete and harden the pasted-text vertical slice.
-2. Add authentication and project access control.
-3. Add PDF/image ingestion, dependency/blocker analysis, and client questionnaire workflows.
-4. Add localization, versioning, and multimedia support after the mandatory workflow is reliable.
+1. During the allowed planning period, define canonical contracts and verify the end-to-end milestone plan.
+2. Once implementation is permitted, complete the connected text workflow milestone by milestone: registries, capabilities, architecture/dependencies, reviewed client questions, authenticated response reconciliation, readiness, approvals, and final brief.
+3. Keep multimodal inputs, automatic pricing, and dynamic translation deferred until the text workflow is verified end to end.
