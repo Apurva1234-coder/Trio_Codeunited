@@ -1,9 +1,24 @@
-from sqlalchemy import create_engine
+import pytest
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
+from app.ai.provider import analysis_response_schema
 from app.database import Base
-from app.models import ArchitectureComponent, Project, ProjectRelationship, Requirement
-from app.services.architecture import project_graph, resolve_project_architecture
+from app.engines import requirement_identity
+from app.models import (
+    ArchitectureComponent,
+    ClarificationQuestion,
+    Project,
+    ProjectRelationship,
+    QuestionnaireDraft,
+    Requirement,
+)
+from app.schemas import AnalysisCandidate
+from app.services.architecture import (
+    project_graph,
+    resolve_project_architecture,
+    verify_architecture_candidates,
+)
 from app.services.readiness import project_readiness
 
 
@@ -40,6 +55,23 @@ def test_project_graph_propagates_hard_blockers_downstream_with_paths():
         db.add(requirement)
         db.add_all(components)
         db.flush()
+        draft = QuestionnaireDraft(project_id=project.id, project_revision=1, revision=1)
+        db.add(draft)
+        db.flush()
+        db.add(ClarificationQuestion(
+            draft_id=draft.id,
+            stable_key="storage-recovery",
+            internal_intent="Resolve storage recovery behavior.",
+            text="Should saved work return when someone changes devices?",
+            why_it_matters="This determines whether records need to be available across devices.",
+            question_type="single_choice",
+            options=[],
+            help_text="",
+            priority="high",
+            related_requirement_ids=[requirement.id],
+            position=0,
+            active=True,
+        ))
         db.add(ProjectRelationship(
             project_id=project.id,
             source_type="requirement",
@@ -72,6 +104,10 @@ def test_project_graph_propagates_hard_blockers_downstream_with_paths():
             component.id for component in components
         ]
         assert "Component C" in blockers_by_component[components[2].id]["explanation"]
+        assert blockers_by_component[components[2].id]["questions"] == [{
+            "id": db.scalar(select(ClarificationQuestion.id)),
+            "text": "Should saved work return when someone changes devices?",
+        }]
         node_status = {node["id"]: node["status"] for node in graph["nodes"]}
         assert all(node_status[component.id] == "blocked" for component in components)
         assert all(
@@ -206,3 +242,337 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
         }
         assert readiness["development_ready"] is False
     engine.dispose()
+
+
+def test_conflicting_required_decision_blocks_custom_component():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Conflicting component decision")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="offline storage limit",
+            title="Offline storage limit",
+            description="The client gave incompatible answers about storage limits.",
+            category="storage",
+            status="confirmed",
+            applicability="applicable",
+            importance="high",
+            decision_owner="client",
+            evidence=[{"quote": "save maps offline"}],
+            origin="client_stated",
+            disposition="conflicting",
+            review_state="needs_review",
+        )
+        component = ArchitectureComponent(
+            project_id=project.id,
+            component_key="custom_offline_map_renderer",
+            label="Offline map renderer",
+            description="Displays saved map areas without internet access.",
+            status="approved",
+            provenance="ai",
+            requirement_ids=[],
+        )
+        db.add_all([requirement, component])
+        db.flush()
+        db.add(ProjectRelationship(
+            project_id=project.id,
+            source_type="requirement",
+            source_id=requirement.id,
+            target_type="component",
+            target_id=component.id,
+            relationship_type="requires",
+            blocking=False,
+            explanation="Resolve storage limits before finalizing offline map behavior.",
+            provenance="ai",
+        ))
+        db.flush()
+
+        graph = project_graph(db, project.id)
+        node = next(node for node in graph["nodes"] if node["id"] == component.id)
+        assert node["readiness_status"] == "blocked"
+        assert graph["blockers"][0]["requirement_id"] == requirement.id
+    engine.dispose()
+
+
+def test_custom_component_candidates_require_exact_evidence_and_project_requirements():
+    candidate = AnalysisCandidate.model_validate({
+        "architecture_components": [{
+            "key": "offline_map_renderer",
+            "label": "Offline map renderer",
+            "description": "Displays downloaded map areas without an internet connection.",
+            "category": "processing",
+            "supporting_requirement_titles": ["Offline maps"],
+            "required_decision_titles": ["Map download limits"],
+            "dependencies": [{
+                "component_key": "mobile_application",
+                "relationship_type": "integrates_with",
+                "explanation": "The map renderer is part of the mobile app experience.",
+            }],
+            "evidence": [{"quote": "download maps before travelling"}],
+        }, {
+            "key": "unsupported_exporter",
+            "label": "Export service",
+            "description": "Exports the requested project data to portable files.",
+            "supporting_requirement_titles": ["Unknown title"],
+            "evidence": [{"quote": "the client source says this"}],
+        }],
+    })
+    mapping = {
+        requirement_identity("Offline maps"): "requirement-offline-maps",
+        requirement_identity("Map download limits"): "requirement-download-limits",
+    }
+
+    accepted, review = verify_architecture_candidates(
+        candidate,
+        "source-1",
+        "The client wants to download maps before travelling.",
+        mapping,
+    )
+
+    assert len(accepted) == 1
+    assert accepted[0]["requirement_ids"] == ["requirement-offline-maps"]
+    assert accepted[0]["required_decision_ids"] == ["requirement-download-limits"]
+    assert accepted[0]["evidence"][0]["source_id"] == "source-1"
+    assert any(item["title"] == "Export service" for item in review)
+
+
+def test_custom_hard_dependency_cycle_is_reviewed_and_not_persisted():
+    candidate = AnalysisCandidate.model_validate({
+        "architecture_components": [{
+            "key": "offline_maps",
+            "label": "Offline maps",
+            "description": "Stores and displays maps on a device.",
+            "supporting_requirement_titles": ["Offline maps"],
+            "evidence": [{"quote": "download maps before travelling"}],
+            "dependencies": [{
+                "component_key": "map_renderer",
+                "relationship_type": "depends_on",
+                "explanation": "Map rendering requires the stored map files.",
+            }],
+        }, {
+            "key": "map_renderer",
+            "label": "Map renderer",
+            "description": "Displays maps stored for offline use.",
+            "supporting_requirement_titles": ["Offline maps"],
+            "evidence": [{"quote": "download maps before travelling"}],
+            "dependencies": [{
+                "component_key": "offline_maps",
+                "relationship_type": "depends_on",
+                "explanation": "Offline maps require rendering on the device.",
+            }],
+        }],
+    })
+
+    accepted, review = verify_architecture_candidates(
+        candidate,
+        "source-1",
+        "The client wants to download maps before travelling.",
+        {requirement_identity("Offline maps"): "requirement-offline-maps"},
+    )
+
+    assert len(accepted) == 2
+    assert all(not item["dependencies"] for item in accepted)
+    assert any("Cyclic hard dependencies" in item["reason"] for item in review)
+
+
+def test_custom_architecture_proposals_and_typed_dependencies_survive_recalculation():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Custom architecture proposal")
+        db.add(project)
+        db.flush()
+        supported = Requirement(
+            project_id=project.id,
+            identity_key="offline maps",
+            title="Offline maps",
+            description="Users can download maps before travelling.",
+            category="offline",
+            status="confirmed",
+            applicability="applicable",
+            importance="high",
+            decision_owner="client",
+            evidence=[{"quote": "download maps before travelling"}],
+            origin="ai",
+            disposition="included",
+            review_state="clear",
+        )
+        decision = Requirement(
+            project_id=project.id,
+            identity_key="map download limits",
+            title="Map download limits",
+            description="How much map data a user may keep offline.",
+            category="offline",
+            status="missing",
+            applicability="applicable",
+            importance="medium",
+            decision_owner="client",
+            evidence=[],
+            origin="rule_derived",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add_all([supported, decision])
+        db.flush()
+        candidates = [
+            {
+                "key": "offline_map_renderer",
+                "label": "Offline map renderer",
+                "description": "Displays map areas saved for use without internet access.",
+                "category": "processing",
+                "requirement_ids": [supported.id],
+                "required_decision_ids": [decision.id],
+                "evidence": [{"source_id": "s1", "quote": "download maps before travelling", "start_offset": 0, "end_offset": 31, "verified": True}],
+                "dependencies": [],
+            },
+            {
+                "key": "trip_planner",
+                "label": "Trip planner",
+                "description": "Lets people prepare a route for an upcoming trip.",
+                "category": "application_service",
+                "requirement_ids": [supported.id],
+                "required_decision_ids": [],
+                "evidence": [{"source_id": "s1", "quote": "download maps before travelling", "start_offset": 0, "end_offset": 31, "verified": True}],
+                "dependencies": [{
+                    "component_key": "offline_map_renderer",
+                    "relationship_type": "depends_on",
+                    "explanation": "Trip planning uses the offline map renderer.",
+                }],
+            },
+        ]
+
+        resolve_project_architecture(db, project, domain_keys=["general"], component_candidates=candidates)
+        graph = project_graph(db, project.id)
+        custom = {node["label"]: node for node in graph["nodes"] if node["type"] == "component"}
+        assert custom["Offline map renderer"]["status"] == "blocked"
+        assert custom["Trip planner"]["status"] == "blocked"
+        assert any(
+            item["requirement_id"] == decision.id
+            and item["component_id"] == custom["Trip planner"]["id"]
+            and len(item["dependency_path"]) == 2
+            for item in graph["blockers"]
+        )
+        assert any(
+            node["review_status"] == "proposed" and node["provenance"] == "ai"
+            for node in custom.values()
+        )
+
+        resolve_project_architecture(db, project, domain_keys=["general"])
+        refreshed = project_graph(db, project.id)
+        assert {node["label"] for node in refreshed["nodes"] if node["type"] == "component"} == {
+            "Offline map renderer", "Trip planner"
+        }
+        assert len(refreshed["blockers"]) == len(graph["blockers"])
+    engine.dispose()
+
+
+def test_custom_component_loses_inactive_support_and_manual_edges_survive_refresh():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Reviewed custom architecture")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="calibrated marine data",
+            title="Align marine recording data",
+            description="Match recordings with their sonar timestamps.",
+            category="data_processing",
+            status="confirmed",
+            applicability="applicable",
+            importance="high",
+            decision_owner="client",
+            evidence=[{"quote": "align recordings with sonar timestamps"}],
+            origin="client_stated",
+            disposition="included",
+            review_state="clear",
+        )
+        component = ArchitectureComponent(
+            project_id=project.id,
+            component_key="custom_marine_processing",
+            label="Marine processing",
+            description="Aligns acoustic data sources.",
+            category="processing",
+            evidence=[{"source_id": "source-1", "quote": "align recordings with sonar timestamps", "verified": True}],
+            status="approved",
+            provenance="ai",
+            manually_reviewed=True,
+            active=True,
+            requirement_ids=[],
+        )
+        db.add_all([requirement, component])
+        db.flush()
+        component.requirement_ids = [requirement.id]
+        downstream = ArchitectureComponent(
+            project_id=project.id,
+            component_key="custom_spectrograms",
+            label="Spectrogram review",
+            description="Supports review of aligned acoustic data.",
+            category="processing",
+            provenance="ai",
+            status="proposed",
+            active=True,
+            requirement_ids=[requirement.id],
+        )
+        db.add(downstream)
+        db.flush()
+        old_edge = ProjectRelationship(
+            project_id=project.id,
+            source_type="component",
+            source_id=component.id,
+            target_type="component",
+            target_id=downstream.id,
+            relationship_type="depends_on",
+            blocking=False,
+            explanation="Spectrogram review uses calibrated marine data.",
+            provenance="ai",
+        )
+        db.add(old_edge)
+        db.flush()
+
+        refresh = [{
+            "key": "marine_processing",
+            "label": "Renamed marine processing",
+            "description": "A refreshed model suggestion.",
+            "category": "processing",
+            "requirement_ids": [requirement.id],
+            "required_decision_ids": [],
+            "evidence": [],
+            "dependencies": [],
+        }]
+        resolve_project_architecture(db, project, domain_keys=["general"], component_candidates=refresh)
+        assert db.get(ArchitectureComponent, component.id).label == "Marine processing"
+        assert db.get(ProjectRelationship, old_edge.id) is not None
+
+        requirement.disposition = "excluded"
+        resolve_project_architecture(db, project, domain_keys=["general"])
+        assert not db.get(ArchitectureComponent, component.id).active
+        assert not any(node["id"] == component.id for node in project_graph(db, project.id)["nodes"])
+
+        requirement.disposition = "included"
+        resolve_project_architecture(db, project, domain_keys=["general"], component_candidates=refresh)
+        assert db.get(ArchitectureComponent, component.id).active
+        assert db.get(ArchitectureComponent, component.id).status == "proposed"
+    engine.dispose()
+
+
+def test_analysis_schema_rejects_duplicate_custom_component_keys():
+    component = {
+        "key": "field_capture_service",
+        "label": "Field capture service",
+        "description": "Records field observations while a ranger is working offline.",
+        "supporting_requirement_titles": ["Record field observations"],
+        "evidence": [{"quote": "record observations"}],
+    }
+    with pytest.raises(ValueError, match="Architecture component keys must be unique"):
+        AnalysisCandidate.model_validate({
+            "architecture_components": [component, component],
+        })
+
+
+def test_gemini_schema_requires_explicit_architecture_discovery_result():
+    assert "architecture_components" in analysis_response_schema()["required"]

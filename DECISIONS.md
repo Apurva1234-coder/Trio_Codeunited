@@ -83,3 +83,7 @@ Component blocker rules reference canonical requirement identities rather than d
 ## 2026-12-18 — Separate component review from readiness
 
 Keep component approval state independent from derived readiness. A proposal becomes ready to develop only when it is approved, has applicable confirmed requirement support, and has no unresolved blocker. Capabilities inferred from requirements remain proposals in the graph and are not presented as confirmed client scope. Readiness percentages exclude unassessed and rejected nodes and expose their counts separately.
+
+## 2026-12-18 — Validate Gemini architecture proposals before persistence
+
+Keep the registered component catalog as the deterministic baseline, while allowing Gemini to suggest project-specific logical components. Accept a custom component only when it references canonical requirements and exact evidence in the analyzed source. Persist it as an AI-originated proposal awaiting developer review. Store dependency type and explanation as project relationships; only hard prerequisites participate in blocker propagation. Additive migration `c9a6b1704e21` stores proposal categories/evidence and permits typed optional, conditional, and integration edges. Use ELK.js for client-side layout of the persisted graph, with category icons from locally bundled Lucide assets.

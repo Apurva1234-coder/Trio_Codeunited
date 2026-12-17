@@ -1,6 +1,16 @@
 # Implementation status
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
+
+## Hybrid architecture intelligence — current slice
+- Added a structured Gemini schema for project-specific logical component proposals, typed dependency candidates, required decision links, and source evidence. The harness now includes component discovery instructions and the registry component catalog; schema/harness version is `0.8.0`.
+- Backend validation accepts only custom proposals linked to reconciled requirements and exact quotations from the analyzed source. Registered components remain registry-resolved. Unknown requirements, unsupported quotes, unresolved dependencies, and hard dependency cycles are surfaced for developer review; AI components remain proposals.
+- Persisted custom component category and evidence and extended the relationship constraint for optional, conditional, and integration links through additive migration `c9a6b1704e21`. AI proposals and their relationships survive deterministic graph recalculation; rejected proposals are not reactivated. Developer-reviewed labels and edges survive model refresh, and custom proposals deactivate when all supporting requirements leave scope. Returning approved proposals require review again.
+- Fixed a regression where registry blockers were generated only when a custom component candidate was present. Required decision edges now block on unclear, missing, conflicting, or review-required applicable decisions.
+- Component readiness remains independent from review approval; unsupported nodes are unassessed, unresolved prerequisites are blocked, and only approved, supported components can be ready to develop.
+- Replaced fixed-column positioning with ELK layered layout, component-category icons, and Architecture, Dependencies, Blockers, and Traceability views. Blocker records expose active linked clarification question text.
+- Verification: backend suite `75 passed, 1 skipped`; the dedicated PostgreSQL concurrency/rollback integration passed (`1 passed`) using a temporary test database that was removed afterward; Ruff passed; Alembic upgrade/check passed on the configured local PostgreSQL database; frontend lint, TypeScript check, and production build passed; Playwright `4 passed`. A bounded live Gemini Lite sample returned 5 requirements and 2 exact-evidence custom components with a typed hard dependency; the validator accepted both proposals. This is one integration sample, not a semantic quality benchmark; details are in [GEMINI_EVALUATION.md](docs/GEMINI_EVALUATION.md).
+- Remaining: broaden live/held-out semantic evaluation, test custom components against a wider set of projects, add visual graph layout stress cases, and review custom dependency decisions when a candidate references an inactive registered component.
 
 ## End-to-end workflow implementation
 
@@ -109,7 +119,7 @@ Last updated: 2026-12-17
 - Added API coverage for source evidence, requirement traceability, stable workflow IDs, and evidence accumulation across two distinct sources.
 - Verified after the architecture readiness change: 68 backend tests passed and 1 opt-in PostgreSQL test skipped; Ruff and Alembic schema checks passed; frontend lint, TypeScript, production build, and all 3 Playwright tests passed. The opt-in PostgreSQL concurrency/rollback test was unavailable because `POSTGRES_TEST_DATABASE_URL` is not configured. No held-out Gemini quality evaluation was completed.
 - Limitations: workflow review currently edits steps and failure scenarios only; actor, trigger, outcome, and linked requirements are read-only. Workflow-derived questions enter the ranked candidate queue and may be deferred when a full active batch is retained. Workflow exception decisions affect general completeness, but there is no separate workflow-coverage readiness score. Project-specific semantic discovery and broad workflow decomposition remain unimplemented.
-- Next architecture milestone: accept source-linked Gemini component candidates as unapproved project proposals, validate typed dependency candidates, and preserve those proposals through deterministic recalculation. The current component set is still registry-driven.
+- At that recorded point the component set was registry-driven; the current hybrid proposal slice is documented above.
 
 ### Provider response boundary hardening
 - A synthetic request through the configured Gemini Flash Lite model exposed a dangling `parent_goal_key`: Gemini returned a requirement linked to a goal it had omitted. Rejecting the whole candidate discarded otherwise evidence-backed requirements.

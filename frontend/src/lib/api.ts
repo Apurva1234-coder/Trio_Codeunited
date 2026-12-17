@@ -39,9 +39,9 @@ export type Workflow = { id: string; identity_key: string; actor: string; goal: 
 export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "review_state">>;
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
-  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; provenance: string; source_requirement_ids: string[]; manually_reviewed?: boolean }[];
+  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; manually_reviewed?: boolean }[];
   edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string }[];
-  blockers: { component_id: string; requirement_id: string; explanation: string; dependency_path: string[] }[];
+  blockers: { component_id: string; requirement_id: string; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
 };
 export type Brief = {
   overview: string;

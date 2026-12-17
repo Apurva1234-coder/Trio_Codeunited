@@ -89,6 +89,12 @@ These items describe current repository state; they are not a claim that they we
 - [x] Use propagated blockers consistently for initial and follow-up question ranking
 - [x] Recalculate deterministic derived state after workflow review changes
 - [x] Mark empty architecture readiness as unassessed
+- [x] Keep component readiness independent from developer approval
+- [x] Validate Gemini-discovered custom components against canonical requirements and exact source evidence
+- [x] Persist typed custom component dependency proposals without promoting them to approved architecture
+- [x] Preserve AI proposals and their relationships across deterministic recalculation
+- [x] Attach active clarification question text to blocker traces
+- [x] Replace fixed graph columns with ELK layout and architecture/dependency/blocker/traceability views
 - [x] Derive missing exception decisions and scenario-specific questions from developer-accepted workflows, retaining history when inactive
 - [ ] Add a distinct workflow-coverage readiness measure and replace deferred questions in a full batch by shared priority
 - [ ] Broaden capability coverage through additional reviewed modules
@@ -96,5 +102,9 @@ These items describe current repository state; they are not a claim that they we
 - [ ] Improve transitive blocker explanations and answer-driven branch coverage
 - [ ] Build held-out evaluation cases and compare the current hybrid approach with baselines
 - [ ] Verify representative V2 journeys with live-model and browser tests without treating mocked results as AI quality evidence
+- [ ] Resolve/review custom proposal dependencies that refer to registered components inactive in the current project
+- [ ] Add layout stress tests and held-out graph evaluation at 5, 15, 30, and 50+ nodes
+- [x] Verify one unfamiliar-domain live component-discovery path through structured output and evidence validation
+- [ ] Complete held-out live Gemini component-discovery evaluation and document model quality across varied domains
 
 Current implementation and verification details are recorded in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).

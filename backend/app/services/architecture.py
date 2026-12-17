@@ -7,9 +7,11 @@ from app.engines import requirement_identity
 from app.models import (
     AnalysisRun,
     ArchitectureComponent,
+    ClarificationQuestion,
     Project,
     ProjectCapability,
     ProjectRelationship,
+    QuestionnaireDraft,
     Requirement,
 )
 from app.registries.service import (
@@ -17,6 +19,7 @@ from app.registries.service import (
     COMPONENT_REGISTRY,
     capabilities_for_requirements,
 )
+from app.schemas import AnalysisCandidate
 
 
 def _edge_key(edge: dict) -> tuple:
@@ -44,16 +47,157 @@ def _component_readiness(component, requirements_by_id: dict[str, Requirement], 
     return "ready_to_develop"
 
 
+def _is_unresolved_prerequisite(requirement: Requirement) -> bool:
+    """Return whether a linked prerequisite still needs a human decision or review."""
+    if requirement.applicability != "applicable" or requirement.disposition == "excluded":
+        return False
+    return (
+        requirement.status != "confirmed"
+        or requirement.disposition == "conflicting"
+        or requirement.review_state != "clear"
+    )
+
+
+def verify_architecture_candidates(
+    candidate: AnalysisCandidate,
+    source_id: str,
+    source_text: str,
+    candidate_to_requirement: dict[str, str],
+) -> tuple[list[dict], list[dict[str, str]]]:
+    """Validate Gemini component proposals against source and canonical project references."""
+    registry_keys = {item.key for item in COMPONENT_REGISTRY.components}
+    raw_by_key = {item.key: item for item in candidate.architecture_components}
+    accepted: dict[str, dict] = {}
+    review: list[dict[str, str]] = []
+    for item in candidate.architecture_components:
+        if item.key in registry_keys:
+            review.append({
+                "title": item.label,
+                "reason": "This proposal duplicates a registered component and was left to deterministic registry resolution.",
+            })
+            continue
+        support_ids = sorted({
+            candidate_to_requirement[requirement_identity(title)]
+            for title in item.supporting_requirement_titles
+            if requirement_identity(title) in candidate_to_requirement
+        })
+        unknown_support = [
+            title for title in item.supporting_requirement_titles
+            if requirement_identity(title) not in candidate_to_requirement
+        ]
+        if unknown_support or not support_ids:
+            review.append({
+                "title": item.label,
+                "reason": "The proposal did not link exclusively to validated project requirements and was not persisted.",
+            })
+            continue
+        evidence = []
+        for citation in item.evidence:
+            quote = citation.quote.strip()
+            offset = source_text.find(quote) if quote else -1
+            if offset >= 0:
+                evidence.append({
+                    "source_id": source_id,
+                    "quote": quote,
+                    "start_offset": offset,
+                    "end_offset": offset + len(quote),
+                    "verified": True,
+                })
+        if not evidence:
+            review.append({
+                "title": item.label,
+                "reason": "No exact source quotation was verified; the component proposal was not persisted.",
+            })
+            continue
+        required_ids = []
+        unknown_decisions = []
+        for title in item.required_decision_titles:
+            identity = requirement_identity(title)
+            requirement_id = candidate_to_requirement.get(identity)
+            if requirement_id:
+                required_ids.append(requirement_id)
+            else:
+                unknown_decisions.append(title)
+        if unknown_decisions:
+            review.append({
+                "title": item.label,
+                "reason": "Unknown prerequisite decisions were omitted: " + ", ".join(unknown_decisions),
+            })
+        accepted[item.key] = {
+            "key": item.key,
+            "label": item.label.strip(),
+            "description": item.description.strip(),
+            "category": item.category,
+            "requirement_ids": support_ids,
+            "required_decision_ids": sorted(set(required_ids)),
+            "evidence": evidence,
+            "dependencies": [],
+        }
+
+    # Candidate-to-candidate prerequisite cycles are not persisted. Keep the component
+    # suggestions themselves available for human review.
+    hard_edges: dict[str, set[str]] = {key: set() for key in accepted}
+    for key, item in accepted.items():
+        raw = raw_by_key[key]
+        for dependency in raw.dependencies:
+            if dependency.relationship_type == "depends_on" and dependency.component_key in accepted:
+                hard_edges[dependency.component_key].add(key)
+    indegree = {key: 0 for key in accepted}
+    for targets in hard_edges.values():
+        for target in targets:
+            indegree[target] += 1
+    ready = [key for key, count in indegree.items() if count == 0]
+    visited: set[str] = set()
+    while ready:
+        key = ready.pop()
+        visited.add(key)
+        for target in hard_edges[key]:
+            indegree[target] -= 1
+            if indegree[target] == 0:
+                ready.append(target)
+    cyclic = set(accepted) - visited
+    if cyclic:
+        review.append({
+            "title": "Architecture dependencies",
+            "reason": "Cyclic hard dependencies were omitted from the proposed component relationships: "
+            + ", ".join(sorted(cyclic)),
+        })
+
+    known_targets = registry_keys | set(accepted)
+    for key, item in accepted.items():
+        raw = raw_by_key[key]
+        for dependency in raw.dependencies:
+            target = dependency.component_key
+            if target == key or target not in known_targets:
+                review.append({
+                    "title": item["label"],
+                    "reason": f"Unresolved component dependency '{target}' was omitted.",
+                })
+                continue
+            if dependency.relationship_type == "depends_on" and (
+                key in cyclic or target in cyclic
+            ):
+                continue
+            item["dependencies"].append({
+                "component_key": target,
+                "relationship_type": dependency.relationship_type,
+                "explanation": dependency.explanation.strip(),
+            })
+    return list(accepted.values()), review
+
+
 def resolve_project_architecture(
     db: Session,
     project: Project,
     domain_key: str | None = None,
     domain_keys: list[str] | tuple[str, ...] | None = None,
+    component_candidates: list[dict] | None = None,
 ) -> tuple[bool, list[str]]:
     """Persist a deterministic logical architecture from current canonical requirements."""
     requirements = db.scalars(
         select(Requirement).where(Requirement.project_id == project.id)
     ).all()
+    canonical_by_id = {row.id: row for row in requirements}
     latest_analysis = db.scalar(
         select(AnalysisRun).where(AnalysisRun.project_id == project.id)
         .order_by(AnalysisRun.created_at.desc())
@@ -166,8 +310,85 @@ def resolve_project_architecture(
             elif not row.manually_reviewed:
                 row.label = definition.label
                 row.description = definition.description
+                row.category = "other"
+    custom_rows: dict[str, ArchitectureComponent] = {}
+    refreshed_custom_ids: set[str] = set()
+    for candidate in component_candidates or []:
+        key = f"custom_{candidate['key']}"
+        row = existing_components.get(key)
+        if row is None:
+            row = ArchitectureComponent(
+                project_id=project.id,
+                component_key=key,
+                label=candidate["label"],
+                description=candidate["description"],
+                category=candidate["category"],
+                evidence=candidate["evidence"],
+                status="proposed",
+                provenance="ai",
+                manually_reviewed=False,
+                active=True,
+                requirement_ids=candidate["requirement_ids"],
+            )
+            db.add(row)
+            db.flush()
+            existing_components[key] = row
+            changed_ids.append(row.id)
+        elif row.provenance == "ai":
+            if not row.manually_reviewed:
+                refreshed_custom_ids.add(row.id)
+            if row.status != "rejected":
+                if not row.active and row.status == "approved":
+                    # A previously approved proposal that returns after losing all active
+                    # support requires review against the new project state.
+                    row.status = "proposed"
+                    changed_ids.append(row.id)
+                row.active = True
+                if not row.manually_reviewed:
+                    values = {
+                        "label": candidate["label"],
+                        "description": candidate["description"],
+                        "category": candidate["category"],
+                    }
+                    for field, value in values.items():
+                        if getattr(row, field) != value:
+                            setattr(row, field, value)
+                            changed_ids.append(row.id)
+                    combined_ids = sorted(set(row.requirement_ids or []) | set(candidate["requirement_ids"]))
+                    combined_evidence = list(row.evidence or [])
+                    known_evidence = {
+                        (item.get("source_id"), item.get("quote")) for item in combined_evidence
+                    }
+                    combined_evidence.extend(
+                        item for item in candidate["evidence"]
+                        if (item.get("source_id"), item.get("quote")) not in known_evidence
+                    )
+                    if combined_ids != sorted(row.requirement_ids or []):
+                        row.requirement_ids = combined_ids
+                        changed_ids.append(row.id)
+                    if combined_evidence != (row.evidence or []):
+                        row.evidence = combined_evidence
+                        changed_ids.append(row.id)
+        if row.provenance == "ai":
+            custom_rows[candidate["key"]] = row
     for key, row in existing_components.items():
-        if key not in definitions and row.active and not row.manually_reviewed:
+        if row.provenance == "ai":
+            active_support = any(
+                requirement_id in canonical_by_id
+                and canonical_by_id[requirement_id].applicability == "applicable"
+                and canonical_by_id[requirement_id].disposition != "excluded"
+                for requirement_id in row.requirement_ids or []
+            )
+            should_be_active = active_support and row.status != "rejected"
+            if row.active != should_be_active:
+                row.active = should_be_active
+                changed_ids.append(row.id)
+        if (
+            key not in definitions
+            and row.provenance == "registry"
+            and row.active
+            and not row.manually_reviewed
+        ):
             row.active = False
             changed_ids.append(row.id)
 
@@ -204,6 +425,49 @@ def resolve_project_architecture(
                     "explanation": "The requested capability calls for this logical component.", "provenance": "registry",
                 }
                 edge_values[_edge_key(edge)] = edge
+    for candidate in component_candidates or []:
+        component = custom_rows.get(candidate["key"])
+        if not component or not component.active or component.status == "rejected":
+            continue
+        if component.manually_reviewed:
+            # Developer-reviewed relationships are retained from the persisted graph.
+            continue
+        for requirement_id in candidate["requirement_ids"]:
+            if requirement_id not in req_by_id:
+                continue
+            edge = {
+                "source_type": "requirement", "source_id": requirement_id,
+                "target_type": "component", "target_id": component.id,
+                "relationship_type": "enables", "blocking": False,
+                "explanation": "The proposed logical component is supported by this validated requirement.",
+                "provenance": "ai",
+            }
+            edge_values[_edge_key(edge)] = edge
+        for requirement_id in candidate["required_decision_ids"]:
+            if requirement_id not in req_by_id:
+                continue
+            edge = {
+                "source_type": "requirement", "source_id": requirement_id,
+                "target_type": "component", "target_id": component.id,
+                "relationship_type": "requires", "blocking": False,
+                "explanation": "This project decision may be required before finalizing the proposed component.",
+                "provenance": "ai",
+            }
+            edge_values[_edge_key(edge)] = edge
+        for dependency in candidate["dependencies"]:
+            dependency_key = dependency["component_key"]
+            target = custom_rows.get(dependency_key) or existing_components.get(dependency_key)
+            if not target or not target.active or target.status == "rejected":
+                continue
+            edge = {
+                "source_type": "component", "source_id": target.id,
+                "target_type": "component", "target_id": component.id,
+                "relationship_type": dependency["relationship_type"], "blocking": False,
+                "explanation": dependency["explanation"], "provenance": "ai",
+            }
+            edge_values[_edge_key(edge)] = edge
+    for key, definition in definitions.items():
+        component = existing_components[key]
         for prerequisite in definition.depends_on:
             if prerequisite in definitions:
                 parent = existing_components[prerequisite]
@@ -217,9 +481,7 @@ def resolve_project_architecture(
         for identity in definition.blocked_by_requirement_identities:
             for requirement in req_by_identity.get(identity, []):
                 if (
-                    requirement.status not in {"missing", "unclear"}
-                    or requirement.applicability != "applicable"
-                    or requirement.disposition in {"excluded", "conflicting"}
+                    not _is_unresolved_prerequisite(requirement)
                 ):
                     continue
                 edge = {
@@ -246,6 +508,32 @@ def resolve_project_architecture(
     existing_edges = db.scalars(
         select(ProjectRelationship).where(ProjectRelationship.project_id == project.id)
     ).all()
+    custom_component_ids = {
+        row.id for row in existing_components.values() if row.provenance == "ai"
+    }
+    active_component_ids = {
+        row.id for row in existing_components.values() if row.active and row.status != "rejected"
+    }
+    for row in existing_edges:
+        if row.provenance != "ai":
+            continue
+        if not custom_component_ids.intersection(
+            {row.source_id, row.target_id} if row.source_type == "component" or row.target_type == "component" else set()
+        ):
+            continue
+        if refreshed_custom_ids.intersection({row.source_id, row.target_id}):
+            continue
+        if row.source_type == "component" and row.source_id not in active_component_ids:
+            continue
+        if row.target_type == "component" and row.target_id not in active_component_ids:
+            continue
+        edge_values[_edge_key(row.__dict__)] = {
+            field: getattr(row, field)
+            for field in (
+                "source_type", "source_id", "target_type", "target_id",
+                "relationship_type", "blocking", "explanation", "provenance",
+            )
+        }
     current_by_key = {_edge_key(row.__dict__): row for row in existing_edges}
     wanted_keys = set(edge_values)
     for key, row in current_by_key.items():
@@ -277,14 +565,39 @@ def project_graph(db: Session, project_id: str) -> dict:
         ArchitectureComponent.project_id == project_id, ArchitectureComponent.active.is_(True)
     )).all()
     edges = db.scalars(select(ProjectRelationship).where(ProjectRelationship.project_id == project_id)).all()
+    draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
+    active_questions = db.scalars(
+        select(ClarificationQuestion).where(
+            ClarificationQuestion.draft_id == draft.id,
+            ClarificationQuestion.active.is_(True),
+        )
+    ).all() if draft else []
+    questions_by_requirement: dict[str, list[dict[str, str]]] = {}
+    for question in active_questions:
+        for requirement_id in question.related_requirement_ids or []:
+            questions_by_requirement.setdefault(requirement_id, []).append({
+                "id": question.id,
+                "text": question.text,
+            })
+    requirements_by_id = {row.id: row for row in requirements}
     component_labels = {row.id: row.label for row in components}
+    components_by_id = {row.id: row for row in components}
     dependents: dict[str, list[str]] = {}
     for edge in edges:
         if edge.relationship_type == "depends_on" and edge.source_type == edge.target_type == "component":
             dependents.setdefault(edge.source_id, []).append(edge.target_id)
     direct_blockers = [
         edge for edge in edges
-        if edge.blocking and edge.target_type == "component" and edge.source_type == "requirement"
+        if edge.target_type == "component"
+        and edge.source_type == "requirement"
+        and (
+            edge.blocking
+            or edge.relationship_type == "requires"
+            and edge.source_id in requirements_by_id
+            and _is_unresolved_prerequisite(requirements_by_id[edge.source_id])
+        )
+        and edge.target_id in components_by_id
+        and components_by_id[edge.target_id].status != "rejected"
     ]
     blockers_by_key: dict[tuple[str, str], dict] = {}
     for root in direct_blockers:
@@ -306,6 +619,7 @@ def project_graph(db: Session, project_id: str) -> dict:
                 "requirement_id": root.source_id,
                 "explanation": explanation,
                 "dependency_path": path,
+                "questions": questions_by_requirement.get(root.source_id, []),
             }
             for dependent_id in sorted(dependents.get(component_id, [])):
                 if dependent_id not in visited:
@@ -316,7 +630,6 @@ def project_graph(db: Session, project_id: str) -> dict:
         key=lambda item: (item["component_id"], item["requirement_id"]),
     )
     blocked_component_ids = {item["component_id"] for item in blockers}
-    requirements_by_id = {row.id: row for row in requirements}
     nodes = [
         {"id": row.id, "type": "requirement", "label": row.title, "status": row.status,
          "description": row.description, "provenance": row.origin, "source_requirement_ids": [row.id]}
@@ -332,7 +645,8 @@ def project_graph(db: Session, project_id: str) -> dict:
          "status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
          "readiness_status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
          "review_status": row.status,
-         "description": row.description, "provenance": row.provenance,
+         "description": row.description, "category": row.category,
+         "evidence": row.evidence or [], "provenance": row.provenance,
          "source_requirement_ids": row.requirement_ids, "manually_reviewed": row.manually_reviewed}
         for row in components
     ]

@@ -44,8 +44,16 @@ The API supports authenticated project creation/listing, text analysis, brief re
 - `RequirementEvidence`: normalized requirement/source provenance with verified quote spans.
 - `RequirementConflict`: conflicting inclusion/exclusion decisions retained for human review.
 - `ProjectCapability`: normalized abilities with stable IDs and supporting requirement IDs.
-- `ArchitectureComponent`: registry-resolved logical component proposal with stable ID and developer review state.
+- `ArchitectureComponent`: registry-resolved or Gemini-proposed logical component with a stable ID, category, evidence, provenance, and independent developer review state. Gemini proposals are accepted only when linked to canonical project requirements and exact source evidence; proposals remain unapproved until developer review.
 - `ProjectRelationship`: project-scoped typed, directional relationship between requirement, capability, and component IDs, with explicit blocker semantics.
+
+## Hybrid architecture proposals
+
+Registered components continue to resolve deterministically from current project domains and capabilities. The initial Gemini analysis may additionally propose a small set of custom logical components. The backend rejects proposals without validated requirement references or exact source quotations, omits invalid dependency edges, flags unresolved links and hard-dependency cycles for review, and persists accepted components with `provenance=ai` and `status=proposed`. Relationship types distinguish hard dependencies, optional dependencies, conditional relationships, and integrations. Only hard dependency paths propagate blockers. Recalculation retains reviewed relationship choices and evidence, deactivates custom components whose supporting requirements are no longer in scope, and requires renewed review if an approved proposal later becomes active again.
+
+Component readiness is derived independently from proposal approval. A component can be blocked by unresolved prerequisite decisions, awaiting clarification, awaiting developer review, ready to develop, rejected, or unassessed. Unknown support does not count as ready. The graph API links blocker traces to active clarification question text.
+
+The frontend uses ELK layered layout to display the persisted model through Architecture, Dependencies, Blockers, and Traceability views. Category icons are bundled from Lucide; unknown categories use a local fallback. The graph does not select implementation technologies. Custom proposals with dependencies on registered components that are inactive in the current project still require a clearer review path; this remains tracked work.
 - `QuestionnaireDraft` and `ClarificationQuestion`: stable question IDs, canonical answer options, requirement links, review edits, ordering, and a project revision reference.
 - `User`, `AuthSession`, and `ProjectMembership`: Argon2-backed accounts, hashed opaque bearer-session tokens, expiry/revocation, and server-checked project roles.
 - `QuestionnaireShare`, `QuestionnaireResponse`, and `QuestionnaireAnswer`: revocable token hashes, immutable questionnaire snapshots, idempotency keys, submitted canonical values, and new source evidence.

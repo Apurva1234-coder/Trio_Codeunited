@@ -20,6 +20,15 @@ class ProviderFailure(Exception):
     pass
 
 
+def analysis_response_schema() -> dict:
+    """Keep the novel-architecture decision explicit in structured model output."""
+    schema = AnalysisCandidate.model_json_schema()
+    required = set(schema.get("required", []))
+    required.add("architecture_components")
+    schema["required"] = sorted(required)
+    return schema
+
+
 async def analyze_with_gemini(source_text: str) -> tuple[AnalysisCandidate, str, int, int, int]:
     settings = get_settings()
     if not settings.gemini_api_key:
@@ -49,7 +58,7 @@ async def analyze_with_gemini(source_text: str) -> tuple[AnalysisCandidate, str,
                 config=types.GenerateContentConfig(
                     system_instruction=initial_extraction_instructions(),
                     response_mime_type="application/json",
-                    response_json_schema=AnalysisCandidate.model_json_schema(),
+                    response_json_schema=analysis_response_schema(),
                     max_output_tokens=settings.ai_max_output_tokens,
                     temperature=0.1,
                 ),

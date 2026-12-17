@@ -88,7 +88,11 @@ from app.schemas import (
     UserRead,
     WorkflowUpdate,
 )
-from app.services.architecture import project_graph, resolve_project_architecture
+from app.services.architecture import (
+    project_graph,
+    resolve_project_architecture,
+    verify_architecture_candidates,
+)
 from app.services.discovery import expand_capability_requirements
 from app.services.goals import goal_read, reconcile_project_goals, verify_goal_candidates
 from app.services.project_state import record_project_change, requirement_state_signature
@@ -1063,8 +1067,12 @@ async def analyze_project(
         workflow_rows, changed_workflow_ids = reconcile_project_workflows(
             db, project, verified_workflows
         )
+        component_candidates, component_review = verify_architecture_candidates(
+            candidate, source.id, source_text, candidate_to_requirement
+        )
         review_items.extend(match_review)
         review_items.extend(workflow_review)
+        review_items.extend(component_review)
         db.flush()
         workflow_decision_ids = reconcile_workflow_decisions(db, project)
         expansion = expand_capability_requirements(db, project_id)
@@ -1105,6 +1113,7 @@ async def analyze_project(
         graph_changed, graph_ids = resolve_project_architecture(
             db, project, domain_key=candidate.project_type,
             domain_keys=registry_result.domain_keys,
+            component_candidates=component_candidates,
         )
         if graph_changed:
             record_project_change(

@@ -188,6 +188,28 @@ class DomainCandidate(BaseModel):
     supporting_evidence: list[EvidenceCandidate] = Field(default_factory=list)
 
 
+class ArchitectureDependencyCandidate(BaseModel):
+    component_key: str = Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=80)
+    relationship_type: Literal[
+        "depends_on", "optional_depends_on", "conditional_on", "integrates_with"
+    ]
+    explanation: str = Field(min_length=8, max_length=500)
+
+
+class ArchitectureComponentCandidate(BaseModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=80)
+    label: str = Field(min_length=2, max_length=160)
+    description: str = Field(min_length=8, max_length=1000)
+    category: Literal[
+        "client_interface", "application_service", "data", "integration",
+        "processing", "infrastructure", "other",
+    ] = "other"
+    supporting_requirement_titles: list[str] = Field(default_factory=list)
+    required_decision_titles: list[str] = Field(default_factory=list)
+    dependencies: list[ArchitectureDependencyCandidate] = Field(default_factory=list)
+    evidence: list[EvidenceCandidate] = Field(default_factory=list)
+
+
 class AnalysisCandidate(BaseModel):
     project_type: str = "general"
     domain_candidates: list[DomainCandidate] = Field(default_factory=list)
@@ -196,6 +218,7 @@ class AnalysisCandidate(BaseModel):
     overview: str = ""
     objective: str = ""
     requirements: list[RequirementCandidate] = Field(default_factory=list)
+    architecture_components: list[ArchitectureComponentCandidate] = Field(default_factory=list, max_length=4)
     deliverables: list[DeliverableCandidate] = Field(default_factory=list)
     questions: list[QuestionCandidate] = Field(default_factory=list)
 
@@ -213,6 +236,16 @@ class AnalysisCandidate(BaseModel):
         keys = [workflow.key for workflow in values]
         if len(keys) != len(set(keys)):
             raise ValueError("Workflow keys must be unique within an analysis.")
+        return values
+
+    @field_validator("architecture_components")
+    @classmethod
+    def architecture_component_keys_are_unique(
+        cls, values: list[ArchitectureComponentCandidate]
+    ) -> list[ArchitectureComponentCandidate]:
+        keys = [item.key for item in values]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Architecture component keys must be unique within an analysis.")
         return values
 
 class ProjectCreate(BaseModel):

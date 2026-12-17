@@ -142,3 +142,39 @@ test("developer can edit and approve an evidence-backed workflow", async ({ page
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("Approved", { exact: true })).toBeVisible();
 });
+
+test("architecture graph switches between a compact overview and requirement traceability", async ({ page }) => {
+  const projectId = "architecture-project";
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { id: "local-user", email: "local@briefready.test" } }));
+  await page.route("**/api/v1/projects", (route) => route.fulfill({ json: [{ id: projectId, name: "Field mapper", created_at: "2026-12-18T00:00:00Z", state_revision: 4 }] }));
+  await page.route(`**/api/v1/projects/${projectId}/brief`, (route) => route.fulfill({ json: {
+    overview: "An offline field mapping tool.", objective: "Record plant sightings.", project_type: "mobile_application",
+    goals: [], workflows: [], deliverables: [], requirements: [], open_questions: [],
+    completion_note: "Review proposed architecture.", project_revision: 4, edited_text: null, draft_revision: null, review_items: [],
+  } }));
+  await page.route(`**/api/v1/projects/${projectId}/sources`, (route) => route.fulfill({ json: [] }));
+  await page.route(`**/api/v1/projects/${projectId}/readiness`, (route) => route.fulfill({ json: {
+    project_id: projectId, project_revision: 4, requirement_completeness: 50, category_readiness: [],
+    architecture_readiness: 0, development_ready: false, confirmed_count: 1, unclear_count: 0,
+    missing_count: 1, critical_blockers: [], unresolved_decisions: [], current_scope_approval: "Pending client review",
+  } }));
+  await page.route(`**/api/v1/projects/${projectId}/architecture`, (route) => route.fulfill({ json: {
+    nodes: [
+      { id: "req-sightings", type: "requirement", label: "Record sightings", status: "confirmed", description: "Rangers record sightings.", provenance: "client_stated", source_requirement_ids: ["req-sightings"] },
+      { id: "req-sync", type: "requirement", label: "When to sync records", status: "missing", description: "Sync timing is undecided.", provenance: "rule_derived", source_requirement_ids: ["req-sync"] },
+      { id: "component-offline", type: "component", label: "Offline record capture", status: "blocked", readiness_status: "blocked", review_status: "proposed", description: "Stores field records while offline.", category: "data", provenance: "ai", source_requirement_ids: ["req-sightings"] },
+    ],
+    edges: [{ id: "edge-requirement-component", source: "req-sightings", target: "component-offline", source_type: "requirement", target_type: "component", type: "enables", blocking: false, explanation: "The request needs field recording." }],
+    blockers: [{ component_id: "component-offline", requirement_id: "req-sync", explanation: "Clarify the sync behavior.", dependency_path: ["component-offline"], questions: [{ id: "question-sync", text: "When should saved records upload?" }] }],
+  } }));
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Field mapper" }).click();
+  await page.getByRole("tab", { name: /Architecture/ }).click();
+  await expect(page.getByRole("tab", { name: "Architecture", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("Offline record capture")).toBeVisible();
+  await page.getByRole("tab", { name: "Traceability" }).click();
+  await expect(page.getByText("Record sightings")).toBeVisible();
+  await page.getByText("Offline record capture").click();
+  await expect(page.getByText("When should saved records upload?")).toBeVisible();
+});
