@@ -1,0 +1,1 @@
+Confirmed means explicit and sufficiently specific. Unclear means mentioned but ambiguous, underspecified, or conflicting. Missing means no answer is present for an important applicable decision. Do not treat domain defaults as client requirements.

@@ -1,0 +1,28 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    app_env: str = "development"
+    database_url: str = "sqlite:///./var/briefready.db"
+    gemini_api_key: str | None = None
+    gemini_default_model: str = "gemini-3.8-flash"
+    gemini_advanced_model: str = "gemini-3.8-pro"
+    ai_max_input_tokens: int = 12_000
+    ai_max_output_tokens: int = 4_000
+    ai_max_retries: int = 2
+    frontend_url: str = "http://localhost:3000"
+    backend_url: str = "http://localhost:8000"
+
+    model_config = SettingsConfigDict(env_file="../.env", extra="ignore", case_sensitive=False)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    settings = Settings()
+    if settings.database_url.startswith("postgresql://"):
+        settings.database_url = settings.database_url.replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+    return settings

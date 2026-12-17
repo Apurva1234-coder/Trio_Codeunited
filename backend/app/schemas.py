@@ -1,0 +1,133 @@
+from datetime import datetime
+from enum import StrEnum
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class RequirementStatus(StrEnum):
+    confirmed = "confirmed"
+    unclear = "unclear"
+    missing = "missing"
+
+
+class EvidenceCandidate(BaseModel):
+    quote: str = Field(min_length=1, max_length=1000)
+    source_id: str | None = None
+
+
+class RequirementCandidate(BaseModel):
+    title: str = Field(min_length=2, max_length=240)
+    description: str = Field(default="", max_length=2000)
+    category: str = Field(default="general", max_length=80)
+    status: RequirementStatus
+    importance: str = "medium"
+    decision_owner: str = "client"
+    evidence: list[EvidenceCandidate] = Field(default_factory=list)
+    uncertainty_reason: str | None = None
+
+
+class QuestionCandidate(BaseModel):
+    text: str = Field(min_length=5, max_length=500)
+    why_it_matters: str = Field(default="", max_length=500)
+    priority: str = "medium"
+    related_titles: list[str] = Field(default_factory=list)
+
+
+class DeliverableCandidate(BaseModel):
+    title: str = Field(min_length=2, max_length=240)
+    evidence: list[EvidenceCandidate] = Field(default_factory=list)
+
+
+class AnalysisCandidate(BaseModel):
+    project_type: str = "general"
+    overview: str = ""
+    objective: str = ""
+    requirements: list[RequirementCandidate] = Field(default_factory=list)
+    deliverables: list[DeliverableCandidate] = Field(default_factory=list)
+    questions: list[QuestionCandidate] = Field(default_factory=list)
+
+
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+
+
+class ProjectRead(BaseModel):
+    id: str
+    name: str
+    created_at: datetime
+
+
+class SourceRead(BaseModel):
+    id: str
+    source_type: str
+    original_text: str
+    content_hash: str
+    created_at: datetime
+
+
+class AnalysisRequest(BaseModel):
+    source_text: str = Field(min_length=20, max_length=30000)
+    source_type: str = "text"
+
+    @field_validator("source_text")
+    @classmethod
+    def require_non_whitespace_source(cls, value: str) -> str:
+        if len(value.strip()) < 20:
+            raise ValueError(
+                "The client request must contain at least 20 non-whitespace characters."
+            )
+        return value
+
+
+class EvidenceRead(BaseModel):
+    source_id: str
+    quote: str
+    start_offset: int
+    end_offset: int
+    verified: bool = True
+
+
+class RequirementRead(BaseModel):
+    id: str
+    title: str
+    description: str
+    category: str
+    status: RequirementStatus
+    importance: str
+    decision_owner: str
+    evidence: list[EvidenceRead]
+    uncertainty_reason: str | None = None
+    origin: str
+
+
+class QuestionRead(BaseModel):
+    id: str
+    text: str
+    why_it_matters: str
+    priority: str
+    related_requirement_ids: list[str]
+
+
+class BriefRead(BaseModel):
+    overview: str
+    objective: str
+    project_type: str
+    deliverables: list[str]
+    requirements: list[RequirementRead]
+    open_questions: list[QuestionRead]
+    completion_note: str
+
+
+class AnalysisResponse(BaseModel):
+    project: ProjectRead
+    source_id: str
+    cache_hit: bool
+    model_id: str
+    brief: BriefRead
+
+
+class RequirementUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=240)
+    description: str | None = Field(default=None, max_length=2000)
+    status: RequirementStatus | None = None
+    importance: str | None = None

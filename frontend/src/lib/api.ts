@@ -1,0 +1,65 @@
+export type Status = "confirmed" | "unclear" | "missing";
+export type Project = { id: string; name: string; created_at: string };
+export type Source = { id: string; source_type: string; original_text: string; content_hash: string; created_at: string };
+export type Evidence = { source_id: string; quote: string; start_offset: number; end_offset: number; verified: boolean };
+export type Requirement = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  status: Status;
+  importance: string;
+  decision_owner: string;
+  evidence: Evidence[];
+  uncertainty_reason: string | null;
+  origin: string;
+};
+export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[] };
+export type Brief = {
+  overview: string;
+  objective: string;
+  project_type: string;
+  deliverables: string[];
+  requirements: Requirement[];
+  open_questions: Question[];
+  completion_note: string;
+};
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API}${path}`, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+  } catch {
+    throw new Error("The BriefReady API is unreachable. Start the backend at http://localhost:8000.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${response.status}).`);
+  }
+  return data as T;
+}
+
+export function listProjects() {
+  return request<Project[]>("/api/v1/projects");
+}
+
+export function createProject(name: string) {
+  return request<Project>("/api/v1/projects", { method: "POST", body: JSON.stringify({ name }) });
+}
+
+export function analyzeProject(projectId: string, sourceText: string) {
+  return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief }>(
+    `/api/v1/projects/${projectId}/analyses`,
+    { method: "POST", body: JSON.stringify({ source_text: sourceText, source_type: "text" }) },
+  );
+}
+
+export function getProjectSources(projectId: string) {
+  return request<Source[]>(`/api/v1/projects/${projectId}/sources`);
+}
+
+export function updateRequirement(id: string, patch: { title?: string; status?: Status }) {
+  return request<Requirement>(`/api/v1/requirements/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
