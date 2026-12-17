@@ -103,6 +103,7 @@ class PublicApprovalRead(BaseModel):
     project_revision: int
     brief_draft_revision: int | None
     overview: str
+    edited_text: str
     requirements: list[dict]
     deliverables: list[str]
     proposed_components: list[dict]

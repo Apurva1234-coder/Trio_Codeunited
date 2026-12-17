@@ -50,12 +50,29 @@ export type Brief = {
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const TOKEN_KEY = "briefready_access_token";
 
+function responseError(detail: unknown, status: number): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (!item || typeof item !== "object") return "";
+        const error = item as { loc?: unknown[]; msg?: unknown };
+        const field = error.loc?.filter((part) => typeof part === "string").at(-1);
+        const message = typeof error.msg === "string" ? error.msg : "";
+        return [field, message].filter(Boolean).join(": ");
+      })
+      .filter(Boolean);
+    if (messages.length) return messages.join("; ");
+  }
+  return `Request failed (${status}).`;
+}
+
 export type Account = { id: string; email: string };
 export type AuthSession = { access_token: string; token_type: "bearer"; expires_in: number; user: Account };
 export type PublicQuestion = { id: string; text: string; question_type: string; options: { value: string; label: string }[]; help_text: string; required: boolean };
 export type PublicQuestionnaire = { project_name: string; introduction: string; questionnaire_revision: number; questions: PublicQuestion[] };
 export type Readiness = { project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
-export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
+export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
 
 export function storedAccessToken() {
   return typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY);
@@ -77,7 +94,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${response.status}).`);
+    throw new Error(responseError(data.detail, response.status));
   }
   return data as T;
 }

@@ -556,6 +556,9 @@ def test_public_scope_approval_records_client_decision_and_becomes_stale(monkeyp
             f"/api/v1/projects/{project['id']}/analyses",
             json={"source_text": "I need a bakery website."},
         ).status_code == 200
+        assert client.patch(
+            f"/api/v1/projects/{project['id']}/brief", json={"edited_text": "Bakery website scope for review."}
+        ).status_code == 200
         approval_link = client.post(
             f"/api/v1/projects/{project['id']}/approval-links", json={"expires_in_days": 7}
         )
@@ -564,6 +567,7 @@ def test_public_scope_approval_records_client_decision_and_becomes_stale(monkeyp
         reviewed = client.get(f"/api/v1/public/approvals/{token}")
         assert reviewed.status_code == 200
         assert reviewed.json()["requirements"][0]["title"] == "Bakery website"
+        assert reviewed.json()["edited_text"] == "Bakery website scope for review."
         approved = client.post(
             f"/api/v1/public/approvals/{token}",
             headers={"Idempotency-Key": "approval-1"},
@@ -584,6 +588,82 @@ def test_public_scope_approval_records_client_decision_and_becomes_stale(monkeyp
         )
         readiness = client.get(f"/api/v1/projects/{project['id']}/readiness").json()
         assert readiness["current_scope_approval"] == "stale"
+
+
+def test_end_to_end_developer_client_approval_workflow(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "mobile app",
+                "overview": "A mobile app for making and sharing stickers.",
+                "objective": "Create and share stickers.",
+                "requirements": [
+                    {"title": "Sticker creation", "status": "confirmed", "evidence": [{"quote": "creating stickers"}]},
+                    {"title": "Share stickers on WhatsApp", "status": "confirmed", "evidence": [{"quote": "sharing them on WhatsApp"}]},
+                ],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Sticker creator"}).json()
+        analysis = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "I want a mobile app for creating stickers and sharing them on WhatsApp."},
+        )
+        assert analysis.status_code == 200
+        assert all(item["evidence"] for item in analysis.json()["brief"]["requirements"] if item["status"] == "confirmed")
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        labels = [node["label"].casefold() for node in graph["nodes"] if node["type"] == "component"]
+        assert any("mobile" in label or "image" in label or "sharing" in label for label in labels)
+        assert not any("payment" in label or "authentication" in label for label in labels)
+
+        questions = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft").json()["questions"]
+        platform = next(item for item in questions if "Android phones" in str(item["options"]))
+        questionnaire_link = client.post(
+            f"/api/v1/projects/{project['id']}/questionnaire-links", json={"expires_in_days": 7}
+        ).json()
+        questionnaire_token = questionnaire_link["url"].rsplit("/", 1)[-1]
+        public_questions = client.get(f"/api/v1/public/questionnaires/{questionnaire_token}").json()
+        assert all("internal_intent" not in question for question in public_questions["questions"])
+        answers = client.post(
+            f"/api/v1/public/questionnaires/{questionnaire_token}/responses",
+            headers={"Idempotency-Key": "sticker-platform-answer"},
+            json={"client_name": "Alex", "answers": [{"question_id": platform["id"], "value": "android", "note": ""}]},
+        )
+        assert answers.status_code == 200
+        graph_after_answer = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        assert graph_after_answer["nodes"]
+        current_brief = client.get(f"/api/v1/projects/{project['id']}/brief").json()
+        platform_requirement = next(
+            item for item in current_brief["requirements"] if item["title"] == "Supported mobile platforms"
+        )
+        assert platform_requirement["status"] == "confirmed"
+        assert platform_requirement["evidence"][-1]["quote"] == "Android phones"
+
+        edited_brief = client.patch(
+            f"/api/v1/projects/{project['id']}/brief",
+            json={"edited_text": "# Sticker creator\n\nAndroid app; manual sticker creation and WhatsApp sharing."},
+        )
+        assert edited_brief.status_code == 200
+        approval_link = client.post(
+            f"/api/v1/projects/{project['id']}/approval-links", json={"expires_in_days": 7}
+        ).json()
+        approval_token = approval_link["url"].rsplit("/", 1)[-1]
+        review = client.get(f"/api/v1/public/approvals/{approval_token}").json()
+        assert review["project_name"] == "Sticker creator"
+        assert any(item["title"] == "Supported mobile platforms" for item in review["requirements"])
+        decision = client.post(
+            f"/api/v1/public/approvals/{approval_token}",
+            headers={"Idempotency-Key": "sticker-scope-approved"},
+            json={"client_name": "Alex", "decision": "approved", "comment": "Approved for the first version."},
+        )
+        assert decision.status_code == 201
+        readiness = client.get(f"/api/v1/projects/{project['id']}/readiness").json()
+        assert readiness["current_scope_approval"] == "approved"
+        assert readiness["category_readiness"]
+        assert client.get(f"/api/v1/projects/{project['id']}/brief").json()["edited_text"].startswith("# Sticker creator")
 
 
 def test_registry_normalization_preserves_a_legacy_requirement_identity(monkeypatch):

@@ -320,9 +320,13 @@ export default function Home() {
   async function makeApprovalLink() {
     if (!activeProject) return;
     try {
+      const saved = await updateBrief(activeProject.id, briefEdits ?? briefText);
+      setBrief(saved);
+      setBriefEdits(saved.edited_text ?? null);
       const share = await createApprovalLink(activeProject.id);
       setApprovalLink(share.url);
       setApprovalLinkId(share.id);
+      setReadiness(await getProjectReadiness(activeProject.id));
       setNotice("Client scope review link created.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create a scope review link.");

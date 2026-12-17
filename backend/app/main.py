@@ -620,6 +620,8 @@ def create_approval_link(
     if not project or not analysis:
         raise HTTPException(404, "Analyze a source before requesting scope approval.")
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
+    if not draft:
+        raise HTTPException(409, "Save the reviewed brief before requesting client approval.")
     for previous in db.scalars(
         select(ProjectApprovalLink).where(
             ProjectApprovalLink.project_id == project_id,
@@ -655,7 +657,7 @@ def create_approval_link(
 
 @app.get("/api/v1/public/approvals/{token}", response_model=PublicApprovalRead)
 def get_public_approval(token: str, db: Session = Depends(get_db)):
-    link, project, _draft = _load_live_approval_link(db, token)
+    link, project, draft = _load_live_approval_link(db, token)
     analysis = db.scalar(
         select(AnalysisRun).where(AnalysisRun.project_id == project.id)
         .order_by(AnalysisRun.created_at.desc())
@@ -670,6 +672,7 @@ def get_public_approval(token: str, db: Session = Depends(get_db)):
         project_revision=link.project_revision,
         brief_draft_revision=link.brief_draft_revision,
         overview=(analysis.result or {}).get("overview", "") if analysis else "",
+        edited_text=draft.edited_text if draft else "",
         requirements=[
             {
                 "id": row.id,
