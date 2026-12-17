@@ -39,9 +39,9 @@ export type Workflow = { id: string; identity_key: string; actor: string; goal: 
 export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "review_state">>;
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
-  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; manually_reviewed?: boolean }[];
+  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
   edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string }[];
-  blockers: { component_id: string; requirement_id: string; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
+  blockers: { component_id: string; requirement_id: string | null; root_component_id?: string | null; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
 };
 export type Brief = {
   overview: string;
@@ -83,7 +83,7 @@ export type Account = { id: string; email: string };
 export type AuthSession = { access_token: string; token_type: "bearer"; expires_in: number; user: Account };
 export type PublicQuestion = { id: string; text: string; question_type: string; options: { value: string; label: string }[]; help_text: string; required: boolean };
 export type PublicQuestionnaire = { project_name: string; introduction: string; questionnaire_revision: number; questions: PublicQuestion[] };
-export type Readiness = { project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
+export type Readiness = { project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; workflow_coverage: number | null; workflow_count: number; reviewed_workflow_count: number; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string | null; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
 export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
 
 export function storedAccessToken() {
@@ -158,7 +158,7 @@ export function getProjectArchitecture(projectId: string) {
   return request<ProjectGraph>(`/api/v1/projects/${projectId}/architecture`);
 }
 
-export function updateArchitectureComponent(id: string, patch: { status?: "proposed" | "approved" | "rejected"; label?: string; description?: string }) {
+export function updateArchitectureComponent(id: string, patch: { status?: "proposed" | "approved" | "rejected"; label?: string; description?: string; acknowledge_issue_keys?: string[] }) {
   return request<ProjectGraph>(`/api/v1/architecture/components/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 }
 

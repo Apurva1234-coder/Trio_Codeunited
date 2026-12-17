@@ -101,6 +101,7 @@ from app.services.questionnaire import (
     blocker_counts_by_requirement,
     draft_question_read,
     reconcile_questionnaire_draft,
+    select_question_batch,
 )
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
@@ -423,12 +424,13 @@ def create_questionnaire_link(
     draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
     if not project or not draft:
         raise HTTPException(404, "Create a question draft before sharing a questionnaire.")
-    if not db.scalar(
-        select(ClarificationQuestion.id).where(
+    published_questions = db.scalars(
+        select(ClarificationQuestion).where(
             ClarificationQuestion.draft_id == draft.id,
             ClarificationQuestion.active.is_(True),
-        )
-    ):
+        ).order_by(ClarificationQuestion.position)
+    ).all()
+    if not published_questions:
         raise HTTPException(422, "There are no active questions to share.")
     for previous in db.scalars(
         select(QuestionnaireShare).where(
@@ -445,6 +447,14 @@ def create_questionnaire_link(
         token_hash=_token_digest(token),
         questionnaire_revision=draft.revision,
         project_revision=project.state_revision + 1,
+        question_snapshot=[{
+            "id": question.id,
+            "text": question.text,
+            "question_type": question.question_type,
+            "options": question.options or [],
+            "help_text": question.help_text,
+            "related_requirement_ids": question.related_requirement_ids or [],
+        } for question in published_questions],
         expires_at=expires_at,
         created_by=user.id,
     )
@@ -487,29 +497,14 @@ def revoke_questionnaire_link(
 @app.get("/api/v1/public/questionnaires/{token}", response_model=PublicQuestionnaireRead)
 def read_public_questionnaire(token: str, db: Session = Depends(get_db)):
     share, project, draft = _load_live_questionnaire_share(db, token)
-    questions = db.scalars(
-        select(ClarificationQuestion).where(
-            ClarificationQuestion.draft_id == draft.id,
-            ClarificationQuestion.active.is_(True),
-        ).order_by(ClarificationQuestion.position)
-    ).all()
+    questions = share.question_snapshot or []
     if db.scalar(select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)):
         raise HTTPException(410, "This questionnaire has already been submitted.")
     return PublicQuestionnaireRead(
         project_name=project.name,
         introduction="Please answer the questions below. If you are unsure, choose the option that says so or leave a note.",
         questionnaire_revision=draft.revision,
-        questions=[
-            {
-                "id": question.id,
-                "text": question.text,
-                "question_type": question.question_type,
-                "options": question.options or [],
-                "help_text": question.help_text,
-                "required": False,
-            }
-            for question in questions
-        ],
+        questions=[{**question, "required": False} for question in questions],
     )
 
 
@@ -557,9 +552,11 @@ def submit_public_questionnaire(
     expires_at = share.expires_at.replace(tzinfo=UTC) if share.expires_at.tzinfo is None else share.expires_at
     if expires_at <= datetime.now(UTC):
         raise HTTPException(410, "This questionnaire link is no longer active.")
+    snapshot_ids = [item.get("id") for item in (share.question_snapshot or [])]
     active_questions = db.scalars(
         select(ClarificationQuestion).where(
             ClarificationQuestion.draft_id == draft.id,
+            ClarificationQuestion.id.in_(snapshot_ids),
             ClarificationQuestion.active.is_(True),
         )
     ).all()
@@ -596,11 +593,6 @@ def submit_public_questionnaire(
     _, stored_questions = _active_questionnaire(db, project.id)
     active_questions = _questions_for_open_requirements(stored_questions, requirements)
     questions_pruned = len(active_questions) != len(stored_questions)
-    coverage = {
-        requirement_id
-        for question in active_questions
-        for requirement_id in question.get("related_requirement_ids", [])
-    }
     generated_questions = build_questions(
         AnalysisCandidate(),
         _canonical_data(requirements),
@@ -608,10 +600,7 @@ def submit_public_questionnaire(
         question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
         limit=128,
     )
-    next_questions = [
-        question for question in generated_questions
-        if not coverage.intersection(question.get("related_requirement_ids", []))
-    ][: max(0, 5 - len(active_questions))]
+    next_questions = select_question_batch(generated_questions, active_questions, limit=5)
     if next_questions or questions_pruned:
         draft, draft_changed, draft_ids = reconcile_questionnaire_draft(
             db, project, [*active_questions, *next_questions]
@@ -903,8 +892,21 @@ def update_architecture_component(
     updates = body.model_dump(exclude_unset=True)
     if not updates:
         return project_graph(db, project_id)
+    issue_keys = updates.pop("acknowledge_issue_keys", [])
     for field, value in updates.items():
         setattr(component, field, value)
+    if issue_keys:
+        found: set[str] = set()
+        issues = []
+        for issue in component.review_issues or []:
+            if issue.get("key") in issue_keys:
+                issue = {**issue, "status": "acknowledged", "blocks_development": False}
+                found.add(issue["key"])
+            issues.append(issue)
+        if found != set(issue_keys):
+            db.rollback()
+            raise HTTPException(404, "One or more architecture review issues no longer exist.")
+        component.review_issues = issues
     component.manually_reviewed = True
     record_project_change(
         db,
@@ -914,6 +916,33 @@ def update_architecture_component(
         affected_ids=[component.id],
         summary=f"Reviewed the {component.label} architecture proposal.",
     )
+    graph_changed, graph_ids = resolve_project_architecture(db, project)
+    if graph_changed:
+        record_project_change(
+            db, project, origin="system", operation_type="architecture_recalculated",
+            affected_ids=graph_ids, summary="Recalculated dependencies and readiness after component review.",
+        )
+    draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
+    if draft:
+        requirements = db.scalars(
+            select(Requirement).where(Requirement.project_id == project_id)
+            .order_by(Requirement.created_at, Requirement.id)
+        ).all()
+        _, current_questions = _active_questionnaire(db, project_id)
+        candidates = build_questions(
+            AnalysisCandidate(), _canonical_data(requirements),
+            blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
+            question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+            limit=128,
+        )
+        selected_questions = select_question_batch(candidates, current_questions, limit=5)
+        draft, changed, question_ids = reconcile_questionnaire_draft(db, project, selected_questions)
+        if changed:
+            record_project_change(
+                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                affected_ids=question_ids, summary="Updated clarification priorities after component review.",
+            )
+            draft.project_revision = project.state_revision
     db.commit()
     return project_graph(db, project_id)
 
@@ -1128,7 +1157,10 @@ async def analyze_project(
             candidate_to_requirement,
             question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
             blocker_counts=blocker_counts,
+            limit=128,
         )
+        _, prior_questions = _active_questionnaire(db, project_id)
+        questions = select_question_batch(questions, prior_questions, limit=5)
         questionnaire, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
             db, project, questions
         )
@@ -1354,11 +1386,6 @@ def update_requirement(
         ).all()
         active_questions = _questions_for_open_requirements(stored_questions, current_requirements)
         questions_pruned = len(active_questions) != len(stored_questions)
-        coverage = {
-            requirement_id
-            for question in active_questions
-            for requirement_id in question.get("related_requirement_ids", [])
-        }
         generated = build_questions(
             AnalysisCandidate(),
             _canonical_data(current_requirements),
@@ -1366,10 +1393,7 @@ def update_requirement(
             question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
             limit=128,
         )
-        next_questions = [
-            question for question in generated
-            if not coverage.intersection(question.get("related_requirement_ids", []))
-        ][: max(0, 5 - len(active_questions))]
+        next_questions = select_question_batch(generated, active_questions, limit=5)
         if next_questions or questions_pruned:
             draft, draft_changed, question_ids = reconcile_questionnaire_draft(
                 db, project, [*active_questions, *next_questions]
@@ -1456,11 +1480,6 @@ def update_workflow(
     question_draft, stored_questions = _active_questionnaire(db, project_id)
     active_questions = _questions_for_open_requirements(stored_questions, requirements)
     questions_pruned = len(active_questions) != len(stored_questions)
-    coverage = {
-        requirement_id
-        for question in active_questions
-        for requirement_id in question.get("related_requirement_ids", [])
-    }
     generated_questions = build_questions(
         AnalysisCandidate(),
         _canonical_data(requirements),
@@ -1468,10 +1487,7 @@ def update_workflow(
         question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
         limit=128,
     )
-    additional_questions = [
-        item for item in generated_questions
-        if not coverage.intersection(item.get("related_requirement_ids", []))
-    ][:max(0, 5 - len(active_questions))]
+    additional_questions = select_question_batch(generated_questions, active_questions, limit=5)
     if additional_questions or questions_pruned:
         question_draft, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
             db, project, [*active_questions, *additional_questions]

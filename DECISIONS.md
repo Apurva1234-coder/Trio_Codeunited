@@ -87,3 +87,7 @@ Keep component approval state independent from derived readiness. A proposal bec
 ## 2026-12-18 — Validate Gemini architecture proposals before persistence
 
 Keep the registered component catalog as the deterministic baseline, while allowing Gemini to suggest project-specific logical components. Accept a custom component only when it references canonical requirements and exact evidence in the analyzed source. Persist it as an AI-originated proposal awaiting developer review. Store dependency type and explanation as project relationships; only hard prerequisites participate in blocker propagation. Additive migration `c9a6b1704e21` stores proposal categories/evidence and permits typed optional, conditional, and integration edges. Use ELK.js for client-side layout of the persisted graph, with category icons from locally bundled Lucide assets.
+
+## 2026-12-18 — Preserve current architecture support and review issues separately
+
+Keep historical component requirement links, active support, and unresolved architecture review issues in distinct fields. Validate the full active hard-dependency graph on recalculation, persist missing or cyclic prerequisites for review, and propagate non-ready hard prerequisites downstream. Include every active component in the architecture readiness denominator so unassessed/rejected states cannot inflate the score. Store an immutable public question snapshot on each published share; later draft changes make that link stale without rewriting the published content.

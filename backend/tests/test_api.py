@@ -455,7 +455,7 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
             json={"edited_text": "Reviewed sticker app brief."},
         )
         assert updated_draft.status_code == 200
-        assert updated_draft.json()["project_revision"] == 7
+        assert updated_draft.json()["project_revision"] == 8
 
         graph = client.get(f"/api/v1/projects/{project['id']}/architecture")
         assert graph.status_code == 200
@@ -476,7 +476,7 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
 
         changes = client.get(f"/api/v1/projects/{project['id']}/changes")
         assert changes.status_code == 200
-        assert [change["revision"] for change in changes.json()] == [1, 2, 3, 4, 5, 6, 7]
+        assert [change["revision"] for change in changes.json()] == list(range(1, 9))
         assert [change["operation_type"] for change in changes.json()] == [
             "project_created",
             "source_added",
@@ -484,6 +484,7 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
             "architecture_recalculated",
             "questionnaire_draft_reconciled",
             "requirement_updated",
+            "questionnaire_draft_reconciled",
             "brief_draft_updated",
         ]
 
@@ -1147,7 +1148,7 @@ def test_client_payment_answer_expands_requirements_architecture_and_followup_qu
         graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
         assert any(
             node["label"] == "Payment processing"
-            and node["status"] == "awaiting_clarification"
+            and node["status"] == "blocked"
             and node["review_status"] == "proposed"
             for node in graph["nodes"]
         )

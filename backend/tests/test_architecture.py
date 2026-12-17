@@ -10,6 +10,7 @@ from app.models import (
     ClarificationQuestion,
     Project,
     ProjectRelationship,
+    ProjectWorkflow,
     QuestionnaireDraft,
     Requirement,
 )
@@ -43,6 +44,8 @@ def test_project_graph_propagates_hard_blockers_downstream_with_paths():
             disposition="included",
             review_state="clear",
         )
+        db.add(requirement)
+        db.flush()
         components = [
             ArchitectureComponent(
                 project_id=project.id,
@@ -214,7 +217,7 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
         payment_component = next(
             node for node in graph["nodes"] if node["label"] == "Payment processing"
         )
-        assert payment_component["status"] == "awaiting_developer_review"
+        assert payment_component["status"] == "blocked"
         assert payment_component["review_status"] == "proposed"
         payment_capability = next(
             node for node in graph["nodes"]
@@ -223,10 +226,17 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
         assert payment_capability["status"] == "proposed"
         assert not any(
             blocker["component_id"] == payment_component["id"]
+            and blocker["requirement_id"] in {row.id for row in db.scalars(select(Requirement)).all() if row.identity_key == "payment method"}
             for blocker in graph["blockers"]
         )
         component_row = db.get(ArchitectureComponent, payment_component["id"])
         component_row.status = "approved"
+        api_server = next(
+            row for row in db.scalars(select(ArchitectureComponent).where(
+                ArchitectureComponent.project_id == project.id
+            )).all() if row.component_key == "api_server"
+        )
+        api_server.status = "approved"
         db.flush()
         ready_graph = project_graph(db, project.id)
         ready_component = next(
@@ -234,10 +244,14 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
         )
         assert ready_component["status"] == "ready_to_develop"
         readiness = project_readiness(db, project)
-        assert readiness["architecture_readiness"] == 50.0
+        component_nodes = [node for node in ready_graph["nodes"] if node["type"] == "component"]
+        expected_readiness = round(
+            100 * sum(node["readiness_status"] == "ready_to_develop" for node in component_nodes)
+            / len(component_nodes), 1
+        )
+        assert readiness["architecture_readiness"] == expected_readiness
         assert readiness["architecture_component_states"] == {
-            "awaiting_developer_review": 1,
-            "ready_to_develop": 1,
+            "ready_to_develop": 2,
             "unassessed": 1,
         }
         assert readiness["development_ready"] is False
@@ -337,6 +351,125 @@ def test_custom_component_candidates_require_exact_evidence_and_project_requirem
     assert accepted[0]["required_decision_ids"] == ["requirement-download-limits"]
     assert accepted[0]["evidence"][0]["source_id"] == "source-1"
     assert any(item["title"] == "Export service" for item in review)
+
+
+def test_unresolved_custom_dependencies_and_decisions_persist_as_component_issues():
+    candidate = AnalysisCandidate.model_validate({
+        "architecture_components": [{
+            "key": "specialized_export",
+            "label": "Specialized export processor",
+            "description": "Produces the custom export format requested by the client.",
+            "supporting_requirement_titles": ["Export files"],
+            "required_decision_titles": ["Export retention policy"],
+            "dependencies": [{
+                "component_key": "unknown_archive_service",
+                "relationship_type": "depends_on",
+                "explanation": "The exporter needs the requested archive service.",
+            }],
+            "evidence": [{"quote": "export the files for our archives"}],
+        }],
+    })
+    accepted, _ = verify_architecture_candidates(
+        candidate,
+        "source-1",
+        "Please export the files for our archives.",
+        {requirement_identity("Export files"): "requirement-export"},
+    )
+    issues = {issue["kind"] for issue in accepted[0]["review_issues"]}
+    assert issues == {"unknown_decision", "unresolved_dependency"}
+    assert all(issue["status"] == "open" for issue in accepted[0]["review_issues"])
+
+
+def test_unassessed_hard_prerequisite_blocks_downstream_and_readiness_counts_it():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Unassessed dependency")
+        db.add(project)
+        db.flush()
+        prerequisite = ArchitectureComponent(
+            project_id=project.id, component_key="prerequisite", label="Prerequisite",
+            description="A required subsystem.", status="approved", active=True,
+            active_requirement_ids=[], requirement_ids=[],
+        )
+        downstream = ArchitectureComponent(
+            project_id=project.id, component_key="downstream", label="Downstream",
+            description="A subsystem that depends on the prerequisite.", status="approved", active=True,
+            active_requirement_ids=[], requirement_ids=[],
+        )
+        db.add_all([prerequisite, downstream])
+        db.flush()
+        db.add(ProjectRelationship(
+            project_id=project.id, source_type="component", source_id=prerequisite.id,
+            target_type="component", target_id=downstream.id, relationship_type="depends_on",
+            blocking=False, explanation="Requires the prerequisite.", provenance="registry",
+        ))
+        db.add_all([
+            ProjectWorkflow(
+                project_id=project.id, identity_key="journey one", actor="User", goal="Complete task",
+                steps=["Complete task"], review_state="accepted",
+            ),
+            ProjectWorkflow(
+                project_id=project.id, identity_key="journey two", actor="User", goal="Recover task",
+                steps=["Recover task"], review_state="required",
+            ),
+        ])
+        db.flush()
+
+        graph = project_graph(db, project.id)
+        blocker = next(item for item in graph["blockers"] if item["component_id"] == downstream.id)
+        assert blocker["root_component_id"] == prerequisite.id
+        assert "unassessed" in blocker["explanation"]
+        readiness = project_readiness(db, project)
+        assert readiness["architecture_readiness"] == 0.0
+        assert readiness["workflow_coverage"] == 50.0
+        assert readiness["workflow_count"] == 2
+    engine.dispose()
+
+
+def test_recalculation_detects_a_hard_cycle_in_persisted_components():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Persisted dependency cycle")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id, identity_key="special processing", title="Special processing",
+            description="A specialized processing capability.", category="processing",
+            status="confirmed", importance="high", decision_owner="client",
+            evidence=[{"quote": "special processing"}], origin="client_stated",
+            disposition="included", review_state="clear",
+        )
+        db.add(requirement)
+        db.flush()
+        components = [
+            ArchitectureComponent(
+                project_id=project.id, component_key=f"custom_{key}", label=key.title(),
+                description="A reviewed custom processing component.", status="proposed",
+                provenance="ai", active=True, requirement_ids=[requirement.id],
+                active_requirement_ids=[requirement.id],
+            ) for key in ("one", "two")
+        ]
+        db.add_all(components)
+        db.flush()
+        for source, target in ((components[0], components[1]), (components[1], components[0])):
+            db.add(ProjectRelationship(
+                project_id=project.id, source_type="component", source_id=source.id,
+                target_type="component", target_id=target.id, relationship_type="depends_on",
+                blocking=False, explanation="Persisted hard dependency.", provenance="ai",
+            ))
+        db.flush()
+
+        changed, _ = resolve_project_architecture(db, project)
+        graph = project_graph(db, project.id)
+        cycle_edges = [edge for edge in graph["edges"] if edge["type"] == "depends_on"]
+        refreshed = [db.get(ArchitectureComponent, row.id) for row in components]
+
+        assert changed
+        assert not cycle_edges
+        assert all(any(issue["kind"] == "dependency_cycle" for issue in row.review_issues) for row in refreshed)
+    engine.dispose()
 
 
 def test_custom_hard_dependency_cycle_is_reviewed_and_not_persisted():

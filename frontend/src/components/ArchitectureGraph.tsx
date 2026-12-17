@@ -22,6 +22,7 @@ import {
   LockKeyhole,
   Puzzle,
   Smartphone,
+  Search,
   Workflow,
 } from "lucide-react";
 import type { ProjectGraph } from "@/lib/api";
@@ -85,21 +86,38 @@ function ComponentNode({ data }: NodeProps<CanvasNode>) {
 
 const nodeTypes = { architecture: ComponentNode };
 
-function modeGraph(graph: ProjectGraph, mode: ViewMode) {
+function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", category = "all", focusId: string | null = null) {
   const visibleIds = new Set<string>();
   if (mode === "architecture" || mode === "dependencies") {
     graph.nodes.filter((node) => node.type === "component").forEach((node) => visibleIds.add(node.id));
   } else if (mode === "blockers") {
     graph.blockers.forEach((blocker) => {
       visibleIds.add(blocker.component_id);
-      visibleIds.add(blocker.requirement_id);
+      if (blocker.requirement_id) visibleIds.add(blocker.requirement_id);
+      if (blocker.root_component_id) visibleIds.add(blocker.root_component_id);
       blocker.dependency_path.forEach((id) => visibleIds.add(id));
     });
   } else {
     graph.nodes.forEach((node) => visibleIds.add(node.id));
   }
 
-  const nodes = graph.nodes.filter((node) => visibleIds.has(node.id));
+  let nodes = graph.nodes.filter((node) => visibleIds.has(node.id));
+  const query = searchText.trim().toLocaleLowerCase();
+  if (query && (mode === "architecture" || mode === "dependencies")) {
+    nodes = nodes.filter((node) => node.label.toLocaleLowerCase().includes(query)
+      || (node.category ?? "").replaceAll("_", " ").toLocaleLowerCase().includes(query));
+  }
+  if (category !== "all" && (mode === "architecture" || mode === "dependencies")) {
+    nodes = nodes.filter((node) => node.category === category);
+  }
+  if (focusId) {
+    const adjacent = new Set([focusId]);
+    for (const edge of graph.edges) {
+      if (edge.source === focusId) adjacent.add(edge.target);
+      if (edge.target === focusId) adjacent.add(edge.source);
+    }
+    nodes = nodes.filter((node) => adjacent.has(node.id));
+  }
   const nodeIds = new Set(nodes.map((node) => node.id));
   let edges = graph.edges.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
   if (mode === "architecture") {
@@ -107,9 +125,10 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode) {
   } else if (mode === "dependencies") {
     edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component" && ["depends_on", "optional_depends_on", "conditional_on"].includes(edge.type));
   } else if (mode === "blockers") {
-    edges = graph.blockers.flatMap((blocker, index) => {
+    const blockerEdges = graph.blockers.flatMap((blocker, index) => {
       const path = blocker.dependency_path;
-      const result: ProjectGraph["edges"] = [{
+      const result: ProjectGraph["edges"] = [];
+      if (blocker.requirement_id) result.push({
         id: `blocker-${blocker.requirement_id}-${blocker.component_id}-${index}`,
         source: blocker.requirement_id,
         target: path[0] ?? blocker.component_id,
@@ -118,7 +137,7 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode) {
         type: "blocks",
         blocking: true,
         explanation: blocker.explanation,
-      }];
+      });
       for (let i = 0; i < path.length - 1; i += 1) {
         result.push({
           id: `impact-${blocker.requirement_id}-${i}-${index}`,
@@ -133,6 +152,7 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode) {
       }
       return result;
     });
+    edges = [...new Map(blockerEdges.map((edge) => [`${edge.source}|${edge.target}|${edge.explanation}`, edge])).values()];
   }
   return { nodes, edges };
 }
@@ -176,15 +196,22 @@ async function layoutNodes(nodes: ProjectNode[], edges: ProjectGraph["edges"]): 
 
 export default function ArchitectureGraph({ graph, onReview }: {
   graph: ProjectGraph;
-  onReview: (id: string, status: "approved" | "rejected") => Promise<void>;
+  onReview: (id: string, status?: "approved" | "rejected", acknowledgeIssueKeys?: string[]) => Promise<void>;
 }) {
   const [mode, setMode] = useState<ViewMode>("architecture");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchText, setSearchText] = useState("");
+  const [category, setCategory] = useState("all");
+  const [focusId, setFocusId] = useState<string | null>(null);
   const [nodes, setNodes] = useState<CanvasNode[]>([]);
-  const visible = useMemo(() => modeGraph(graph, mode), [graph, mode]);
+  const categories = useMemo(
+    () => [...new Set(graph.nodes.filter((node) => node.type === "component").map((node) => node.category).filter((value): value is string => Boolean(value)))].sort(),
+    [graph.nodes],
+  );
+  const visible = useMemo(() => modeGraph(graph, mode, searchText, category, focusId), [graph, mode, searchText, category, focusId]);
   const graphSignature = useMemo(
-    () => `${mode}|${visible.nodes.map((node) => `${node.id}:${node.readiness_status ?? node.status}`).join(",")}|${visible.edges.map((edge) => edge.id).join(",")}`,
-    [mode, visible],
+    () => `${mode}|${focusId ?? ""}|${category}|${visible.nodes.map((node) => `${node.id}:${node.readiness_status ?? node.status}`).join(",")}|${visible.edges.map((edge) => edge.id).join(",")}`,
+    [mode, focusId, category, visible],
   );
   const edges = useMemo<Edge[]>(() => visible.edges.map((edge) => ({
     id: edge.id,
@@ -221,7 +248,7 @@ export default function ArchitectureGraph({ graph, onReview }: {
   }, [graphSignature, visible.nodes, visible.edges]);
 
   const selected = graph.nodes.find((node) => node.id === selectedId);
-  const blockers = graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.requirement_id === selectedId);
+  const blockers = graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.requirement_id === selectedId || blocker.root_component_id === selectedId);
   const questions = new Map(blockers.flatMap((blocker) => blocker.questions ?? []).map((question) => [question.id, question.text]));
 
   if (!graph.nodes.length) return <div className="graph-empty">Architecture proposals will appear after project requirements are analyzed.</div>;
@@ -237,6 +264,9 @@ export default function ArchitectureGraph({ graph, onReview }: {
         ] as const).map(([value, label]) => (
           <button key={value} role="tab" aria-selected={mode === value} className={mode === value ? "is-active" : ""} onClick={() => setMode(value)}>{label}</button>
         ))}
+        <label className="architecture-search"><Search size={14} aria-hidden="true" /><span className="sr-only">Search architecture components</span><input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Find component" /></label>
+        {(mode === "architecture" || mode === "dependencies") && <label className="architecture-group"><span className="sr-only">Filter component group</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All groups</option>{categories.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>}
+        {focusId && <button className="architecture-clear-focus" onClick={() => setFocusId(null)}>Show all</button>}
         <span className="architecture-graph-count">{visible.nodes.length} nodes · {visible.edges.length} links</span>
       </div>
       <div className="architecture-layout">
@@ -268,10 +298,12 @@ export default function ArchitectureGraph({ graph, onReview }: {
           <h3>{selected?.label ?? "Project structure"}</h3>
           <p>{selected?.description ?? "Select a component to inspect its purpose, evidence and open decisions."}</p>
           {selected?.type === "component" && <div className="proposal-note">Logical component · {selected.readiness_status?.replaceAll("_", " ") ?? selected.status} · review: {selected.review_status ?? "pending"}</div>}
-          {selected?.type === "component" && selected.provenance === "ai" && selected.review_status !== "approved" && selected.review_status !== "rejected" && <div className="architecture-review-actions"><button onClick={() => onReview(selected.id, "approved")}>Approve proposal</button><button onClick={() => onReview(selected.id, "rejected")}>Reject proposal</button></div>}
+          {selected?.type === "component" && !focusId && <button className="icon-button" onClick={() => setFocusId(selected.id)}>Focus this component</button>}
+          {selected?.type === "component" && selected.review_status !== "approved" && selected.review_status !== "rejected" && <div className="architecture-review-actions"><button onClick={() => onReview(selected.id, "approved")}>Approve component</button><button onClick={() => onReview(selected.id, "rejected")}>Reject component</button></div>}
+          {selected?.type === "component" && selected.review_issues?.length ? <div className="architecture-blockers"><strong>Architecture review issues</strong>{selected.review_issues.filter((issue) => issue.status === "open").map((issue) => <div key={issue.key}><strong>{issue.title}</strong><p>{issue.reason}</p><button className="icon-button" onClick={() => onReview(selected.id, undefined, [issue.key])}>Mark reviewed as non-blocking</button></div>)}</div> : null}
           {selected?.type === "component" && selected.evidence?.length ? <div className="architecture-sources"><strong>Source evidence</strong>{selected.evidence.map((item, index) => <span key={`${item.source_id}-${index}`}>“{item.quote}”</span>)}</div> : null}
           {selected?.source_requirement_ids.length ? <div className="architecture-sources"><strong>Related requirements</strong>{selected.source_requirement_ids.map((id) => <span key={id}>{graph.nodes.find((item) => item.id === id)?.label ?? id}</span>)}</div> : null}
-          {blockers.length > 0 && <div className="architecture-blockers"><strong>Blockers ({blockers.length})</strong>{blockers.map((blocker) => <div key={`${blocker.requirement_id}-${blocker.component_id}`}><p>{blocker.explanation}</p><span>Requirement: {graph.nodes.find((item) => item.id === blocker.requirement_id)?.label ?? blocker.requirement_id}</span></div>)}</div>}
+          {blockers.length > 0 && <div className="architecture-blockers"><strong>Blockers ({blockers.length})</strong>{blockers.map((blocker) => <div key={`${blocker.requirement_id ?? blocker.root_component_id}-${blocker.component_id}`}><p>{blocker.explanation}</p><span>{blocker.requirement_id ? `Decision: ${graph.nodes.find((item) => item.id === blocker.requirement_id)?.label ?? blocker.requirement_id}` : `Prerequisite: ${graph.nodes.find((item) => item.id === blocker.root_component_id)?.label ?? "component review"}`}</span></div>)}</div>}
           {questions.size > 0 && <div className="architecture-sources"><strong>Clarification questions</strong>{[...questions].map(([id, text]) => <span key={id}>{text}</span>)}</div>}
         </aside>
       </div>

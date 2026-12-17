@@ -19,6 +19,31 @@ def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:
     return {requirement_id: len(component_ids) for requirement_id, component_ids in affected.items()}
 
 
+def select_question_batch(
+    generated: list[dict], existing: list[dict] | None = None, limit: int = 5
+) -> list[dict]:
+    """Keep manually reviewed questions and refill the remaining slots by current rank."""
+    existing = existing or []
+    manual = [item for item in existing if item.get("manually_reviewed")]
+    selected = list(manual[:limit])
+    selected_keys = {
+        (tuple(sorted(item.get("related_requirement_ids", []))), item.get("internal_intent", "").strip())
+        for item in selected
+    }
+    covered = {requirement_id for item in selected for requirement_id in item.get("related_requirement_ids", [])}
+    for item in generated:
+        related = sorted(set(item.get("related_requirement_ids", [])))
+        key = (tuple(related), item.get("internal_intent", "").strip())
+        if key in selected_keys or covered.intersection(related):
+            continue
+        selected.append(item)
+        selected_keys.add(key)
+        covered.update(related)
+        if len(selected) >= limit:
+            break
+    return selected
+
+
 def _signature(row: ClarificationQuestion) -> str:
     return json.dumps(
         {

@@ -9,6 +9,7 @@ from app.models import (
     Project,
     ProjectApproval,
     ProjectApprovalLink,
+    ProjectWorkflow,
     Requirement,
 )
 from app.services.architecture import project_graph
@@ -51,13 +52,18 @@ def project_readiness(db: Session, project: Project) -> dict:
         node["readiness_status"]
         for node in graph["nodes"] if node["type"] == "component"
     )
-    assessed_components = sum(
-        count for state, count in component_states.items()
-        if state not in {"unassessed", "rejected"}
-    )
+    assessed_components = len(components)
     architecture_readiness = (
         round(100 * component_states.get("ready_to_develop", 0) / assessed_components, 1)
         if assessed_components else None
+    )
+    workflows = db.scalars(
+        select(ProjectWorkflow).where(ProjectWorkflow.project_id == project.id)
+    ).all()
+    applicable_workflows = [row for row in workflows if row.review_state != "rejected"]
+    workflow_coverage = (
+        round(100 * sum(row.review_state == "accepted" for row in applicable_workflows) / len(applicable_workflows), 1)
+        if applicable_workflows else None
     )
     unresolved = [
         {"id": row.id, "title": row.title, "status": row.status, "importance": row.importance}
@@ -93,6 +99,9 @@ def project_readiness(db: Session, project: Project) -> dict:
             for category, values in sorted(category_weights.items())
         ],
         "architecture_readiness": architecture_readiness,
+        "workflow_coverage": workflow_coverage,
+        "workflow_count": len(applicable_workflows),
+        "reviewed_workflow_count": sum(row.review_state == "accepted" for row in applicable_workflows),
         "development_ready": (
             completeness >= 100
             and bool(components)
@@ -101,6 +110,7 @@ def project_readiness(db: Session, project: Project) -> dict:
             and not conflicts
             and not unresolved
             and current_approval == "approved"
+            and (workflow_coverage is None or workflow_coverage == 100)
         ),
         "architecture_component_states": dict(component_states),
         "confirmed_count": sum(row.status == "confirmed" for row in applicable),

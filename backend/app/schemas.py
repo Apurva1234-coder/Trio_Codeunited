@@ -90,6 +90,9 @@ class ReadinessRead(BaseModel):
     requirement_completeness: float
     category_readiness: list[dict]
     architecture_readiness: float | None
+    workflow_coverage: float | None = None
+    workflow_count: int = 0
+    reviewed_workflow_count: int = 0
     architecture_component_states: dict[str, int]
     development_ready: bool
     confirmed_count: int
@@ -449,3 +452,4 @@ class ArchitectureComponentUpdate(BaseModel):
     status: Literal["proposed", "approved", "rejected"] | None = None
     label: str | None = Field(default=None, min_length=2, max_length=160)
     description: str | None = Field(default=None, min_length=2, max_length=1000)
+    acknowledge_issue_keys: list[str] = Field(default_factory=list, max_length=20)

@@ -1,26 +1,441 @@
 {
   "registry_version": "1.3.1",
   "templates": [
-    {"requirement_identity":"supported mobile platform","internal_intent":"Choose the mobile operating systems included in the first release.","text":"Should the app work on Android phones, iPhones, or both?","why_it_matters":"The supported devices determine which app versions need to be designed and tested.","priority":"high","question_type":"single_choice","help_text":"You can include both if you need to reach people using either kind of phone.","options":[{"value":"android","label":"Android phones"},{"value":"ios","label":"iPhones"},{"value":"both","label":"Both Android and iPhones"},{"value":"undecided","label":"I'm not sure yet"}]},
-    {"requirement_identity":"image editing approach","internal_intent":"Determine how users create or customize image content.","text":"How should people create or customize their stickers?","why_it_matters":"This decides which creation tools the first version needs.","priority":"high","question_type":"single_choice","help_text":"Choose the closest fit. You can describe another approach below.","options":[{"value":"manual_editing","label":"Upload a picture and edit it"},{"value":"built_in_artwork","label":"Choose from ready-made artwork"},{"value":"generated_from_description","label":"Describe an idea and have the app create it"},{"value":"other","label":"Another way"},{"value":"undecided","label":"Help me decide"}]},
-    {"requirement_identity":"user account","internal_intent":"Determine whether the product requires personal identity and sign-in.","text":"Should people sign in, or should they be able to use the app without an account?","why_it_matters":"Accounts change the first-time experience and how personal work is saved.","priority":"medium","question_type":"single_choice","options":[{"value":"accounts_required","label":"People should sign in"},{"value":"no_account","label":"No account should be needed"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"use across device","internal_intent":"Determine whether user content must synchronize across devices.","text":"Should people be able to find their saved work when they use another phone?","why_it_matters":"Work that follows someone between devices needs a different saving approach than work kept on one phone.","priority":"medium","question_type":"single_choice","options":[{"value":"sync_required","label":"Yes, work should be available on other devices"},{"value":"current_device_only","label":"No, keep work on the current phone"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"payment method","internal_intent":"Determine the customer payment process without assuming an online provider.","text":"How should customers pay for their order?","why_it_matters":"The payment choice changes the order steps for customers and your team.","priority":"high","question_type":"single_choice","options":[{"value":"online","label":"Pay online"},{"value":"collection","label":"Pay when collecting the order"},{"value":"delivery","label":"Pay when the order is delivered"},{"value":"other","label":"Another method"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"accepted payment methods","internal_intent":"Determine which online payment methods should be available.","text":"Which ways should customers be able to pay online?","why_it_matters":"The available choices determine the payment options customers see.","priority":"high","question_type":"multiple_choice","options":[{"value":"cards","label":"Credit or debit cards"},{"value":"wallets","label":"Digital wallets"},{"value":"bank_transfer","label":"Bank transfer"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"payment failure handling","internal_intent":"Determine what customers should experience when an online payment fails.","text":"If an online payment does not go through, what should customers be able to do?","why_it_matters":"A clear next step helps customers complete an order without creating duplicate charges.","priority":"high","question_type":"single_choice","options":[{"value":"retry_payment","label":"Try the payment again"},{"value":"choose_another_method","label":"Choose another way to pay"},{"value":"contact_support","label":"Contact the business for help"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"refund handling","internal_intent":"Clarify how refunds are requested and handled.","text":"How should customers request a refund if an order needs to be returned?","why_it_matters":"The refund process needs to fit the business's return policy and customer support workflow.","priority":"medium","question_type":"short_text"},
-    {"requirement_identity":"account recovery","internal_intent":"Determine how people regain access if they cannot sign in.","text":"If someone cannot sign in, how should they get back into their account?","why_it_matters":"A recovery path prevents people from being permanently locked out of their work.","priority":"medium","question_type":"single_choice","options":[{"value":"email_link","label":"A link sent by email"},{"value":"phone_code","label":"A code sent to their phone"},{"value":"contact_support","label":"Ask the business for help"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"data recovery","internal_intent":"Determine how people recover saved work after changing or losing a device.","text":"If someone changes or loses their phone, how should they get their saved work back?","why_it_matters":"Recovery choices affect what information needs to be saved and how people regain access.","priority":"high","question_type":"single_choice","options":[{"value":"sign_in_restore","label":"Sign in on the new phone to restore it"},{"value":"transfer_device","label":"Transfer it directly from the old phone"},{"value":"no_recovery","label":"It does not need to be recoverable"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"synchronization behavior","internal_intent":"Determine when changes should become available on other devices.","text":"When someone updates their saved work, when should the change appear on their other devices?","why_it_matters":"This clarifies how people expect their devices to stay up to date.","priority":"medium","question_type":"single_choice","options":[{"value":"immediately","label":"As soon as possible"},{"value":"when_opened","label":"The next time they open the app"},{"value":"manual_sync","label":"Only when they choose to sync"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"timeline","internal_intent":"Capture the requested completion date as a client constraint.","text":"Is there a date or event you need the first version ready for?","why_it_matters":"A target date helps the developer discuss what can fit into the first release.","priority":"high","question_type":"date","help_text":"If the date does not have a year yet, you can explain that in a note."},
-    {"requirement_identity":"budget","internal_intent":"Capture the client's budget range as a commercial constraint.","text":"Do you have a budget range or spending limit for this project?","why_it_matters":"A budget range helps the developer recommend a suitable scope.","priority":"medium","question_type":"budget","help_text":"An approximate range is fine. You can also leave this unanswered for now."},
-    {"requirement_identity":"ease of use","internal_intent":"Identify which user task or workflow should feel especially simple.","text":"What should feel especially simple for people to do in the app?","why_it_matters":"Knowing the most important task helps the team shape and review the experience.","priority":"high","question_type":"short_text","help_text":"You can describe a task people should be able to complete easily."},
-    {"requirement_identity":"business objective","internal_intent":"Clarify the intended business outcome.","text":"What is the main result you want this project to achieve?","why_it_matters":"A shared goal helps the team make consistent scope decisions.","priority":"high","question_type":"short_text"},
-    {"requirement_identity":"generated image style","internal_intent":"Clarify the visual direction for generated images.","text":"Are there particular visual styles or examples the generated stickers should follow?","why_it_matters":"A visual direction helps generated results fit the look people expect.","priority":"medium","question_type":"short_text"},
-    {"requirement_identity":"sticker editing tools","internal_intent":"Clarify which manual editing actions people need when making stickers.","text":"What should people be able to change when they edit a sticker?","why_it_matters":"This helps define the first set of editing tools without assuming advanced features.","priority":"medium","question_type":"multiple_choice","help_text":"Choose any that apply. You can also add another idea.","options":[{"value":"crop_rotate","label":"Crop or rotate the picture"},{"value":"add_text","label":"Add text"},{"value":"draw","label":"Draw on it"},{"value":"remove_background","label":"Remove the background"},{"value":"other","label":"Something else"},{"value":"undecided","label":"Help me decide"}]},
-    {"requirement_identity":"sticker saving behavior","internal_intent":"Determine where manually created stickers should be available after editing.","text":"After someone finishes a sticker, where should they be able to find it?","why_it_matters":"The answer clarifies whether stickers stay on the phone or also appear in an in-app collection.","priority":"medium","question_type":"single_choice","help_text":"WhatsApp sharing is already part of the request; this asks where the original sticker is kept.","options":[{"value":"current_phone","label":"On the current phone"},{"value":"in_app_collection","label":"In a collection inside the app"},{"value":"both","label":"Both"},{"value":"undecided","label":"I’m not sure yet"}]},
-    {"requirement_identity":"review generated image","internal_intent":"Determine whether people can edit generated output before saving.","text":"Should people be able to adjust a generated sticker before saving it?","why_it_matters":"This sets whether generation is a final result or a starting point people can refine.","priority":"medium","question_type":"yes_no","options":[{"value":"yes","label":"Yes, let people adjust it"},{"value":"no","label":"No, save the generated result as is"},{"value":"undecided","label":"I'm not sure"}]},
-    {"requirement_identity":"appointment availability","internal_intent":"Determine when appointments may be booked and who controls available times.","text":"When should people be able to book an appointment, and who decides which times are available?","why_it_matters":"The available times must match the way your team schedules its work.","priority":"high","question_type":"short_text","help_text":"For example, you might offer set opening hours or let staff publish available times."},
-    {"requirement_identity":"appointment changes","internal_intent":"Determine whether customers may change or cancel a booking and any important limits.","text":"Should people be able to change or cancel an appointment after booking it?","why_it_matters":"A clear change policy helps customers and your team know what to expect.","priority":"medium","question_type":"single_choice","options":[{"value":"change_or_cancel","label":"They can change or cancel it"},{"value":"cancel_only","label":"They can cancel it, but not reschedule"},{"value":"contact_business","label":"They should contact us to make a change"},{"value":"no_changes","label":"Bookings cannot be changed"},{"value":"undecided","label":"I'm not sure yet"}]}
+    {
+      "requirement_identity": "supported mobile platform",
+      "internal_intent": "Choose the mobile operating systems included in the first release.",
+      "text": "Should the app work on Android phones, iPhones, or both?",
+      "why_it_matters": "The supported devices determine which app versions need to be designed and tested.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "help_text": "You can include both if you need to reach people using either kind of phone.",
+      "options": [
+        {
+          "value": "android",
+          "label": "Android phones"
+        },
+        {
+          "value": "ios",
+          "label": "iPhones"
+        },
+        {
+          "value": "both",
+          "label": "Both Android and iPhones"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "image editing approach",
+      "internal_intent": "Determine how users create or customize image content.",
+      "text": "How should people create or customize their stickers?",
+      "why_it_matters": "This decides which creation tools the first version needs.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "help_text": "Choose the closest fit. You can describe another approach below.",
+      "options": [
+        {
+          "value": "manual_editing",
+          "label": "Upload a picture and edit it"
+        },
+        {
+          "value": "built_in_artwork",
+          "label": "Choose from ready-made artwork"
+        },
+        {
+          "value": "generated_from_description",
+          "label": "Describe an idea and have the app create it"
+        },
+        {
+          "value": "other",
+          "label": "Another way"
+        },
+        {
+          "value": "undecided",
+          "label": "Help me decide"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "user account",
+      "internal_intent": "Determine whether the product requires personal identity and sign-in.",
+      "text": "Should people sign in, or should they be able to use the app without an account?",
+      "why_it_matters": "Accounts change the first-time experience and how personal work is saved.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "accounts_required",
+          "label": "People should sign in"
+        },
+        {
+          "value": "no_account",
+          "label": "No account should be needed"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "use across device",
+      "internal_intent": "Determine whether user content must synchronize across devices.",
+      "text": "Should people be able to find their saved work when they use another phone?",
+      "why_it_matters": "Work that follows someone between devices needs a different saving approach than work kept on one phone.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "sync_required",
+          "label": "Yes, work should be available on other devices"
+        },
+        {
+          "value": "current_device_only",
+          "label": "No, keep work on the current phone"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "payment method",
+      "internal_intent": "Determine the customer payment process without assuming an online provider.",
+      "text": "How should customers pay for their order?",
+      "why_it_matters": "The payment choice changes the order steps for customers and your team.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "online",
+          "label": "Pay online"
+        },
+        {
+          "value": "collection",
+          "label": "Pay when collecting the order"
+        },
+        {
+          "value": "delivery",
+          "label": "Pay when the order is delivered"
+        },
+        {
+          "value": "other",
+          "label": "Another method"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "accepted payment methods",
+      "internal_intent": "Determine which online payment methods should be available.",
+      "text": "Which ways should customers be able to pay online?",
+      "why_it_matters": "The available choices determine the payment options customers see.",
+      "priority": "high",
+      "question_type": "multiple_choice",
+      "options": [
+        {
+          "value": "cards",
+          "label": "Credit or debit cards"
+        },
+        {
+          "value": "wallets",
+          "label": "Digital wallets"
+        },
+        {
+          "value": "bank_transfer",
+          "label": "Bank transfer"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "payment failure handling",
+      "internal_intent": "Determine what customers should experience when an online payment fails.",
+      "text": "If an online payment does not go through, what should customers be able to do?",
+      "why_it_matters": "A clear next step helps customers complete an order without creating duplicate charges.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "retry_payment",
+          "label": "Try the payment again"
+        },
+        {
+          "value": "choose_another_method",
+          "label": "Choose another way to pay"
+        },
+        {
+          "value": "contact_support",
+          "label": "Contact the business for help"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "refund handling",
+      "internal_intent": "Clarify how refunds are requested and handled.",
+      "text": "How should customers request a refund if an order needs to be returned?",
+      "why_it_matters": "The refund process needs to fit the business's return policy and customer support workflow.",
+      "priority": "medium",
+      "question_type": "short_text"
+    },
+    {
+      "requirement_identity": "account recovery",
+      "internal_intent": "Determine how people regain access if they cannot sign in.",
+      "text": "If someone cannot sign in, how should they get back into their account?",
+      "why_it_matters": "A recovery path prevents people from being permanently locked out of their work.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "email_link",
+          "label": "A link sent by email"
+        },
+        {
+          "value": "phone_code",
+          "label": "A code sent to their phone"
+        },
+        {
+          "value": "contact_support",
+          "label": "Ask the business for help"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "data recovery",
+      "internal_intent": "Determine how people recover saved work after changing or losing a device.",
+      "text": "If someone changes or loses their phone, how should they get their saved work back?",
+      "why_it_matters": "Recovery choices affect what information needs to be saved and how people regain access.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "sign_in_restore",
+          "label": "Sign in on the new phone to restore it"
+        },
+        {
+          "value": "transfer_device",
+          "label": "Transfer it directly from the old phone"
+        },
+        {
+          "value": "no_recovery",
+          "label": "It does not need to be recoverable"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "synchronization behavior",
+      "internal_intent": "Determine when changes should become available on other devices.",
+      "text": "When someone updates their saved work, when should the change appear on their other devices?",
+      "why_it_matters": "This clarifies how people expect their devices to stay up to date.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "immediately",
+          "label": "As soon as possible"
+        },
+        {
+          "value": "when_opened",
+          "label": "The next time they open the app"
+        },
+        {
+          "value": "manual_sync",
+          "label": "Only when they choose to sync"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "timeline",
+      "internal_intent": "Capture the requested completion date as a client constraint.",
+      "text": "Is there a date or event you need the first version ready for?",
+      "why_it_matters": "A target date helps the developer discuss what can fit into the first release.",
+      "priority": "high",
+      "question_type": "date",
+      "help_text": "If the date does not have a year yet, you can explain that in a note."
+    },
+    {
+      "requirement_identity": "budget",
+      "internal_intent": "Capture the client's budget range as a commercial constraint.",
+      "text": "Do you have a budget range or spending limit for this project?",
+      "why_it_matters": "A budget range helps the developer recommend a suitable scope.",
+      "priority": "medium",
+      "question_type": "budget",
+      "help_text": "An approximate range is fine. You can also leave this unanswered for now."
+    },
+    {
+      "requirement_identity": "ease of use",
+      "internal_intent": "Identify which user task or workflow should feel especially simple.",
+      "text": "What should feel especially simple for people to do in the app?",
+      "why_it_matters": "Knowing the most important task helps the team shape and review the experience.",
+      "priority": "high",
+      "question_type": "short_text",
+      "help_text": "You can describe a task people should be able to complete easily."
+    },
+    {
+      "requirement_identity": "business objective",
+      "internal_intent": "Clarify the intended business outcome.",
+      "text": "What is the main result you want this project to achieve?",
+      "why_it_matters": "A shared goal helps the team make consistent scope decisions.",
+      "priority": "high",
+      "question_type": "short_text"
+    },
+    {
+      "requirement_identity": "generated image style",
+      "internal_intent": "Clarify the visual direction for generated images.",
+      "text": "Are there particular visual styles or examples the generated stickers should follow?",
+      "why_it_matters": "A visual direction helps generated results fit the look people expect.",
+      "priority": "high",
+      "question_type": "short_text"
+    },
+    {
+      "requirement_identity": "sticker editing tools",
+      "internal_intent": "Clarify which manual editing actions people need when making stickers.",
+      "text": "What should people be able to change when they edit a sticker?",
+      "why_it_matters": "This helps define the first set of editing tools without assuming advanced features.",
+      "priority": "medium",
+      "question_type": "multiple_choice",
+      "help_text": "Choose any that apply. You can also add another idea.",
+      "options": [
+        {
+          "value": "crop_rotate",
+          "label": "Crop or rotate the picture"
+        },
+        {
+          "value": "add_text",
+          "label": "Add text"
+        },
+        {
+          "value": "draw",
+          "label": "Draw on it"
+        },
+        {
+          "value": "remove_background",
+          "label": "Remove the background"
+        },
+        {
+          "value": "other",
+          "label": "Something else"
+        },
+        {
+          "value": "undecided",
+          "label": "Help me decide"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "sticker saving behavior",
+      "internal_intent": "Determine where manually created stickers should be available after editing.",
+      "text": "After someone finishes a sticker, where should they be able to find it?",
+      "why_it_matters": "The answer clarifies whether stickers stay on the phone or also appear in an in-app collection.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "help_text": "WhatsApp sharing is already part of the request; this asks where the original sticker is kept.",
+      "options": [
+        {
+          "value": "current_phone",
+          "label": "On the current phone"
+        },
+        {
+          "value": "in_app_collection",
+          "label": "In a collection inside the app"
+        },
+        {
+          "value": "both",
+          "label": "Both"
+        },
+        {
+          "value": "undecided",
+          "label": "I’m not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "review generated image",
+      "internal_intent": "Determine whether people can edit generated output before saving.",
+      "text": "Should people be able to adjust a generated sticker before saving it?",
+      "why_it_matters": "This sets whether generation is a final result or a starting point people can refine.",
+      "priority": "medium",
+      "question_type": "yes_no",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Yes, let people adjust it"
+        },
+        {
+          "value": "no",
+          "label": "No, save the generated result as is"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "appointment availability",
+      "internal_intent": "Determine when appointments may be booked and who controls available times.",
+      "text": "When should people be able to book an appointment, and who decides which times are available?",
+      "why_it_matters": "The available times must match the way your team schedules its work.",
+      "priority": "high",
+      "question_type": "short_text",
+      "help_text": "For example, you might offer set opening hours or let staff publish available times."
+    },
+    {
+      "requirement_identity": "appointment changes",
+      "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+      "text": "Should people be able to change or cancel an appointment after booking it?",
+      "why_it_matters": "A clear change policy helps customers and your team know what to expect.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "change_or_cancel",
+          "label": "They can change or cancel it"
+        },
+        {
+          "value": "cancel_only",
+          "label": "They can cancel it, but not reschedule"
+        },
+        {
+          "value": "contact_business",
+          "label": "They should contact us to make a change"
+        },
+        {
+          "value": "no_changes",
+          "label": "Bookings cannot be changed"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    }
   ]
 }

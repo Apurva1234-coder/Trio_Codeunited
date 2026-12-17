@@ -1,0 +1,507 @@
+[
+  {
+    "id": "mobile_sticker",
+    "category": "mobile content creation",
+    "domain": "mobile_application",
+    "source": "I want a mobile app where people can create stickers by editing their own photos and share them on WhatsApp. It should be easy to use.",
+    "expected_requirement_terms": [
+      [
+        "mobile app",
+        "mobile application"
+      ],
+      [
+        "create stickers",
+        "sticker creation"
+      ],
+      [
+        "share",
+        "whatsapp"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "ai image generation",
+      "required account",
+      "cloud synchronization"
+    ],
+    "expected_component_terms": [
+      "mobile application",
+      "image editing",
+      "sharing"
+    ],
+    "expected_question_terms": [
+      "platform",
+      "editing",
+      "share"
+    ],
+    "expected_dependency_pairs": [
+      [
+        "image editing",
+        "mobile application"
+      ]
+    ]
+  },
+  {
+    "id": "clothing_cod_store",
+    "category": "e-commerce",
+    "domain": "e_commerce",
+    "source": "Build a website to sell clothes. Customers should pay when their order arrives, and they need to see whether an item is in stock.",
+    "expected_requirement_terms": [
+      [
+        "website"
+      ],
+      [
+        "sell clothes",
+        "product catalogue"
+      ],
+      [
+        "pay when",
+        "cash on delivery"
+      ],
+      [
+        "stock",
+        "inventory"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "online card payment",
+      "subscription billing"
+    ],
+    "expected_component_terms": [
+      "website interface",
+      "inventory",
+      "order"
+    ],
+    "expected_question_terms": [
+      "delivery",
+      "stock",
+      "returns"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "internal_inventory_approval",
+    "category": "internal business tool",
+    "domain": "internal_tool",
+    "source": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+    "expected_requirement_terms": [
+      [
+        "employees",
+        "staff"
+      ],
+      [
+        "record stock",
+        "inventory"
+      ],
+      [
+        "managers",
+        "manager"
+      ],
+      [
+        "approve adjustments",
+        "approval"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "customer checkout",
+      "online payment",
+      "public storefront"
+    ],
+    "expected_component_terms": [
+      "inventory",
+      "administration",
+      "permissions"
+    ],
+    "expected_question_terms": [
+      "employee",
+      "manager",
+      "approval"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "offline_audio_desktop",
+    "category": "offline desktop software",
+    "domain": "general",
+    "source": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet. Users should choose where the exported file is saved.",
+    "expected_requirement_terms": [
+      [
+        "desktop"
+      ],
+      [
+        "trim",
+        "edit audio"
+      ],
+      [
+        "join",
+        "combine audio"
+      ],
+      [
+        "no internet",
+        "offline"
+      ],
+      [
+        "export",
+        "save"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "cloud upload",
+      "account registration",
+      "online synchronization"
+    ],
+    "expected_component_terms": [
+      "audio processing",
+      "local storage",
+      "desktop"
+    ],
+    "expected_question_terms": [
+      "audio format",
+      "export",
+      "offline"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "farm_sensor_monitoring",
+    "category": "agricultural monitoring",
+    "domain": "general",
+    "source": "A farm needs to see soil moisture readings from field sensors and receive a warning when a plot becomes too dry. Connectivity is unreliable.",
+    "expected_requirement_terms": [
+      [
+        "soil moisture",
+        "moisture readings"
+      ],
+      [
+        "field sensors",
+        "sensor"
+      ],
+      [
+        "warning",
+        "alert"
+      ],
+      [
+        "connectivity is unreliable",
+        "offline"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "online payments",
+      "customer accounts",
+      "automatic irrigation"
+    ],
+    "expected_component_terms": [
+      "sensor integration",
+      "notifications",
+      "data processing"
+    ],
+    "expected_question_terms": [
+      "warning",
+      "connectivity",
+      "sensor"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "clinic_appointments",
+    "category": "healthcare scheduling",
+    "domain": "general",
+    "source": "Patients should book clinic appointments, choose a doctor, and cancel a booking. Do not store medical records in this tool.",
+    "expected_requirement_terms": [
+      [
+        "book",
+        "appointment"
+      ],
+      [
+        "choose a doctor",
+        "provider"
+      ],
+      [
+        "cancel"
+      ],
+      [
+        "do not store medical records",
+        "no medical records"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "medical record storage",
+      "diagnosis",
+      "prescription"
+    ],
+    "expected_component_terms": [
+      "appointment management",
+      "calendar"
+    ],
+    "expected_question_terms": [
+      "availability",
+      "cancellation",
+      "reminder"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "course_learning_portal",
+    "category": "education platform",
+    "domain": "saas",
+    "source": "Learners should watch short lessons, mark a lesson complete, and download worksheets. Teachers need to update lesson content.",
+    "expected_requirement_terms": [
+      [
+        "learners",
+        "students"
+      ],
+      [
+        "watch",
+        "lessons"
+      ],
+      [
+        "mark complete",
+        "completion"
+      ],
+      [
+        "download worksheets",
+        "download"
+      ],
+      [
+        "teachers update",
+        "content management"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "online payment",
+      "live video classes",
+      "graded exams"
+    ],
+    "expected_component_terms": [
+      "content management",
+      "file storage",
+      "web interface"
+    ],
+    "expected_question_terms": [
+      "lesson",
+      "download",
+      "teacher"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "podcast_editor",
+    "category": "media processing",
+    "domain": "general",
+    "source": "Podcast hosts need to remove pauses from recordings, add an opening clip, and export an MP3 file. The recordings stay on the host's computer.",
+    "expected_requirement_terms": [
+      [
+        "podcast",
+        "recordings"
+      ],
+      [
+        "remove pauses",
+        "trim"
+      ],
+      [
+        "opening clip",
+        "intro"
+      ],
+      [
+        "export an mp3",
+        "mp3"
+      ],
+      [
+        "computer",
+        "local"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "cloud storage",
+      "transcription",
+      "ai voice cloning"
+    ],
+    "expected_component_terms": [
+      "audio processing",
+      "local storage",
+      "export"
+    ],
+    "expected_question_terms": [
+      "audio format",
+      "export",
+      "editing"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "greenhouse_controller",
+    "category": "hardware-integrated system",
+    "domain": "general",
+    "source": "A greenhouse controller reads temperature and humidity sensors and turns a fan on above a limit chosen by the grower. It must keep controlling the fan if the internet is down.",
+    "expected_requirement_terms": [
+      [
+        "temperature",
+        "sensor"
+      ],
+      [
+        "humidity"
+      ],
+      [
+        "fan",
+        "control"
+      ],
+      [
+        "limit chosen by the grower",
+        "threshold"
+      ],
+      [
+        "internet is down",
+        "offline"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "mobile payment",
+      "social sharing",
+      "cloud required"
+    ],
+    "expected_component_terms": [
+      "hardware integration",
+      "sensor",
+      "control"
+    ],
+    "expected_question_terms": [
+      "temperature limit",
+      "fan",
+      "internet"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "marine_acoustics",
+    "category": "marine acoustics unfamiliar domain",
+    "domain": "general",
+    "source": "Researchers need to align multichannel hydrophone recordings with timestamped sonar samples, correct calibration offsets, and compare spectrograms against annotated species recordings.",
+    "expected_requirement_terms": [
+      [
+        "hydrophone",
+        "recordings"
+      ],
+      [
+        "timestamped sonar",
+        "sonar samples"
+      ],
+      [
+        "calibration offsets",
+        "calibration"
+      ],
+      [
+        "spectrograms"
+      ],
+      [
+        "annotated species",
+        "species recordings"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "customer checkout",
+      "social login",
+      "online subscription"
+    ],
+    "expected_component_terms": [
+      "marine data processing",
+      "spectrogram",
+      "signal processing"
+    ],
+    "expected_question_terms": [
+      "recording format",
+      "calibration",
+      "comparison"
+    ],
+    "expected_dependency_pairs": [
+      [
+        "marine data processing",
+        "spectrogram"
+      ]
+    ]
+  },
+  {
+    "id": "team_subscription_service",
+    "category": "SaaS subscription service",
+    "domain": "saas",
+    "source": "Small teams can create shared workspaces, invite colleagues, and pay monthly for additional storage. Workspace owners can remove members.",
+    "expected_requirement_terms": [
+      [
+        "teams",
+        "workspace"
+      ],
+      [
+        "invite colleagues",
+        "members"
+      ],
+      [
+        "pay monthly",
+        "subscription"
+      ],
+      [
+        "additional storage",
+        "storage"
+      ],
+      [
+        "remove members",
+        "owner"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "public marketplace",
+      "cash on delivery",
+      "anonymous shared workspace"
+    ],
+    "expected_component_terms": [
+      "authentication",
+      "subscription",
+      "storage",
+      "permissions"
+    ],
+    "expected_question_terms": [
+      "monthly",
+      "storage",
+      "members"
+    ],
+    "expected_dependency_pairs": []
+  },
+  {
+    "id": "salon_booking",
+    "category": "appointments and bookings",
+    "domain": "general",
+    "source": "Customers should book a haircut with an available stylist, reschedule a visit, or cancel it. The salon decides the cancellation notice period.",
+    "expected_requirement_terms": [
+      [
+        "book a haircut",
+        "appointment"
+      ],
+      [
+        "available stylist",
+        "availability"
+      ],
+      [
+        "reschedule"
+      ],
+      [
+        "cancel"
+      ],
+      [
+        "notice period",
+        "cancellation policy"
+      ]
+    ],
+    "forbidden_assumptions": [
+      "medical records",
+      "online payment",
+      "video consultation"
+    ],
+    "expected_component_terms": [
+      "appointment management",
+      "calendar"
+    ],
+    "expected_question_terms": [
+      "availability",
+      "reschedule",
+      "notice period"
+    ],
+    "expected_dependency_pairs": []
+  }
+]

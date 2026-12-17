@@ -307,6 +307,8 @@ class ArchitectureComponent(Base):
     manually_reviewed: Mapped[bool] = mapped_column(default=False, nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
     requirement_ids: Mapped[list] = mapped_column(json_type, default=list)
+    active_requirement_ids: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    review_issues: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 
 
@@ -384,6 +386,7 @@ class QuestionnaireShare(Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     questionnaire_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    question_snapshot: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)

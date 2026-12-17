@@ -168,6 +168,11 @@ class ComponentDefinition(RegistryModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     label: str = Field(min_length=2, max_length=160)
     description: str = Field(min_length=2, max_length=1000)
+    category: Literal[
+        "client_interface", "application_service", "data", "integration",
+        "processing", "infrastructure", "security", "payments", "mobile",
+        "storage", "other",
+    ] = "other"
     trigger_capabilities: list[str] = Field(default_factory=list)
     trigger_domains: list[str] = Field(default_factory=list)
     depends_on: list[str] = Field(default_factory=list)
