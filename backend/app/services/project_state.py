@@ -2,6 +2,15 @@ from sqlalchemy.orm import Session
 
 from app.models import Project, ProjectChange, Requirement
 
+SCOPE_CHANGE_OPERATIONS = {
+    "source_added",
+    "requirements_reconciled",
+    "requirement_updated",
+    "architecture_component_reviewed",
+    "brief_draft_updated",
+    "client_answers_reconciled",
+}
+
 
 def record_project_change(
     db: Session,
@@ -13,6 +22,8 @@ def record_project_change(
     summary: str,
 ) -> ProjectChange:
     project.state_revision += 1
+    if operation_type in SCOPE_CHANGE_OPERATIONS:
+        project.scope_revision += 1
     change = ProjectChange(
         project_id=project.id,
         revision=project.state_revision,

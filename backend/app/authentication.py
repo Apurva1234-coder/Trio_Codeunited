@@ -1,0 +1,79 @@
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from secrets import token_urlsafe
+
+from fastapi import Depends, Header, HTTPException
+from pwdlib import PasswordHash
+from sqlalchemy import delete, or_, select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import AuthSession, ProjectMembership, User
+
+PASSWORD_HASHER = PasswordHash.recommended()
+SESSION_LIFETIME = timedelta(hours=12)
+
+
+def hash_password(password: str) -> str:
+    return PASSWORD_HASHER.hash(password)
+
+
+def verify_password(password: str, encoded: str) -> bool:
+    return PASSWORD_HASHER.verify(password, encoded)
+
+
+def issue_session(db: Session, user: User) -> str:
+    now = datetime.now(UTC)
+    db.execute(
+        delete(AuthSession).where(
+            or_(AuthSession.expires_at < now, AuthSession.revoked_at.is_not(None))
+        )
+    )
+    token = token_urlsafe(32)
+    db.add(
+        AuthSession(
+            user_id=user.id,
+            token_hash=sha256(token.encode()).hexdigest(),
+            expires_at=now + SESSION_LIFETIME,
+        )
+    )
+    return token
+
+
+def get_current_user(
+    authorization: str | None = Header(default=None), db: Session = Depends(get_db)
+) -> User:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(401, "Sign in to continue.", headers={"WWW-Authenticate": "Bearer"})
+    token = authorization.removeprefix("Bearer ").strip()
+    if not token or len(token) > 256:
+        raise HTTPException(401, "Your session is invalid or expired.")
+    token_hash = sha256(token.encode()).hexdigest()
+    session = db.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash))
+    if not session or session.revoked_at:
+        raise HTTPException(401, "Your session is invalid or expired.")
+    expires_at = session.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at <= datetime.now(UTC):
+        raise HTTPException(401, "Your session is invalid or expired.")
+    user = db.get(User, session.user_id)
+    if not user:
+        raise HTTPException(401, "Your session is invalid or expired.")
+    return user
+
+
+def require_project_membership(
+    db: Session, project_id: str, user: User, *, write: bool = False
+) -> ProjectMembership:
+    membership = db.scalar(
+        select(ProjectMembership).where(
+            ProjectMembership.project_id == project_id,
+            ProjectMembership.user_id == user.id,
+        )
+    )
+    if membership is None:
+        raise HTTPException(404, "Project not found.")
+    if write and membership.role == "viewer":
+        raise HTTPException(403, "You have read-only access to this project.")
+    return membership

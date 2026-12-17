@@ -36,20 +36,21 @@ These items describe current repository state; they are not a claim that they we
 - [x] Add versioned human-reviewed everyday-language templates with canonical options
 - [x] Allow editing, reordering, removing, and reviewing a persisted question draft tied to a project revision
 - [ ] Add deterministic conditional follow-up branching from structured answers
-- [ ] Keep external publication disabled until Milestone D authorization and token controls pass
+- [x] Publish reviewed question drafts through scoped public questionnaire links
 
 ## Milestone D — Secure client feedback loop
 
-- [ ] Add authentication, memberships, and project-level authorization
-- [ ] Add scoped, hashed, expiring, revocable questionnaire links
-- [ ] Process structured answers deterministically and open text selectively with Gemini
-- [ ] Reconcile responses transactionally with evidence, idempotency, and stale-version checks
+- [x] Add authentication, memberships, and project-level authorization
+- [x] Add scoped, hashed, expiring, revocable questionnaire links
+- [x] Process known structured answers deterministically; preserve ambiguous answers for review
+- [x] Reconcile responses transactionally with source evidence, idempotency, and stale-version checks
+- [x] Recalculate architecture and blockers and refill the next focused question batch
 
 ## Milestone E — Recalculation, approval, and final brief
 
-- [ ] Recalculate affected capabilities, architecture, blockers, and explainable readiness
-- [ ] Generate editable evidence-backed briefs from canonical project revisions
-- [ ] Record explicit approval and mark it stale after material scope changes
+- [x] Recalculate affected capabilities, architecture, blockers, and explainable readiness
+- [x] Generate editable briefs with current canonical requirements, architecture proposals, and blockers
+- [x] Record explicit client approval or change requests and mark approval stale after material scope/brief changes
 - [ ] Verify the entire developer/client/developer workflow with Playwright
 
 ## Deferred until the text loop is verified

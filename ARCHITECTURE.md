@@ -21,11 +21,16 @@ Next.js workspace
           -> logical component proposals and typed project relationships
           -> deterministic unresolved-decision blockers
           -> versioned developer-reviewed question draft
+          -> hashed, expiring questionnaire shares
+          -> provenance-bearing client responses and deterministic reconciliation
+          -> recalculated graph, blockers, and explainable readiness
+          -> revision-bound client approval links and approval history
           -> interactive architecture graph API and React Flow view
+          -> authenticated project ownership and membership checks
           -> PostgreSQL
 ```
 
-The API supports project creation/listing, text analysis, brief retrieval and editing, requirement updates, and source inspection. The backend owns authoritative project state; Gemini output never directly replaces canonical requirements.
+The API supports authenticated project creation/listing, text analysis, brief retrieval and editing, requirement updates, source inspection, architecture review, readiness, questionnaire publishing, public client answers, and revision-bound scope approvals. The backend owns authoritative project state; Gemini output never directly replaces canonical requirements. Public client endpoints expose only token-scoped questions or an explicitly assembled client review, never internal question intent or unrelated source content.
 
 ## Data ownership
 
@@ -39,6 +44,10 @@ The API supports project creation/listing, text analysis, brief retrieval and ed
 - `ArchitectureComponent`: registry-resolved logical component proposal with stable ID and developer review state.
 - `ProjectRelationship`: project-scoped typed, directional relationship between requirement, capability, and component IDs, with explicit blocker semantics.
 - `QuestionnaireDraft` and `ClarificationQuestion`: stable question IDs, canonical answer options, requirement links, review edits, ordering, and a project revision reference.
+- `User`, `AuthSession`, and `ProjectMembership`: Argon2-backed accounts, hashed opaque bearer-session tokens, expiry/revocation, and server-checked project roles.
+- `QuestionnaireShare`, `QuestionnaireResponse`, and `QuestionnaireAnswer`: revocable token hashes, immutable questionnaire snapshots, idempotency keys, submitted canonical values, and new source evidence.
+- `ProjectApprovalLink` and `ProjectApproval`: one-version public review links and explicit client decisions. Approval is stale when scope or the saved brief revision changes.
+- `Project.scope_revision`: increments for material scope and brief changes independently of general audit revisions.
 - `AnalysisRun`: source-specific response snapshot and model/harness/schema/token/latency metadata.
 - `AnalysisCache`: immutable validated candidate extraction keyed by project, source hash, model and harness/schema versions.
 - `BriefDraft`: separately revisioned user-authored brief text; it is never written into an AI cache.
@@ -55,10 +64,10 @@ The registry layer currently supports generic software, websites, mobile applica
 
 Client source text is untrusted data and is wrapped separately from system instructions. The browser never receives Gemini credentials. Unsupported quotations are reported for review, not converted into genuine missing decisions. Basic negation, exclusion, uncertainty, and contradiction rules catch simple cases only; they do not establish full semantic entailment.
 
-The backend remains a local single-user workspace. Authentication and project-level authorization are required before shared or hosted use. Never expose it to untrusted users or use sensitive client data until authorization is implemented.
+Authentication and project-level authorization are implemented for project APIs. Public links are high-entropy opaque tokens stored as hashes, expire, can be revoked, and are invalidated when their questionnaire/scope snapshot becomes stale. Current rate limits are process-local for account login; distributed public-endpoint rate limiting and deployment hardening remain open before public hosting.
 
 ## Planned boundaries
 
-Add modality-specific preprocessing behind source adapters; deterministic graph, readiness, ontology and questionnaire engines remain separate from the Gemini provider. Keep PostgreSQL as the source of truth; Redis remains optional.
+Add modality-specific preprocessing behind source adapters; deterministic graph, readiness, ontology and questionnaire engines remain separate from the Gemini provider. Keep PostgreSQL as the source of truth; Redis remains optional. The text-based feedback and approval loop is implemented; browser-level end-to-end verification is still pending.
 
 See [END_TO_END_TEXT_WORKFLOW_PLAN.md](docs/END_TO_END_TEXT_WORKFLOW_PLAN.md) for the staged text-first integration plan, canonical state contracts, verification gates, and acceptance journey.

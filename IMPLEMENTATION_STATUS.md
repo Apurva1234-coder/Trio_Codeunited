@@ -24,7 +24,7 @@ Last updated: 2026-12-17
 - Added API coverage for real graph output, unrelated auth/payment components remaining absent, platform-answer blocker removal, cache stability, and preservation of developer component approval.
 - Added migration `dfd191a38780`; it is additive and refuses downgrade when graph records exist. Fresh and existing PostgreSQL schema checks pass.
 - Verified locally: 28 SQLite tests pass; 28 PostgreSQL-configured tests pass including concurrency/rollback integration; Ruff, Alembic upgrade/check, frontend lint, and production build pass. No live Gemini evaluation was run.
-- Remaining: build the reviewed adaptive client-questionnaire and secure answer loop.
+- Remaining: deterministic conditional follow-up branching from structured answers.
 
 ### Milestone C — Persisted developer-reviewed question drafts
 - Added a validated, versioned question template registry with plain-language prompts, internal intent, canonical answer values, helper text, and input types for common decisions.
@@ -32,9 +32,18 @@ Last updated: 2026-12-17
 - Added stable question IDs, related requirement IDs, question draft revisions, and append-only project change events. Manual wording, priority, order, and removal survive cached reanalysis.
 - Added API support to retrieve and edit question drafts. The workspace displays canonical choices and internal intent, and supports edit, reorder, remove, copy, and priority review.
 - Reanalysis and requirement title edits preserve question-to-requirement links. Confirming a requirement closes its active linked question.
-- No client publishing endpoint exists yet; public questionnaire access remains unavailable pending authentication and access controls.
-- Verified locally: 30 SQLite backend tests pass; 31 PostgreSQL-configured tests pass including concurrency/rollback coverage; Ruff, Alembic upgrade/check, frontend lint, and production build pass. No live Gemini evaluation was run.
-- Remaining: deterministic conditional follow-ups, authentication, secure client link and response reconciliation.
+- Authenticated developers can publish and revoke expiring questionnaire links. Tokens are generated with high entropy and only hashes are persisted; the client view returns client-facing question fields without internal intent.
+- Client responses are stored with answer values and source provenance. Known structured decisions reconcile to stable requirement IDs transactionally; contradictions remain reviewable. Architecture, blockers, readiness and the next short question batch are recalculated after submission.
+- Verified locally: 33 SQLite backend tests pass; the full suite passes 34 tests against a fresh migrated PostgreSQL integration database; existing PostgreSQL application migrations upgraded without losing project data; Ruff and Alembic schema check pass. Frontend lint/build verification is being rerun after the final client UI edits. No live Gemini evaluation was run.
+- Remaining: deterministic conditional branching, model-assisted interpretation for ambiguous free text, and browser-level end-to-end tests.
+
+### Milestone D — Authenticated client feedback and approval
+- Added Argon2-backed accounts, expiring/revocable hashed bearer sessions, owner memberships, project filtering, and server-side project authorization.
+- Added scoped and revocable questionnaire links, idempotent public submissions, client response evidence, deterministic canonical updates, conflict preservation, graph recalculation, readiness metrics, and adaptive question batch refill.
+- Added version-bound public scope review links that expose the current requirements, verified quotations, deliverables, and proposed components without source-document access. Clients can explicitly approve or request changes; neither decision is inferred.
+- Readiness reports weighted completeness, architecture readiness, critical blockers, unresolved decisions, and approval state. Saved brief or material scope changes make the previous approval stale.
+- Added an additive PostgreSQL migration for accounts, shares, responses, approvals, and project scope revision. Existing database records were preserved during upgrade.
+- Remaining: richer conditional branching, model-assisted interpretation for ambiguous open text, distributed public-endpoint rate limiting, and browser-level end-to-end tests.
 
 ## Reliability and state integrity milestone
 - Replaced destructive project-wide requirement replacement with stable transactional reconciliation.
@@ -66,13 +75,12 @@ Last updated: 2026-12-17
 - Root `.env` is ignored by Git and mode 600. The actual key is local only.
 
 ## Not yet complete
-- Authentication, project memberships, and project-level authorization.
-- Rate limiting, API request deduplication, source deletion, and production security controls.
-- PDF/image/audio/video ingestion, authenticated client portal, answer reconciliation, readiness scoring, formal scope approval, and localization.
-- Deployment and full end-to-end browser automation.
+- Distributed rate limiting, source deletion, and production security review/deployment hardening.
+- PDF/image/audio/video ingestion and localization.
+- Conditional question branching, model-assisted ambiguous free-text interpretation, and browser-level end-to-end automation.
 
 ## Known limitations
-- This remains a local single-user MVP. Do not expose it to untrusted users or use sensitive client data until authentication and authorization exist.
+- Project APIs now enforce account membership. The workflow has not had a security review or hosted deployment hardening; do not expose it publicly or process sensitive production client data yet.
 - Live Gemini generation can be slow or return transient 5xx/504 errors; retries are bounded and failed analyses are not cached.
 - Identity matching is deterministic and conservative; substantially different synonymous requirement titles may need manual reconciliation.
 - Source semantic validation is rule-based and limited. Human review remains necessary for nuanced language.

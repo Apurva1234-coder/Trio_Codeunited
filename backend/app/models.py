@@ -30,6 +30,7 @@ class Project(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     state_revision: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    scope_revision: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc
@@ -49,6 +50,48 @@ class Project(Base):
     changes: Mapped[list["ProjectChange"]] = relationship(
         back_populates="project", cascade="all, delete-orphan", order_by="ProjectChange.revision"
     )
+    memberships: Mapped[list["ProjectMembership"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan"
+    )
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False, index=True)
+    password_hash: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    memberships: Mapped[list["ProjectMembership"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+class ProjectMembership(Base):
+    __tablename__ = "project_memberships"
+    __table_args__ = (
+        UniqueConstraint("project_id", "user_id", name="uq_project_membership"),
+        CheckConstraint("role IN ('owner', 'editor', 'viewer')", name="ck_project_membership_role"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    role: Mapped[str] = mapped_column(String(24), default="owner", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    project: Mapped[Project] = relationship(back_populates="memberships")
+    user: Mapped[User] = relationship(back_populates="memberships")
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class ProjectChange(Base):
@@ -254,6 +297,84 @@ class ClarificationQuestion(Base):
     manually_reviewed: Mapped[bool] = mapped_column(default=False, nullable=False)
     manual_fields: Mapped[list] = mapped_column(json_type, default=list)
     draft: Mapped[QuestionnaireDraft] = relationship(back_populates="questions")
+
+
+class QuestionnaireShare(Base):
+    __tablename__ = "questionnaire_shares"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    draft_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_drafts.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    questionnaire_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class QuestionnaireResponse(Base):
+    __tablename__ = "questionnaire_responses"
+    __table_args__ = (
+        UniqueConstraint("share_id", "idempotency_key", name="uq_questionnaire_response_idempotency"),
+        UniqueConstraint("share_id", name="uq_questionnaire_response_share"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    share_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_shares.id", ondelete="CASCADE"), index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    questionnaire_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    client_name: Mapped[str] = mapped_column(String(160), default="")
+    updated_requirement_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    answers: Mapped[list["QuestionnaireAnswer"]] = relationship(
+        back_populates="response", cascade="all, delete-orphan"
+    )
+
+
+class QuestionnaireAnswer(Base):
+    __tablename__ = "questionnaire_answers"
+    __table_args__ = (UniqueConstraint("response_id", "question_id", name="uq_response_question_answer"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    response_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_responses.id", ondelete="CASCADE"), index=True)
+    question_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    answer_value: Mapped[dict | list | str | int | float | bool | None] = mapped_column(json_type, nullable=True)
+    answer_text: Mapped[str] = mapped_column(Text, default="")
+    source_id: Mapped[str] = mapped_column(ForeignKey("sources.id", ondelete="RESTRICT"), nullable=False)
+    response: Mapped[QuestionnaireResponse] = relationship(back_populates="answers")
+
+
+class ProjectApprovalLink(Base):
+    __tablename__ = "project_approval_links"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    scope_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    brief_draft_revision: Mapped[int] = mapped_column(Integer, nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class ProjectApproval(Base):
+    __tablename__ = "project_approvals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    link_id: Mapped[str] = mapped_column(ForeignKey("project_approval_links.id", ondelete="RESTRICT"), unique=True, index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    scope_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    brief_draft_revision: Mapped[int] = mapped_column(Integer, nullable=True)
+    decision: Mapped[str] = mapped_column(String(24), nullable=False)
+    client_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    comment: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class AnalysisRun(Base):

@@ -15,9 +15,19 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.authentication import get_current_user
 from app.database import Base, get_db
 from app.main import app
-from app.models import AnalysisCache, AnalysisRun, Project, ProjectChange, Requirement, Source
+from app.models import (
+    AnalysisCache,
+    AnalysisRun,
+    Project,
+    ProjectChange,
+    ProjectMembership,
+    Requirement,
+    Source,
+    User,
+)
 from app.schemas import AnalysisCandidate
 
 DATABASE_URL = os.getenv("POSTGRES_TEST_DATABASE_URL")
@@ -63,11 +73,20 @@ def _candidate():
 def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
     engine, factory = _setup()
     previous_override = app.dependency_overrides.get(get_db)
+    previous_auth_override = app.dependency_overrides.get(get_current_user)
     app.dependency_overrides[get_db] = _db_override(factory)
     db = factory()
+    user_id = "f0000000-0000-4000-8000-000000000001"
+    if db.get(User, user_id) is None:
+        db.add(User(id=user_id, email="briefready-test@example.com", password_hash="test-only"))
+        db.flush()
     project = Project(name="Postgres concurrency integration")
     db.add(project)
+    db.flush()
+    db.add(ProjectMembership(project_id=project.id, user_id=user_id, role="owner"))
     db.commit()
+    integration_user = User(id=user_id, email="briefready-test@example.com", password_hash="test-only")
+    app.dependency_overrides[get_current_user] = lambda: integration_user
     project_id = project.id
     db.close()
     calls = 0
@@ -190,6 +209,10 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
             app.dependency_overrides.pop(get_db, None)
         else:
             app.dependency_overrides[get_db] = previous_override
+        if previous_auth_override is None:
+            app.dependency_overrides.pop(get_current_user, None)
+        else:
+            app.dependency_overrides[get_current_user] = previous_auth_override
 
 
 def _post(path: str, body: dict):

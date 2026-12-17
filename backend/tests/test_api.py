@@ -6,9 +6,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.ai.provider import ProviderNotConfigured
+from app.authentication import get_current_user
 from app.database import Base, get_db
 from app.main import app
-from app.models import Requirement
+from app.models import Requirement, User
 from app.schemas import AnalysisCandidate
 
 engine = create_engine(
@@ -18,6 +19,15 @@ engine = create_engine(
 )
 TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 Base.metadata.create_all(bind=engine)
+TEST_USER = User(
+    id="f0000000-0000-4000-8000-000000000001",
+    email="briefready-test@example.com",
+    password_hash="test-only",
+)
+with TestingSession() as setup_db:
+    if setup_db.get(User, TEST_USER.id) is None:
+        setup_db.add(TEST_USER)
+        setup_db.commit()
 
 
 def override_get_db() -> Generator[Session, None, None]:
@@ -29,6 +39,7 @@ def override_get_db() -> Generator[Session, None, None]:
 
 
 app.dependency_overrides[get_db] = override_get_db
+app.dependency_overrides[get_current_user] = lambda: TEST_USER
 
 
 def test_create_and_list_projects():
@@ -41,6 +52,49 @@ def test_create_and_list_projects():
         listed = client.get("/api/v1/projects")
         assert listed.status_code == 200
         assert any(item["id"] == project["id"] for item in listed.json())
+
+
+def test_auth_registration_login_project_isolation_and_logout():
+    current_override = app.dependency_overrides.pop(get_current_user)
+    try:
+        with TestClient(app) as client:
+            assert client.get("/api/v1/projects").status_code == 401
+            first = client.post(
+                "/api/v1/auth/register",
+                json={"email": "Owner@Example.com", "password": "long-test-password-123"},
+            )
+            assert first.status_code == 201
+            first_token = first.json()["access_token"]
+            owner_headers = {"Authorization": f"Bearer {first_token}"}
+            project = client.post(
+                "/api/v1/projects", json={"name": "Private workspace"}, headers=owner_headers
+            ).json()
+
+            second = client.post(
+                "/api/v1/auth/register",
+                json={"email": "other@example.com", "password": "another-long-password-123"},
+            )
+            assert second.status_code == 201
+            other_headers = {"Authorization": f"Bearer {second.json()['access_token']}"}
+            assert client.get("/api/v1/projects", headers=other_headers).json() == []
+            assert client.get(
+                f"/api/v1/projects/{project['id']}/brief", headers=other_headers
+            ).status_code == 404
+
+            login = client.post(
+                "/api/v1/auth/login",
+                json={"email": "owner@example.com", "password": "long-test-password-123"},
+            )
+            assert login.status_code == 200
+            assert client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+            ).status_code == 200
+            logged_out = client.post("/api/v1/auth/logout", headers=owner_headers)
+            assert logged_out.status_code == 204
+            assert client.get("/api/v1/auth/me", headers=owner_headers).status_code == 401
+    finally:
+        app.dependency_overrides[get_current_user] = current_override
 
 
 def test_analysis_without_key_returns_configuration_error(monkeypatch):
@@ -429,6 +483,107 @@ def test_client_followup_reconciles_domain_slot_to_the_same_stable_requirement(m
             "Supported mobile platforms" in blocker["explanation"]
             for blocker in graph["blockers"]
         )
+
+
+def test_client_questionnaire_submit_preserves_provenance_and_updates_readiness(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "website",
+                "overview": "A bakery website.",
+                "requirements": [
+                    {"title": "Launch date", "category": "timeline", "status": "missing"},
+                    {"title": "Online ordering", "status": "confirmed", "evidence": [{"quote": "online ordering"}]},
+                ],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Bakery questionnaire"}).json()
+        analyzed = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "We need a bakery website with online ordering."},
+        )
+        assert analyzed.status_code == 200
+        draft = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft").json()
+        question = next(item for item in draft["questions"] if item["question_type"] == "date")
+        share = client.post(
+            f"/api/v1/projects/{project['id']}/questionnaire-links", json={"expires_in_days": 7}
+        )
+        assert share.status_code == 201
+        token = share.json()["url"].rsplit("/", 1)[-1]
+        public_view = client.get(f"/api/v1/public/questionnaires/{token}")
+        assert public_view.status_code == 200
+        assert "internal_intent" not in str(public_view.json())
+        submitted = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "client-answer-1"},
+            json={"client_name": "Sam", "answers": [{"question_id": question["id"], "value": "2027-02-15", "note": "",}]},
+        )
+        assert submitted.status_code == 200, submitted.text
+        assert submitted.json()["updated_requirement_count"] == 1
+        replay = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "client-answer-1"},
+            json={"client_name": "Sam", "answers": [{"question_id": question["id"], "value": "2027-02-15", "note": "",}]},
+        )
+        assert replay.status_code == 200
+        assert replay.json()["response_id"] == submitted.json()["response_id"]
+        assert client.get(f"/api/v1/public/questionnaires/{token}").status_code == 410
+        refreshed = client.get(f"/api/v1/projects/{project['id']}/brief").json()
+        date_requirement = next(item for item in refreshed["requirements"] if item["category"] == "timeline")
+        assert date_requirement["status"] == "confirmed"
+        assert "2027-02-15" in date_requirement["evidence"][0]["quote"]
+
+
+def test_public_scope_approval_records_client_decision_and_becomes_stale(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "overview": "A simple bakery site.",
+                "requirements": [{"title": "Bakery website", "status": "confirmed", "evidence": [{"quote": "bakery website"}]}],
+                "deliverables": [{"title": "Website", "evidence": [{"quote": "website"}]}],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Bakery approval"}).json()
+        assert client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "I need a bakery website."},
+        ).status_code == 200
+        approval_link = client.post(
+            f"/api/v1/projects/{project['id']}/approval-links", json={"expires_in_days": 7}
+        )
+        assert approval_link.status_code == 201
+        token = approval_link.json()["url"].rsplit("/", 1)[-1]
+        reviewed = client.get(f"/api/v1/public/approvals/{token}")
+        assert reviewed.status_code == 200
+        assert reviewed.json()["requirements"][0]["title"] == "Bakery website"
+        approved = client.post(
+            f"/api/v1/public/approvals/{token}",
+            headers={"Idempotency-Key": "approval-1"},
+            json={"client_name": "Sam", "decision": "approved", "comment": "Looks right."},
+        )
+        assert approved.status_code == 201
+        replay = client.post(
+            f"/api/v1/public/approvals/{token}",
+            headers={"Idempotency-Key": "approval-1"},
+            json={"client_name": "Sam", "decision": "approved", "comment": "Looks right."},
+        )
+        assert replay.status_code == 201
+        assert replay.json()["approval_id"] == approved.json()["approval_id"]
+        readiness = client.get(f"/api/v1/projects/{project['id']}/readiness").json()
+        assert readiness["current_scope_approval"] == "approved"
+        client.patch(
+            f"/api/v1/projects/{project['id']}/brief", json={"edited_text": "Updated scope text"}
+        )
+        readiness = client.get(f"/api/v1/projects/{project['id']}/readiness").json()
+        assert readiness["current_scope_approval"] == "stale"
 
 
 def test_registry_normalization_preserves_a_legacy_requirement_identity(monkeypatch):

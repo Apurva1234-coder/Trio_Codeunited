@@ -2,13 +2,117 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class RequirementStatus(StrEnum):
     confirmed = "confirmed"
     unclear = "unclear"
     missing = "missing"
+
+
+class UserCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=12, max_length=200)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=200)
+
+
+class UserRead(BaseModel):
+    id: str
+    email: EmailStr
+
+
+class SessionRead(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    user: UserRead
+
+
+class ShareCreate(BaseModel):
+    expires_in_days: int = Field(default=14, ge=1, le=90)
+
+
+class QuestionnaireShareRead(BaseModel):
+    id: str
+    url: str
+    expires_at: datetime
+
+
+class PublicQuestion(BaseModel):
+    id: str
+    text: str
+    question_type: str
+    options: list[dict]
+    help_text: str
+    required: bool = False
+
+
+class PublicQuestionnaireRead(BaseModel):
+    project_name: str
+    introduction: str
+    questionnaire_revision: int
+    questions: list[PublicQuestion]
+
+
+class QuestionnaireAnswerInput(BaseModel):
+    question_id: str
+    value: str | list[str] | int | float | bool | None
+    note: str = Field(default="", max_length=2000)
+
+
+class QuestionnaireSubmit(BaseModel):
+    answers: list[QuestionnaireAnswerInput] = Field(min_length=1, max_length=50)
+    client_name: str = Field(default="", max_length=160)
+
+
+class QuestionnaireSubmitRead(BaseModel):
+    submitted: bool
+    response_id: str
+    project_revision: int
+    updated_requirement_count: int
+
+
+class ReadinessRead(BaseModel):
+    project_id: str
+    project_revision: int
+    requirement_completeness: float
+    category_readiness: list[dict]
+    architecture_readiness: float
+    development_ready: bool
+    confirmed_count: int
+    unclear_count: int
+    missing_count: int
+    critical_blockers: list[dict]
+    unresolved_decisions: list[dict]
+    current_scope_approval: str
+
+
+class ApprovalLinkRead(BaseModel):
+    id: str
+    url: str
+    expires_at: datetime
+
+
+class PublicApprovalRead(BaseModel):
+    project_name: str
+    project_revision: int
+    brief_draft_revision: int | None
+    overview: str
+    requirements: list[dict]
+    deliverables: list[str]
+    proposed_components: list[dict]
+    unresolved_decisions: list[str]
+
+
+class PublicApprovalSubmit(BaseModel):
+    client_name: str = Field(min_length=1, max_length=160)
+    decision: Literal["approved", "changes_requested"]
+    comment: str = Field(default="", max_length=4000)
 
 
 class EvidenceCandidate(BaseModel):

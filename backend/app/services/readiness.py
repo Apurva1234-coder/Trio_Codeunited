@@ -1,0 +1,92 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import (
+    ArchitectureComponent,
+    BriefDraft,
+    Project,
+    ProjectApproval,
+    ProjectApprovalLink,
+    Requirement,
+)
+from app.services.architecture import project_graph
+
+WEIGHTS = {"low": 1, "medium": 2, "high": 3, "critical": 4}
+
+
+def project_readiness(db: Session, project: Project) -> dict:
+    requirements = db.scalars(
+        select(Requirement).where(Requirement.project_id == project.id)
+    ).all()
+    applicable = [row for row in requirements if row.disposition != "excluded"]
+    total_weight = sum(WEIGHTS.get(row.importance, 2) for row in applicable)
+    category_weights: dict[str, list[int]] = {}
+    for row in applicable:
+        category = row.category or "general"
+        category_weights.setdefault(category, [0, 0])
+        weight = WEIGHTS.get(row.importance, 2)
+        category_weights[category][0] += weight
+        if row.status == "confirmed" and row.review_state == "clear" and row.origin != "inferred":
+            category_weights[category][1] += weight
+    resolved_weight = sum(
+        WEIGHTS.get(row.importance, 2)
+        for row in applicable
+        if row.status == "confirmed" and row.review_state == "clear" and row.origin != "inferred"
+    )
+    completeness = round(100 * resolved_weight / total_weight, 1) if total_weight else 100.0
+
+    graph = project_graph(db, project.id)
+    components = db.scalars(
+        select(ArchitectureComponent).where(
+            ArchitectureComponent.project_id == project.id,
+            ArchitectureComponent.active.is_(True),
+        )
+    ).all()
+    blocked_ids = {item["component_id"] for item in graph["blockers"]}
+    architecture_readiness = (
+        round(100 * (len(components) - len(blocked_ids)) / len(components), 1)
+        if components
+        else 100.0
+    )
+    unresolved = [
+        {"id": row.id, "title": row.title, "status": row.status, "importance": row.importance}
+        for row in applicable
+        if row.status != "confirmed" or row.review_state != "clear"
+    ]
+    conflicts = any(row.review_state == "required" for row in applicable)
+    draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project.id))
+    approvals = db.scalars(
+        select(ProjectApproval)
+        .join(ProjectApprovalLink, ProjectApprovalLink.id == ProjectApproval.link_id)
+        .where(ProjectApprovalLink.project_id == project.id)
+        .order_by(ProjectApproval.created_at.desc())
+    ).all()
+    current_approval = "pending"
+    if approvals:
+        approval = approvals[0]
+        if approval.scope_revision != project.scope_revision or approval.brief_draft_revision != (draft.revision if draft else None):
+            current_approval = "stale"
+        else:
+            current_approval = approval.decision
+    return {
+        "project_id": project.id,
+        "project_revision": project.state_revision,
+        "requirement_completeness": completeness,
+        "category_readiness": [
+            {
+                "category": category,
+                "completeness": round(100 * values[1] / values[0], 1) if values[0] else 100.0,
+                "resolved_weight": values[1],
+                "total_weight": values[0],
+            }
+            for category, values in sorted(category_weights.items())
+        ],
+        "architecture_readiness": architecture_readiness,
+        "development_ready": completeness >= 100 and not graph["blockers"] and not conflicts and not unresolved and current_approval == "approved",
+        "confirmed_count": sum(row.status == "confirmed" for row in applicable),
+        "unclear_count": sum(row.status == "unclear" for row in applicable),
+        "missing_count": sum(row.status == "missing" for row in applicable),
+        "critical_blockers": graph["blockers"],
+        "unresolved_decisions": unresolved,
+        "current_scope_approval": current_approval,
+    }

@@ -48,11 +48,30 @@ export type Brief = {
 };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const TOKEN_KEY = "briefready_access_token";
+
+export type Account = { id: string; email: string };
+export type AuthSession = { access_token: string; token_type: "bearer"; expires_in: number; user: Account };
+export type PublicQuestion = { id: string; text: string; question_type: string; options: { value: string; label: string }[]; help_text: string; required: boolean };
+export type PublicQuestionnaire = { project_name: string; introduction: string; questionnaire_revision: number; questions: PublicQuestion[] };
+export type Readiness = { project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
+export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
+
+export function storedAccessToken() {
+  return typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function storeAccessToken(token: string | null) {
+  if (typeof window === "undefined") return;
+  if (token) window.localStorage.setItem(TOKEN_KEY, token);
+  else window.localStorage.removeItem(TOKEN_KEY);
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API}${path}`, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+    const token = storedAccessToken();
+    response = await fetch(`${API}${path}`, { ...init, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers } });
   } catch {
     throw new Error("The BriefReady API is unreachable. Start the backend at http://localhost:8000.");
   }
@@ -63,8 +82,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
+export function registerAccount(email: string, password: string) {
+  return request<AuthSession>("/api/v1/auth/register", { method: "POST", body: JSON.stringify({ email, password }) });
+}
+
+export function loginAccount(email: string, password: string) {
+  return request<AuthSession>("/api/v1/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+}
+
+export function getCurrentAccount() {
+  return request<Account>("/api/v1/auth/me");
+}
+
+export function logoutAccount() {
+  return request<void>("/api/v1/auth/logout", { method: "POST" });
+}
+
 export function listProjects() {
   return request<Project[]>("/api/v1/projects");
+}
+
+export function getProjectBrief(projectId: string) {
+  return request<Brief>(`/api/v1/projects/${projectId}/brief`);
 }
 
 export function createProject(name: string) {
@@ -109,4 +148,40 @@ export function updateBrief(projectId: string, editedText: string) {
     method: "PATCH",
     body: JSON.stringify({ edited_text: editedText }),
   });
+}
+
+export function getProjectReadiness(projectId: string) {
+  return request<Readiness>(`/api/v1/projects/${projectId}/readiness`);
+}
+
+export function createQuestionnaireLink(projectId: string) {
+  return request<{ id: string; url: string; expires_at: string }>(`/api/v1/projects/${projectId}/questionnaire-links`, { method: "POST", body: JSON.stringify({ expires_in_days: 14 }) });
+}
+
+export function createApprovalLink(projectId: string) {
+  return request<{ id: string; url: string; expires_at: string }>(`/api/v1/projects/${projectId}/approval-links`, { method: "POST", body: JSON.stringify({ expires_in_days: 14 }) });
+}
+
+export function revokeQuestionnaireLink(projectId: string, shareId: string) {
+  return request<void>(`/api/v1/projects/${projectId}/questionnaire-links/${shareId}`, { method: "DELETE" });
+}
+
+export function revokeApprovalLink(projectId: string, linkId: string) {
+  return request<void>(`/api/v1/projects/${projectId}/approval-links/${linkId}`, { method: "DELETE" });
+}
+
+export function getPublicQuestionnaire(token: string) {
+  return request<PublicQuestionnaire>(`/api/v1/public/questionnaires/${encodeURIComponent(token)}`);
+}
+
+export function submitPublicQuestionnaire(token: string, answers: { question_id: string; value: string | string[] | number | null; note: string }[], client_name: string, idempotencyKey: string) {
+  return request<{ submitted: boolean; response_id: string; project_revision: number; updated_requirement_count: number }>(`/api/v1/public/questionnaires/${encodeURIComponent(token)}/responses`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ answers, client_name }) });
+}
+
+export function getPublicApproval(token: string) {
+  return request<PublicApproval>(`/api/v1/public/approvals/${encodeURIComponent(token)}`);
+}
+
+export function submitPublicApproval(token: string, body: { client_name: string; decision: "approved" | "changes_requested"; comment: string }, idempotencyKey: string) {
+  return request<{ recorded: boolean; approval_id: string; decision: string }>(`/api/v1/public/approvals/${encodeURIComponent(token)}`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify(body) });
 }

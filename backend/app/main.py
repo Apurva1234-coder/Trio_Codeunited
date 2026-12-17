@@ -1,13 +1,23 @@
 import logging
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from secrets import token_urlsafe
+from time import monotonic
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.ai.prompts import HARNESS_VERSION
 from app.ai.provider import ProviderFailure, ProviderNotConfigured, analyze_with_gemini
+from app.authentication import (
+    get_current_user,
+    hash_password,
+    issue_session,
+    require_project_membership,
+    verify_password,
+)
 from app.config import get_settings
 from app.database import get_db
 from app.engines import (
@@ -24,14 +34,21 @@ from app.models import (
     AnalysisCache,
     AnalysisRun,
     ArchitectureComponent,
+    AuthSession,
     BriefDraft,
     ClarificationQuestion,
     Project,
+    ProjectApproval,
+    ProjectApprovalLink,
     ProjectChange,
+    ProjectMembership,
     ProjectRelationship,
     QuestionnaireDraft,
+    QuestionnaireResponse,
+    QuestionnaireShare,
     Requirement,
     Source,
+    User,
 )
 from app.registries import (
     CAPABILITY_REGISTRY,
@@ -44,26 +61,42 @@ from app.schemas import (
     AnalysisCandidate,
     AnalysisRequest,
     AnalysisResponse,
+    ApprovalLinkRead,
     ArchitectureComponentUpdate,
     BriefRead,
     BriefUpdate,
+    LoginRequest,
     ProjectChangeRead,
     ProjectCreate,
     ProjectGraphRead,
     ProjectRead,
+    PublicApprovalRead,
+    PublicApprovalSubmit,
+    PublicQuestionnaireRead,
     QuestionnaireDraftRead,
+    QuestionnaireShareRead,
+    QuestionnaireSubmit,
+    QuestionnaireSubmitRead,
     QuestionUpdate,
+    ReadinessRead,
     RequirementUpdate,
+    SessionRead,
+    ShareCreate,
     SourceRead,
+    UserCreate,
+    UserRead,
 )
 from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.project_state import record_project_change, requirement_state_signature
+from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
 from app.services.questionnaire import draft_question_read, reconcile_questionnaire_draft
+from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("briefready")
 settings = get_settings()
+_login_attempts: dict[str, list[float]] = {}
 
 app = FastAPI(title="BriefReady API", version="0.2.0")
 app.add_middleware(
@@ -71,7 +104,7 @@ app.add_middleware(
     allow_origins=[settings.frontend_url],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 
@@ -149,16 +182,133 @@ def _active_questionnaire(db: Session, project_id: str) -> tuple[QuestionnaireDr
     return draft, [draft_question_read(row) for row in rows]
 
 
+def _token_digest(token: str) -> str:
+    return sha256(token.encode()).hexdigest()
+
+
+def _load_live_questionnaire_share(db: Session, token: str):
+    share = db.scalar(
+        select(QuestionnaireShare).where(QuestionnaireShare.token_hash == _token_digest(token))
+    )
+    if not share:
+        raise HTTPException(404, "This questionnaire link is invalid or expired.")
+    expires_at = share.expires_at.replace(tzinfo=UTC) if share.expires_at.tzinfo is None else share.expires_at
+    if share.revoked_at or expires_at <= datetime.now(UTC):
+        raise HTTPException(410, "This questionnaire link is no longer active.")
+    project = db.get(Project, share.project_id)
+    if not project:
+        raise HTTPException(404, "This questionnaire is no longer available.")
+    try:
+        draft = validate_share_current(db, share, project)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return share, project, draft
+
+
+def _load_live_approval_link(db: Session, token: str):
+    link = db.scalar(
+        select(ProjectApprovalLink).where(ProjectApprovalLink.token_hash == _token_digest(token))
+    )
+    if not link:
+        raise HTTPException(404, "This approval link is invalid or expired.")
+    expires_at = link.expires_at.replace(tzinfo=UTC) if link.expires_at.tzinfo is None else link.expires_at
+    if link.revoked_at or expires_at <= datetime.now(UTC):
+        raise HTTPException(410, "This approval link is no longer active.")
+    project = db.get(Project, link.project_id)
+    if not project:
+        raise HTTPException(404, "This project is no longer available.")
+    draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project.id))
+    if project.scope_revision != link.scope_revision or (draft.revision if draft else None) != link.brief_draft_revision:
+        raise HTTPException(409, "The project scope changed after this link was created. Ask the project owner for an updated brief.")
+    return link, project, draft
+
+
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok", "environment": settings.app_env}
 
 
+@app.post("/api/v1/auth/register", response_model=SessionRead, status_code=201)
+def register(body: UserCreate, db: Session = Depends(get_db)):
+    email = str(body.email).strip().casefold()
+    if db.scalar(select(User.id).where(User.email == email)):
+        raise HTTPException(409, "An account with this email already exists.")
+    is_first_account = db.scalar(select(func.count()).select_from(User)) == 0
+    user = User(email=email, password_hash=hash_password(body.password))
+    db.add(user)
+    db.flush()
+    if is_first_account and settings.app_env.casefold() == "development":
+        legacy_projects = db.scalars(
+            select(Project).where(
+                ~exists().where(ProjectMembership.project_id == Project.id)
+            )
+        ).all()
+        for project in legacy_projects:
+            db.add(ProjectMembership(project_id=project.id, user_id=user.id, role="owner"))
+    token = issue_session(db, user)
+    db.commit()
+    return SessionRead(
+        access_token=token,
+        expires_in=12 * 60 * 60,
+        user=UserRead(id=user.id, email=user.email),
+    )
+
+
+@app.post("/api/v1/auth/login", response_model=SessionRead)
+def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    now = monotonic()
+    client_key = request.client.host if request.client else "unknown"
+    recent = [timestamp for timestamp in _login_attempts.get(client_key, []) if now - timestamp < 600]
+    if len(recent) >= 10:
+        raise HTTPException(429, "Too many sign-in attempts. Wait a few minutes and try again.")
+    recent.append(now)
+    _login_attempts[client_key] = recent
+    email = str(body.email).strip().casefold()
+    user = db.scalar(select(User).where(User.email == email))
+    if not user or not verify_password(body.password, user.password_hash):
+        raise HTTPException(401, "Email or password is incorrect.")
+    token = issue_session(db, user)
+    db.commit()
+    return SessionRead(
+        access_token=token,
+        expires_in=12 * 60 * 60,
+        user=UserRead(id=user.id, email=user.email),
+    )
+
+
+@app.get("/api/v1/auth/me", response_model=UserRead)
+def current_account(user: User = Depends(get_current_user)):
+    return UserRead(id=user.id, email=user.email)
+
+
+@app.post("/api/v1/auth/logout", status_code=204)
+def logout(
+    authorization: str | None = Header(default=None),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    token = (authorization or "").removeprefix("Bearer ").strip()
+    token_hash = sha256(token.encode()).hexdigest()
+    session = db.scalar(
+        select(AuthSession).where(
+            AuthSession.token_hash == token_hash, AuthSession.user_id == user.id
+        )
+    )
+    if session and not session.revoked_at:
+        session.revoked_at = datetime.now(UTC)
+        db.commit()
+
+
 @app.post("/api/v1/projects", response_model=ProjectRead, status_code=201)
-def create_project(body: ProjectCreate, db: Session = Depends(get_db)):
+def create_project(
+    body: ProjectCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     project = Project(name=body.name.strip())
     db.add(project)
     db.flush()
+    db.add(ProjectMembership(project_id=project.id, user_id=user.id, role="owner"))
     record_project_change(
         db,
         project,
@@ -173,15 +323,21 @@ def create_project(body: ProjectCreate, db: Session = Depends(get_db)):
 
 
 @app.get("/api/v1/projects", response_model=list[ProjectRead])
-def list_projects(db: Session = Depends(get_db)):
+def list_projects(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return [
         project_read(project)
-        for project in db.scalars(select(Project).order_by(Project.updated_at.desc())).all()
+        for project in db.scalars(
+            select(Project).join(ProjectMembership).where(ProjectMembership.user_id == user.id)
+            .order_by(Project.updated_at.desc())
+        ).all()
     ]
 
 
 @app.get("/api/v1/projects/{project_id}/changes", response_model=list[ProjectChangeRead])
-def list_project_changes(project_id: str, db: Session = Depends(get_db)):
+def list_project_changes(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
     if not db.get(Project, project_id):
         raise HTTPException(404, "Project not found.")
     return db.scalars(
@@ -192,14 +348,20 @@ def list_project_changes(project_id: str, db: Session = Depends(get_db)):
 
 
 @app.get("/api/v1/projects/{project_id}/architecture", response_model=ProjectGraphRead)
-def get_project_architecture(project_id: str, db: Session = Depends(get_db)):
+def get_project_architecture(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
     if not db.get(Project, project_id):
         raise HTTPException(404, "Project not found.")
     return project_graph(db, project_id)
 
 
 @app.get("/api/v1/projects/{project_id}/questionnaire-draft", response_model=QuestionnaireDraftRead)
-def get_questionnaire_draft(project_id: str, db: Session = Depends(get_db)):
+def get_questionnaire_draft(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(404, "Project not found.")
@@ -214,14 +376,412 @@ def get_questionnaire_draft(project_id: str, db: Session = Depends(get_db)):
     }
 
 
+@app.post("/api/v1/projects/{project_id}/questionnaire-links", response_model=QuestionnaireShareRead, status_code=201)
+def create_questionnaire_link(
+    project_id: str,
+    body: ShareCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
+    if not project or not draft:
+        raise HTTPException(404, "Create a question draft before sharing a questionnaire.")
+    if not db.scalar(
+        select(ClarificationQuestion.id).where(
+            ClarificationQuestion.draft_id == draft.id,
+            ClarificationQuestion.active.is_(True),
+        )
+    ):
+        raise HTTPException(422, "There are no active questions to share.")
+    for previous in db.scalars(
+        select(QuestionnaireShare).where(
+            QuestionnaireShare.project_id == project_id,
+            QuestionnaireShare.revoked_at.is_(None),
+        )
+    ).all():
+        previous.revoked_at = datetime.now(UTC)
+    token = token_urlsafe(32)
+    expires_at = datetime.now(UTC).replace(microsecond=0) + timedelta(days=body.expires_in_days)
+    share = QuestionnaireShare(
+        project_id=project_id,
+        draft_id=draft.id,
+        token_hash=_token_digest(token),
+        questionnaire_revision=draft.revision,
+        project_revision=project.state_revision + 1,
+        expires_at=expires_at,
+        created_by=user.id,
+    )
+    db.add(share)
+    db.flush()
+    record_project_change(
+        db, project, origin="developer", operation_type="questionnaire_link_created",
+        affected_ids=[share.id], summary="Created a secure client questionnaire link.",
+    )
+    share.project_revision = project.state_revision
+    db.commit()
+    return QuestionnaireShareRead(
+        id=share.id,
+        url=f"{settings.frontend_url.rstrip('/')}/client/{token}",
+        expires_at=share.expires_at,
+    )
+
+
+@app.delete("/api/v1/projects/{project_id}/questionnaire-links/{share_id}", status_code=204)
+def revoke_questionnaire_link(
+    project_id: str,
+    share_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_project_membership(db, project_id, user, write=True)
+    share = db.scalar(
+        select(QuestionnaireShare).where(
+            QuestionnaireShare.id == share_id,
+            QuestionnaireShare.project_id == project_id,
+        )
+    )
+    if not share:
+        raise HTTPException(404, "Questionnaire link not found.")
+    if not share.revoked_at:
+        share.revoked_at = datetime.now(UTC)
+        db.commit()
+
+
+@app.get("/api/v1/public/questionnaires/{token}", response_model=PublicQuestionnaireRead)
+def read_public_questionnaire(token: str, db: Session = Depends(get_db)):
+    share, project, draft = _load_live_questionnaire_share(db, token)
+    questions = db.scalars(
+        select(ClarificationQuestion).where(
+            ClarificationQuestion.draft_id == draft.id,
+            ClarificationQuestion.active.is_(True),
+        ).order_by(ClarificationQuestion.position)
+    ).all()
+    if db.scalar(select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)):
+        raise HTTPException(410, "This questionnaire has already been submitted.")
+    return PublicQuestionnaireRead(
+        project_name=project.name,
+        introduction="Please answer the questions below. If you are unsure, choose the option that says so or leave a note.",
+        questionnaire_revision=draft.revision,
+        questions=[
+            {
+                "id": question.id,
+                "text": question.text,
+                "question_type": question.question_type,
+                "options": question.options or [],
+                "help_text": question.help_text,
+                "required": False,
+            }
+            for question in questions
+        ],
+    )
+
+
+@app.post("/api/v1/public/questionnaires/{token}/responses", response_model=QuestionnaireSubmitRead)
+def submit_public_questionnaire(
+    token: str,
+    body: QuestionnaireSubmit,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    db: Session = Depends(get_db),
+):
+    digest = _token_digest(token)
+    share = db.scalar(select(QuestionnaireShare).where(QuestionnaireShare.token_hash == digest))
+    if not share:
+        raise HTTPException(404, "This questionnaire link is invalid or expired.")
+    if not idempotency_key or len(idempotency_key) > 120:
+        raise HTTPException(400, "A valid Idempotency-Key header is required.")
+    prior = db.scalar(
+        select(QuestionnaireResponse).where(
+            QuestionnaireResponse.share_id == share.id,
+            QuestionnaireResponse.idempotency_key == idempotency_key,
+        )
+    )
+    if prior:
+        return QuestionnaireSubmitRead(
+            submitted=True, response_id=prior.id, project_revision=prior.project_revision,
+            updated_requirement_count=prior.updated_requirement_count,
+        )
+    if db.scalar(select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)):
+        raise HTTPException(409, "A response has already been submitted for this questionnaire.")
+    project = db.scalar(select(Project).where(Project.id == share.project_id).with_for_update())
+    if not project:
+        raise HTTPException(404, "This questionnaire is no longer available.")
+    prior = db.scalar(
+        select(QuestionnaireResponse).where(
+            QuestionnaireResponse.share_id == share.id,
+            QuestionnaireResponse.idempotency_key == idempotency_key,
+        )
+    )
+    if prior:
+        return QuestionnaireSubmitRead(
+            submitted=True, response_id=prior.id, project_revision=prior.project_revision,
+            updated_requirement_count=prior.updated_requirement_count,
+        )
+    share, project, draft = _load_live_questionnaire_share(db, token)
+    expires_at = share.expires_at.replace(tzinfo=UTC) if share.expires_at.tzinfo is None else share.expires_at
+    if expires_at <= datetime.now(UTC):
+        raise HTTPException(410, "This questionnaire link is no longer active.")
+    active_questions = db.scalars(
+        select(ClarificationQuestion).where(
+            ClarificationQuestion.draft_id == draft.id,
+            ClarificationQuestion.active.is_(True),
+        )
+    ).all()
+    question_map = {question.id: question for question in active_questions}
+    try:
+        response, updated_count, questions_changed = apply_questionnaire_response(
+            db, project, share, draft, question_map, body.answers, idempotency_key, body.client_name
+        )
+    except ValueError as exc:
+        db.rollback()
+        status_code = 409 if "changed after it was shared" in str(exc) else 422
+        raise HTTPException(status_code, str(exc)) from exc
+    share.revoked_at = datetime.now(UTC)
+    record_project_change(
+        db, project, origin="client", operation_type="client_answers_reconciled",
+        affected_ids=[response.id, *[answer.question_id for answer in response.answers]],
+        summary="Received client clarification answers and updated linked requirements.",
+    )
+    if questions_changed:
+        draft.project_revision = project.state_revision
+    graph_changed, graph_ids = resolve_project_architecture(db, project)
+    if graph_changed:
+        record_project_change(
+            db, project, origin="system", operation_type="architecture_recalculated",
+            affected_ids=graph_ids, summary="Recalculated project components and dependencies after client answers.",
+        )
+    requirements = db.scalars(
+        select(Requirement).where(Requirement.project_id == project.id)
+        .order_by(Requirement.created_at, Requirement.id)
+    ).all()
+    _, active_questions = _active_questionnaire(db, project.id)
+    coverage = {
+        requirement_id
+        for question in active_questions
+        for requirement_id in question.get("related_requirement_ids", [])
+    }
+    generated_questions = build_questions(
+        AnalysisCandidate(),
+        _canonical_data(requirements),
+        question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+    )
+    next_questions = [
+        question for question in generated_questions
+        if not coverage.intersection(question.get("related_requirement_ids", []))
+    ][: max(0, 5 - len(active_questions))]
+    if next_questions:
+        draft, draft_changed, draft_ids = reconcile_questionnaire_draft(
+            db, project, [*active_questions, *next_questions]
+        )
+        if draft_changed:
+            record_project_change(
+                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                affected_ids=draft_ids, summary="Prepared the next focused client clarification questions.",
+            )
+            draft.project_revision = project.state_revision
+    if questions_changed or next_questions:
+        draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project.id))
+        if draft:
+            draft.project_revision = project.state_revision
+    db.commit()
+    return QuestionnaireSubmitRead(
+        submitted=True,
+        response_id=response.id,
+        project_revision=project.state_revision,
+        updated_requirement_count=updated_count,
+    )
+
+
+@app.get("/api/v1/projects/{project_id}/readiness", response_model=ReadinessRead)
+def get_project_readiness(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found.")
+    return project_readiness(db, project)
+
+
+@app.post("/api/v1/projects/{project_id}/approval-links", response_model=ApprovalLinkRead, status_code=201)
+def create_approval_link(
+    project_id: str,
+    body: ShareCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    analysis = db.scalar(
+        select(AnalysisRun).where(AnalysisRun.project_id == project_id)
+        .order_by(AnalysisRun.created_at.desc())
+    )
+    if not project or not analysis:
+        raise HTTPException(404, "Analyze a source before requesting scope approval.")
+    draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
+    for previous in db.scalars(
+        select(ProjectApprovalLink).where(
+            ProjectApprovalLink.project_id == project_id,
+            ProjectApprovalLink.revoked_at.is_(None),
+        )
+    ).all():
+        previous.revoked_at = datetime.now(UTC)
+    token = token_urlsafe(32)
+    expires_at = datetime.now(UTC).replace(microsecond=0) + timedelta(days=body.expires_in_days)
+    link = ProjectApprovalLink(
+        project_id=project_id,
+        token_hash=_token_digest(token),
+        project_revision=project.state_revision + 1,
+        scope_revision=project.scope_revision,
+        brief_draft_revision=draft.revision if draft else None,
+        expires_at=expires_at,
+        created_by=user.id,
+    )
+    db.add(link)
+    db.flush()
+    record_project_change(
+        db, project, origin="developer", operation_type="approval_link_created",
+        affected_ids=[link.id], summary="Created a client scope review link.",
+    )
+    link.project_revision = project.state_revision
+    db.commit()
+    return ApprovalLinkRead(
+        id=link.id,
+        url=f"{settings.frontend_url.rstrip('/')}/client/approval/{token}",
+        expires_at=link.expires_at,
+    )
+
+
+@app.get("/api/v1/public/approvals/{token}", response_model=PublicApprovalRead)
+def get_public_approval(token: str, db: Session = Depends(get_db)):
+    link, project, _draft = _load_live_approval_link(db, token)
+    analysis = db.scalar(
+        select(AnalysisRun).where(AnalysisRun.project_id == project.id)
+        .order_by(AnalysisRun.created_at.desc())
+    )
+    requirements = db.scalars(
+        select(Requirement).where(Requirement.project_id == project.id)
+        .order_by(Requirement.created_at, Requirement.id)
+    ).all()
+    graph = project_graph(db, project.id)
+    return PublicApprovalRead(
+        project_name=project.name,
+        project_revision=link.project_revision,
+        brief_draft_revision=link.brief_draft_revision,
+        overview=(analysis.result or {}).get("overview", "") if analysis else "",
+        requirements=[
+            {
+                "id": row.id,
+                "title": row.title,
+                "description": row.description,
+                "status": row.status,
+                "disposition": row.disposition,
+                "review_state": row.review_state,
+                "evidence": [
+                    {"quote": item.get("quote", "")}
+                    for item in (row.evidence or []) if item.get("verified") and item.get("quote")
+                ],
+            }
+            for row in requirements
+        ],
+        deliverables=(analysis.result or {}).get("deliverables", []) if analysis else [],
+        proposed_components=[
+            {"label": node["label"], "description": node["description"], "status": node["status"]}
+            for node in graph["nodes"] if node["type"] == "component"
+        ],
+        unresolved_decisions=[
+            row.title for row in requirements
+            if row.disposition != "excluded" and (row.status != "confirmed" or row.review_state != "clear")
+        ],
+    )
+
+
+@app.post("/api/v1/public/approvals/{token}", status_code=201)
+def submit_public_approval(
+    token: str,
+    body: PublicApprovalSubmit,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    db: Session = Depends(get_db),
+):
+    if not idempotency_key or len(idempotency_key) > 120:
+        raise HTTPException(400, "A valid Idempotency-Key header is required.")
+    link = db.scalar(
+        select(ProjectApprovalLink).where(ProjectApprovalLink.token_hash == _token_digest(token))
+    )
+    if not link:
+        raise HTTPException(404, "This approval link is invalid or expired.")
+    existing = db.scalar(select(ProjectApproval).where(ProjectApproval.link_id == link.id))
+    if existing:
+        if existing.idempotency_key == idempotency_key and existing.decision == body.decision and existing.client_name == body.client_name.strip() and existing.comment == body.comment.strip():
+            return {"recorded": True, "approval_id": existing.id, "decision": existing.decision}
+        raise HTTPException(409, "A decision has already been recorded for this approval link.")
+    link, project, _draft = _load_live_approval_link(db, token)
+    project = db.scalar(select(Project).where(Project.id == project.id).with_for_update())
+    existing = db.scalar(select(ProjectApproval).where(ProjectApproval.link_id == link.id))
+    if existing:
+        if existing.idempotency_key == idempotency_key and existing.decision == body.decision and existing.comment == body.comment:
+            return {"recorded": True, "approval_id": existing.id, "decision": existing.decision}
+        raise HTTPException(409, "A decision has already been recorded for this approval link.")
+    # Revalidate after acquiring the project lock so stale links cannot approve a changed scope.
+    link, project, _draft = _load_live_approval_link(db, token)
+    approval = ProjectApproval(
+        link_id=link.id,
+        idempotency_key=idempotency_key,
+        project_revision=link.project_revision,
+        scope_revision=link.scope_revision,
+        brief_draft_revision=link.brief_draft_revision,
+        decision=body.decision,
+        client_name=body.client_name.strip(),
+        comment=body.comment.strip(),
+    )
+    db.add(approval)
+    link.revoked_at = datetime.now(UTC)
+    db.flush()
+    record_project_change(
+        db, project, origin="client", operation_type="client_scope_approved" if body.decision == "approved" else "client_scope_changes_requested",
+        affected_ids=[approval.id, link.id],
+        summary="Client recorded a scope approval decision." if body.decision == "approved" else "Client requested changes to the reviewed scope.",
+    )
+    db.commit()
+    return {"recorded": True, "approval_id": approval.id, "decision": approval.decision}
+
+
+@app.delete("/api/v1/projects/{project_id}/approval-links/{link_id}", status_code=204)
+def revoke_approval_link(
+    project_id: str,
+    link_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_project_membership(db, project_id, user, write=True)
+    link = db.scalar(
+        select(ProjectApprovalLink).where(
+            ProjectApprovalLink.id == link_id,
+            ProjectApprovalLink.project_id == project_id,
+        )
+    )
+    if not link:
+        raise HTTPException(404, "Approval link not found.")
+    if not link.revoked_at:
+        link.revoked_at = datetime.now(UTC)
+        db.commit()
+
+
 @app.patch("/api/v1/questions/{question_id}", response_model=QuestionnaireDraftRead)
-def update_question(question_id: str, body: QuestionUpdate, db: Session = Depends(get_db)):
+def update_question(
+    question_id: str,
+    body: QuestionUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     draft_id = db.scalar(
         select(ClarificationQuestion.draft_id).where(ClarificationQuestion.id == question_id)
     )
     draft = db.get(QuestionnaireDraft, draft_id) if draft_id else None
     if not draft:
         raise HTTPException(404, "Question not found.")
+    require_project_membership(db, draft.project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == draft.project_id).with_for_update())
     row = db.scalar(
         select(ClarificationQuestion).where(ClarificationQuestion.id == question_id).with_for_update()
@@ -278,13 +838,15 @@ def update_question(question_id: str, body: QuestionUpdate, db: Session = Depend
 
 @app.patch("/api/v1/architecture/components/{component_id}", response_model=ProjectGraphRead)
 def update_architecture_component(
-    component_id: str, body: ArchitectureComponentUpdate, db: Session = Depends(get_db)
+    component_id: str, body: ArchitectureComponentUpdate,
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     project_id = db.scalar(
         select(ArchitectureComponent.project_id).where(ArchitectureComponent.id == component_id)
     )
     if not project_id:
         raise HTTPException(404, "Architecture component not found.")
+    require_project_membership(db, project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     component = db.scalar(
         select(ArchitectureComponent)
@@ -312,7 +874,10 @@ def update_architecture_component(
 
 
 @app.get("/api/v1/projects/{project_id}/sources", response_model=list[SourceRead])
-def list_sources(project_id: str, db: Session = Depends(get_db)):
+def list_sources(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
     if not db.get(Project, project_id):
         raise HTTPException(404, "Project not found.")
     return db.scalars(
@@ -321,7 +886,13 @@ def list_sources(project_id: str, db: Session = Depends(get_db)):
 
 
 @app.post("/api/v1/projects/{project_id}/analyses", response_model=AnalysisResponse)
-async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = Depends(get_db)):
+async def analyze_project(
+    project_id: str,
+    body: AnalysisRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_project_membership(db, project_id, user, write=True)
     # Serialize source de-duplication for concurrent requests on the same project.
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     if not project:
@@ -543,7 +1114,10 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
 
 
 @app.get("/api/v1/projects/{project_id}/brief", response_model=BriefRead)
-def get_brief(project_id: str, db: Session = Depends(get_db)):
+def get_brief(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(404, "Project not found.")
@@ -567,7 +1141,10 @@ def get_brief(project_id: str, db: Session = Depends(get_db)):
 
 
 @app.patch("/api/v1/projects/{project_id}/brief", response_model=BriefRead)
-def update_brief(project_id: str, body: BriefUpdate, db: Session = Depends(get_db)):
+def update_brief(
+    project_id: str, body: BriefUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     if not project:
         raise HTTPException(404, "Project not found.")
@@ -604,10 +1181,16 @@ def update_brief(project_id: str, body: BriefUpdate, db: Session = Depends(get_d
 
 
 @app.patch("/api/v1/requirements/{requirement_id}")
-def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session = Depends(get_db)):
+def update_requirement(
+    requirement_id: str,
+    body: RequirementUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     project_id = db.scalar(select(Requirement.project_id).where(Requirement.id == requirement_id))
     if not project_id:
         raise HTTPException(404, "Requirement not found.")
+    require_project_membership(db, project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     row = db.scalar(select(Requirement).where(Requirement.id == requirement_id).with_for_update())
     if not project or not row:
