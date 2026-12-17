@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_env: str = "development"
+    local_auth_bypass: bool = False
     database_url: str = "sqlite:///./var/briefready.db"
     gemini_api_key: str | None = None
     gemini_default_model: str = "gemini-3.5-flash-lite"

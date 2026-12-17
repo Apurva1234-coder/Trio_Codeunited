@@ -1,5 +1,8 @@
 from collections.abc import Generator
+from types import SimpleNamespace
 
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -54,7 +57,41 @@ def test_create_and_list_projects():
         assert any(item["id"] == project["id"] for item in listed.json())
 
 
-def test_auth_registration_login_project_isolation_and_logout():
+def test_local_auth_bypass_reuses_existing_workspace_user(monkeypatch):
+    monkeypatch.setattr(
+        "app.authentication.get_settings",
+        lambda: SimpleNamespace(local_auth_bypass=True, app_env="development"),
+    )
+    with TestingSession() as db:
+        user = get_current_user(authorization=None, db=db)
+    assert user.id == TEST_USER.id
+
+
+def test_local_auth_bypass_does_not_accept_malformed_authorization(monkeypatch):
+    monkeypatch.setattr(
+        "app.authentication.get_settings",
+        lambda: SimpleNamespace(local_auth_bypass=True, app_env="development"),
+    )
+    with TestingSession() as db, pytest.raises(HTTPException) as error:
+        get_current_user(authorization="Basic invalid", db=db)
+    assert error.value.status_code == 401
+
+
+def test_local_auth_bypass_is_disabled_outside_development(monkeypatch):
+    monkeypatch.setattr(
+        "app.authentication.get_settings",
+        lambda: SimpleNamespace(local_auth_bypass=True, app_env="production"),
+    )
+    with TestingSession() as db, pytest.raises(HTTPException) as error:
+        get_current_user(authorization=None, db=db)
+    assert error.value.status_code == 401
+
+
+def test_auth_registration_login_project_isolation_and_logout(monkeypatch):
+    monkeypatch.setattr(
+        "app.authentication.get_settings",
+        lambda: SimpleNamespace(local_auth_bypass=False, app_env="development"),
+    )
     current_override = app.dependency_overrides.pop(get_current_user)
     try:
         with TestClient(app) as client:

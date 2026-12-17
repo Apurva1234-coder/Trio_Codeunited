@@ -7,6 +7,7 @@ from pwdlib import PasswordHash
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.database import get_db
 from app.models import AuthSession, ProjectMembership, User
 
@@ -43,8 +44,22 @@ def issue_session(db: Session, user: User) -> str:
 def get_current_user(
     authorization: str | None = Header(default=None), db: Session = Depends(get_db)
 ) -> User:
-    if not authorization or not authorization.startswith("Bearer "):
+    if not authorization:
+        settings = get_settings()
+        if settings.local_auth_bypass and settings.app_env.casefold() == "development":
+            # In explicit local mode, reuse the first existing account so previously
+            # created projects remain visible without an interactive sign-in.
+            user = db.scalar(select(User).order_by(User.created_at, User.id).limit(1))
+            if user:
+                return user
+            user = User(email="local@briefready.test", password_hash="local-auth-disabled")
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            return user
         raise HTTPException(401, "Sign in to continue.", headers={"WWW-Authenticate": "Bearer"})
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(401, "Your session is invalid or expired.")
     token = authorization.removeprefix("Bearer ").strip()
     if not token or len(token) > 256:
         raise HTTPException(401, "Your session is invalid or expired.")

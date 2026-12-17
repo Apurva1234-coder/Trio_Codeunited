@@ -8,6 +8,7 @@
 - CORS is restricted to `FRONTEND_URL`.
 - Passwords are hashed with Argon2; opaque random bearer tokens are stored only as SHA-256 hashes, expire, and can be revoked.
 - Project APIs check authenticated membership and editor/owner privileges server-side.
+- `LOCAL_AUTH_BYPASS` is disabled by default. When explicitly enabled in development it skips authentication for a single-user local workspace; bind both servers to loopback and never enable it for a shared or production deployment.
 - Questionnaire and scope-review links use unguessable tokens, store only token hashes, have expiry/revocation, and bind to a project/questionnaire or scope revision.
 - Public client APIs return only question text/options or a bounded scope review. They do not return internal question intent, unrelated project files, or raw source documents.
 - Client response writes are transactional and idempotent; stale questionnaire/approval links are rejected.

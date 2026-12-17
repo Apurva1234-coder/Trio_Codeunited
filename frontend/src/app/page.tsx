@@ -85,6 +85,7 @@ export default function Home() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [localWorkspace, setLocalWorkspace] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -117,22 +118,32 @@ export default function Home() {
 
   useEffect(() => {
     const token = storedAccessToken();
-    if (!token) {
-      queueMicrotask(() => setAuthReady(true));
-      return;
-    }
-    Promise.all([listProjects(), getCurrentAccount()])
-      .then(([items, account]) => {
+    const loadWorkspace = () => Promise.all([listProjects(), getCurrentAccount()]);
+    async function initializeWorkspace() {
+      let usesLocalWorkspace = !token;
+      try {
+        let result: Awaited<ReturnType<typeof loadWorkspace>>;
+        try {
+          result = await loadWorkspace();
+        } catch (cause) {
+          if (!token) throw cause;
+          storeAccessToken(null);
+          usesLocalWorkspace = true;
+          result = await loadWorkspace();
+        }
+        const [items, account] = result;
         setProjects(items);
         setAuthEmail(account.email);
         setApiOnline(true);
         setAuthenticated(true);
-      })
-      .catch(() => {
-        storeAccessToken(null);
+        setLocalWorkspace(usesLocalWorkspace);
+      } catch {
         setApiOnline(false);
-      })
-      .finally(() => setAuthReady(true));
+      } finally {
+        setAuthReady(true);
+      }
+    }
+    void initializeWorkspace();
   }, []);
 
   async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
@@ -146,6 +157,7 @@ export default function Home() {
       storeAccessToken(session.access_token);
       setAuthEmail(session.user.email);
       setAuthenticated(true);
+      setLocalWorkspace(false);
       setApiOnline(true);
       setAuthPassword("");
       setProjects(await listProjects());
@@ -159,9 +171,18 @@ export default function Home() {
   async function signOut() {
     try { await logoutAccount(); } catch { /* Expired sessions are cleared locally. */ }
     storeAccessToken(null);
-    setAuthenticated(false);
-    setProjects([]);
-    startNewProject();
+    try {
+      const [items, account] = await Promise.all([listProjects(), getCurrentAccount()]);
+      setProjects(items);
+      setAuthEmail(account.email);
+      setAuthenticated(true);
+      setApiOnline(true);
+      setLocalWorkspace(true);
+    } catch {
+      setAuthenticated(false);
+      setProjects([]);
+      startNewProject();
+    }
   }
 
   const counts = useMemo(() => {
@@ -427,7 +448,11 @@ export default function Home() {
         </div>
         <div className="sidebar-bottom">
           <div className="privacy-note"><ShieldCheck size={15} /><span>Your source stays attached to its project.</span></div>
-          <button className="profile-row" onClick={signOut}><div className="avatar">{authEmail.slice(0, 1).toUpperCase() || "U"}</div><div className="profile-copy"><strong>{authEmail || "Personal account"}</strong><span>Sign out</span></div><ChevronDown size={15} /></button>
+          {localWorkspace ? (
+            <div className="profile-row"><div className="avatar">{authEmail.slice(0, 1).toUpperCase() || "U"}</div><div className="profile-copy"><strong>{authEmail || "Personal account"}</strong><span>Local workspace</span></div></div>
+          ) : (
+            <button className="profile-row" onClick={signOut}><div className="avatar">{authEmail.slice(0, 1).toUpperCase() || "U"}</div><div className="profile-copy"><strong>{authEmail || "Personal account"}</strong><span>Sign out</span></div><ChevronDown size={15} /></button>
+          )}
         </div>
       </aside>
 

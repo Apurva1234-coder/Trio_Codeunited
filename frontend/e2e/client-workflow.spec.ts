@@ -8,9 +8,12 @@ test("workspace route renders without Next instant validation errors", async ({ 
       runtimeErrors.push(message.text());
     }
   });
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { id: "local-user", email: "local@briefready.test" } }));
+  await page.route("**/api/v1/projects", (route) => route.fulfill({ json: [] }));
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Welcome back|Create your workspace/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /New project brief/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Welcome back|Create your workspace/ })).toHaveCount(0);
   expect(runtimeErrors).toEqual([]);
 });
 
