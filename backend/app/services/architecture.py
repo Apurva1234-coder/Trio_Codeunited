@@ -195,7 +195,11 @@ def resolve_project_architecture(
                 edge_values[_edge_key(edge)] = edge
         for identity in definition.blocked_by_requirement_identities:
             for requirement in req_by_identity.get(identity, []):
-                if requirement.status not in {"missing", "unclear"}:
+                if (
+                    requirement.status not in {"missing", "unclear"}
+                    or requirement.applicability != "applicable"
+                    or requirement.disposition in {"excluded", "conflicting"}
+                ):
                     continue
                 edge = {
                     "source_type": "requirement", "source_id": requirement.id,

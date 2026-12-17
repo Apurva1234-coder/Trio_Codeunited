@@ -79,6 +79,7 @@ These items describe current repository state; they are not a claim that they we
 - [x] Add an end-to-end appointment-booking capability with decisions, questions, architecture, and client-answer follow-up
 - [x] Keep active and historical capability supporters separate and combine shared-slot activation order-independently
 - [x] Propagate hard dependency blockers downstream with traceable paths
+- [x] Keep inactive and explicitly excluded historical decisions out of active blocker generation
 - [x] Use propagated blockers consistently for initial and follow-up question ranking
 - [x] Recalculate deterministic derived state after workflow review changes
 - [x] Mark empty architecture readiness as unassessed
