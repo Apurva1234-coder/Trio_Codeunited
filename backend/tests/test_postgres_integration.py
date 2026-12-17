@@ -133,7 +133,7 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
         assert cache_count == 1
         assert distinct_source_count == 1
         project_revision_before_failure = db.get(Project, project_id).state_revision
-        assert project_revision_before_failure == 2
+        assert project_revision_before_failure == 3
         db.close()
 
         def fail_reconcile(*_args, **_kwargs):
@@ -175,6 +175,7 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
         assert [change.operation_type for change in changes] == [
             "source_added",
             "requirements_reconciled",
+            "architecture_recalculated",
             "source_added",
         ]
         db.close()

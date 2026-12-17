@@ -100,3 +100,46 @@ class RegistryBundle(RegistryModel):
                         f"{', '.join(sorted(unknown))}."
                     )
         return self
+
+
+class ComponentDefinition(RegistryModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    label: str = Field(min_length=2, max_length=160)
+    description: str = Field(min_length=2, max_length=1000)
+    trigger_capabilities: list[str] = Field(default_factory=list)
+    trigger_domains: list[str] = Field(default_factory=list)
+    depends_on: list[str] = Field(default_factory=list)
+    blocked_by_titles: list[str] = Field(default_factory=list)
+
+
+class ComponentRegistry(RegistryModel):
+    registry_version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
+    components: list[ComponentDefinition]
+
+    @model_validator(mode="after")
+    def validate_references(self):
+        keys = {item.key for item in self.components}
+        if len(keys) != len(self.components):
+            raise ValueError("Component keys must be unique.")
+        for component in self.components:
+            unknown = set(component.depends_on) - keys
+            if unknown:
+                raise ValueError(f"Component {component.key} uses unknown dependencies: {', '.join(sorted(unknown))}.")
+        dependencies = {item.key: item.depends_on for item in self.components}
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(key: str) -> None:
+            if key in visiting:
+                raise ValueError(f"Component dependencies contain a cycle through {key}.")
+            if key in visited:
+                return
+            visiting.add(key)
+            for prerequisite in dependencies[key]:
+                visit(prerequisite)
+            visiting.remove(key)
+            visited.add(key)
+
+        for key in keys:
+            visit(key)
+        return self

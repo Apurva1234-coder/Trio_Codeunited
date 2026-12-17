@@ -162,3 +162,15 @@ class RequirementUpdate(BaseModel):
 
 class BriefUpdate(BaseModel):
     edited_text: str = Field(max_length=60000)
+
+
+class ProjectGraphRead(BaseModel):
+    nodes: list[dict]
+    edges: list[dict]
+    blockers: list[dict]
+
+
+class ArchitectureComponentUpdate(BaseModel):
+    status: Literal["proposed", "approved", "rejected"] | None = None
+    label: str | None = Field(default=None, min_length=2, max_length=160)
+    description: str | None = Field(default=None, min_length=2, max_length=1000)

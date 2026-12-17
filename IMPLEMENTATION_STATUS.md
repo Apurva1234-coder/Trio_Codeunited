@@ -13,7 +13,18 @@ Last updated: 2026-12-17
 - Added a non-destructive migration that preserves existing projects and records their current entities as a baseline revision.
 - Added registry, alias, applicability, exclusion, generic-fallback, evidence, endpoint persistence, project revision, legacy-identity, and cache-stable-ID tests.
 - Verified locally: Ruff passes; 28 backend tests pass, including SQLite API coverage and PostgreSQL concurrency/rollback coverage; Alembic upgrade/check pass on a fresh PostgreSQL test database and an existing database with project data; frontend lint and production build pass. No live Gemini evaluation was run.
-- Remaining in Milestone A: first-class decision, capability, architecture component, and typed relationship records are not implemented.
+- A separate first-class decision entity remains for the questionnaire reconciliation milestone.
+
+### Milestone B — Persisted architecture and dependency slice
+- Added a validated, versioned logical component registry. Components are proposed from evidence-backed capabilities or the resolved domain; the registry does not choose frameworks, payment providers, cloud hosting, or AI services by default.
+- Persist normalized capability rows with their supporting requirement IDs, stable architecture component IDs, and typed, direction-aware project relationships.
+- Resolve requirement-to-capability-to-component links, registered component dependencies, and blockers from applicable unresolved decisions. Recalculation preserves manually reviewed component labels and decisions.
+- Added project architecture GET and component review PATCH APIs, with revision history for review changes.
+- Connected the workspace to an interactive React Flow architecture view with source requirement links, proposed/approved/rejected states, blocker explanations, and developer review controls.
+- Added API coverage for real graph output, unrelated auth/payment components remaining absent, platform-answer blocker removal, cache stability, and preservation of developer component approval.
+- Added migration `dfd191a38780`; it is additive and refuses downgrade when graph records exist. Fresh and existing PostgreSQL schema checks pass.
+- Verified locally: 28 SQLite tests pass; 28 PostgreSQL-configured tests pass including concurrency/rollback integration; Ruff, Alembic upgrade/check, frontend lint, and production build pass. No live Gemini evaluation was run.
+- Remaining: build the reviewed adaptive client-questionnaire and secure answer loop.
 
 ## Reliability and state integrity milestone
 - Replaced destructive project-wide requirement replacement with stable transactional reconciliation.
@@ -47,7 +58,7 @@ Last updated: 2026-12-17
 ## Not yet complete
 - Authentication, project memberships, and project-level authorization.
 - Rate limiting, API request deduplication, source deletion, and production security controls.
-- PDF/image/audio/video ingestion, graph and blocker intelligence, client portal, versioning, and localization.
+- PDF/image/audio/video ingestion, authenticated client portal, answer reconciliation, readiness scoring, formal scope approval, and localization.
 - Deployment and full end-to-end browser automation.
 
 ## Known limitations

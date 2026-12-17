@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
 
 :root {
   color-scheme: light;
@@ -298,3 +299,23 @@ h1 span { color: #787e87; font-weight: 500; }
 .source-document pre { max-height: 60vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 22px; color: #424851; font: 11px/1.85 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .source-highlight { background: #fff0b8; color: #393326; padding: 2px 1px; border-radius: 2px; box-shadow: 0 0 0 2px #fff0b8; }
 .source-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; border: 0; padding: 0; background: transparent; color: #6555c9; font-size: 8px; font-weight: 650; }
+.architecture-panel { padding-top: 21px; }
+.architecture-layout { display: grid; grid-template-columns: minmax(0, 1fr) 245px; gap: 14px; min-height: 520px; }
+.architecture-canvas { min-height: 520px; border: 1px solid #e5e7e9; border-radius: 9px; overflow: hidden; background: #fafbfc; }
+.architecture-details { padding: 16px; border: 1px solid #e7e8e5; border-radius: 8px; background: #fff; align-self: start; }
+.architecture-details h3 { margin: 20px 0 7px; color: #343942; font-size: 13px; }
+.architecture-details > p { color: #737a83; font-size: 10px; line-height: 1.7; }
+.architecture-legend { display: flex; flex-direction: column; gap: 8px; color: #747b84; font-size: 9px; }
+.architecture-legend span { display: flex; align-items: center; gap: 7px; }
+.architecture-legend i { width: 9px; height: 9px; border-radius: 3px; }
+.legend-green { background: #9aba9f; }.legend-amber { background: #e6ba64; }.legend-violet { background: #aaa4d5; }
+.proposal-note { margin-top: 12px; padding: 9px; border-radius: 6px; color: #5c5881; background: #f0eff8; font-size: 9px; line-height: 1.5; }
+.architecture-review-actions { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+.architecture-review-actions button { min-height: 30px; border: 1px solid #dfdfeb; border-radius: 5px; color: #514a80; background: #fafaff; font-size: 9px; font-weight: 650; }
+.architecture-review-actions button:hover { background: #f0eff8; }
+.architecture-sources, .architecture-blockers { display: flex; flex-direction: column; gap: 7px; margin-top: 17px; color: #737a83; font-size: 9px; }
+.architecture-sources strong, .architecture-blockers strong { color: #414750; font-size: 9px; }
+.architecture-sources span { padding-left: 8px; border-left: 2px solid #b8c5bc; }
+.architecture-blockers p { margin: 0; padding-left: 8px; border-left: 2px solid #d8796e; line-height: 1.55; }
+.graph-empty { padding: 32px 20px; border: 1px dashed #d9dce1; border-radius: 8px; color: #7a818a; background: #fafbfc; font-size: 11px; }
+@media (max-width: 800px) { .architecture-layout { grid-template-columns: 1fr; } .architecture-canvas { min-height: 440px; } .architecture-details { order: -1; } }

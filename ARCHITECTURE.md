@@ -17,7 +17,10 @@ Next.js workspace
           -> monotonic project revisions and append-only change events
           -> source-specific analysis snapshots
           -> independent versioned brief drafts
-          -> analysis snapshot records registry versions and mapped capability keys
+          -> evidence-backed canonical capability records
+          -> logical component proposals and typed project relationships
+          -> deterministic unresolved-decision blockers
+          -> interactive architecture graph API and React Flow view
           -> PostgreSQL
 ```
 
@@ -31,6 +34,9 @@ The API supports project creation/listing, text analysis, brief retrieval and ed
 - `Requirement`: canonical status, stable identity, manual field ownership, scope disposition, review state and legacy-compatible evidence JSON.
 - `RequirementEvidence`: normalized requirement/source provenance with verified quote spans.
 - `RequirementConflict`: conflicting inclusion/exclusion decisions retained for human review.
+- `ProjectCapability`: normalized abilities with stable IDs and supporting requirement IDs.
+- `ArchitectureComponent`: registry-resolved logical component proposal with stable ID and developer review state.
+- `ProjectRelationship`: project-scoped typed, directional relationship between requirement, capability, and component IDs, with explicit blocker semantics.
 - `AnalysisRun`: source-specific response snapshot and model/harness/schema/token/latency metadata.
 - `AnalysisCache`: immutable validated candidate extraction keyed by project, source hash, model and harness/schema versions.
 - `BriefDraft`: separately revisioned user-authored brief text; it is never written into an AI cache.
@@ -41,7 +47,7 @@ Project revisions advance for accepted source, requirement, and brief edits. Rep
 
 Question snapshots carry stable requirement IDs and identity keys, so title edits do not break their links. `GET brief` combines the latest analysis snapshot with current canonical requirements and the saved draft.
 
-The registry layer currently supports generic software, websites, mobile applications, e-commerce, SaaS, and internal tools. It only adds template decisions after domain applicability and capability triggers are checked. Generated template decisions are Missing with no evidence; a source mention the extractor did not capture is sent to review instead of being classified as missing. Capability keys are currently derived into analysis snapshots to support conditional questions; durable capability nodes and architecture graph records remain Milestone B work.
+The registry layer currently supports generic software, websites, mobile applications, e-commerce, SaaS, and internal tools. It only adds template decisions after domain applicability and capability triggers are checked. Generated template decisions are Missing with no evidence; a source mention the extractor did not capture is sent to review instead of being classified as missing. Evidence-backed capabilities, logical architecture proposals, typed relationships, and applicable blockers are persisted and exposed through the project architecture API. Developers can approve or reject component proposals; those reviews survive registry recalculation. The graph does not select implementation technologies. Registry dependency cycles and dangling project graph references are rejected.
 
 ## Trust boundaries and limitations
 

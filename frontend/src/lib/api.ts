@@ -28,6 +28,11 @@ export type Requirement = {
   conflicts: string[];
 };
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[] };
+export type ProjectGraph = {
+  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; review_status?: string; description: string; provenance: string; source_requirement_ids: string[]; manually_reviewed?: boolean }[];
+  edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string }[];
+  blockers: { component_id: string; requirement_id: string; explanation: string }[];
+};
 export type Brief = {
   overview: string;
   objective: string;
@@ -79,6 +84,14 @@ export function getProjectSources(projectId: string) {
 
 export function getProjectChanges(projectId: string) {
   return request<ProjectChange[]>(`/api/v1/projects/${projectId}/changes`);
+}
+
+export function getProjectArchitecture(projectId: string) {
+  return request<ProjectGraph>(`/api/v1/projects/${projectId}/architecture`);
+}
+
+export function updateArchitectureComponent(id: string, patch: { status?: "proposed" | "approved" | "rejected"; label?: string; description?: string }) {
+  return request<ProjectGraph>(`/api/v1/architecture/components/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
 }
 
 export function updateRequirement(id: string, patch: { title?: string; status?: Status }) {

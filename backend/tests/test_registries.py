@@ -4,12 +4,13 @@ from pydantic import ValidationError
 from app.engines import verify_requirements
 from app.registries import (
     CAPABILITY_REGISTRY,
+    COMPONENT_REGISTRY,
     DOMAIN_REGISTRY,
     augment_analysis_candidate,
     canonical_domain_key,
     capabilities_for_requirements,
 )
-from app.registries.schemas import RegistryBundle
+from app.registries.schemas import ComponentRegistry, RegistryBundle
 from app.schemas import AnalysisCandidate
 
 
@@ -41,6 +42,7 @@ def test_versioned_registries_validate_all_expected_domains_and_capabilities():
         "internal_tool",
     }
     assert "accounts" in {capability.key for capability in CAPABILITY_REGISTRY.capabilities}
+    assert COMPONENT_REGISTRY.registry_version
 
 
 def test_registry_bundle_rejects_invalid_conditional_capability_references():
@@ -54,6 +56,19 @@ def test_registry_bundle_rejects_invalid_conditional_capability_references():
 
     with pytest.raises(ValidationError, match="unknown capabilities"):
         RegistryBundle.model_validate(data)
+
+
+def test_component_registry_rejects_dependency_cycles():
+    with pytest.raises(ValidationError, match="contain a cycle"):
+        ComponentRegistry.model_validate(
+            {
+                "registry_version": "1.0.0",
+                "components": [
+                    {"key": "alpha", "label": "Alpha", "description": "Alpha component", "depends_on": ["beta"]},
+                    {"key": "beta", "label": "Beta", "description": "Beta component", "depends_on": ["alpha"]},
+                ],
+            }
+        )
 
 
 def test_domain_aliases_are_normalized_and_unknown_types_fall_back_to_general():

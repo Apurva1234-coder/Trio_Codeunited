@@ -202,8 +202,8 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
         first = client.post(path, json={"source_text": source_text})
         assert first.status_code == 200
         brief = first.json()["brief"]
-        assert first.json()["project"]["state_revision"] == 3
-        assert brief["project_revision"] == 3
+        assert first.json()["project"]["state_revision"] == 4
+        assert brief["project_revision"] == 4
         assert brief["project_type"] == "mobile_application"
         by_title = {item["title"]: item for item in brief["requirements"]}
         assert by_title["Supported mobile platforms"]["status"] == "missing"
@@ -222,8 +222,8 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
         cached = client.post(path, json={"source_text": source_text})
         assert cached.status_code == 200
         assert cached.json()["cache_hit"] is True
-        assert cached.json()["project"]["state_revision"] == 3
-        assert cached.json()["brief"]["project_revision"] == 3
+        assert cached.json()["project"]["state_revision"] == 4
+        assert cached.json()["brief"]["project_revision"] == 4
         cached_ids = {
             item["title"]: item["id"]
             for item in cached.json()["brief"]["requirements"]
@@ -241,18 +241,80 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
             json={"edited_text": "Reviewed sticker app brief."},
         )
         assert updated_draft.status_code == 200
-        assert updated_draft.json()["project_revision"] == 5
+        assert updated_draft.json()["project_revision"] == 6
+
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture")
+        assert graph.status_code == 200
+        graph_data = graph.json()
+        graph_node_ids = {node["id"] for node in graph_data["nodes"]}
+        assert all(
+            edge["source"] in graph_node_ids and edge["target"] in graph_node_ids
+            for edge in graph_data["edges"]
+        )
+        component_labels = {
+            node["label"] for node in graph_data["nodes"] if node["type"] == "component"
+        }
+        assert {"Mobile application", "Image editing"}.issubset(component_labels)
+        assert "Sharing to other apps" in component_labels
+        assert not any("payment" in label.casefold() for label in component_labels)
+        assert not any("authentication" in label.casefold() for label in component_labels)
+        assert any("Supported mobile platforms" in item["explanation"] for item in graph_data["blockers"])
 
         changes = client.get(f"/api/v1/projects/{project['id']}/changes")
         assert changes.status_code == 200
-        assert [change["revision"] for change in changes.json()] == [1, 2, 3, 4, 5]
+        assert [change["revision"] for change in changes.json()] == [1, 2, 3, 4, 5, 6]
         assert [change["operation_type"] for change in changes.json()] == [
             "project_created",
             "source_added",
             "requirements_reconciled",
+            "architecture_recalculated",
             "requirement_updated",
             "brief_draft_updated",
         ]
+
+
+def test_architecture_review_survives_cached_reanalysis(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "project_type": "mobile app",
+                    "requirements": [
+                        {
+                            "title": "Sticker creation",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "create stickers"}],
+                        }
+                    ],
+                }
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    source_text = "The app lets people create stickers on their phones."
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Reviewed architecture"}).json()
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        analyzed = client.post(path, json={"source_text": source_text})
+        assert analyzed.status_code == 200
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        component = next(node for node in graph["nodes"] if node["label"] == "Image editing")
+        reviewed = client.patch(
+            f"/api/v1/architecture/components/{component['id']}",
+            json={"status": "approved"},
+        )
+        assert reviewed.status_code == 200
+        cached = client.post(path, json={"source_text": source_text})
+        assert cached.status_code == 200
+        refreshed = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        image_component = next(node for node in refreshed["nodes"] if node["id"] == component["id"])
+        assert image_component["status"] == "blocked"
+        assert image_component["review_status"] == "approved"
+        assert image_component["manually_reviewed"] is True
 
 
 def test_client_followup_reconciles_domain_slot_to_the_same_stable_requirement(monkeypatch):
@@ -301,6 +363,11 @@ def test_client_followup_reconciles_domain_slot_to_the_same_stable_requirement(m
         assert matches[0]["id"] == platform["id"]
         assert matches[0]["status"] == "confirmed"
         assert matches[0]["evidence"][-1]["quote"] == "Android only"
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        assert not any(
+            "Supported mobile platforms" in blocker["explanation"]
+            for blocker in graph["blockers"]
+        )
 
 
 def test_registry_normalization_preserves_a_legacy_requirement_identity(monkeypatch):

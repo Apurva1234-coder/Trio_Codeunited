@@ -24,10 +24,11 @@ These items describe current repository state; they are not a claim that they we
 
 ## Milestone B — Requirements to architecture and blockers
 
-- [ ] Persist mapped capabilities and reviewable architecture proposals
-- [ ] Resolve registered components and typed dependencies deterministically
-- [ ] Expose graph and blocker APIs backed by canonical project state
-- [ ] Render the actual graph in the frontend with evidence and blocker explanations
+- [x] Persist evidence-mapped capabilities and reviewable logical architecture proposals
+- [x] Resolve registered components and typed dependencies deterministically
+- [x] Expose graph and blocker APIs backed by canonical project state
+- [x] Render the actual graph in the frontend with requirement links and blocker explanations
+- [x] Validate registry dependency cycles and project graph references; retain manually reviewed component overrides through recalculation
 
 ## Milestone C — Developer-reviewed client questions
 

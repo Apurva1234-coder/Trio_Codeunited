@@ -1,0 +1,250 @@
+from uuid import NAMESPACE_URL, uuid5
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.engines import requirement_identity
+from app.models import (
+    AnalysisRun,
+    ArchitectureComponent,
+    Project,
+    ProjectCapability,
+    ProjectRelationship,
+    Requirement,
+)
+from app.registries.service import (
+    CAPABILITY_REGISTRY,
+    COMPONENT_REGISTRY,
+    capabilities_for_requirements,
+)
+
+
+def _edge_key(edge: dict) -> tuple:
+    return tuple(edge[key] for key in ("source_type", "source_id", "target_type", "target_id", "relationship_type"))
+
+
+def resolve_project_architecture(
+    db: Session, project: Project, domain_key: str | None = None
+) -> tuple[bool, list[str]]:
+    """Persist a deterministic logical architecture from current canonical requirements."""
+    requirements = db.scalars(
+        select(Requirement).where(Requirement.project_id == project.id)
+    ).all()
+    latest_analysis = db.scalar(
+        select(AnalysisRun).where(AnalysisRun.project_id == project.id)
+        .order_by(AnalysisRun.created_at.desc())
+    )
+    if domain_key is None:
+        domain_key = (latest_analysis.result or {}).get("project_type", "general") if latest_analysis else "general"
+    requirement_data = []
+    for row in requirements:
+        item = {
+            "id": row.id,
+            "title": row.title,
+            "description": row.description,
+            "category": row.category,
+            "status": row.status,
+            "disposition": row.disposition,
+            "evidence": row.evidence or [],
+        }
+        requirement_data.append(item)
+    active_evidence = [
+        item for item in requirement_data
+        if item["status"] != "missing" and item["disposition"] not in {"excluded", "conflicting"}
+        and item["evidence"]
+    ]
+    capability_keys = capabilities_for_requirements(active_evidence)
+    requirement_ids_by_capability: dict[str, list[str]] = {key: [] for key in capability_keys}
+    # Keep the trace from a normalized capability to every supporting canonical requirement.
+    for item in active_evidence:
+        text = " ".join(str(item.get(field, "")) for field in ("title", "description", "category")).casefold()
+        text += " " + " ".join(str(evidence.get("quote", "")) for evidence in item["evidence"] if isinstance(evidence, dict)).casefold()
+        for definition in CAPABILITY_REGISTRY.capabilities:
+            if definition.key in capability_keys and any(alias.casefold() in text for alias in [definition.label, *definition.aliases]):
+                requirement_ids_by_capability[definition.key].append(item["id"])
+
+    existing_capabilities = {
+        row.capability_key: row for row in db.scalars(
+            select(ProjectCapability).where(ProjectCapability.project_id == project.id)
+        ).all()
+    }
+    changed_ids: list[str] = []
+    for row in existing_capabilities.values():
+        active = row.capability_key in capability_keys
+        if row.active != active:
+            row.active = active
+            changed_ids.append(row.id)
+    for key in sorted(capability_keys):
+        ids = sorted(set(requirement_ids_by_capability[key]))
+        row = existing_capabilities.get(key)
+        if row is None:
+            row = ProjectCapability(project_id=project.id, capability_key=key, requirement_ids=ids)
+            db.add(row)
+            db.flush()
+            existing_capabilities[key] = row
+            changed_ids.append(row.id)
+        elif not row.active or sorted(row.requirement_ids or []) != ids:
+            row.requirement_ids = ids
+            row.active = True
+            changed_ids.append(row.id)
+
+    definitions = {
+        item.key: item for item in COMPONENT_REGISTRY.components
+        if domain_key in item.trigger_domains or capability_keys.intersection(item.trigger_capabilities)
+    }
+    existing_components = {
+        row.component_key: row for row in db.scalars(
+            select(ArchitectureComponent).where(ArchitectureComponent.project_id == project.id)
+        ).all()
+    }
+    component_requirement_ids: dict[str, set[str]] = {key: set() for key in definitions}
+    for key, definition in definitions.items():
+        for capability in definition.trigger_capabilities:
+            component_requirement_ids[key].update(requirement_ids_by_capability.get(capability, []))
+        row = existing_components.get(key)
+        if row is None:
+            row = ArchitectureComponent(
+                project_id=project.id, component_key=key, label=definition.label,
+                description=definition.description, requirement_ids=sorted(component_requirement_ids[key]),
+            )
+            db.add(row)
+            db.flush()
+            existing_components[key] = row
+            changed_ids.append(row.id)
+        else:
+            desired_ids = sorted(component_requirement_ids[key])
+            if not row.active or row.requirement_ids != desired_ids:
+                row.active = True
+                row.requirement_ids = desired_ids
+                changed_ids.append(row.id)
+            # Reviewed labels/descriptions are human decisions and survive registry refresh.
+            elif not row.manually_reviewed:
+                row.label = definition.label
+                row.description = definition.description
+    for key, row in existing_components.items():
+        if key not in definitions and row.active and not row.manually_reviewed:
+            row.active = False
+            changed_ids.append(row.id)
+
+    req_by_title = {requirement_identity(row.title): row for row in requirements}
+    edge_values: dict[tuple, dict] = {}
+    for key, ids in requirement_ids_by_capability.items():
+        capability = existing_capabilities[key]
+        for requirement_id in ids:
+            edge = {
+                "source_type": "requirement", "source_id": requirement_id,
+                "target_type": "capability", "target_id": capability.id,
+                "relationship_type": "enables", "blocking": False,
+                "explanation": "This verified requirement supports the capability.", "provenance": "registry",
+            }
+            edge_values[_edge_key(edge)] = edge
+    for key, definition in definitions.items():
+        component = existing_components[key]
+        for capability_key in definition.trigger_capabilities:
+            capability = existing_capabilities.get(capability_key)
+            if capability and capability.active:
+                edge = {
+                    "source_type": "capability", "source_id": capability.id,
+                    "target_type": "component", "target_id": component.id,
+                    "relationship_type": "enables", "blocking": False,
+                    "explanation": "The requested capability calls for this logical component.", "provenance": "registry",
+                }
+                edge_values[_edge_key(edge)] = edge
+        for prerequisite in definition.depends_on:
+            if prerequisite in definitions:
+                parent = existing_components[prerequisite]
+                edge = {
+                    "source_type": "component", "source_id": parent.id,
+                    "target_type": "component", "target_id": component.id,
+                    "relationship_type": "depends_on", "blocking": False,
+                    "explanation": f"{definition.label} uses {parent.label} when both are in scope.", "provenance": "registry",
+                }
+                edge_values[_edge_key(edge)] = edge
+        for title in definition.blocked_by_titles:
+            requirement = req_by_title.get(requirement_identity(title))
+            if requirement and requirement.status in {"missing", "unclear"}:
+                edge = {
+                    "source_type": "requirement", "source_id": requirement.id,
+                    "target_type": "component", "target_id": component.id,
+                    "relationship_type": "blocks", "blocking": True,
+                    "explanation": f"Resolve “{requirement.title}” before finalizing {component.label}.", "provenance": "registry",
+                }
+                edge_values[_edge_key(edge)] = edge
+
+    valid_nodes = (
+        {("requirement", row.id) for row in requirements}
+        | {("capability", row.id) for row in existing_capabilities.values() if row.active}
+        | {("component", row.id) for row in existing_components.values() if row.active}
+    )
+    dangling = [
+        key for key, edge in edge_values.items()
+        if (edge["source_type"], edge["source_id"]) not in valid_nodes
+        or (edge["target_type"], edge["target_id"]) not in valid_nodes
+    ]
+    if dangling:
+        raise ValueError("Architecture relationships contain references outside the active project graph.")
+
+    existing_edges = db.scalars(
+        select(ProjectRelationship).where(ProjectRelationship.project_id == project.id)
+    ).all()
+    current_by_key = {_edge_key(row.__dict__): row for row in existing_edges}
+    wanted_keys = set(edge_values)
+    for key, row in current_by_key.items():
+        if key not in wanted_keys:
+            db.delete(row)
+            changed_ids.append(row.id)
+    for key, edge in edge_values.items():
+        row = current_by_key.get(key)
+        if row is None:
+            row = ProjectRelationship(
+                id=str(uuid5(NAMESPACE_URL, f"briefready:{project.id}:{'|'.join(key)}")),
+                project_id=project.id, **edge,
+            )
+            db.add(row)
+            changed_ids.append(row.id)
+        elif any(getattr(row, field) != edge[field] for field in edge if field not in {"source_type", "source_id", "target_type", "target_id", "relationship_type"}):
+            for field, value in edge.items():
+                setattr(row, field, value)
+            changed_ids.append(row.id)
+    return bool(changed_ids), sorted(set(changed_ids))
+
+
+def project_graph(db: Session, project_id: str) -> dict:
+    requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    capabilities = db.scalars(select(ProjectCapability).where(
+        ProjectCapability.project_id == project_id, ProjectCapability.active.is_(True)
+    )).all()
+    components = db.scalars(select(ArchitectureComponent).where(
+        ArchitectureComponent.project_id == project_id, ArchitectureComponent.active.is_(True)
+    )).all()
+    edges = db.scalars(select(ProjectRelationship).where(ProjectRelationship.project_id == project_id)).all()
+    blocked_component_ids = {edge.target_id for edge in edges if edge.blocking and edge.target_type == "component"}
+    nodes = [
+        {"id": row.id, "type": "requirement", "label": row.title, "status": row.status,
+         "description": row.description, "provenance": row.origin, "source_requirement_ids": [row.id]}
+        for row in requirements
+    ] + [
+        {"id": row.id, "type": "capability", "label": row.capability_key.replace("_", " ").title(),
+         "status": "confirmed", "description": "Normalized from verified requirements.",
+         "provenance": row.provenance, "source_requirement_ids": row.requirement_ids}
+        for row in capabilities
+    ] + [
+        {"id": row.id, "type": "component", "label": row.label,
+         "status": "blocked" if row.id in blocked_component_ids else row.status,
+         "review_status": row.status,
+         "description": row.description, "provenance": row.provenance,
+         "source_requirement_ids": row.requirement_ids, "manually_reviewed": row.manually_reviewed}
+        for row in components
+    ]
+    return {
+        "nodes": nodes,
+        "edges": [{
+            "id": edge.id, "source": edge.source_id, "target": edge.target_id,
+            "source_type": edge.source_type, "target_type": edge.target_type,
+            "type": edge.relationship_type, "blocking": edge.blocking,
+            "explanation": edge.explanation,
+        } for edge in edges],
+        "blockers": [{"component_id": edge.target_id, "requirement_id": edge.source_id,
+                      "explanation": edge.explanation}
+                     for edge in edges if edge.blocking],
+    }

@@ -2,6 +2,7 @@
 
 from app.registries.service import (
     CAPABILITY_REGISTRY,
+    COMPONENT_REGISTRY,
     DOMAIN_REGISTRY,
     RegistryBundle,
     augment_analysis_candidate,
@@ -11,6 +12,7 @@ from app.registries.service import (
 
 __all__ = [
     "CAPABILITY_REGISTRY",
+    "COMPONENT_REGISTRY",
     "DOMAIN_REGISTRY",
     "RegistryBundle",
     "augment_analysis_candidate",

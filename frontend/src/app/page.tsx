@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -26,16 +27,21 @@ import {
   analyzeProject,
   createProject,
   getProjectSources,
+  getProjectArchitecture,
   listProjects,
   updateBrief,
+  updateArchitectureComponent,
   updateRequirement,
   type Brief,
   type Project,
+  type ProjectGraph,
   type Requirement,
   type Source,
 } from "@/lib/api";
 
-type Tab = "brief" | "requirements" | "questions" | "source";
+const ArchitectureGraph = dynamic(() => import("@/components/ArchitectureGraph"), { ssr: false });
+
+type Tab = "brief" | "requirements" | "architecture" | "questions" | "source";
 type Status = "confirmed" | "unclear" | "missing";
 
 const statusLabels: Record<Status, string> = {
@@ -52,6 +58,7 @@ export default function Home() {
   const [brief, setBrief] = useState<Brief | null>(null);
   const [originalSource, setOriginalSource] = useState("");
   const [projectSources, setProjectSources] = useState<Source[]>([]);
+  const [architecture, setArchitecture] = useState<ProjectGraph | null>(null);
   const [sourceRange, setSourceRange] = useState<[number, number] | null>(null);
   const [briefEdits, setBriefEdits] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("brief");
@@ -70,6 +77,7 @@ export default function Home() {
     setSourceText("");
     setOriginalSource("");
     setProjectSources([]);
+    setArchitecture(null);
     setBriefEdits(null);
     setError("");
     setNotice("");
@@ -111,10 +119,12 @@ export default function Home() {
         setProjects((current) => [project, ...current]);
       }
       const result = await analyzeProject(project.id, sourceText);
+      setActiveProject(result.project);
       setBrief(result.brief);
       setBriefEdits(result.brief.edited_text ?? null);
-      const sources = await getProjectSources(project.id);
+      const [sources, graph] = await Promise.all([getProjectSources(project.id), getProjectArchitecture(project.id)]);
       setProjectSources(sources);
+      setArchitecture(graph);
       setOriginalSource(sources.find((source) => source.id === result.source_id)?.original_text ?? sourceText);
       setSourceRange(null);
       setTab("brief");
@@ -135,11 +145,12 @@ export default function Home() {
     try {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/api/v1/projects/${project.id}/brief`);
       if (!response.ok) throw new Error("This project has no completed analysis yet.");
-      const [loadedBrief, sources] = await Promise.all([response.json(), getProjectSources(project.id)]);
+      const [loadedBrief, sources, graph] = await Promise.all([response.json(), getProjectSources(project.id), getProjectArchitecture(project.id)]);
       setActiveProject(project);
       setBrief(loadedBrief);
       setBriefEdits(loadedBrief.edited_text ?? null);
       setProjectSources(sources);
+      setArchitecture(graph);
       setOriginalSource(sources.at(-1)?.original_text ?? "");
       setSourceRange(null);
       setProjectName(project.name);
@@ -168,9 +179,19 @@ export default function Home() {
         ...current,
         requirements: current.requirements.map((item) => item.id === id ? updated : item),
       } : current);
+      if (activeProject) setArchitecture(await getProjectArchitecture(activeProject.id));
       setNotice("Requirement updated.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save this requirement.");
+    }
+  }
+
+  async function reviewComponent(id: string, status: "approved" | "rejected") {
+    try {
+      setArchitecture(await updateArchitectureComponent(id, { status }));
+      setNotice(status === "approved" ? "Architecture proposal approved." : "Architecture proposal rejected.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save this architecture review.");
     }
   }
 
@@ -292,6 +313,7 @@ export default function Home() {
               <div className="results-tabs" role="tablist" aria-label="Project analysis views">
                 <button role="tab" aria-selected={tab === "brief"} className={tab === "brief" ? "tab-active" : ""} onClick={() => setTab("brief")}><FileText size={15} />Project brief</button>
                 <button role="tab" aria-selected={tab === "requirements"} className={tab === "requirements" ? "tab-active" : ""} onClick={() => setTab("requirements")}><Layers3 size={15} />Requirements <span>{brief.requirements.length}</span></button>
+              <button role="tab" aria-selected={tab === "architecture"} className={tab === "architecture" ? "tab-active" : ""} onClick={() => setTab("architecture")}><Layers3 size={15} />Architecture <span>{architecture?.nodes.filter((node) => node.type === "component").length ?? 0}</span></button>
               <button role="tab" aria-selected={tab === "questions"} className={tab === "questions" ? "tab-active" : ""} onClick={() => setTab("questions")}><MessageSquareText size={15} />Questions <span>{brief.open_questions.length}</span></button>
               <button role="tab" aria-selected={tab === "source"} className={tab === "source" ? "tab-active" : ""} onClick={() => setTab("source")}><BookOpenText size={15} />Original request</button>
                 <div className="tabs-spacer" />
@@ -308,6 +330,7 @@ export default function Home() {
                 {brief.review_items.length > 0 && <div className="uncertainty-note" role="status"><strong>Analysis items requiring review</strong>{brief.review_items.map((item, index) => <p key={`${item.title}-${index}`}><b>{item.title}:</b> {item.reason}</p>)}</div>}
                 <div className="requirement-list">{filteredRequirements.map((item) => <RequirementCard key={item.id} requirement={item} onSave={saveRequirement} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!filteredRequirements.length && <div className="empty-state"><Layers3 size={22} /><strong>No requirements in this filter</strong><span>Try another status or inspect the full list.</span></div>}</div>
               </div>}
+              {tab === "architecture" && <div className="architecture-panel"><div className="panel-heading"><div><h2>Proposed project architecture</h2><p>Logical components are derived from verified requirements. Select a node to inspect its links and unresolved blockers.</p></div></div>{architecture ? <ArchitectureGraph graph={architecture} onReview={reviewComponent} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
               {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Prioritized questions tied to unresolved decisions.</p></div><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button></div><div className="question-list">{brief.open_questions.map((question, index) => <article className="question-card" key={question.id}><div className="question-index">{String(index + 1).padStart(2, "0")}</div><div className="question-body"><div className="question-meta"><span className={`priority priority-${question.priority}`}>{question.priority} priority</span>{question.related_requirement_ids.length > 0 && <span>{question.related_requirement_ids.length} related decision{question.related_requirement_ids.length > 1 ? "s" : ""}</span>}</div><h3>{question.text}</h3><p>{question.why_it_matters}</p></div><button className="icon-button" aria-label="Copy question" onClick={() => copy(question.text, "Question")}><Clipboard size={15} /></button></article>)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div></div>}
               {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Original client request</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />PASTED TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
               <div className="result-footnote"><ShieldCheck size={14} /><span>BriefReady can organize evidence, but the freelancer makes the final scope decisions.</span><span className="footnote-spacer" /><span>Analysis is saved to this project</span></div>

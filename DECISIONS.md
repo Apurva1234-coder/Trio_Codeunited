@@ -35,3 +35,7 @@ Keep initial domain and capability registries as checked-in JSON validated by Py
 ## 2026-12-17 — Project revisions are append-only
 
 Advance one project revision for each transaction that changes accepted source, requirement, or brief state, and record its origin, operation, affected IDs, and summary in `ProjectChange`. A cache replay with no canonical state change does not advance the revision. Existing projects receive a baseline event instead of pretending their prior history is known.
+
+## 2026-12-17 — Logical architecture is registry-resolved and reviewable
+
+Persist normalized capabilities with evidence requirement IDs, then resolve logical component proposals and typed relationships from versioned registries. Keep provider/framework choices out of this layer. Recalculate deterministic relationships and blockers from current canonical requirements, while preserving manually reviewed component choices. Store polymorphic edge endpoints as typed IDs with project scoping and database checks; add full graph reference/cycle validation before client answer reconciliation.

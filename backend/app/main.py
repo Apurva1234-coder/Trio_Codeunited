@@ -23,6 +23,7 @@ from app.engines import (
 from app.models import (
     AnalysisCache,
     AnalysisRun,
+    ArchitectureComponent,
     BriefDraft,
     Project,
     ProjectChange,
@@ -31,6 +32,7 @@ from app.models import (
 )
 from app.registries import (
     CAPABILITY_REGISTRY,
+    COMPONENT_REGISTRY,
     DOMAIN_REGISTRY,
     augment_analysis_candidate,
 )
@@ -38,14 +40,17 @@ from app.schemas import (
     AnalysisCandidate,
     AnalysisRequest,
     AnalysisResponse,
+    ArchitectureComponentUpdate,
     BriefRead,
     BriefUpdate,
     ProjectChangeRead,
     ProjectCreate,
+    ProjectGraphRead,
     ProjectRead,
     RequirementUpdate,
     SourceRead,
 )
+from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 
@@ -160,6 +165,48 @@ def list_project_changes(project_id: str, db: Session = Depends(get_db)):
         .where(ProjectChange.project_id == project_id)
         .order_by(ProjectChange.revision)
     ).all()
+
+
+@app.get("/api/v1/projects/{project_id}/architecture", response_model=ProjectGraphRead)
+def get_project_architecture(project_id: str, db: Session = Depends(get_db)):
+    if not db.get(Project, project_id):
+        raise HTTPException(404, "Project not found.")
+    return project_graph(db, project_id)
+
+
+@app.patch("/api/v1/architecture/components/{component_id}", response_model=ProjectGraphRead)
+def update_architecture_component(
+    component_id: str, body: ArchitectureComponentUpdate, db: Session = Depends(get_db)
+):
+    project_id = db.scalar(
+        select(ArchitectureComponent.project_id).where(ArchitectureComponent.id == component_id)
+    )
+    if not project_id:
+        raise HTTPException(404, "Architecture component not found.")
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    component = db.scalar(
+        select(ArchitectureComponent)
+        .where(ArchitectureComponent.id == component_id)
+        .with_for_update()
+    )
+    if not project or not component:
+        raise HTTPException(404, "Architecture component not found.")
+    updates = body.model_dump(exclude_unset=True)
+    if not updates:
+        return project_graph(db, project_id)
+    for field, value in updates.items():
+        setattr(component, field, value)
+    component.manually_reviewed = True
+    record_project_change(
+        db,
+        project,
+        origin="developer",
+        operation_type="architecture_component_reviewed",
+        affected_ids=[component.id],
+        summary=f"Reviewed the {component.label} architecture proposal.",
+    )
+    db.commit()
+    return project_graph(db, project_id)
 
 
 @app.get("/api/v1/projects/{project_id}/sources", response_model=list[SourceRead])
@@ -303,6 +350,14 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
                 affected_ids=list(candidate_to_requirement.values()),
                 summary=f"Reconciled {len(accepted)} requirement candidates from a source.",
             )
+        graph_changed, graph_ids = resolve_project_architecture(
+            db, project, domain_key=candidate.project_type
+        )
+        if graph_changed:
+            record_project_change(
+                db, project, origin="system", operation_type="architecture_recalculated",
+                affected_ids=graph_ids, summary="Recalculated capabilities, proposed components, and dependencies.",
+            )
         canonical = _canonical_data(requirement_rows)
         questions = build_questions(candidate, canonical, candidate_to_requirement)
         analysis_result = {
@@ -313,6 +368,7 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
             "registry_versions": {
                 "domains": DOMAIN_REGISTRY.registry_version,
                 "capabilities": CAPABILITY_REGISTRY.registry_version,
+                "components": COMPONENT_REGISTRY.registry_version,
             },
             "capability_keys": list(registry_result.capability_keys),
             "deliverables": verified_deliverables(candidate, source_text),
@@ -441,6 +497,7 @@ def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session
         for conflict in row.conflicts:
             if conflict.resolution_status == "open":
                 conflict.resolution_status = "resolved"
+    graph_changed, graph_ids = resolve_project_architecture(db, project)
     record_project_change(
         db,
         project,
@@ -449,6 +506,11 @@ def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session
         affected_ids=[row.id],
         summary="Updated a project requirement.",
     )
+    if graph_changed:
+        record_project_change(
+            db, project, origin="system", operation_type="architecture_recalculated",
+            affected_ids=graph_ids, summary="Recalculated capabilities, proposed components, and dependencies.",
+        )
     db.commit()
     db.refresh(row)
     return requirement_read(row)

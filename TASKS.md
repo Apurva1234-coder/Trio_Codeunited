@@ -8,14 +8,15 @@
 - [x] Connect applicability rules and aliases to text analysis; test that unrelated defaults are not suggested.
 - [x] Add monotonic project revisions and change events for source intake, requirement reconciliation, requirement edits, and brief edits.
 - [x] Preserve legacy project data and create an initial baseline event in an additive migration.
-- [ ] Add first-class decision, capability, architecture-component, and typed relationship records.
+- [x] Add durable capability, architecture-component, and typed relationship records. A separate decision entity remains deferred until questionnaire answer reconciliation.
 
 ## Milestone B — Architecture and dependencies
 
-- [ ] Map requirements and decisions to canonical capabilities.
-- [ ] Resolve reviewable logical architecture components from registries.
-- [ ] Persist typed relationships and blocker semantics; validate references and cycles.
-- [ ] Connect graph APIs and visual rendering to persisted project state.
+- [x] Map evidence-backed requirements to canonical capabilities.
+- [x] Resolve reviewable logical architecture components from registries.
+- [x] Persist typed relationships and blocker semantics.
+- [x] Validate dangling references and cycles across registered graph relationships.
+- [x] Connect graph APIs and visual rendering to persisted project state.
 
 ## Milestone C — Clarification questions
 

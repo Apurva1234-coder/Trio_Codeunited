@@ -10,6 +10,9 @@
     {"key": "inventory_management", "label": "Inventory management", "aliases": ["inventory", "stock levels", "manage stock", "stock management"]},
     {"key": "recurring_billing", "label": "Recurring billing", "aliases": ["subscription billing", "recurring payments", "monthly subscription", "annual subscription"]},
     {"key": "reporting", "label": "Reporting", "aliases": ["reports", "reporting", "analytics dashboard", "business reports"]},
-    {"key": "external_integrations", "label": "External integrations", "aliases": ["integrate with", "connect to", "integration with", "external api"]}
+    {"key": "external_integrations", "label": "External integrations", "aliases": ["integrate with", "connect to", "integration with", "external api"]},
+    {"key": "notifications", "label": "Notifications", "aliases": ["notifications", "send notifications", "reminders", "alert users"]},
+    {"key": "on_device_storage", "label": "On-device storage", "aliases": ["save on the device", "stored on this phone", "local storage", "keep work on the current phone"]},
+    {"key": "content_sharing", "label": "Content sharing", "aliases": ["share stickers", "share on whatsapp", "sharing to whatsapp", "whatsapp sharing", "send stickers", "share content"]}
   ]
 }

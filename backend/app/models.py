@@ -1,7 +1,15 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
@@ -147,6 +155,69 @@ class RequirementConflict(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     requirement: Mapped[Requirement] = relationship(back_populates="conflicts")
     source: Mapped[Source] = relationship()
+
+
+class ProjectCapability(Base):
+    """A normalized ability supported by one or more project requirements."""
+
+    __tablename__ = "project_capabilities"
+    __table_args__ = (UniqueConstraint("project_id", "capability_key", name="uq_project_capability"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    capability_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    requirement_ids: Mapped[list] = mapped_column(json_type, default=list)
+    provenance: Mapped[str] = mapped_column(String(24), default="evidence")
+    active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
+class ArchitectureComponent(Base):
+    """Persisted logical component proposal, kept separate from implementation choices."""
+
+    __tablename__ = "architecture_components"
+    __table_args__ = (UniqueConstraint("project_id", "component_key", name="uq_project_component"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    component_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    label: Mapped[str] = mapped_column(String(160), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="proposed")
+    provenance: Mapped[str] = mapped_column(String(24), default="registry")
+    manually_reviewed: Mapped[bool] = mapped_column(default=False, nullable=False)
+    active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    requirement_ids: Mapped[list] = mapped_column(json_type, default=list)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+
+
+class ProjectRelationship(Base):
+    """Typed, project-scoped edge. Direction is source node -> target node."""
+
+    __tablename__ = "project_relationships"
+    __table_args__ = (
+        UniqueConstraint("project_id", "source_type", "source_id", "target_type", "target_id", "relationship_type", name="uq_project_relationship"),
+        CheckConstraint(
+            "relationship_type IN ('requires', 'depends_on', 'enables', 'blocks', 'conflicts')",
+            name="ck_project_relationship_type",
+        ),
+        CheckConstraint(
+            "source_type IN ('project', 'requirement', 'capability', 'component') AND "
+            "target_type IN ('project', 'requirement', 'capability', 'component')",
+            name="ck_project_relationship_node_types",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    source_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    source_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    target_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    relationship_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    blocking: Mapped[bool] = mapped_column(default=False, nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, default="")
+    provenance: Mapped[str] = mapped_column(String(24), default="registry")
 
 
 class AnalysisRun(Base):

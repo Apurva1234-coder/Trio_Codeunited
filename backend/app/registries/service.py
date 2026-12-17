@@ -7,6 +7,7 @@ from pathlib import Path
 from app.engines import infer_disposition, requirement_identity
 from app.registries.schemas import (
     CapabilityRegistry,
+    ComponentRegistry,
     DomainRegistry,
     RegistryBundle,
 )
@@ -23,18 +24,38 @@ class RegistryAugmentation:
     review_items: tuple[dict[str, str], ...]
 
 
+@dataclass(frozen=True)
+class LoadedRegistries:
+    domains: DomainRegistry
+    capabilities: CapabilityRegistry
+    components: ComponentRegistry
+
+
 @lru_cache(maxsize=1)
-def load_registries() -> RegistryBundle:
+def load_registries() -> LoadedRegistries:
     domains = DomainRegistry.model_validate_json((DATA_DIR / "domains.json").read_text())
     capabilities = CapabilityRegistry.model_validate_json(
         (DATA_DIR / "capabilities.json").read_text()
     )
-    return RegistryBundle(domains=domains, capabilities=capabilities)
+    components = ComponentRegistry.model_validate_json((DATA_DIR / "components.json").read_text())
+    RegistryBundle(domains=domains, capabilities=capabilities)
+    component_keys = {item.key for item in components.components}
+    capability_keys = {item.key for item in capabilities.capabilities}
+    domain_keys = {item.key for item in domains.domains}
+    for component in components.components:
+        if set(component.trigger_domains) - domain_keys:
+            raise ValueError(f"Component {component.key} refers to an unknown domain.")
+        if set(component.trigger_capabilities) - capability_keys:
+            raise ValueError(f"Component {component.key} refers to an unknown capability.")
+        if set(component.depends_on) - component_keys:
+            raise ValueError(f"Component {component.key} refers to an unknown component.")
+    return LoadedRegistries(domains, capabilities, components)
 
 
 REGISTRIES = load_registries()
 DOMAIN_REGISTRY = REGISTRIES.domains
 CAPABILITY_REGISTRY = REGISTRIES.capabilities
+COMPONENT_REGISTRY = REGISTRIES.components
 
 
 def _normalize(value: str) -> str:
@@ -71,6 +92,11 @@ def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
             str(requirement.get(field, ""))
             for field in ("title", "description", "category")
         )
+        evidence = requirement.get("evidence", [])
+        if isinstance(evidence, list):
+            text += " " + " ".join(
+                str(item.get("quote", "")) for item in evidence if isinstance(item, dict)
+            )
         for capability in CAPABILITY_REGISTRY.capabilities:
             if any(_contains_phrase(text, alias) for alias in [capability.label, *capability.aliases]):
                 detected.add(capability.key)
@@ -126,6 +152,7 @@ def augment_analysis_candidate(
                         "category": item.category,
                         "status": item.status.value,
                         "disposition": disposition,
+                        "evidence": [{"quote": evidence.quote} for evidence in item.evidence],
                     }
                 )
 
