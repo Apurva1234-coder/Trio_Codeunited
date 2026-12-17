@@ -23,6 +23,7 @@
 - [ ] Prioritize unresolved decisions by criticality and affected components.
 - [ ] Add client-friendly question templates, technical intent, canonical answer values, and conditional rules.
 - [ ] Add developer review and questionnaire revisioning.
+- [ ] Keep public link issuance disabled until Milestone D authentication, authorization, and token controls pass.
 
 ## Milestone D — Authenticated client loop
 

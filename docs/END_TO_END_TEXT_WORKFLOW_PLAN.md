@@ -86,7 +86,7 @@ If interpretation or persistence fails, the previous canonical state remains unc
 
 The developer workspace should retain the existing project/source/requirement review and add a single project flow with these transitions:
 
-`Analyze -> Review findings and proposed architecture -> Edit/publish questions -> Copy/share client link -> Review response -> Inspect graph/readiness changes -> Edit brief -> Approve revision`
+`Analyze -> Review findings and proposed architecture -> Draft/review questions -> (after authenticated publishing is ready) Share client link -> Review response -> Inspect graph/readiness changes -> Edit brief -> Approve revision`
 
 The client route is a separate public surface with only project context explicitly selected by the developer, language-ready question strings, answer progress, save/resume where safe, submit confirmation, and accessible mobile behavior. Every stage displays whether it is a client fact, developer decision, unresolved item, or system proposal. A visual architecture node opens its persisted explanation and relevant evidence; it is not generated from a frontend-only mock.
 
@@ -130,13 +130,15 @@ Each row needs both service/database tests and at least one browser-level path w
 - Select a short prioritized batch from unresolved decisions and affected components.
 - Use reviewed client-language templates for common decisions and validated Gemini suggestions only for genuinely novel questions.
 - Keep technical intent separate from client-visible language; include “not sure” and “help me decide” when appropriate.
-- Allow developers to edit, reorder, remove, and publish questions tied to a specific project revision.
+- Allow developers to edit, reorder, remove, and save a draft question set tied to a specific project revision.
+- Stop at a client-previewable draft in this milestone. Do not issue public links until Milestone D has authenticated project authorization, token scoping, expiry/revocation, and rate limits.
 
-**Gate:** tests prove stable mappings, no duplicates, correct conditional visibility, no questions for already answered decisions, and understandable copy for a non-technical client.
+**Gate:** tests prove stable mappings, no duplicates, correct conditional visibility, no questions for already answered decisions, and understandable copy for a non-technical client. The draft persists and can be edited/reordered, but there is no reachable unauthenticated publish action.
 
 ### D — Secure client response and reconciliation
 
 - Implement user authentication, project memberships, server-side authorization, rate limits, and private project isolation before publishing public links.
+- Enable questionnaire publication only after the preceding security controls are active and tested.
 - Generate high-entropy share tokens; persist token hashes, scope, expiry, and revocation state.
 - Expose only the approved client-facing project context and selected questions.
 - Process canonical choices deterministically; send open text to Gemini only when semantic interpretation is required.

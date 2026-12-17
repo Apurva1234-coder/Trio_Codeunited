@@ -31,7 +31,8 @@ These items describe current repository state; they are not a claim that they we
 
 - [ ] Generate a short prioritized batch from unresolved decisions
 - [ ] Add human-reviewed everyday-language question templates and conditional branching
-- [ ] Allow editing, review, and publication against a specific project revision
+- [ ] Allow editing and review of a draft against a specific project revision
+- [ ] Keep external publication disabled until Milestone D authorization and token controls pass
 
 ## Milestone D — Secure client feedback loop
 
