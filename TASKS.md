@@ -1,14 +1,14 @@
 # Tasks
 
 ## Active
-- [x] Complete backend migrations and database startup workflow
-- [ ] Verify Gemini API call with user-supplied key
-- [x] Add backend unit and API tests for evidence verification, cache keys, questions, and cache reuse
-- [x] Add frontend lint/build checks and CI workflow
-- [ ] Persist brief edits and source viewer
-- [ ] Add authentication before exposing projects beyond local development
+- [ ] Add authentication and project authorization before exposing projects beyond local development.
+- [ ] Add rate limiting and duplicate request protection.
+- [ ] Add source deletion and retention controls.
+- [ ] Improve long-running analysis feedback and validate latency across supported Gemini models.
+- [ ] Add Playwright end-to-end coverage for the browser workflow.
 
 ## Next
-- [ ] Add source list and deletion
-- [ ] Add project-specific domain ontologies
-- [ ] Add idempotent analysis requests and request throttling
+- [ ] Add PDF and image ingestion with evidence navigation.
+- [ ] Add project-specific domain ontologies and dependency/blocker analysis.
+- [ ] Add a shareable questionnaire and response reconciliation.
+- [ ] Add English, Hindi, and Marathi UI localization.

@@ -8,10 +8,11 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./var/briefready.db"
     gemini_api_key: str | None = None
     gemini_default_model: str = "gemini-3.8-flash"
-    gemini_advanced_model: str = "gemini-3.8-pro"
+    gemini_advanced_model: str = "gemini-pro-latest"
     ai_max_input_tokens: int = 12_000
     ai_max_output_tokens: int = 4_000
     ai_max_retries: int = 2
+    ai_request_timeout_ms: int = 120_000
     frontend_url: str = "http://localhost:3000"
     backend_url: str = "http://localhost:8000"
 

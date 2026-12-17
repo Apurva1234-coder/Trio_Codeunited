@@ -27,6 +27,7 @@ import {
   createProject,
   getProjectSources,
   listProjects,
+  updateBrief,
   updateRequirement,
   type Brief,
   type Project,
@@ -108,6 +109,7 @@ export default function Home() {
       }
       const result = await analyzeProject(project.id, sourceText);
       setBrief(result.brief);
+      setBriefEdits(result.brief.edited_text ?? null);
       const sources = await getProjectSources(project.id);
       setOriginalSource(sources.find((source) => source.id === result.source_id)?.original_text ?? sourceText);
       setSourceRange(null);
@@ -133,6 +135,7 @@ export default function Home() {
       const [loadedBrief, sources] = await Promise.all([response.json(), getProjectSources(project.id)]);
       setActiveProject(project);
       setBrief(loadedBrief);
+      setBriefEdits(loadedBrief.edited_text ?? null);
       setOriginalSource(sources[0]?.original_text ?? "");
       setSourceRange(null);
       setBriefEdits(null);
@@ -165,6 +168,17 @@ export default function Home() {
       setNotice("Requirement updated.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save this requirement.");
+    }
+  }
+
+  async function saveBriefEdits() {
+    if (!activeProject || briefEdits === null) return;
+    try {
+      const saved = await updateBrief(activeProject.id, briefEdits);
+      setBrief(saved);
+      setNotice("Brief edits saved to this project.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save brief edits.");
     }
   }
 
@@ -282,7 +296,7 @@ export default function Home() {
               </div>
               {tab === "brief" && <div className="brief-layout">
                 <div className="brief-editor-card"><div className="editor-toolbar"><div><span className="editor-dot" /><span className="editor-dot" /><span className="editor-dot" /></div><span>EDITABLE BRIEF · MARKDOWN</span><button className="icon-button" aria-label="Copy project brief" onClick={() => copy(briefEdits ?? briefText, "Project brief")}><Clipboard size={15} /></button></div><textarea className="brief-editor" value={briefEdits ?? briefText} onChange={(event) => setBriefEdits(event.target.value)} aria-label="Edit generated project brief" />
-                  <div className="brief-bottom"><span><ShieldCheck size={14} />Unresolved fields are clearly marked</span><button onClick={() => copy(briefEdits ?? briefText, "Project brief")}><ArrowDownToLine size={14} />Copy as text</button></div>
+                  <div className="brief-bottom"><span><ShieldCheck size={14} />Unresolved fields are clearly marked</span><div className="brief-actions">{briefEdits !== null && <button onClick={saveBriefEdits}><Check size={14} />Save edits</button>}<button onClick={() => copy(briefEdits ?? briefText, "Project brief")}><ArrowDownToLine size={14} />Copy as text</button></div></div>
                 </div>
                 <aside className="brief-side"><div className="side-card"><div className="side-card-title"><span className="side-icon"><BookOpenText size={15} /></span><strong>Deliverables checklist</strong></div><p>Items mentioned in the request.</p>{brief.deliverables.length ? <ul className="checklist">{brief.deliverables.map((item, index) => <li key={`${item}-${index}`}><span className="check-box" />{item}</li>)}</ul> : <div className="empty-inline">No deliverables identified. Add them after clarifying scope.</div>}<button className="text-action" onClick={() => copy(brief.deliverables.map((d) => `- [ ] ${d}`).join("\n") || "No deliverables identified yet.", "Deliverables checklist")}>Copy checklist <ArrowRight size={14} /></button></div>
                   <div className="side-card source-card"><div className="side-card-title"><span className="side-icon side-icon-green"><ShieldCheck size={15} /></span><strong>Evidence first</strong></div><p>Confirmed claims include exact quotations from the source. Review unclear items before sharing.</p><button className="text-action" onClick={() => setTab("requirements")}>Review evidence <ArrowRight size={14} /></button></div></aside>

@@ -23,6 +23,7 @@ export type Brief = {
   requirements: Requirement[];
   open_questions: Question[];
   completion_note: string;
+  edited_text?: string | null;
 };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -62,4 +63,11 @@ export function getProjectSources(projectId: string) {
 
 export function updateRequirement(id: string, patch: { title?: string; status?: Status }) {
   return request<Requirement>(`/api/v1/requirements/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
+
+export function updateBrief(projectId: string, editedText: string) {
+  return request<Brief>(`/api/v1/projects/${projectId}/brief`, {
+    method: "PATCH",
+    body: JSON.stringify({ edited_text: editedText }),
+  });
 }

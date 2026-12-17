@@ -116,6 +116,7 @@ class BriefRead(BaseModel):
     requirements: list[RequirementRead]
     open_questions: list[QuestionRead]
     completion_note: str
+    edited_text: str | None = None
 
 
 class AnalysisResponse(BaseModel):
@@ -131,3 +132,7 @@ class RequirementUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     status: RequirementStatus | None = None
     importance: str | None = None
+
+
+class BriefUpdate(BaseModel):
+    edited_text: str = Field(max_length=60000)

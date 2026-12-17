@@ -5,6 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.ai.provider import ProviderNotConfigured
 from app.database import Base, get_db
 from app.main import app
 from app.schemas import AnalysisCandidate
@@ -41,7 +42,11 @@ def test_create_and_list_projects():
         assert any(item["id"] == project["id"] for item in listed.json())
 
 
-def test_analysis_without_key_returns_configuration_error():
+def test_analysis_without_key_returns_configuration_error(monkeypatch):
+    async def missing_key(_source_text):
+        raise ProviderNotConfigured("Set GEMINI_API_KEY in the project .env file to run analysis.")
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", missing_key)
     with TestClient(app) as client:
         project = client.post("/api/v1/projects", json={"name": "No key project"}).json()
         response = client.post(
@@ -127,8 +132,19 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert reloaded_brief["open_questions"][0]["related_requirement_ids"] == [
             question_requirement_id
         ]
+        edited_text = "# Reviewed brief\n\nThe client approved this draft."
+        saved_brief = client.patch(
+            f"/api/v1/projects/{project['id']}/brief", json={"edited_text": edited_text}
+        )
+        assert saved_brief.status_code == 200
+        assert saved_brief.json()["edited_text"] == edited_text
+        assert (
+            client.get(f"/api/v1/projects/{project['id']}/brief").json()["edited_text"]
+            == edited_text
+        )
 
         second = client.post(path, json={"source_text": source_text})
         assert second.status_code == 200
         assert second.json()["cache_hit"] is True
+        assert second.json()["brief"]["edited_text"] == edited_text
         assert calls == 1

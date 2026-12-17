@@ -1,17 +1,17 @@
 # Roadmap
 
 ## P0 — Mandatory text workflow
-- [x] Project creation and persistent source/requirement records (local MVP)
-- [x] Gemini structured extraction provider and modular harness
+- [x] Project creation and persistent source/requirement records
+- [x] Gemini structured extraction and modular runtime harness
 - [x] Exact quote verification and status normalization
-- [x] Project-scoped content hash cache
-- [x] Requirement review, question list, editable/copyable brief UI
-- [ ] Authentication and project access control
-- [ ] Editable brief persistence and version history
-- [x] Automated tests, migrations, and production-safe error paths (local MVP scope)
+- [x] Evidence-backed deliverables, clarification questions, and editable saved brief
+- [x] Project-scoped application cache
+- [x] Requirement review, original source view, copyable checklist/questions/brief
+- [x] Backend tests, frontend lint/build, migrations, and CI workflow
+- [ ] Authentication and project access control before any shared deployment
 
 ## P1 — Competitive differentiators
-- [ ] PDF and image ingestion with evidence navigation
+- [ ] PDF and image ingestion
 - [ ] Dependency graph and localized blocker impact
 - [ ] Shareable questionnaire and response reconciliation
 - [ ] English, Hindi, and Marathi interface

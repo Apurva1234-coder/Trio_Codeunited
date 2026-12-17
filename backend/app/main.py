@@ -24,6 +24,7 @@ from app.schemas import (
     AnalysisRequest,
     AnalysisResponse,
     BriefRead,
+    BriefUpdate,
     ProjectCreate,
     ProjectRead,
     RequirementUpdate,
@@ -60,6 +61,7 @@ def brief_from_result(result: dict, requirements: list[Requirement]) -> BriefRea
         deliverables=result.get("deliverables", []),
         requirements=output,
         open_questions=questions,
+        edited_text=result.get("edited_text"),
         completion_note=(
             "Open decisions are marked To be confirmed. No unsupported details have been added."
             if unresolved
@@ -220,6 +222,28 @@ def get_brief(project_id: str, db: Session = Depends(get_db)):
     result = analysis.result if analysis else (cache.result if cache else {})
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
     return brief_from_result(result, requirements)
+
+
+@app.patch("/api/v1/projects/{project_id}/brief", response_model=BriefRead)
+def update_brief(project_id: str, body: BriefUpdate, db: Session = Depends(get_db)):
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found.")
+    analysis = db.scalar(
+        select(AnalysisRun)
+        .where(AnalysisRun.project_id == project_id)
+        .order_by(AnalysisRun.created_at.desc())
+    )
+    if not analysis:
+        raise HTTPException(404, "Analyze a source before editing the brief.")
+    analysis.result = {**analysis.result, "edited_text": body.edited_text}
+    for cached in db.scalars(
+        select(AnalysisCache).where(AnalysisCache.project_id == project_id)
+    ).all():
+        cached.result = {**cached.result, "edited_text": body.edited_text}
+    db.commit()
+    requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    return brief_from_result(analysis.result, requirements)
 
 
 @app.patch("/api/v1/requirements/{requirement_id}")

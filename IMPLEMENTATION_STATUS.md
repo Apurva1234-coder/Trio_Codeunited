@@ -3,24 +3,26 @@
 Last updated: 2026-12-17
 
 ## Working
-- Next.js App Router project shell and responsive BriefReady workspace UI.
-- Project creation/listing and pasted request submission UI.
-- FastAPI endpoints for project creation/listing, analysis, brief retrieval, and requirement edits.
-- SQLAlchemy models for projects, sources, requirements, analysis runs, and cache entries.
-- Gemini provider adapter with structured JSON output and versioned prompt files.
-- Exact quote verification for requirements and deliverables; unsupported requirements become Missing and unsupported checklist items are omitted.
-- Project-scoped cache key includes source hash, model, harness version, schema version, and operation.
-- UI displays the preserved original request, clickable evidence excerpts, status counts, editable requirement title/status and brief, plus copyable questions/checklist/brief.
-- Root `.env` is ignored and mode 600; `.env.example` contains placeholders.
+- Next.js App Router workspace with responsive project creation, review, and source views.
+- FastAPI REST API backed by PostgreSQL and an Alembic initial migration.
+- Gemini provider adapter using the configured, account-discovered `gemini-3.8-flash` model, structured JSON output, versioned prompts, bounded retries, and request timeout.
+- Live Gemini call verified with a synthetic client request. A provider 504 was retried; the successful response was saved in PostgreSQL. The first measured full analysis took about 209 seconds, so long-running analysis feedback and model latency remain active work.
+- Original source text is preserved and displayed exactly as submitted.
+- Confirmed/unclear requirements require exact verified quotations; unsupported candidates are demoted to Missing.
+- Deliverables are included only when the model supplies a matching source quote.
+- Project-scoped cache key includes project, source hash, model, harness version, schema version, and operation.
+- Questions map to stable requirement IDs and remain linked after title edits.
+- Users can edit requirement titles/status, save brief edits, and copy the brief, checklist, and questions.
+- Automated tests cover verification, cache isolation/reuse, persistence, and missing-key behavior.
+- Root `.env` is ignored by Git and mode 600. The actual key is local only.
 
 ## Not yet complete
-- Alembic migration generation and database startup verification.
-- Authentication, project authorization, persisted brief edits, source deletion, rate limiting, and production security controls.
-- Authentication, project authorization, rate limiting, and API throttling.
-- Multimedia input, dependency engine, client portal, versioning, localization, and deployment.
-- Live Gemini verification awaits a valid key in `.env`.
+- Authentication, project memberships, and project-level authorization.
+- Rate limiting, API request deduplication, source deletion, and production security controls.
+- PDF/image/audio/video ingestion, graph and blocker intelligence, client portal, versioning, and localization.
+- Deployment and full end-to-end browser automation.
 
 ## Known limitations
-- Single-user local prototype. Do not expose to untrusted users or process sensitive client material in a hosted environment yet.
-- Analysis currently calls Gemini for each uncached request. The cache is project-scoped and validated responses only.
-- Candidate claims with unsupported quotations are treated as Missing rather than displayed as confirmed/unclear.
+- This remains a local single-user MVP. Do not expose it to untrusted users or use sensitive client data until authentication and authorization exist.
+- Live Gemini generation can be slow or return transient 5xx/504 errors; retries are bounded and failed analyses are not cached.
+- The configured default and advanced model are editable through environment settings; model availability can vary by account and provider.
