@@ -213,16 +213,6 @@ class AnalysisCandidate(BaseModel):
             raise ValueError("Workflow keys must be unique within an analysis.")
         return values
 
-    @field_validator("requirements")
-    @classmethod
-    def parent_goal_keys_exist(cls, values, info):
-        known = {goal.key for goal in info.data.get("goals", [])}
-        unknown = {item.parent_goal_key for item in values if item.parent_goal_key} - known
-        if unknown:
-            raise ValueError(f"Requirements refer to unknown goal keys: {', '.join(sorted(unknown))}.")
-        return values
-
-
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=2, max_length=160)
 

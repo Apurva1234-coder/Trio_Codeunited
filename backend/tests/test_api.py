@@ -624,6 +624,42 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         }
 
 
+def test_unresolved_goal_reference_does_not_discard_an_evidence_backed_requirement(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "website",
+                "requirements": [{
+                    "title": "Appointment booking",
+                    "status": "confirmed",
+                    "evidence": [{"quote": "book appointments"}],
+                    "parent_goal_key": "book_appointment",
+                }],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Unlinked goal reference"}).json()
+        result = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "Customers should be able to book appointments."},
+        )
+        assert result.status_code == 200, result.text
+        brief = result.json()["brief"]
+        requirement = next(
+            item for item in brief["requirements"]
+            if item["title"] == "Appointment booking"
+        )
+        assert requirement["status"] == "confirmed"
+        assert requirement["parent_goal_id"] is None
+        assert any(
+            item["title"] == "Appointment booking" and "goal could not be verified" in item["reason"]
+            for item in brief["review_items"]
+        )
+
+
 def test_architecture_review_survives_cached_reanalysis(monkeypatch):
     async def fake_analysis(_source_text):
         return (

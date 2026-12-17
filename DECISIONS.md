@@ -52,6 +52,10 @@ Store applicability independently from certainty, approval, and scope dispositio
 
 Persist extracted business and user goals with stable project-scoped identities rather than leaving them only in an analysis response. Require source-verifiable quotations for extracted goal candidates and link requirements to goals using a nullable foreign key. Reconcile evidence and preserve manually owned goal fields across reanalysis. Exact quotation checks establish provenance, not semantic entailment, so uncertain goal interpretations remain reviewable. This supports goal-to-requirement traceability without making AI output authoritative by itself.
 
+## 2026-12-17 — Validate AI relationships independently from evidence-backed facts
+
+If a structured model response contains an unknown parent-goal reference, preserve unrelated candidate requirements that independently pass source evidence validation. Omit the dangling relation and create a review item. Rejecting the whole response would turn one malformed link into loss of otherwise supported project facts.
+
 ## 2026-12-17 — Interpreted workflows remain reviewable canonical records
 
 Persist source-verified workflow candidates separately from requirements so actor, trigger, ordered steps, outcomes, alternatives, and failure scenarios remain structured and traceable. Link candidate requirement titles to canonical requirement IDs during reconciliation and accumulate evidence under stable actor/goal identities. Mark AI-interpreted workflows as requiring developer review: matching an exact source quote proves provenance but cannot validate every inferred step. Workflow-based expansion into new requirements and readiness remains a separate deterministic milestone.

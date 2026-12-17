@@ -97,10 +97,15 @@ Last updated: 2026-12-17
 - Verified: Ruff passes; backend suite passes (54 passed, 1 opt-in PostgreSQL test skipped); dedicated PostgreSQL concurrency/rollback integration passes; migration upgrade/downgrade/re-upgrade and Alembic schema check pass on the dedicated test database; the configured PostgreSQL app database upgraded and reports no schema drift; frontend lint, TypeScript, production build, and 2 Playwright tests pass. No live Gemini quality evaluation was run.
 - Limitations: workflows are captured and reviewed but do not yet activate workflow-specific requirement modules, workflow exception questions, or readiness measures. Developer workflow editing is not yet exposed.
 
+### Provider response boundary hardening
+- A synthetic request through the configured Gemini Flash Lite model exposed a dangling `parent_goal_key`: Gemini returned a requirement linked to a goal it had omitted. Rejecting the whole candidate discarded otherwise evidence-backed requirements.
+- Changed the boundary so the requirement is retained after evidence validation, the invalid goal link is omitted, and the unresolved relation appears as a review item. Added an API regression test for this case.
+- Verification: Ruff passes; backend suite passes (55 passed, 1 opt-in PostgreSQL test skipped). One live request produced the dangling reference; a second synthetic request received a provider `ServerError`. No successful live workflow extraction or AI quality evaluation is claimed.
+
 ## Working
 - Next.js App Router workspace with responsive project creation, review, and source views.
 - FastAPI REST API backed by PostgreSQL and an Alembic initial migration.
-- Gemini provider adapter using the configured, account-discovered `gemini-3.8-flash` model, structured JSON output, versioned prompts, bounded retries, and request timeout.
+- Gemini provider adapter using the configured `gemini-3.5-flash-lite` default model, structured JSON output, versioned prompts, bounded retries, and request timeout.
 - Live Gemini call verified with a synthetic client request. A provider 504 was retried; the successful response was saved in PostgreSQL. The first measured full analysis took about 209 seconds, so long-running analysis feedback and model latency remain active work.
 - Original source text is preserved and displayed exactly as submitted.
 - Confirmed/unclear requirements require exact verified quotations; unsupported candidates are omitted from canonical requirements and surfaced for review.
