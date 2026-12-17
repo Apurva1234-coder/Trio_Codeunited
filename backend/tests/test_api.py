@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -12,6 +12,7 @@ import app.main as main_module
 from app.ai.provider import ProviderNotConfigured
 from app.authentication import get_current_user
 from app.database import Base, get_db
+from app.engines import build_questions
 from app.main import app
 from app.models import ClarificationQuestion, Requirement, User
 from app.schemas import AnalysisCandidate, QuestionnaireAnswerInput
@@ -712,6 +713,7 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
                     "trigger": "The user opens the sticker editor.",
                     "steps": ["Choose a photo", "Edit and preview it", "Share the sticker"],
                     "expected_outcome": "The sticker is ready to share.",
+                    "failure_scenarios": ["the selected photo cannot be opened"],
                     "related_goal_keys": ["sticker_utility"],
                     "related_requirement_titles": ["Sticker creation"],
                     "evidence": [{"quote": source_text}],
@@ -788,7 +790,61 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         assert reviewed.json()["review_state"] == "accepted"
         assert reviewed.json()["origin"] == "manual"
         assert recalculation_calls == {"capabilities": 1, "architecture": 1}
+        refreshed_brief = client.get(f"/api/v1/projects/{project['id']}/brief").json()
+        exception = next(
+            item for item in refreshed_brief["requirements"]
+            if item["category"] == "workflow_exception"
+        )
+        assert exception["status"] == "missing"
+        assert exception["applicability"] == "applicable"
+        assert exception["parent_requirement_ids"] == [requirement_id]
+        with TestingSession() as db:
+            canonical_requirements = main_module._canonical_data(
+                db.scalars(
+                    select(Requirement).where(Requirement.project_id == project["id"])
+                ).all()
+            )
+        refreshed_questions = build_questions(
+            AnalysisCandidate(), canonical_requirements, limit=128
+        )
+        assert any(
+            item["text"] == "What should happen if the selected photo cannot be opened?"
+            for item in refreshed_questions
+        )
+
+        excluded = client.patch(
+            f"/api/v1/workflows/{workflow_id}", json={"review_state": "rejected"}
+        )
+        assert excluded.status_code == 200, excluded.text
+        assert recalculation_calls == {"capabilities": 2, "architecture": 2}
+        inactive = next(
+            item for item in client.get(f"/api/v1/projects/{project['id']}/brief").json()["requirements"]
+            if item["id"] == exception["id"]
+        )
+        assert inactive["applicability"] == "not_applicable"
+        with TestingSession() as db:
+            inactive_canonical = main_module._canonical_data(
+                [db.get(Requirement, exception["id"])]
+            )
+        assert not any(
+            item["text"] == "What should happen if the selected photo cannot be opened?"
+            for item in build_questions(
+                AnalysisCandidate(), inactive_canonical, limit=128
+            )
+        )
         assert client.get(f"/api/v1/public/approvals/{approval_token}").status_code == 409
+
+        reactivated = client.patch(
+            f"/api/v1/workflows/{workflow_id}", json={"review_state": "accepted"}
+        )
+        assert reactivated.status_code == 200, reactivated.text
+        assert recalculation_calls == {"capabilities": 3, "architecture": 3}
+        restored = next(
+            item for item in client.get(f"/api/v1/projects/{project['id']}/brief").json()["requirements"]
+            if item["id"] == exception["id"]
+        )
+        assert restored["applicability"] == "applicable"
+        assert restored["status"] == "missing"
 
         third_source = "People create stickers by editing and saving a photo before sharing it."
         third = client.post(endpoint, json={"source_text": third_source})

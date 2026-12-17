@@ -307,9 +307,19 @@ def build_questions(
             continue
         title = requirement["title"]
         template = templates.get(requirement["identity_key"], {})
-        text = template.get("text", f"What should be included in {title.lower()}?")
-        why = template.get(
-            "why_it_matters", "This decision is still unresolved in the project request."
+        workflow_exception = requirement.get("activation_reason", "").startswith("workflow_failure:")
+        exception_text = requirement.get("description", "")
+        if exception_text.startswith("Determine what should happen if "):
+            exception_question = f"What should happen if {exception_text.removeprefix('Determine what should happen if ').rstrip('.')}?"
+        else:
+            exception_question = f"What should happen in {title.lower()}?"
+        text = template.get(
+            "text",
+            exception_question if workflow_exception else f"What should be included in {title.lower()}?",
+        )
+        why = template.get("why_it_matters") or (
+            "This is an exception in a reviewed user journey; the expected response is still undecided."
+            if workflow_exception else "This decision is still unresolved in the project request."
         )
         questions.append(make_question(
             text,

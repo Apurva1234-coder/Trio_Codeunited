@@ -102,6 +102,7 @@ from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 from app.services.workflows import (
     reconcile_project_workflows,
+    reconcile_workflow_decisions,
     verify_workflow_candidates,
     workflow_read,
 )
@@ -1065,6 +1066,7 @@ async def analyze_project(
         review_items.extend(match_review)
         review_items.extend(workflow_review)
         db.flush()
+        workflow_decision_ids = reconcile_workflow_decisions(db, project)
         expansion = expand_capability_requirements(db, project_id)
         requirement_rows = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
@@ -1093,6 +1095,7 @@ async def analyze_project(
                     | set(expansion.changed_ids)
                     | set(changed_goal_ids)
                     | set(changed_workflow_ids)
+                    | set(workflow_decision_ids)
                 ),
                 summary=(
                     f"Reconciled {len(accepted)} requirement candidates and "
@@ -1417,6 +1420,16 @@ def update_workflow(
         affected_ids=[workflow.id],
         summary="Reviewed or edited a project workflow.",
     )
+    workflow_decision_ids = reconcile_workflow_decisions(db, project)
+    if workflow_decision_ids:
+        record_project_change(
+            db,
+            project,
+            origin="system",
+            operation_type="workflow_decisions_reconciled",
+            affected_ids=list(workflow_decision_ids),
+            summary="Reconciled missing decisions from developer-accepted workflow exceptions.",
+        )
     expansion = expand_capability_requirements(db, project_id)
     if expansion.truncated:
         logger.warning("Capability expansion limit reached for project %s after workflow review", project_id)

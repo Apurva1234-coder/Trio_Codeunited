@@ -82,7 +82,8 @@ These items describe current repository state; they are not a claim that they we
 - [x] Use propagated blockers consistently for initial and follow-up question ranking
 - [x] Recalculate deterministic derived state after workflow review changes
 - [x] Mark empty architecture readiness as unassessed
-- [ ] Derive applicable requirements, exception questions, and readiness measures from reviewed workflows
+- [x] Derive missing exception decisions and scenario-specific questions from developer-accepted workflows, retaining history when inactive
+- [ ] Add a distinct workflow-coverage readiness measure and replace deferred questions in a full batch by shared priority
 - [ ] Broaden capability coverage through additional reviewed modules
 - [ ] Add goal decomposition, workflow, quality-attribute, and project-specific semantic gap discovery
 - [ ] Improve transitive blocker explanations and answer-driven branch coverage
