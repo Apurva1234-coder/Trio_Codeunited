@@ -1,0 +1,19 @@
+"""Validated, versioned domain and capability registries."""
+
+from app.registries.service import (
+    CAPABILITY_REGISTRY,
+    DOMAIN_REGISTRY,
+    RegistryBundle,
+    augment_analysis_candidate,
+    canonical_domain_key,
+    capabilities_for_requirements,
+)
+
+__all__ = [
+    "CAPABILITY_REGISTRY",
+    "DOMAIN_REGISTRY",
+    "RegistryBundle",
+    "augment_analysis_candidate",
+    "canonical_domain_key",
+    "capabilities_for_requirements",
+]

@@ -57,6 +57,18 @@ class ProjectRead(BaseModel):
     id: str
     name: str
     created_at: datetime
+    state_revision: int = 0
+
+
+class ProjectChangeRead(BaseModel):
+    id: str
+    revision: int
+    origin: str
+    operation_type: str
+    actor_id: str | None = None
+    affected_ids: list[str]
+    summary: str
+    created_at: datetime
 
 
 class SourceRead(BaseModel):
@@ -129,6 +141,7 @@ class BriefRead(BaseModel):
     edited_text: str | None = None
     draft_revision: int | None = None
     review_items: list[ReviewItem] = Field(default_factory=list)
+    project_revision: int | None = None
 
 
 class AnalysisResponse(BaseModel):

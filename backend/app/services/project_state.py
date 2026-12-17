@@ -1,0 +1,74 @@
+from sqlalchemy.orm import Session
+
+from app.models import Project, ProjectChange, Requirement
+
+
+def record_project_change(
+    db: Session,
+    project: Project,
+    *,
+    origin: str,
+    operation_type: str,
+    affected_ids: list[str],
+    summary: str,
+) -> ProjectChange:
+    project.state_revision += 1
+    change = ProjectChange(
+        project_id=project.id,
+        revision=project.state_revision,
+        origin=origin,
+        operation_type=operation_type,
+        affected_ids=sorted(set(affected_ids)),
+        summary=summary,
+    )
+    db.add(change)
+    db.flush()
+    return change
+
+
+def requirement_state_signature(rows: list[Requirement]) -> tuple:
+    """Return a stable signature for requirement changes within one transaction."""
+    values = []
+    for row in rows:
+        conflicts = tuple(
+            sorted(
+                (
+                    item.id,
+                    item.previous_disposition,
+                    item.incoming_disposition,
+                    item.summary,
+                    item.resolution_status,
+                )
+                for item in row.conflicts
+            )
+        )
+        values.append(
+            (
+                row.id,
+                row.identity_key,
+                row.title,
+                row.description,
+                row.category,
+                row.status,
+                row.importance,
+                row.decision_owner,
+                tuple(
+                    sorted(
+                        (
+                            item.get("source_id"),
+                            item.get("quote"),
+                            item.get("start_offset"),
+                            item.get("end_offset"),
+                        )
+                        for item in (row.evidence or [])
+                    )
+                ),
+                row.uncertainty_reason,
+                row.origin,
+                tuple(sorted(row.manual_fields or [])),
+                row.disposition,
+                row.review_state,
+                conflicts,
+            )
+        )
+    return tuple(sorted(values, key=lambda item: item[0]))

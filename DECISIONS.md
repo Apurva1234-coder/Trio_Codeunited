@@ -27,3 +27,11 @@ Cache only validated candidate extraction envelopes. Store each analysis present
 ## 2026-12-17 — Unsupported claims are review items
 
 An unsupported AI quotation indicates an analysis problem, not a client omission. Reject the candidate from canonical requirements and report it for review rather than labeling it Missing. Basic rule-based negation and contradiction checks can flag simple cases; nuanced semantics remain for human review.
+
+## 2026-12-17 — Domain and capability rules are versioned JSON
+
+Keep initial domain and capability registries as checked-in JSON validated by Pydantic at application import and in tests. Resolve known aliases deterministically and fall back to the generic domain for unknown project types. Registry templates may add Missing decisions only when applicable; they must not assert client facts or introduce unrelated account, payment, or cloud features. Keep the provider extraction cache independent from registry-derived output so registry updates can be recomputed without another Gemini call.
+
+## 2026-12-17 — Project revisions are append-only
+
+Advance one project revision for each transaction that changes accepted source, requirement, or brief state, and record its origin, operation, affected IDs, and summary in `ProjectChange`. A cache replay with no canonical state change does not advance the revision. Existing projects receive a baseline event instead of pretending their prior history is known.

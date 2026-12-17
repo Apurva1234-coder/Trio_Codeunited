@@ -21,6 +21,7 @@ class Project(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     name: Mapped[str] = mapped_column(String(160), nullable=False)
+    state_revision: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc
@@ -37,6 +38,29 @@ class Project(Base):
     brief_draft: Mapped["BriefDraft | None"] = relationship(
         back_populates="project", cascade="all, delete-orphan", uselist=False
     )
+    changes: Mapped[list["ProjectChange"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan", order_by="ProjectChange.revision"
+    )
+
+
+class ProjectChange(Base):
+    __tablename__ = "project_changes"
+    __table_args__ = (
+        UniqueConstraint("project_id", "revision", name="uq_project_change_revision"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    origin: Mapped[str] = mapped_column(String(24), nullable=False)
+    operation_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    actor_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    affected_ids: Mapped[list] = mapped_column(json_type, default=list)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    project: Mapped[Project] = relationship(back_populates="changes")
 
 
 class Source(Base):

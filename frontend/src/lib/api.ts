@@ -1,5 +1,15 @@
 export type Status = "confirmed" | "unclear" | "missing";
-export type Project = { id: string; name: string; created_at: string };
+export type Project = { id: string; name: string; created_at: string; state_revision: number };
+export type ProjectChange = {
+  id: string;
+  revision: number;
+  origin: string;
+  operation_type: string;
+  actor_id: string | null;
+  affected_ids: string[];
+  summary: string;
+  created_at: string;
+};
 export type Source = { id: string; source_type: string; original_text: string; content_hash: string; created_at: string };
 export type Evidence = { source_id: string; quote: string; start_offset: number; end_offset: number; verified: boolean };
 export type Requirement = {
@@ -26,6 +36,7 @@ export type Brief = {
   requirements: Requirement[];
   open_questions: Question[];
   completion_note: string;
+  project_revision?: number | null;
   edited_text?: string | null;
   draft_revision?: number | null;
   review_items: { title: string; reason: string }[];
@@ -64,6 +75,10 @@ export function analyzeProject(projectId: string, sourceText: string) {
 
 export function getProjectSources(projectId: string) {
   return request<Source[]>(`/api/v1/projects/${projectId}/sources`);
+}
+
+export function getProjectChanges(projectId: string) {
+  return request<ProjectChange[]>(`/api/v1/projects/${projectId}/changes`);
 }
 
 export function updateRequirement(id: string, patch: { title?: string; status?: Status }) {

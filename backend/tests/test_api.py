@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 from app.ai.provider import ProviderNotConfigured
 from app.database import Base, get_db
 from app.main import app
+from app.models import Requirement
 from app.schemas import AnalysisCandidate
 
 engine = create_engine(
@@ -119,7 +120,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         source = client.get(f"/api/v1/projects/{project['id']}/sources").json()[0]
         assert source["original_text"] == source_text
         launch_requirement = next(
-            item for item in data["brief"]["requirements"] if item["status"] == "missing"
+            item for item in data["brief"]["requirements"] if item["title"] == "Timeline"
         )
         question_requirement_id = data["brief"]["open_questions"][0]["related_requirement_ids"][0]
         assert question_requirement_id == launch_requirement["id"]
@@ -148,6 +149,210 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert second.json()["cache_hit"] is True
         assert second.json()["brief"]["edited_text"] == edited_text
         assert calls == 1
+
+
+def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "project_type": "mobile app",
+                    "overview": "A sticker app.",
+                    "requirements": [
+                        {
+                            "title": "Sticker creation",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "create stickers"}],
+                        },
+                        {
+                            "title": "WhatsApp sharing",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "share them on WhatsApp"}],
+                        },
+                        {
+                            "title": "Ease of use",
+                            "status": "unclear",
+                            "evidence": [{"quote": "easy to use"}],
+                            "uncertainty_reason": "The desired experience is not defined.",
+                        },
+                    ],
+                    "questions": [
+                        {
+                            "text": "What would make the app easy for you to use?",
+                            "related_titles": ["Ease of use"],
+                        }
+                    ],
+                }
+            ),
+            "test-model",
+            10,
+            5,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    source_text = (
+        "I want a mobile app where people can create stickers and share them on WhatsApp. "
+        "It should be easy to use."
+    )
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Sticker maker"}).json()
+        assert project["state_revision"] == 1
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(path, json={"source_text": source_text})
+        assert first.status_code == 200
+        brief = first.json()["brief"]
+        assert first.json()["project"]["state_revision"] == 3
+        assert brief["project_revision"] == 3
+        assert brief["project_type"] == "mobile_application"
+        by_title = {item["title"]: item for item in brief["requirements"]}
+        assert by_title["Supported mobile platforms"]["status"] == "missing"
+        assert by_title["Image editing approach"]["status"] == "missing"
+        assert not any("payment" in title.casefold() for title in by_title)
+        assert not any("account" in title.casefold() for title in by_title)
+        ease_requirement = next(
+            item for item in brief["requirements"] if item["title"] == "Ease of use"
+        )
+        assert ease_requirement["evidence"][0]["quote"] == "easy to use"
+
+        slot_ids = {
+            title: by_title[title]["id"]
+            for title in ("Supported mobile platforms", "Image editing approach")
+        }
+        cached = client.post(path, json={"source_text": source_text})
+        assert cached.status_code == 200
+        assert cached.json()["cache_hit"] is True
+        assert cached.json()["project"]["state_revision"] == 3
+        assert cached.json()["brief"]["project_revision"] == 3
+        cached_ids = {
+            item["title"]: item["id"]
+            for item in cached.json()["brief"]["requirements"]
+            if item["title"] in slot_ids
+        }
+        assert cached_ids == slot_ids
+
+        edited_requirement = client.patch(
+            f"/api/v1/requirements/{by_title['Sticker creation']['id']}",
+            json={"title": "Sticker artwork"},
+        )
+        assert edited_requirement.status_code == 200
+        updated_draft = client.patch(
+            f"/api/v1/projects/{project['id']}/brief",
+            json={"edited_text": "Reviewed sticker app brief."},
+        )
+        assert updated_draft.status_code == 200
+        assert updated_draft.json()["project_revision"] == 5
+
+        changes = client.get(f"/api/v1/projects/{project['id']}/changes")
+        assert changes.status_code == 200
+        assert [change["revision"] for change in changes.json()] == [1, 2, 3, 4, 5]
+        assert [change["operation_type"] for change in changes.json()] == [
+            "project_created",
+            "source_added",
+            "requirements_reconciled",
+            "requirement_updated",
+            "brief_draft_updated",
+        ]
+
+
+def test_client_followup_reconciles_domain_slot_to_the_same_stable_requirement(monkeypatch):
+    async def fake_analysis(source_text):
+        requirements = []
+        if "Android only" in source_text:
+            requirements = [
+                {
+                    "title": "Target platform",
+                    "category": "platform",
+                    "status": "confirmed",
+                    "evidence": [{"quote": "Android only"}],
+                }
+            ]
+        return (
+            AnalysisCandidate.model_validate(
+                {"project_type": "mobile app", "requirements": requirements}
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Platform follow-up"}).json()
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(
+            path, json={"source_text": "We need a mobile app for outdoor guides."}
+        ).json()
+        platform = next(
+            item
+            for item in first["brief"]["requirements"]
+            if item["title"] == "Supported mobile platforms"
+        )
+
+        second = client.post(path, json={"source_text": "The client says Android only."})
+        assert second.status_code == 200
+        matches = [
+            item
+            for item in second.json()["brief"]["requirements"]
+            if item["title"] == "Supported mobile platforms"
+        ]
+        assert len(matches) == 1
+        assert matches[0]["id"] == platform["id"]
+        assert matches[0]["status"] == "confirmed"
+        assert matches[0]["evidence"][-1]["quote"] == "Android only"
+
+
+def test_registry_normalization_preserves_a_legacy_requirement_identity(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "project_type": "ecommerce",
+                    "requirements": [
+                        {
+                            "title": "Online payments",
+                            "category": "payments",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "online payments"}],
+                        }
+                    ],
+                }
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Legacy payment identity"}).json()
+        db = TestingSession()
+        legacy = Requirement(
+            project_id=project["id"],
+            identity_key="online payments",
+            title="Online payments",
+            category="payments",
+            status="unclear",
+        )
+        db.add(legacy)
+        db.commit()
+        legacy_id = legacy.id
+        db.close()
+
+        response = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "The client needs online payments at launch."},
+        )
+        assert response.status_code == 200
+        matches = [
+            item
+            for item in response.json()["brief"]["requirements"]
+            if item["title"] == "Online payments"
+        ]
+        assert len(matches) == 1
+        assert matches[0]["id"] == legacy_id
 
 
 def test_reanalysis_preserves_manual_state_evidence_and_cache_draft_isolation(monkeypatch):
@@ -202,7 +407,7 @@ def test_reanalysis_preserves_manual_state_evidence_and_cache_draft_isolation(mo
         payment = next(item for item in requirements if item["id"] == req_id)
         assert payment["title"] == "Client-approved payments"
         assert len(payment["evidence"]) == 2
-        launch = next(item for item in requirements if item["title"] == "Launch date")
+        launch = next(item for item in requirements if item["title"] == "Timeline")
         assert second.json()["brief"]["open_questions"][0]["related_requirement_ids"] == [
             launch["id"]
         ]
@@ -352,17 +557,25 @@ def test_cross_source_conflict_requires_review_until_a_person_resolves_it(monkey
         first = client.post(
             path, json={"source_text": "The first message includes subscriptions."}
         ).json()
-        requirement_id = first["brief"]["requirements"][0]["id"]
-        conflict = client.post(
+        requirement_id = next(
+            item["id"] for item in first["brief"]["requirements"] if item["title"] == "Subscriptions"
+        )
+        conflict_brief = client.post(
             path, json={"source_text": "The follow-up says do not include subscriptions."}
-        ).json()["brief"]["requirements"][0]
+        ).json()["brief"]
+        conflict = next(
+            item for item in conflict_brief["requirements"] if item["title"] == "Subscriptions"
+        )
         assert conflict["id"] == requirement_id
         assert conflict["status"] == "unclear"
         assert conflict["review_state"] == "required"
         assert conflict["conflicts"]
-        still_open = client.post(
+        still_open_brief = client.post(
             path, json={"source_text": "The follow-up says do not include subscriptions."}
-        ).json()["brief"]["requirements"][0]
+        ).json()["brief"]
+        still_open = next(
+            item for item in still_open_brief["requirements"] if item["id"] == requirement_id
+        )
         assert still_open["review_state"] == "required"
         resolved = client.patch(
             f"/api/v1/requirements/{requirement_id}", json={"status": "confirmed"}

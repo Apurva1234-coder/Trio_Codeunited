@@ -15,6 +15,7 @@ from app.engines import (
     build_questions,
     make_cache_key,
     question_read,
+    requirement_identity,
     requirement_read,
     verified_deliverables,
     verify_requirements,
@@ -24,8 +25,14 @@ from app.models import (
     AnalysisRun,
     BriefDraft,
     Project,
+    ProjectChange,
     Requirement,
     Source,
+)
+from app.registries import (
+    CAPABILITY_REGISTRY,
+    DOMAIN_REGISTRY,
+    augment_analysis_candidate,
 )
 from app.schemas import (
     AnalysisCandidate,
@@ -33,11 +40,13 @@ from app.schemas import (
     AnalysisResponse,
     BriefRead,
     BriefUpdate,
+    ProjectChangeRead,
     ProjectCreate,
     ProjectRead,
     RequirementUpdate,
     SourceRead,
 )
+from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -55,13 +64,24 @@ app.add_middleware(
 
 
 def project_read(project: Project) -> ProjectRead:
-    return ProjectRead(id=project.id, name=project.name, created_at=project.created_at)
+    return ProjectRead(
+        id=project.id,
+        name=project.name,
+        created_at=project.created_at,
+        state_revision=project.state_revision,
+    )
 
 
 def brief_from_result(
-    result: dict, requirements: list[Requirement], draft: BriefDraft | None = None
+    result: dict,
+    requirements: list[Requirement],
+    draft: BriefDraft | None = None,
+    project_revision: int | None = None,
 ) -> BriefRead:
-    output = [requirement_read(row) for row in requirements]
+    ordered_requirements = sorted(
+        requirements, key=lambda row: (row.status != "confirmed", row.title.casefold())
+    )
+    output = [requirement_read(row) for row in ordered_requirements]
     questions = [question_read(q, requirements) for q in result.get("questions", [])]
     unresolved = sum(1 for r in output if r.status != "confirmed")
     return BriefRead(
@@ -74,6 +94,7 @@ def brief_from_result(
         edited_text=draft.edited_text if draft else None,
         draft_revision=draft.revision if draft else None,
         review_items=result.get("review_items", []),
+        project_revision=project_revision,
         completion_note=(
             "Open decisions are marked To be confirmed. No unsupported details have been added."
             if unresolved
@@ -108,6 +129,15 @@ def health():
 def create_project(body: ProjectCreate, db: Session = Depends(get_db)):
     project = Project(name=body.name.strip())
     db.add(project)
+    db.flush()
+    record_project_change(
+        db,
+        project,
+        origin="developer",
+        operation_type="project_created",
+        affected_ids=[project.id],
+        summary="Created the project.",
+    )
     db.commit()
     db.refresh(project)
     return project_read(project)
@@ -119,6 +149,17 @@ def list_projects(db: Session = Depends(get_db)):
         project_read(project)
         for project in db.scalars(select(Project).order_by(Project.updated_at.desc())).all()
     ]
+
+
+@app.get("/api/v1/projects/{project_id}/changes", response_model=list[ProjectChangeRead])
+def list_project_changes(project_id: str, db: Session = Depends(get_db)):
+    if not db.get(Project, project_id):
+        raise HTTPException(404, "Project not found.")
+    return db.scalars(
+        select(ProjectChange)
+        .where(ProjectChange.project_id == project_id)
+        .order_by(ProjectChange.revision)
+    ).all()
 
 
 @app.get("/api/v1/projects/{project_id}/sources", response_model=list[SourceRead])
@@ -150,6 +191,15 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
             content_hash=digest,
         )
         db.add(source)
+        db.flush()
+        record_project_change(
+            db,
+            project,
+            origin="developer",
+            operation_type="source_added",
+            affected_ids=[source.id],
+            summary="Added a text source to the project.",
+        )
         db.commit()
         db.refresh(source)
     else:
@@ -219,17 +269,52 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
         else:
             db.add(AnalysisCache(project_id=project_id, cache_key=cache_key, result=envelope))
 
+        prior_requirements = db.scalars(
+            select(Requirement).where(Requirement.project_id == project_id)
+        ).all()
+        prior_signature = requirement_state_signature(prior_requirements)
+        existing_requirement_details = {
+            row.identity_key or requirement_identity(row.title): {
+                "title": row.title,
+                "category": row.category,
+            }
+            for row in prior_requirements
+        }
+        registry_result = augment_analysis_candidate(
+            candidate, source_text, existing_requirement_details=existing_requirement_details
+        )
+        candidate = registry_result.candidate
         accepted, review_items = verify_requirements(candidate, source.id, source_text)
+        review_items.extend(registry_result.review_items)
         requirement_rows, candidate_to_requirement, match_review = reconcile_requirements(
             db, project, source, accepted
         )
         review_items.extend(match_review)
+        db.flush()
+        current_requirements = db.scalars(
+            select(Requirement).where(Requirement.project_id == project_id)
+        ).all()
+        if requirement_state_signature(current_requirements) != prior_signature:
+            record_project_change(
+                db,
+                project,
+                origin="system",
+                operation_type="requirements_reconciled",
+                affected_ids=list(candidate_to_requirement.values()),
+                summary=f"Reconciled {len(accepted)} requirement candidates from a source.",
+            )
         canonical = _canonical_data(requirement_rows)
         questions = build_questions(candidate, canonical, candidate_to_requirement)
         analysis_result = {
             "overview": candidate.overview,
             "objective": candidate.objective,
             "project_type": candidate.project_type,
+            "project_revision": project.state_revision,
+            "registry_versions": {
+                "domains": DOMAIN_REGISTRY.registry_version,
+                "capabilities": CAPABILITY_REGISTRY.registry_version,
+            },
+            "capability_keys": list(registry_result.capability_keys),
             "deliverables": verified_deliverables(candidate, source_text),
             "questions": questions,
             "review_items": review_items,
@@ -264,7 +349,9 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
         source_id=source.id,
         cache_hit=cache_hit,
         model_id=model_id,
-        brief=brief_from_result(analysis_result, requirement_rows, draft),
+        brief=brief_from_result(
+            analysis_result, requirement_rows, draft, project_revision=project.state_revision
+        ),
     )
 
 
@@ -285,7 +372,7 @@ def get_brief(project_id: str, db: Session = Depends(get_db)):
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
-    return brief_from_result(result, requirements, draft)
+    return brief_from_result(result, requirements, draft, project_revision=project.state_revision)
 
 
 @app.patch("/api/v1/projects/{project_id}/brief", response_model=BriefRead)
@@ -307,17 +394,34 @@ def update_brief(project_id: str, body: BriefUpdate, db: Session = Depends(get_d
     else:
         draft = BriefDraft(project_id=project_id, edited_text=body.edited_text, revision=1)
         db.add(draft)
+    db.flush()
+    record_project_change(
+        db,
+        project,
+        origin="developer",
+        operation_type="brief_draft_updated",
+        affected_ids=[draft.id],
+        summary="Updated the editable project brief.",
+    )
     db.commit()
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
-    return brief_from_result(analysis.result, requirements, draft)
+    return brief_from_result(
+        analysis.result, requirements, draft, project_revision=project.state_revision
+    )
 
 
 @app.patch("/api/v1/requirements/{requirement_id}")
 def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session = Depends(get_db)):
+    project_id = db.scalar(select(Requirement.project_id).where(Requirement.id == requirement_id))
+    if not project_id:
+        raise HTTPException(404, "Requirement not found.")
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     row = db.scalar(select(Requirement).where(Requirement.id == requirement_id).with_for_update())
-    if not row:
+    if not project or not row:
         raise HTTPException(404, "Requirement not found.")
     updates = body.model_dump(exclude_unset=True)
+    if not updates:
+        return requirement_read(row)
     if (
         updates.get("status") in {"confirmed", "unclear"}
         and not row.evidence_links
@@ -337,6 +441,14 @@ def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session
         for conflict in row.conflicts:
             if conflict.resolution_status == "open":
                 conflict.resolution_status = "resolved"
+    record_project_change(
+        db,
+        project,
+        origin="developer",
+        operation_type="requirement_updated",
+        affected_ids=[row.id],
+        summary="Updated a project requirement.",
+    )
     db.commit()
     db.refresh(row)
     return requirement_read(row)

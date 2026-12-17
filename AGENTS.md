@@ -22,9 +22,9 @@ Gemini returns candidate data only. Validate structured output and verify each e
 
 Never commit `.env`, credentials, private client source, or API keys. Keep Gemini keys server-side. Uploaded/source content is untrusted. Enforce project authorization before exposing project data as authentication is added. Avoid logging raw client content. Keep CORS restricted to the configured frontend origin.
 
-## Hackathon integrity
+## Development authorization and integrity
 
-Before application implementation, verify the current organizer-published round, build window, and team eligibility. While the official build window is closed, limit work to planning and documentation. Preserve the real Git history and disclose existing work, significant AI assistance, libraries, and assets. Never backdate commits or present Round 1 code as Round 2 work. The repository contains product commits made during Round 1 before the Round 2 build window; obtain one written organizer clarification on the baseline's permitted use before treating it as eligible submission work.
+The project owner manages hackathon eligibility, organizer permissions, and submission deadlines. Do not independently recheck dates, search for qualification notices, or reopen that discussion. Begin implementation after the owner authorizes development; that authorization persists across sessions unless the owner revokes it. Preserve genuine Git history and accurately disclose AI assistance, reused templates, libraries, and assets. Never backdate commits or misrepresent prior work.
 
 ## Conventions
 
@@ -36,6 +36,5 @@ Add tests for deterministic business logic and API workflows. Mock Gemini in aut
 
 ## Current priorities
 
-1. During the allowed planning period, define canonical contracts and verify the end-to-end milestone plan.
-2. Once implementation is permitted, complete the connected text workflow milestone by milestone: registries, capabilities, architecture/dependencies, reviewed client questions, authenticated response reconciliation, readiness, approvals, and final brief.
-3. Keep multimodal inputs, automatic pricing, and dynamic translation deferred until the text workflow is verified end to end.
+1. Complete the connected text workflow milestone by milestone: registries, capabilities, architecture/dependencies, reviewed client questions, authenticated response reconciliation, readiness, approvals, and final brief.
+2. Keep multimodal inputs, automatic pricing, and dynamic translation deferred until the text workflow is verified end to end.

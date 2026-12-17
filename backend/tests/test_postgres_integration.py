@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import AnalysisCache, AnalysisRun, Project, Requirement, Source
+from app.models import AnalysisCache, AnalysisRun, Project, ProjectChange, Requirement, Source
 from app.schemas import AnalysisCandidate
 
 DATABASE_URL = os.getenv("POSTGRES_TEST_DATABASE_URL")
@@ -48,6 +48,7 @@ def _db_override(factory):
 def _candidate():
     return AnalysisCandidate.model_validate(
         {
+            "project_type": "mobile app",
             "requirements": [
                 {
                     "title": "User accounts",
@@ -86,14 +87,35 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
             responses = [future.result(timeout=20) for future in futures]
         assert all(response.status_code == 200 for response in responses)
         assert sorted(response.json()["cache_hit"] for response in responses) == [False, True]
+        platform_ids = [
+            next(
+                item["id"]
+                for item in response.json()["brief"]["requirements"]
+                if item["title"] == "Supported mobile platforms"
+            )
+            for response in responses
+        ]
+        assert platform_ids[0] == platform_ids[1]
         assert (
             calls == 2
         )  # Concurrent cache misses may call the provider; only one result is committed.
 
         db = factory()
-        requirement = db.scalar(select(Requirement).where(Requirement.project_id == project_id))
+        requirement = db.scalar(
+            select(Requirement).where(
+                Requirement.project_id == project_id, Requirement.title == "User accounts"
+            )
+        )
         assert requirement is not None
         stable_id = requirement.id
+        platform_requirement = db.scalar(
+            select(Requirement).where(
+                Requirement.project_id == project_id,
+                Requirement.title == "Supported mobile platforms",
+            )
+        )
+        assert platform_requirement is not None
+        assert platform_requirement.id == platform_ids[0]
         source_count = db.scalar(
             select(func.count())
             .select_from(AnalysisRun)
@@ -110,6 +132,8 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
         assert source_count == 2
         assert cache_count == 1
         assert distinct_source_count == 1
+        project_revision_before_failure = db.get(Project, project_id).state_revision
+        assert project_revision_before_failure == 2
         db.close()
 
         def fail_reconcile(*_args, **_kwargs):
@@ -139,6 +163,20 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
             )
             == cache_count
         )
+        project = db.get(Project, project_id)
+        assert project.state_revision == project_revision_before_failure + 1
+        changes = list(
+            db.scalars(
+                select(ProjectChange)
+                .where(ProjectChange.project_id == project_id)
+                .order_by(ProjectChange.revision)
+            ).all()
+        )
+        assert [change.operation_type for change in changes] == [
+            "source_added",
+            "requirements_reconciled",
+            "source_added",
+        ]
         db.close()
     finally:
         db = factory()

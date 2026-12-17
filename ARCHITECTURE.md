@@ -8,11 +8,16 @@ Next.js workspace
       -> immutable project-scoped candidate cache
       -> Gemini structured candidate analysis
       -> exact quotation and basic source-semantics verification
+      -> validated versioned domain and capability registries
+          -> canonical domain aliases and conditional missing-decision slots
+          -> client-language clarification templates
       -> transactional canonical reconciliation under project row lock
           -> requirements with stable identities and manual field ownership
           -> normalized source evidence and conflict records
+          -> monotonic project revisions and append-only change events
           -> source-specific analysis snapshots
           -> independent versioned brief drafts
+          -> analysis snapshot records registry versions and mapped capability keys
           -> PostgreSQL
 ```
 
@@ -21,6 +26,7 @@ The API supports project creation/listing, text analysis, brief retrieval and ed
 ## Data ownership
 
 - `Project`: project identity and timestamps.
+- `ProjectChange`: append-only revision event with origin, operation, affected IDs, and summary. Legacy projects receive a baseline event during migration.
 - `Source`: preserved original text plus SHA-256 fingerprint.
 - `Requirement`: canonical status, stable identity, manual field ownership, scope disposition, review state and legacy-compatible evidence JSON.
 - `RequirementEvidence`: normalized requirement/source provenance with verified quote spans.
@@ -31,7 +37,11 @@ The API supports project creation/listing, text analysis, brief retrieval and ed
 
 Each analysis preserves existing requirement rows. Matching prefers exact normalized identity. Conservative fuzzy matching is only used when one candidate is clearly stronger; ambiguous matches are reported for review. User-edited fields are not overwritten. New evidence is associated with its source. Failed reconciliation rolls back the analysis snapshot, candidate cache insert, requirement changes, and evidence together. Source intake commits separately, so a source remains available for retry.
 
+Project revisions advance for accepted source, requirement, and brief edits. Replaying an unchanged extraction cache does not create a project revision. Analysis snapshots carry the project revision they observed; the current brief API reports the current project revision separately.
+
 Question snapshots carry stable requirement IDs and identity keys, so title edits do not break their links. `GET brief` combines the latest analysis snapshot with current canonical requirements and the saved draft.
+
+The registry layer currently supports generic software, websites, mobile applications, e-commerce, SaaS, and internal tools. It only adds template decisions after domain applicability and capability triggers are checked. Generated template decisions are Missing with no evidence; a source mention the extractor did not capture is sent to review instead of being classified as missing. Capability keys are currently derived into analysis snapshots to support conditional questions; durable capability nodes and architecture graph records remain Milestone B work.
 
 ## Trust boundaries and limitations
 

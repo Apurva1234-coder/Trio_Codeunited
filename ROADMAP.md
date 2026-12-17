@@ -16,10 +16,11 @@ These items describe current repository state; they are not a claim that they we
 
 ## Milestone A — Canonical contracts and registries
 
-- [ ] Review and finalize the [canonical domain contract draft](docs/CANONICAL_DOMAIN_CONTRACTS.md) before implementation migrations
-- [ ] Finalize stable requirement, decision, capability, component, relationship, question, and revision contracts
-- [ ] Add validated versioned generic, website, mobile, e-commerce, SaaS, and internal-tool registries
-- [ ] Test applicability, aliases, conditional slots, and graceful generic fallback
+- [x] Review and finalize the [canonical domain contract draft](docs/CANONICAL_DOMAIN_CONTRACTS.md)
+- [x] Finalize stable requirement, decision, capability, component, relationship, question, and revision contracts
+- [x] Add validated versioned generic, website, mobile, e-commerce, SaaS, and internal-tool registries plus capability aliases
+- [x] Test applicability, aliases, conditional slots, and graceful generic fallback in the real text-analysis workflow
+- [x] Add durable project revisions and change records before client answers and approvals
 
 ## Milestone B — Requirements to architecture and blockers
 

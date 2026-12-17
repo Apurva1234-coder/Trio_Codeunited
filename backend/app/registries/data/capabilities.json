@@ -1,0 +1,15 @@
+{
+  "registry_version": "1.0.0",
+  "capabilities": [
+    {"key": "accounts", "label": "User accounts", "aliases": ["user accounts", "accounts", "sign in", "sign-in", "login", "log in", "registration", "register an account"]},
+    {"key": "cross_device_sync", "label": "Cross-device synchronization", "aliases": ["sync across devices", "synchronize across devices", "access on another device", "share data between devices", "changes appear on other devices"]},
+    {"key": "image_editing", "label": "Image editing", "aliases": ["edit images", "image editing", "edit photos", "photo editing", "create stickers", "sticker creation", "sticker editor"]},
+    {"key": "online_payments", "label": "Online payments", "aliases": ["online payments", "pay online", "online payment", "card payment", "payment gateway"]},
+    {"key": "checkout", "label": "Checkout", "aliases": ["checkout", "place an order", "complete an order", "shopping cart", "cart"]},
+    {"key": "shipping_fulfillment", "label": "Shipping and fulfilment", "aliases": ["shipping", "delivery", "fulfillment", "fulfilment", "collect the order", "pick up the order"]},
+    {"key": "inventory_management", "label": "Inventory management", "aliases": ["inventory", "stock levels", "manage stock", "stock management"]},
+    {"key": "recurring_billing", "label": "Recurring billing", "aliases": ["subscription billing", "recurring payments", "monthly subscription", "annual subscription"]},
+    {"key": "reporting", "label": "Reporting", "aliases": ["reports", "reporting", "analytics dashboard", "business reports"]},
+    {"key": "external_integrations", "label": "External integrations", "aliases": ["integrate with", "connect to", "integration with", "external api"]}
+  ]
+}

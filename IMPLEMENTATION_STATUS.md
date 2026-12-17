@@ -2,6 +2,19 @@
 
 Last updated: 2026-12-17
 
+## End-to-end workflow implementation
+
+### Milestone A — Domain and capability registry slice
+- Added versioned JSON definitions and Pydantic validation for generic, website, mobile application, e-commerce, SaaS, and internal-tool domains plus normalized capability aliases.
+- Connected domain resolution and conditional capability rules to the real text-analysis workflow. Applicable unresolved template slots become persisted Missing requirements and client-readable questions; explicit exclusions do not activate dependent questions.
+- Existing candidate extraction cache remains immutable. Registry-derived requirements, questions, and registry-version metadata are recomputed after cache lookup and saved in the analysis snapshot.
+- Unsupported extracted objectives are omitted from the displayed objective and surfaced for review. Exact source-matched objectives retain quote evidence.
+- Added monotonic project state revisions and append-only change events for project creation, source intake, requirement reconciliation and editing, and brief editing. Unchanged cache replays do not increment the revision.
+- Added a non-destructive migration that preserves existing projects and records their current entities as a baseline revision.
+- Added registry, alias, applicability, exclusion, generic-fallback, evidence, endpoint persistence, project revision, legacy-identity, and cache-stable-ID tests.
+- Verified locally: Ruff passes; 28 backend tests pass, including SQLite API coverage and PostgreSQL concurrency/rollback coverage; Alembic upgrade/check pass on a fresh PostgreSQL test database and an existing database with project data; frontend lint and production build pass. No live Gemini evaluation was run.
+- Remaining in Milestone A: first-class decision, capability, architecture component, and typed relationship records are not implemented.
+
 ## Reliability and state integrity milestone
 - Replaced destructive project-wide requirement replacement with stable transactional reconciliation.
 - Manual edits survive later analyses; new verified evidence attaches to matched requirements.

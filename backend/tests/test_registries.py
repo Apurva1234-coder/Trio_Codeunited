@@ -1,0 +1,175 @@
+import pytest
+from pydantic import ValidationError
+
+from app.engines import verify_requirements
+from app.registries import (
+    CAPABILITY_REGISTRY,
+    DOMAIN_REGISTRY,
+    augment_analysis_candidate,
+    canonical_domain_key,
+    capabilities_for_requirements,
+)
+from app.registries.schemas import RegistryBundle
+from app.schemas import AnalysisCandidate
+
+
+def _candidate(project_type: str, requirements: list[dict] | None = None):
+    return AnalysisCandidate.model_validate(
+        {"project_type": project_type, "requirements": requirements or []}
+    )
+
+
+def _requirement(title: str, quote: str, category: str = "general", disposition: str = "included"):
+    return {
+        "title": title,
+        "category": category,
+        "status": "confirmed",
+        "disposition": disposition,
+        "evidence": [{"quote": quote}],
+    }
+
+
+def test_versioned_registries_validate_all_expected_domains_and_capabilities():
+    assert DOMAIN_REGISTRY.registry_version
+    assert CAPABILITY_REGISTRY.registry_version
+    assert {domain.key for domain in DOMAIN_REGISTRY.domains} == {
+        "general",
+        "website",
+        "mobile_application",
+        "e_commerce",
+        "saas",
+        "internal_tool",
+    }
+    assert "accounts" in {capability.key for capability in CAPABILITY_REGISTRY.capabilities}
+
+
+def test_registry_bundle_rejects_invalid_conditional_capability_references():
+    data = {
+        "domains": DOMAIN_REGISTRY.model_dump(),
+        "capabilities": CAPABILITY_REGISTRY.model_dump(),
+    }
+    data["domains"]["domains"][0]["slots"][0]["requires_any_capability"] = [
+        "unregistered_capability"
+    ]
+
+    with pytest.raises(ValidationError, match="unknown capabilities"):
+        RegistryBundle.model_validate(data)
+
+
+def test_domain_aliases_are_normalized_and_unknown_types_fall_back_to_general():
+    assert canonical_domain_key("Mobile App") == "mobile_application"
+    assert canonical_domain_key("online shop") == "e_commerce"
+    assert canonical_domain_key("a niche new product type") == "general"
+
+
+def test_mobile_sticker_request_gets_relevant_missing_decisions_not_assumed_components():
+    source = "People can create stickers and share them on WhatsApp."
+    candidate = _candidate(
+        "mobile app",
+        [
+            _requirement("Sticker creation", "create stickers", "creative"),
+            _requirement("WhatsApp sharing", "share them on WhatsApp", "sharing"),
+        ],
+    )
+
+    result = augment_analysis_candidate(candidate, source)
+    by_title = {item.title: item for item in result.candidate.requirements}
+
+    assert result.domain_key == "mobile_application"
+    assert "image_editing" in result.capability_keys
+    assert by_title["Supported mobile platforms"].status.value == "missing"
+    assert by_title["Image editing approach"].status.value == "missing"
+    assert not any("payment" in title.casefold() for title in by_title)
+    assert not any("account" in title.casefold() for title in by_title)
+    assert all(not item.evidence for item in result.candidate.requirements if item.status.value == "missing")
+    assert any(
+        question.text == "How should people create or customize their images or stickers?"
+        for question in result.candidate.questions
+    )
+
+
+def test_explicitly_excluded_capability_does_not_activate_dependent_questions():
+    source = "We do not want online payments for this store."
+    candidate = _candidate(
+        "ecommerce",
+        [
+            _requirement(
+                "Online payments",
+                "do not want online payments",
+                "payments",
+            )
+        ],
+    )
+
+    result = augment_analysis_candidate(candidate, source)
+
+    assert "online_payments" not in result.capability_keys
+    payment = next(
+        item for item in result.candidate.requirements if item.title == "Payment method"
+    )
+    assert payment.status.value == "confirmed"
+    accepted, _ = verify_requirements(result.candidate, "source-1", source)
+    assert (
+        next(item for item in accepted if item["title"] == "Payment method")["disposition"]
+        == "excluded"
+    )
+    assert not any("pay" in item.text.casefold() for item in result.candidate.questions)
+
+
+def test_unrecognized_project_uses_generic_slots_without_ecommerce_assumptions():
+    result = augment_analysis_candidate(_candidate("custom workshop planner"), "A new project request.")
+
+    titles = {item.title for item in result.candidate.requirements}
+    assert result.domain_key == "general"
+    assert "Business objective" in titles
+    assert "Payment method" not in titles
+    assert "User accounts" not in titles
+    assert not result.capability_keys
+
+
+def test_source_mention_omitted_by_extraction_is_flagged_for_review_not_marked_missing():
+    source = "Please make an Android app for our customers."
+    result = augment_analysis_candidate(_candidate("mobile app"), source)
+
+    platform = [item for item in result.candidate.requirements if item.title == "Supported mobile platforms"]
+    assert platform == []
+    assert any(item["title"] == "Supported mobile platforms" for item in result.review_items)
+
+
+def test_unverifiable_extracted_objective_is_not_displayed_as_project_fact():
+    candidate = AnalysisCandidate.model_validate(
+        {"project_type": "website", "objective": "Increase online revenue by 40 percent."}
+    )
+
+    result = augment_analysis_candidate(candidate, "Create a website for my bakery.")
+
+    assert result.candidate.objective == ""
+    assert any(item["title"] == "Business objective" for item in result.review_items)
+
+
+def test_exact_objective_is_saved_as_a_verified_requirement():
+    source = "Build a website to help customers find our bakery."
+    candidate = AnalysisCandidate.model_validate(
+        {
+            "project_type": "website",
+            "objective": "help customers find our bakery",
+        }
+    )
+
+    result = augment_analysis_candidate(candidate, source)
+    objective = next(
+        item for item in result.candidate.requirements if item.title == "Business objective"
+    )
+
+    assert objective.status.value == "confirmed"
+    assert objective.evidence[0].quote == "help customers find our bakery"
+
+
+def test_capability_aliases_normalize_without_accepting_excluded_or_missing_items():
+    requirements = [
+        {"title": "Customers sign in", "description": "Account access", "status": "confirmed", "disposition": "included"},
+        {"title": "Stripe checkout", "description": "", "status": "confirmed", "disposition": "excluded"},
+        {"title": "Cross-device synchronization", "description": "", "status": "missing", "disposition": "included"},
+    ]
+
+    assert capabilities_for_requirements(requirements) == {"accounts"}

@@ -1,16 +1,14 @@
 # Tasks
 
-## Current gate
-
-- [ ] Confirm the official build window is open and the team is eligible before application implementation.
-- [ ] Ask once for written organizer clarification about the product code committed during Round 1 before the Round 2 build window; preserve and disclose its genuine history.
-
 ## Milestone A — Canonical contracts and registries
 
-- [ ] Review and finalize `docs/CANONICAL_DOMAIN_CONTRACTS.md` against the current source and tests before writing migrations.
-- [ ] Define shared lifecycle, provenance, revision, and stable-ID rules.
-- [ ] Validate generic, website, mobile, e-commerce, SaaS, and internal-tool registries.
-- [ ] Add applicability and alias tests; prevent unrelated defaults from being suggested.
+- [x] Review and finalize `docs/CANONICAL_DOMAIN_CONTRACTS.md` against the existing source and tests.
+- [x] Define and implement source/requirement/brief provenance, stable requirement identities, and project revisions.
+- [x] Add validated versioned generic, website, mobile, e-commerce, SaaS, and internal-tool domain registries plus a capability alias registry.
+- [x] Connect applicability rules and aliases to text analysis; test that unrelated defaults are not suggested.
+- [x] Add monotonic project revisions and change events for source intake, requirement reconciliation, requirement edits, and brief edits.
+- [x] Preserve legacy project data and create an initial baseline event in an additive migration.
+- [ ] Add first-class decision, capability, architecture-component, and typed relationship records.
 
 ## Milestone B — Architecture and dependencies
 

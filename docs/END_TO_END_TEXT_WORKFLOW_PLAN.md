@@ -1,6 +1,6 @@
 # End-to-End Text Workflow Plan
 
-Status: planning only; no application implementation is authorized until the official build window opens and the team is eligible.
+Status: implementation in progress. The project owner manages event eligibility and permits; their explicit development authorization has been provided.
 
 ## Goal
 
@@ -178,8 +178,6 @@ Input: “I want a mobile app where people can create stickers and share them on
 - **Browser E2E:** developer creates/analyzes/reviews/publishes; client opens scoped link and answers; developer reconciles, inspects changed graph/readiness, updates brief, and approves; reload and restart preserve expected state.
 - Run Ruff, pytest, PostgreSQL integration/migration checks, frontend lint/typecheck/build, and Playwright. Run opt-in live Gemini evaluations only with synthetic data and report actual calls/results.
 
-## Hackathon and repository integrity
+## Repository integrity
 
-The official organizer page currently describes Round 1 as planning and Round 2 as the build window beginning 19 December 2026 at 10:00 IST, with Round 2 limited to Round 1 qualifiers. The three current product commits (`0e4903b`, `8549d63`, `28d480f`) were recorded on 17 December 2026 at 16:07, 16:31, and 17:05 IST, during the published Round 1 planning period and before Round 2. Preserve that real history; do not backdate or represent this work as Round 2 implementation. Before submission, obtain one written clarification from the organizer about whether and how this existing Round 1 code baseline may be used, and disclose the prior work, significant AI assistance, libraries, and assets.
-
-Source: [CodeUnited India 2026 official organizer page](https://wecodecoders.in/events/codeunited-india).
+The project owner manages event eligibility and submission requirements. Preserve genuine Git history and accurately disclose prior work, significant AI assistance, libraries, and assets. Do not backdate commits or misrepresent implementation history.
