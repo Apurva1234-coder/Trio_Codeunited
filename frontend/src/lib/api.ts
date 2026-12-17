@@ -13,6 +13,9 @@ export type Requirement = {
   evidence: Evidence[];
   uncertainty_reason: string | null;
   origin: string;
+  disposition: "included" | "excluded" | "uncertain" | "conflicting";
+  review_state: "clear" | "required";
+  conflicts: string[];
 };
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[] };
 export type Brief = {
@@ -24,6 +27,8 @@ export type Brief = {
   open_questions: Question[];
   completion_note: string;
   edited_text?: string | null;
+  draft_revision?: number | null;
+  review_items: { title: string; reason: string }[];
 };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";

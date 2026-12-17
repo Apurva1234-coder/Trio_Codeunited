@@ -1,5 +1,6 @@
 from app.engines import (
     build_questions,
+    infer_disposition,
     make_cache_key,
     verified_deliverables,
     verified_requirements,
@@ -50,9 +51,7 @@ def test_unverified_claim_is_never_saved_as_confirmed_or_unclear():
 
     result = verified_requirements(candidate, "source-1", "I want online payments.")
 
-    assert result[0]["status"] == "missing"
-    assert result[0]["evidence"] == []
-    assert "No exact supporting quotation" in result[0]["uncertainty_reason"]
+    assert result == []
 
 
 def test_missing_decision_is_retained_without_fabricated_evidence():
@@ -88,7 +87,7 @@ def test_question_links_only_to_unresolved_requirements():
     questions = build_questions(candidate, requirements)
 
     assert [question["text"] for question in questions] == ["When should the project launch?"]
-    assert questions[0]["related_titles"] == ["Launch timing"]
+    assert questions[0]["related_identity_keys"] == ["launch timing"]
 
 
 def test_cache_key_is_version_and_project_scoped():
@@ -112,3 +111,19 @@ def test_deliverables_require_an_exact_source_quote():
     assert verified_deliverables(candidate, "I need an online store for my business.") == [
         "Online store"
     ]
+
+
+def test_negation_uncertainty_and_same_source_conflicts_are_not_positive_confirmations():
+    assert (
+        infer_disposition("Online payments", "We do not want online payments.", "included")[0]
+        == "excluded"
+    )
+    assert (
+        infer_disposition("Subscriptions", "We are unsure about subscriptions.", "included")[0]
+        == "uncertain"
+    )
+    disposition, reason = infer_disposition(
+        "Subscriptions", "We need subscriptions, but we do not want subscriptions.", "included"
+    )
+    assert disposition == "conflicting"
+    assert reason

@@ -148,3 +148,224 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert second.json()["cache_hit"] is True
         assert second.json()["brief"]["edited_text"] == edited_text
         assert calls == 1
+
+
+def test_reanalysis_preserves_manual_state_evidence_and_cache_draft_isolation(monkeypatch):
+    async def fake_analysis(source_text):
+        if "initial" in source_text:
+            data = {
+                "overview": "Initial",
+                "requirements": [
+                    {
+                        "title": "Online payments",
+                        "status": "confirmed",
+                        "evidence": [{"quote": "online payments"}],
+                    }
+                ],
+            }
+        else:
+            data = {
+                "overview": "Follow-up",
+                "requirements": [
+                    {
+                        "title": "Online payments",
+                        "status": "confirmed",
+                        "evidence": [{"quote": "payment processing"}],
+                    },
+                    {"title": "Launch date", "status": "missing"},
+                ],
+                "questions": [{"text": "When will it launch?", "related_titles": ["Launch date"]}],
+            }
+        return AnalysisCandidate.model_validate(data), "test-model", 10, 5, 1
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "State integrity"}).json()
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(
+            path, json={"source_text": "The initial request includes online payments."}
+        ).json()
+        payment = first["brief"]["requirements"][0]
+        req_id = payment["id"]
+        assert (
+            client.patch(
+                f"/api/v1/requirements/{req_id}",
+                json={"title": "Client-approved payments", "status": "confirmed"},
+            ).status_code
+            == 200
+        )
+        second = client.post(
+            path, json={"source_text": "A follow-up now specifies payment processing."}
+        )
+        assert second.status_code == 200
+        requirements = second.json()["brief"]["requirements"]
+        payment = next(item for item in requirements if item["id"] == req_id)
+        assert payment["title"] == "Client-approved payments"
+        assert len(payment["evidence"]) == 2
+        launch = next(item for item in requirements if item["title"] == "Launch date")
+        assert second.json()["brief"]["open_questions"][0]["related_requirement_ids"] == [
+            launch["id"]
+        ]
+
+        from app.models import AnalysisCache
+
+        cache_db = TestingSession()
+        cache_before = [
+            row.result.copy()
+            for row in cache_db.query(AnalysisCache).filter_by(project_id=project["id"]).all()
+        ]
+        cache_db.close()
+        saved = client.patch(
+            f"/api/v1/projects/{project['id']}/brief", json={"edited_text": "My independent draft"}
+        )
+        assert saved.status_code == 200
+        assert saved.json()["draft_revision"] == 1
+        brief = client.get(f"/api/v1/projects/{project['id']}/brief").json()
+        assert brief["edited_text"] == "My independent draft"
+        assert (
+            brief["requirements"]
+            == client.post(
+                path, json={"source_text": "A follow-up now specifies payment processing."}
+            ).json()["brief"]["requirements"]
+        )
+        assert (
+            client.post(
+                path, json={"source_text": "A follow-up now specifies payment processing."}
+            ).json()["cache_hit"]
+            is True
+        )
+        cache_db = TestingSession()
+        cache_after = [
+            row.result.copy()
+            for row in cache_db.query(AnalysisCache).filter_by(project_id=project["id"]).all()
+        ]
+        cache_db.close()
+        assert cache_before == cache_after
+
+
+def test_unsupported_candidate_is_reviewed_and_negation_is_preserved(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "requirements": [
+                        {
+                            "title": "Stripe payments",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "not present in source"}],
+                        },
+                        {
+                            "title": "Online payments",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "do not want online payments"}],
+                        },
+                    ]
+                }
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Negation review"}).json()
+        response = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "We do not want online payments in the first release."},
+        )
+        assert response.status_code == 200
+        brief = response.json()["brief"]
+        assert all(item["title"] != "Stripe payments" for item in brief["requirements"])
+        assert any(item["title"] == "Stripe payments" for item in brief["review_items"])
+        payment = brief["requirements"][0]
+        assert payment["disposition"] == "excluded"
+
+
+def test_analysis_provider_failure_does_not_change_existing_requirements(monkeypatch):
+    async def successful(_source_text):
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "requirements": [
+                        {
+                            "title": "User accounts",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "user accounts"}],
+                        }
+                    ]
+                }
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", successful)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Rollback preservation"}).json()
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(
+            path, json={"source_text": "The system needs user accounts for customers."}
+        ).json()
+        before = first["brief"]["requirements"]
+
+        async def failure(_source_text):
+            from app.ai.provider import ProviderFailure
+
+            raise ProviderFailure("temporary failure")
+
+        monkeypatch.setattr("app.main.analyze_with_gemini", failure)
+        failed = client.post(path, json={"source_text": "A new source says the app needs reports."})
+        assert failed.status_code == 502
+        after = client.get(f"/api/v1/projects/{project['id']}/brief").json()["requirements"]
+        assert after == before
+
+
+def test_cross_source_conflict_requires_review_until_a_person_resolves_it(monkeypatch):
+    async def fake_analysis(source_text):
+        quote = "subscriptions" if "first" in source_text else "do not include subscriptions"
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "requirements": [
+                        {
+                            "title": "Subscriptions",
+                            "status": "confirmed",
+                            "evidence": [{"quote": quote}],
+                        }
+                    ]
+                }
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Scope conflict"}).json()
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(
+            path, json={"source_text": "The first message includes subscriptions."}
+        ).json()
+        requirement_id = first["brief"]["requirements"][0]["id"]
+        conflict = client.post(
+            path, json={"source_text": "The follow-up says do not include subscriptions."}
+        ).json()["brief"]["requirements"][0]
+        assert conflict["id"] == requirement_id
+        assert conflict["status"] == "unclear"
+        assert conflict["review_state"] == "required"
+        assert conflict["conflicts"]
+        still_open = client.post(
+            path, json={"source_text": "The follow-up says do not include subscriptions."}
+        ).json()["brief"]["requirements"][0]
+        assert still_open["review_state"] == "required"
+        resolved = client.patch(
+            f"/api/v1/requirements/{requirement_id}", json={"status": "confirmed"}
+        ).json()
+        assert resolved["review_state"] == "clear"
+        assert resolved["disposition"] == "included"

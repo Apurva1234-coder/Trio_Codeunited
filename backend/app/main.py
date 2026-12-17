@@ -17,10 +17,18 @@ from app.engines import (
     question_read,
     requirement_read,
     verified_deliverables,
-    verified_requirements,
+    verify_requirements,
 )
-from app.models import AnalysisCache, AnalysisRun, Project, Requirement, Source
+from app.models import (
+    AnalysisCache,
+    AnalysisRun,
+    BriefDraft,
+    Project,
+    Requirement,
+    Source,
+)
 from app.schemas import (
+    AnalysisCandidate,
     AnalysisRequest,
     AnalysisResponse,
     BriefRead,
@@ -30,13 +38,13 @@ from app.schemas import (
     RequirementUpdate,
     SourceRead,
 )
+from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("briefready")
 settings = get_settings()
 
-
-app = FastAPI(title="BriefReady API", version="0.1.0")
+app = FastAPI(title="BriefReady API", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],
@@ -50,7 +58,9 @@ def project_read(project: Project) -> ProjectRead:
     return ProjectRead(id=project.id, name=project.name, created_at=project.created_at)
 
 
-def brief_from_result(result: dict, requirements: list[Requirement]) -> BriefRead:
+def brief_from_result(
+    result: dict, requirements: list[Requirement], draft: BriefDraft | None = None
+) -> BriefRead:
     output = [requirement_read(row) for row in requirements]
     questions = [question_read(q, requirements) for q in result.get("questions", [])]
     unresolved = sum(1 for r in output if r.status != "confirmed")
@@ -61,13 +71,32 @@ def brief_from_result(result: dict, requirements: list[Requirement]) -> BriefRea
         deliverables=result.get("deliverables", []),
         requirements=output,
         open_questions=questions,
-        edited_text=result.get("edited_text"),
+        edited_text=draft.edited_text if draft else None,
+        draft_revision=draft.revision if draft else None,
+        review_items=result.get("review_items", []),
         completion_note=(
             "Open decisions are marked To be confirmed. No unsupported details have been added."
             if unresolved
             else "Requirements are based on verified source evidence."
         ),
     )
+
+
+def _cached_candidate(cache: AnalysisCache) -> tuple[AnalysisCandidate, dict]:
+    envelope = dict(cache.result)
+    candidate_data = envelope.get("candidate", envelope)
+    candidate = AnalysisCandidate.model_validate(candidate_data)
+    return candidate, envelope
+
+
+def _canonical_data(rows: list[Requirement]) -> list[dict]:
+    data = []
+    for row in rows:
+        item = requirement_read(row).model_dump(mode="json")
+        item["identity_key"] = row.identity_key
+        item["importance"] = row.importance
+        data.append(item)
+    return data
 
 
 @app.get("/api/v1/health")
@@ -87,8 +116,8 @@ def create_project(body: ProjectCreate, db: Session = Depends(get_db)):
 @app.get("/api/v1/projects", response_model=list[ProjectRead])
 def list_projects(db: Session = Depends(get_db)):
     return [
-        project_read(p)
-        for p in db.scalars(select(Project).order_by(Project.updated_at.desc())).all()
+        project_read(project)
+        for project in db.scalars(select(Project).order_by(Project.updated_at.desc())).all()
     ]
 
 
@@ -103,9 +132,11 @@ def list_sources(project_id: str, db: Session = Depends(get_db)):
 
 @app.post("/api/v1/projects/{project_id}/analyses", response_model=AnalysisResponse)
 async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = Depends(get_db)):
-    project = db.get(Project, project_id)
+    # Serialize source de-duplication for concurrent requests on the same project.
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     if not project:
         raise HTTPException(404, "Project not found.")
+
     source_text = body.source_text
     digest = sha256(source_text.encode("utf-8")).hexdigest()
     source = db.scalar(
@@ -119,7 +150,10 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
             content_hash=digest,
         )
         db.add(source)
-        db.flush()
+        db.commit()
+        db.refresh(source)
+    else:
+        db.commit()
 
     cache_key = make_cache_key(project_id, digest, settings.gemini_default_model)
     cached = db.scalar(
@@ -128,9 +162,12 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
         )
     )
     if cached:
-        result = cached.result
+        candidate, envelope = _cached_candidate(cached)
+        model_id = envelope.get("model_id", settings.gemini_default_model)
+        input_tokens = envelope.get("prompt_tokens")
+        output_tokens = envelope.get("output_tokens")
+        latency_ms = envelope.get("latency_ms", 0)
         cache_hit = True
-        model_id = settings.gemini_default_model
     else:
         try:
             (
@@ -144,63 +181,90 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
             db.rollback()
             raise HTTPException(503, str(exc)) from exc
         except ProviderFailure as exc:
-            logger.exception("Gemini analysis failed for project %s", project_id)
             db.rollback()
+            logger.warning("Gemini analysis failed for project %s (%s)", project_id, str(exc))
             raise HTTPException(
                 502, "Gemini could not complete this analysis. Try again shortly."
             ) from exc
+        cache_hit = False
+        envelope = {
+            "candidate": candidate.model_dump(mode="json"),
+            "model_id": model_id,
+            "prompt_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "latency_ms": latency_ms,
+        }
 
-        requirements_data = verified_requirements(candidate, source.id, source_text)
-        questions_data = build_questions(candidate, requirements_data)
-        db.query(Requirement).filter(Requirement.project_id == project_id).delete(
-            synchronize_session=False
+    db.rollback()
+    try:
+        project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+        if project is None:
+            raise HTTPException(404, "Project not found.")
+
+        # A concurrent request may have populated the immutable cache while Gemini was running.
+        concurrent_cache = db.scalar(
+            select(AnalysisCache).where(
+                AnalysisCache.project_id == project_id, AnalysisCache.cache_key == cache_key
+            )
         )
-        requirement_rows = [
-            Requirement(project_id=project_id, **item) for item in requirements_data
-        ]
-        db.add_all(requirement_rows)
-        db.flush()
-        requirement_ids_by_title = {row.title.casefold(): row.id for row in requirement_rows}
-        for question in questions_data:
-            question["related_requirement_ids"] = [
-                requirement_ids_by_title[title.casefold()]
-                for title in question.pop("related_titles", [])
-                if title.casefold() in requirement_ids_by_title
-            ]
-        result = {
+        if concurrent_cache:
+            cached_candidate, cached_envelope = _cached_candidate(concurrent_cache)
+            candidate = cached_candidate
+            envelope = cached_envelope
+            model_id = envelope.get("model_id", model_id)
+            input_tokens = envelope.get("prompt_tokens")
+            output_tokens = envelope.get("output_tokens")
+            latency_ms = envelope.get("latency_ms", latency_ms)
+            cache_hit = True
+        else:
+            db.add(AnalysisCache(project_id=project_id, cache_key=cache_key, result=envelope))
+
+        accepted, review_items = verify_requirements(candidate, source.id, source_text)
+        requirement_rows, candidate_to_requirement, match_review = reconcile_requirements(
+            db, project, source, accepted
+        )
+        review_items.extend(match_review)
+        canonical = _canonical_data(requirement_rows)
+        questions = build_questions(candidate, canonical, candidate_to_requirement)
+        analysis_result = {
             "overview": candidate.overview,
             "objective": candidate.objective,
             "project_type": candidate.project_type,
             "deliverables": verified_deliverables(candidate, source_text),
-            "questions": questions_data,
+            "questions": questions,
+            "review_items": review_items,
         }
-        db.add(
-            AnalysisRun(
-                project_id=project_id,
-                model_id=model_id,
-                harness_version=HARNESS_VERSION,
-                schema_version=SCHEMA_VERSION,
-                result=result,
-                prompt_tokens=input_tokens,
-                output_tokens=output_tokens,
-                latency_ms=latency_ms,
-            )
+        analysis = AnalysisRun(
+            project_id=project_id,
+            source_id=source.id,
+            model_id=model_id,
+            harness_version=HARNESS_VERSION,
+            schema_version=SCHEMA_VERSION,
+            result=analysis_result,
+            prompt_tokens=input_tokens,
+            output_tokens=output_tokens,
+            latency_ms=latency_ms,
         )
-        db.add(AnalysisCache(project_id=project_id, cache_key=cache_key, result=result))
-        cache_hit = False
+        db.add(analysis)
+        db.flush()
+        draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Could not reconcile analysis for project %s", project_id)
+        raise HTTPException(
+            500, "The analysis was not applied. Existing project state was preserved."
+        ) from exc
 
-    db.commit()
-    requirement_rows = db.scalars(
-        select(Requirement)
-        .where(Requirement.project_id == project_id)
-        .order_by(Requirement.created_at)
-    ).all()
     return AnalysisResponse(
         project=project_read(project),
         source_id=source.id,
         cache_hit=cache_hit,
         model_id=model_id,
-        brief=brief_from_result(result, requirement_rows),
+        brief=brief_from_result(analysis_result, requirement_rows, draft),
     )
 
 
@@ -214,19 +278,19 @@ def get_brief(project_id: str, db: Session = Depends(get_db)):
         .where(AnalysisRun.project_id == project_id)
         .order_by(AnalysisRun.created_at.desc())
     )
-    cache = db.scalar(
-        select(AnalysisCache)
-        .where(AnalysisCache.project_id == project_id)
-        .order_by(AnalysisCache.created_at.desc())
-    )
-    result = analysis.result if analysis else (cache.result if cache else {})
-    requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
-    return brief_from_result(result, requirements)
+    result = analysis.result if analysis else {}
+    requirements = db.scalars(
+        select(Requirement)
+        .where(Requirement.project_id == project_id)
+        .order_by(Requirement.created_at, Requirement.id)
+    ).all()
+    draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
+    return brief_from_result(result, requirements, draft)
 
 
 @app.patch("/api/v1/projects/{project_id}/brief", response_model=BriefRead)
 def update_brief(project_id: str, body: BriefUpdate, db: Session = Depends(get_db)):
-    project = db.get(Project, project_id)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     if not project:
         raise HTTPException(404, "Project not found.")
     analysis = db.scalar(
@@ -236,29 +300,43 @@ def update_brief(project_id: str, body: BriefUpdate, db: Session = Depends(get_d
     )
     if not analysis:
         raise HTTPException(404, "Analyze a source before editing the brief.")
-    analysis.result = {**analysis.result, "edited_text": body.edited_text}
-    for cached in db.scalars(
-        select(AnalysisCache).where(AnalysisCache.project_id == project_id)
-    ).all():
-        cached.result = {**cached.result, "edited_text": body.edited_text}
+    draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
+    if draft:
+        draft.edited_text = body.edited_text
+        draft.revision += 1
+    else:
+        draft = BriefDraft(project_id=project_id, edited_text=body.edited_text, revision=1)
+        db.add(draft)
     db.commit()
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
-    return brief_from_result(analysis.result, requirements)
+    return brief_from_result(analysis.result, requirements, draft)
 
 
 @app.patch("/api/v1/requirements/{requirement_id}")
 def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session = Depends(get_db)):
-    row = db.get(Requirement, requirement_id)
+    row = db.scalar(select(Requirement).where(Requirement.id == requirement_id).with_for_update())
     if not row:
         raise HTTPException(404, "Requirement not found.")
     updates = body.model_dump(exclude_unset=True)
-    if updates.get("status") in {"confirmed", "unclear"} and not row.evidence:
+    if (
+        updates.get("status") in {"confirmed", "unclear"}
+        and not row.evidence_links
+        and not row.evidence
+    ):
         raise HTTPException(
             422, "Confirmed and unclear requirements need verified source evidence."
         )
     for field, value in updates.items():
         setattr(row, field, value.value if hasattr(value, "value") else value)
-    row.origin = "manual"
+    mark_manual_fields(row, set(updates))
+    if "status" in updates and updates["status"] == "confirmed" and row.review_state == "required":
+        row.review_state = "clear"
+        if "disposition" not in updates:
+            row.disposition = "included"
+            mark_manual_fields(row, {"disposition"})
+        for conflict in row.conflicts:
+            if conflict.resolution_status == "open":
+                conflict.resolution_status = "resolved"
     db.commit()
     db.refresh(row)
     return requirement_read(row)

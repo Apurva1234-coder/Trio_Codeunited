@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -24,6 +25,7 @@ class RequirementCandidate(BaseModel):
     decision_owner: str = "client"
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
     uncertainty_reason: str | None = None
+    disposition: Literal["included", "excluded", "uncertain", "conflicting"] = "included"
 
 
 class QuestionCandidate(BaseModel):
@@ -98,6 +100,14 @@ class RequirementRead(BaseModel):
     evidence: list[EvidenceRead]
     uncertainty_reason: str | None = None
     origin: str
+    disposition: str = "included"
+    review_state: str = "clear"
+    conflicts: list[str] = Field(default_factory=list)
+
+
+class ReviewItem(BaseModel):
+    title: str
+    reason: str
 
 
 class QuestionRead(BaseModel):
@@ -117,6 +127,8 @@ class BriefRead(BaseModel):
     open_questions: list[QuestionRead]
     completion_note: str
     edited_text: str | None = None
+    draft_revision: int | None = None
+    review_items: list[ReviewItem] = Field(default_factory=list)
 
 
 class AnalysisResponse(BaseModel):
@@ -132,6 +144,7 @@ class RequirementUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
     status: RequirementStatus | None = None
     importance: str | None = None
+    disposition: Literal["included", "excluded", "uncertain"] | None = None
 
 
 class BriefUpdate(BaseModel):

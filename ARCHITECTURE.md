@@ -5,27 +5,40 @@
 ```text
 Next.js workspace
   -> FastAPI REST API
-      -> Gemini provider (structured candidate analysis)
-      -> evidence verifier (exact source span checks)
-      -> SQLAlchemy repositories/models
+      -> immutable project-scoped candidate cache
+      -> Gemini structured candidate analysis
+      -> exact quotation and basic source-semantics verification
+      -> transactional canonical reconciliation under project row lock
+          -> requirements with stable identities and manual field ownership
+          -> normalized source evidence and conflict records
+          -> source-specific analysis snapshots
+          -> independent versioned brief drafts
           -> PostgreSQL
-      -> project-scoped validated analysis cache
 ```
 
-The API currently exposes project creation/listing, initial text analysis, brief retrieval, and requirement updates. Gemini is used only for semantic extraction and question suggestions. The backend verifies quotations, normalizes categories/statuses, persists canonical records, and constructs the brief response.
+The API supports project creation/listing, text analysis, brief retrieval and editing, requirement updates, and source inspection. The backend owns authoritative project state; Gemini output never directly replaces canonical requirements.
 
 ## Data ownership
 
 - `Project`: project identity and timestamps.
 - `Source`: preserved original text plus SHA-256 fingerprint.
-- `Requirement`: canonical status, classification, evidence, and origin.
-- `AnalysisRun`: model/harness/schema versions and token/latency metadata.
-- `AnalysisCache`: project-scoped validated response cache.
+- `Requirement`: canonical status, stable identity, manual field ownership, scope disposition, review state and legacy-compatible evidence JSON.
+- `RequirementEvidence`: normalized requirement/source provenance with verified quote spans.
+- `RequirementConflict`: conflicting inclusion/exclusion decisions retained for human review.
+- `AnalysisRun`: source-specific response snapshot and model/harness/schema/token/latency metadata.
+- `AnalysisCache`: immutable validated candidate extraction keyed by project, source hash, model and harness/schema versions.
+- `BriefDraft`: separately revisioned user-authored brief text; it is never written into an AI cache.
 
-## Trust boundaries
+Each analysis preserves existing requirement rows. Matching prefers exact normalized identity. Conservative fuzzy matching is only used when one candidate is clearly stronger; ambiguous matches are reported for review. User-edited fields are not overwritten. New evidence is associated with its source. Failed reconciliation rolls back the analysis snapshot, candidate cache insert, requirement changes, and evidence together. Source intake commits separately, so a source remains available for retry.
 
-Client source text is untrusted data and is wrapped separately from system instructions. The browser never receives Gemini credentials. The backend currently runs as a local single-user workspace; authentication and project-level authorization remain required before shared or hosted use.
+Question snapshots carry stable requirement IDs and identity keys, so title edits do not break their links. `GET brief` combines the latest analysis snapshot with current canonical requirements and the saved draft.
+
+## Trust boundaries and limitations
+
+Client source text is untrusted data and is wrapped separately from system instructions. The browser never receives Gemini credentials. Unsupported quotations are reported for review, not converted into genuine missing decisions. Basic negation, exclusion, uncertainty, and contradiction rules catch simple cases only; they do not establish full semantic entailment.
+
+The backend remains a local single-user workspace. Authentication and project-level authorization are required before shared or hosted use. Never expose it to untrusted users or use sensitive client data until authorization is implemented.
 
 ## Planned boundaries
 
-Add modality-specific preprocessing behind source adapters; deterministic graph, readiness, questionnaire, and reconciliation engines remain separate from the Gemini provider. Keep PostgreSQL as the source of truth; Redis remains optional.
+Add modality-specific preprocessing behind source adapters; deterministic graph, readiness, ontology and questionnaire engines remain separate from the Gemini provider. Keep PostgreSQL as the source of truth; Redis remains optional.

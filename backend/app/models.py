@@ -34,6 +34,9 @@ class Project(Base):
     analyses: Mapped[list["AnalysisRun"]] = relationship(
         back_populates="project", cascade="all, delete-orphan"
     )
+    brief_draft: Mapped["BriefDraft | None"] = relationship(
+        back_populates="project", cascade="all, delete-orphan", uselist=False
+    )
 
 
 class Source(Base):
@@ -57,6 +60,7 @@ class Requirement(Base):
     project_id: Mapped[str] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
     )
+    identity_key: Mapped[str] = mapped_column(String(240), default="", index=True)
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="")
     category: Mapped[str] = mapped_column(String(80), default="general")
@@ -66,11 +70,59 @@ class Requirement(Base):
     evidence: Mapped[list] = mapped_column(json_type, default=list)
     uncertainty_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     origin: Mapped[str] = mapped_column(String(24), default="ai")
+    manual_fields: Mapped[list] = mapped_column(json_type, default=list)
+    disposition: Mapped[str] = mapped_column(String(24), default="included")
+    review_state: Mapped[str] = mapped_column(String(24), default="clear")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc
     )
     project: Mapped[Project] = relationship(back_populates="requirements")
+    evidence_links: Mapped[list["RequirementEvidence"]] = relationship(
+        back_populates="requirement", cascade="all, delete-orphan"
+    )
+    conflicts: Mapped[list["RequirementConflict"]] = relationship(
+        back_populates="requirement", cascade="all, delete-orphan"
+    )
+
+
+class RequirementEvidence(Base):
+    __tablename__ = "requirement_evidence"
+    __table_args__ = (
+        UniqueConstraint(
+            "requirement_id", "source_id", "quote", name="uq_requirement_evidence_quote"
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    requirement_id: Mapped[str] = mapped_column(
+        ForeignKey("requirements.id", ondelete="CASCADE"), index=True
+    )
+    source_id: Mapped[str] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), index=True)
+    quote: Mapped[str] = mapped_column(Text, nullable=False)
+    start_offset: Mapped[int] = mapped_column(Integer, nullable=False)
+    end_offset: Mapped[int] = mapped_column(Integer, nullable=False)
+    verified: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    requirement: Mapped[Requirement] = relationship(back_populates="evidence_links")
+    source: Mapped[Source] = relationship()
+
+
+class RequirementConflict(Base):
+    __tablename__ = "requirement_conflicts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    requirement_id: Mapped[str] = mapped_column(
+        ForeignKey("requirements.id", ondelete="CASCADE"), index=True
+    )
+    source_id: Mapped[str] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), index=True)
+    previous_disposition: Mapped[str] = mapped_column(String(24), nullable=False)
+    incoming_disposition: Mapped[str] = mapped_column(String(24), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    resolution_status: Mapped[str] = mapped_column(String(24), default="open")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    requirement: Mapped[Requirement] = relationship(back_populates="conflicts")
+    source: Mapped[Source] = relationship()
 
 
 class AnalysisRun(Base):
@@ -79,6 +131,9 @@ class AnalysisRun(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     project_id: Mapped[str] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    source_id: Mapped[str | None] = mapped_column(
+        ForeignKey("sources.id", ondelete="SET NULL"), nullable=True, index=True
     )
     model_id: Mapped[str] = mapped_column(String(120))
     harness_version: Mapped[str] = mapped_column(String(32), default="0.1.0")
@@ -90,6 +145,7 @@ class AnalysisRun(Base):
     latency_ms: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     project: Mapped[Project] = relationship(back_populates="analyses")
+    source: Mapped[Source | None] = relationship()
 
 
 class AnalysisCache(Base):
@@ -105,3 +161,18 @@ class AnalysisCache(Base):
     cache_key: Mapped[str] = mapped_column(String(64), nullable=False)
     result: Mapped[dict] = mapped_column(json_type, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class BriefDraft(Base):
+    __tablename__ = "brief_drafts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    edited_text: Mapped[str] = mapped_column(Text, nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
+    project: Mapped[Project] = relationship(back_populates="brief_draft")

@@ -1,15 +1,84 @@
 import re
+import unicodedata
 from hashlib import sha256
 
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-HARNESS_VERSION = "0.1.0"
-SCHEMA_VERSION = "0.1.0"
+HARNESS_VERSION = "0.2.0"
+SCHEMA_VERSION = "0.2.0"
+UNCERTAINTY_PATTERN = re.compile(
+    r"\b(?:not sure|unsure|undecided|unclear|not decided|not specified|not clear|maybe|might|possibly|whether)\b",
+    re.IGNORECASE,
+)
+NEGATION_PATTERN = re.compile(
+    r"\b(?:do not|don't|does not|doesn't|did not|didn't|will not|won't|should not|shouldn't|must not|mustn't|never|without|exclude(?:d|s)?|excluding|avoid|no|not required|not included)\b",
+    re.IGNORECASE,
+)
+CONTRAST_PATTERN = re.compile(r"\b(?:but|however|whereas|although|while)\b|[,;]", re.IGNORECASE)
+GENERIC_TITLE_WORDS = {"feature", "functionality", "function", "support", "system", "component"}
+
+
+def _fold(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value.casefold())
+    value = "".join(char for char in value if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
+
+def requirement_identity(title: str) -> str:
+    tokens = []
+    for token in _fold(title).split():
+        if token in GENERIC_TITLE_WORDS:
+            continue
+        if token.endswith("ies") and len(token) > 4:
+            token = token[:-3] + "y"
+        elif token.endswith("s") and len(token) > 3:
+            token = token[:-1]
+        tokens.append(token)
+    return " ".join(tokens)[:240]
 
 
 def make_cache_key(project_id: str, source_hash: str, model_id: str) -> str:
     raw = f"{project_id}:{source_hash}:initial_extraction:{model_id}:{HARNESS_VERSION}:{SCHEMA_VERSION}"
     return sha256(raw.encode()).hexdigest()
+
+
+def _title_mentioned(title: str, clause: str) -> bool:
+    title_tokens = [t for t in requirement_identity(title).split() if len(t) > 2]
+    clause_tokens = {requirement_identity(t) for t in re.findall(r"[\w'-]+", clause)}
+    if not title_tokens:
+        return False
+    matches = sum(token in clause_tokens for token in title_tokens)
+    return matches >= max(1, (len(title_tokens) + 1) // 2)
+
+
+def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str, str | None]:
+    mentions: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text):
+        for clause in CONTRAST_PATTERN.split(sentence):
+            if not _title_mentioned(title, clause):
+                continue
+            if UNCERTAINTY_PATTERN.search(clause):
+                mentions.append("uncertain")
+            elif NEGATION_PATTERN.search(clause):
+                mentions.append("excluded")
+            else:
+                mentions.append("included")
+
+    distinct = set(mentions)
+    if "included" in distinct and "excluded" in distinct:
+        return (
+            "conflicting",
+            "The source contains both an inclusion and an exclusion for this decision.",
+        )
+    if "uncertain" in distinct:
+        return "uncertain", "The client expresses uncertainty about this decision."
+    if distinct == {"excluded"}:
+        return "excluded", "The client explicitly excludes this feature from scope."
+    if distinct == {"included"}:
+        return "included", None
+    if proposed in {"excluded", "uncertain", "conflicting"}:
+        return proposed, None
+    return "included", None
 
 
 def verified_deliverables(candidate: AnalysisCandidate, source_text: str) -> list[str]:
@@ -29,35 +98,53 @@ def verified_deliverables(candidate: AnalysisCandidate, source_text: str) -> lis
     return verified
 
 
-def verified_requirements(
+def verify_requirements(
     candidate: AnalysisCandidate, source_id: str, source_text: str
-) -> list[dict]:
-    normalized: dict[str, dict] = {}
+) -> tuple[list[dict], list[dict]]:
+    accepted: dict[str, dict] = {}
+    rejected: list[dict] = []
     for item in candidate.requirements:
-        key = re.sub(r"\W+", " ", item.title.casefold()).strip()
-        if not key:
+        identity_key = requirement_identity(item.title)
+        if not identity_key:
+            rejected.append(
+                {"title": item.title, "reason": "The requirement has no usable identity."}
+            )
             continue
-        status = item.status.value
+
         evidence = []
-        if status != "missing":
+        rejected_quotes = []
+        if item.status.value != "missing":
             for citation in item.evidence:
                 quote = citation.quote.strip()
                 offset = source_text.find(quote) if quote else -1
-                if offset >= 0:
-                    evidence.append(
-                        {
-                            "source_id": source_id,
-                            "quote": quote,
-                            "start_offset": offset,
-                            "end_offset": offset + len(quote),
-                            "verified": True,
-                        }
-                    )
+                if offset < 0:
+                    rejected_quotes.append(quote)
+                    continue
+                evidence.append(
+                    {
+                        "source_id": source_id,
+                        "quote": quote,
+                        "start_offset": offset,
+                        "end_offset": offset + len(quote),
+                        "verified": True,
+                    }
+                )
             if not evidence:
-                status = "missing"
-        if status == "missing":
-            evidence = []
+                rejected.append(
+                    {
+                        "title": item.title,
+                        "reason": "No exact supporting quotation was verified; candidate was not added to project requirements.",
+                    }
+                )
+                continue
+
+        disposition, semantic_note = infer_disposition(item.title, source_text, item.disposition)
+        status = item.status.value
+        if disposition == "conflicting" or disposition == "uncertain" and status == "confirmed":
+            status = "unclear"
+
         row = {
+            "identity_key": identity_key,
             "title": item.title.strip(),
             "description": item.description.strip(),
             "category": item.category.strip().lower() or "general",
@@ -69,35 +156,75 @@ def verified_requirements(
             if item.decision_owner in {"client", "developer", "shared"}
             else "client",
             "evidence": evidence,
-            "uncertainty_reason": item.uncertainty_reason
-            or (
-                "No exact supporting quotation was verified; this is treated as an unanswered decision."
-                if status == "missing"
-                else None
-            ),
+            "uncertainty_reason": semantic_note or item.uncertainty_reason,
             "origin": "ai",
+            "disposition": disposition,
+            "review_state": "required" if disposition == "conflicting" else "clear",
         }
-        if key in normalized:
-            old = normalized[key]
-            old["evidence"] = list({e["quote"]: e for e in old["evidence"] + evidence}.values())
-            if status == "confirmed" and old["status"] == "missing":
-                old.update(row)
+        if rejected_quotes:
+            rejected.append(
+                {
+                    "title": item.title,
+                    "reason": "One or more model quotations could not be matched exactly; only verified quotations were retained.",
+                }
+            )
+
+        previous = accepted.get(identity_key)
+        if previous:
+            previous["evidence"] = list(
+                {
+                    e["source_id"] + ":" + e["quote"]: e for e in previous["evidence"] + evidence
+                }.values()
+            )
+            if row["disposition"] != previous["disposition"]:
+                previous["status"] = "unclear"
+                previous["disposition"] = "conflicting"
+                previous["review_state"] = "required"
+                previous["uncertainty_reason"] = (
+                    "The analysis returned conflicting scope decisions for this requirement."
+                )
+            elif row["status"] == "confirmed" and previous["status"] in {"missing", "unclear"}:
+                previous.update(row)
         else:
-            normalized[key] = row
-    order = {"confirmed": 0, "unclear": 1, "missing": 2}
-    return sorted(normalized.values(), key=lambda x: (order[x["status"]], x["title"].casefold()))
+            accepted[identity_key] = row
+    ordered = sorted(
+        accepted.values(), key=lambda r: (r["status"] != "confirmed", r["title"].casefold())
+    )
+    return ordered, rejected
 
 
-def build_questions(candidate: AnalysisCandidate, requirements: list[dict]) -> list[dict]:
+def verified_requirements(
+    candidate: AnalysisCandidate, source_id: str, source_text: str
+) -> list[dict]:
+    """Compatibility wrapper for deterministic unit callers; rejected candidates are omitted."""
+    accepted, _ = verify_requirements(candidate, source_id, source_text)
+    return accepted
+
+
+def build_questions(
+    candidate: AnalysisCandidate,
+    requirements: list[dict],
+    candidate_to_requirement: dict[str, str] | None = None,
+) -> list[dict]:
+    candidate_to_requirement = candidate_to_requirement or {}
     unresolved = {
-        r["title"].casefold(): r for r in requirements if r["status"] in {"unclear", "missing"}
+        r["identity_key"]: r
+        for r in requirements
+        if r["status"] in {"unclear", "missing"} and r["disposition"] != "excluded"
     }
+    id_to_requirement = {r.get("id"): r for r in requirements if r.get("id")}
+    title_to_requirement = {r["title"].casefold(): r for r in requirements}
     questions: list[dict] = []
     seen: set[str] = set()
     for item in candidate.questions:
-        related = [
-            unresolved[t.casefold()] for t in item.related_titles if t.casefold() in unresolved
-        ]
+        related = []
+        for title in item.related_titles:
+            requirement_id = candidate_to_requirement.get(requirement_identity(title))
+            requirement = id_to_requirement.get(requirement_id) or title_to_requirement.get(
+                title.casefold()
+            )
+            if requirement and requirement["identity_key"] in unresolved:
+                related.append(requirement)
         if not related:
             continue
         normalized = re.sub(r"\W+", " ", item.text.casefold()).strip()
@@ -113,16 +240,17 @@ def build_questions(candidate: AnalysisCandidate, requirements: list[dict]) -> l
                 "text": item.text.strip(),
                 "why_it_matters": item.why_it_matters.strip(),
                 "priority": priority,
-                "related_requirement_ids": [],
-                "related_titles": [r["title"] for r in related],
+                "related_requirement_ids": [r.get("id") for r in related if r.get("id")],
+                "related_identity_keys": [r["identity_key"] for r in related],
             }
         )
     for requirement in requirements:
-        if requirement["status"] not in {"unclear", "missing"}:
+        if requirement["identity_key"] not in unresolved:
             continue
-        if any(requirement["title"] in q["related_titles"] for q in questions):
+        if any(requirement["identity_key"] in q["related_identity_keys"] for q in questions):
             continue
-        text = f"What should be included in {requirement['title'].lower()}?"
+        title = requirement["title"]
+        text = f"What should be included in {title.lower()}?"
         questions.append(
             {
                 "id": None,
@@ -131,14 +259,31 @@ def build_questions(candidate: AnalysisCandidate, requirements: list[dict]) -> l
                 "priority": requirement["importance"]
                 if requirement["importance"] != "low"
                 else "medium",
-                "related_requirement_ids": [],
-                "related_titles": [requirement["title"]],
+                "related_requirement_ids": [requirement["id"]] if requirement.get("id") else [],
+                "related_identity_keys": [requirement["identity_key"]],
             }
         )
     return questions
 
 
 def requirement_read(row) -> RequirementRead:
+    evidence_rows = row.evidence_links or []
+    linked_evidence = [
+        {
+            "source_id": item.source_id,
+            "quote": item.quote,
+            "start_offset": item.start_offset,
+            "end_offset": item.end_offset,
+            "verified": item.verified,
+        }
+        for item in evidence_rows
+    ]
+    evidence_by_source_quote = {
+        (item["source_id"], item["quote"]): item for item in linked_evidence
+    }
+    for item in row.evidence or []:
+        evidence_by_source_quote.setdefault((item.get("source_id"), item.get("quote")), item)
+    evidence = list(evidence_by_source_quote.values())
     return RequirementRead(
         id=row.id,
         title=row.title,
@@ -147,22 +292,27 @@ def requirement_read(row) -> RequirementRead:
         status=row.status,
         importance=row.importance,
         decision_owner=row.decision_owner,
-        evidence=[EvidenceRead.model_validate(e) for e in row.evidence],
+        evidence=[EvidenceRead.model_validate(e) for e in evidence],
         uncertainty_reason=row.uncertainty_reason,
         origin=row.origin,
+        disposition=row.disposition,
+        review_state=row.review_state,
+        conflicts=[
+            conflict.summary for conflict in row.conflicts if conflict.resolution_status == "open"
+        ],
     )
 
 
 def question_read(question: dict, requirements: list) -> QuestionRead:
-    related_titles = {t.casefold() for t in question.get("related_titles", [])}
+    identity_keys = set(question.get("related_identity_keys", []))
     existing_ids = {r.id for r in requirements}
     related_ids = [
         requirement_id
         for requirement_id in question.get("related_requirement_ids", [])
         if requirement_id in existing_ids
     ]
-    if not related_ids:
-        related_ids = [r.id for r in requirements if r.title.casefold() in related_titles]
+    if not related_ids and identity_keys:
+        related_ids = [r.id for r in requirements if r.identity_key in identity_keys]
     return QuestionRead(
         id=question.get("id") or sha256(question["text"].encode()).hexdigest()[:16],
         text=question["text"],

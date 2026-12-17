@@ -32,6 +32,7 @@ import {
   type Brief,
   type Project,
   type Requirement,
+  type Source,
 } from "@/lib/api";
 
 type Tab = "brief" | "requirements" | "questions" | "source";
@@ -50,6 +51,7 @@ export default function Home() {
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [originalSource, setOriginalSource] = useState("");
+  const [projectSources, setProjectSources] = useState<Source[]>([]);
   const [sourceRange, setSourceRange] = useState<[number, number] | null>(null);
   const [briefEdits, setBriefEdits] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("brief");
@@ -67,6 +69,7 @@ export default function Home() {
     setProjectName("");
     setSourceText("");
     setOriginalSource("");
+    setProjectSources([]);
     setBriefEdits(null);
     setError("");
     setNotice("");
@@ -111,9 +114,9 @@ export default function Home() {
       setBrief(result.brief);
       setBriefEdits(result.brief.edited_text ?? null);
       const sources = await getProjectSources(project.id);
+      setProjectSources(sources);
       setOriginalSource(sources.find((source) => source.id === result.source_id)?.original_text ?? sourceText);
       setSourceRange(null);
-      setBriefEdits(null);
       setTab("brief");
       setApiOnline(true);
       setNotice(result.cache_hit ? "Loaded a verified cached analysis." : "Analysis complete. Review the evidence before sharing the brief.");
@@ -136,9 +139,9 @@ export default function Home() {
       setActiveProject(project);
       setBrief(loadedBrief);
       setBriefEdits(loadedBrief.edited_text ?? null);
-      setOriginalSource(sources[0]?.original_text ?? "");
+      setProjectSources(sources);
+      setOriginalSource(sources.at(-1)?.original_text ?? "");
       setSourceRange(null);
-      setBriefEdits(null);
       setProjectName(project.name);
       setTab("brief");
       setMobileNav(false);
@@ -302,7 +305,8 @@ export default function Home() {
                   <div className="side-card source-card"><div className="side-card-title"><span className="side-icon side-icon-green"><ShieldCheck size={15} /></span><strong>Evidence first</strong></div><p>Confirmed claims include exact quotations from the source. Review unclear items before sharing.</p><button className="text-action" onClick={() => setTab("requirements")}>Review evidence <ArrowRight size={14} /></button></div></aside>
               </div>}
               {tab === "requirements" && <div className="requirement-panel"><div className="panel-heading"><div><h2>Requirement review</h2><p>Select a finding to inspect its source evidence. You can edit the title or status.</p></div><label className="filter-select"><span className="sr-only">Filter requirements by status</span><select value={filter} onChange={(e) => setFilter(e.target.value as Status | "all")}><option value="all">All statuses</option><option value="confirmed">Confirmed</option><option value="unclear">Unclear</option><option value="missing">Missing</option></select><ChevronDown size={14} /></label></div>
-                <div className="requirement-list">{filteredRequirements.map((item) => <RequirementCard key={item.id} requirement={item} onSave={saveRequirement} onViewSource={(start, end) => { setSourceRange([start, end]); setTab("source"); }} />)}{!filteredRequirements.length && <div className="empty-state"><Layers3 size={22} /><strong>No requirements in this filter</strong><span>Try another status or inspect the full list.</span></div>}</div>
+                {brief.review_items.length > 0 && <div className="uncertainty-note" role="status"><strong>Analysis items requiring review</strong>{brief.review_items.map((item, index) => <p key={`${item.title}-${index}`}><b>{item.title}:</b> {item.reason}</p>)}</div>}
+                <div className="requirement-list">{filteredRequirements.map((item) => <RequirementCard key={item.id} requirement={item} onSave={saveRequirement} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!filteredRequirements.length && <div className="empty-state"><Layers3 size={22} /><strong>No requirements in this filter</strong><span>Try another status or inspect the full list.</span></div>}</div>
               </div>}
               {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Prioritized questions tied to unresolved decisions.</p></div><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button></div><div className="question-list">{brief.open_questions.map((question, index) => <article className="question-card" key={question.id}><div className="question-index">{String(index + 1).padStart(2, "0")}</div><div className="question-body"><div className="question-meta"><span className={`priority priority-${question.priority}`}>{question.priority} priority</span>{question.related_requirement_ids.length > 0 && <span>{question.related_requirement_ids.length} related decision{question.related_requirement_ids.length > 1 ? "s" : ""}</span>}</div><h3>{question.text}</h3><p>{question.why_it_matters}</p></div><button className="icon-button" aria-label="Copy question" onClick={() => copy(question.text, "Question")}><Clipboard size={15} /></button></article>)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div></div>}
               {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Original client request</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />PASTED TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
@@ -315,7 +319,7 @@ export default function Home() {
   );
 }
 
-function RequirementCard({ requirement, onSave, onViewSource }: { requirement: Requirement; onSave: (id: string, patch: Partial<Pick<Requirement, "title" | "status">>) => Promise<void>; onViewSource: (start: number, end: number) => void }) {
+function RequirementCard({ requirement, onSave, onViewSource }: { requirement: Requirement; onSave: (id: string, patch: Partial<Pick<Requirement, "title" | "status">>) => Promise<void>; onViewSource: (sourceId: string, start: number, end: number) => void }) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(requirement.title);
   const [expanded, setExpanded] = useState(requirement.status !== "missing");
@@ -323,8 +327,9 @@ function RequirementCard({ requirement, onSave, onViewSource }: { requirement: R
     <article className="requirement-card">
       <div className="requirement-top"><div className="requirement-main"><span className={`status-pill status-pill-${requirement.status}`}><span />{statusLabels[requirement.status]}</span><span className="category-label">{requirement.category}</span><span className={`importance importance-${requirement.importance}`}>{requirement.importance} importance</span></div><button className="icon-button evidence-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? <ChevronDown size={16} /> : <ArrowRight size={15} />}</button></div>
       <div className="requirement-title-row">{editing ? <input className="edit-title" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Requirement title" /> : <h3>{requirement.title}</h3>}<div className="requirement-actions">{editing ? <><button className="save-inline" onClick={async () => { await onSave(requirement.id, { title }); setEditing(false); }}>Save</button><button className="cancel-inline" onClick={() => { setTitle(requirement.title); setEditing(false); }}>Cancel</button></> : <button className="edit-link" onClick={() => setEditing(true)}>Edit</button>}</div></div>
+      {(requirement.disposition === "excluded" || requirement.review_state === "required") && <p className="uncertainty-note">{requirement.review_state === "required" ? `Scope conflict requires review. ${requirement.conflicts.join(" ")}` : "Explicitly excluded from project scope."}</p>}
       {requirement.description && <p className="requirement-description">{requirement.description}</p>}
-      {expanded && <div className="evidence-area">{requirement.evidence.length ? requirement.evidence.map((evidence, index) => <blockquote className="evidence-quote" key={`${evidence.start_offset}-${index}`}><div><ShieldCheck size={14} /><span>VERIFIED SOURCE EXCERPT</span><span className="quote-offset">Characters {evidence.start_offset}–{evidence.end_offset}</span></div><p>“{evidence.quote}”</p><button className="source-link" onClick={() => onViewSource(evidence.start_offset, evidence.end_offset)}>View in original request <ArrowRight size={12} /></button></blockquote>) : <div className="missing-evidence"><CircleHelp size={14} /><span>No supporting quote. This is listed as a missing decision, not a confirmed fact.</span></div>}{requirement.uncertainty_reason && <p className="uncertainty-note">{requirement.uncertainty_reason}</p>}<div className="status-edit"><label htmlFor={`status-${requirement.id}`}>Classification</label><select id={`status-${requirement.id}`} value={requirement.status} onChange={(e) => onSave(requirement.id, { status: e.target.value as Status })}><option value="confirmed">Confirmed</option><option value="unclear">Unclear</option><option value="missing">Missing</option></select></div></div>}
+      {expanded && <div className="evidence-area">{requirement.evidence.length ? requirement.evidence.map((evidence, index) => <blockquote className="evidence-quote" key={`${evidence.source_id}-${evidence.start_offset}-${index}`}><div><ShieldCheck size={14} /><span>VERIFIED SOURCE EXCERPT</span><span className="quote-offset">Characters {evidence.start_offset}–{evidence.end_offset}</span></div><p>“{evidence.quote}”</p><button className="source-link" onClick={() => onViewSource(evidence.source_id, evidence.start_offset, evidence.end_offset)}>View in original request <ArrowRight size={12} /></button></blockquote>) : <div className="missing-evidence"><CircleHelp size={14} /><span>No supporting quote. This is listed as a missing decision, not a confirmed fact.</span></div>}{requirement.uncertainty_reason && <p className="uncertainty-note">{requirement.uncertainty_reason}</p>}<div className="status-edit"><label htmlFor={`status-${requirement.id}`}>Classification</label><select id={`status-${requirement.id}`} value={requirement.status} onChange={(e) => onSave(requirement.id, { status: e.target.value as Status })}><option value="confirmed">Confirmed</option><option value="unclear">Unclear</option><option value="missing">Missing</option></select></div></div>}
     </article>
   );
 }

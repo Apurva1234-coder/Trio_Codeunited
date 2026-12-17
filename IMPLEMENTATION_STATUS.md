@@ -2,18 +2,33 @@
 
 Last updated: 2026-12-17
 
+## Reliability and state integrity milestone
+- Replaced destructive project-wide requirement replacement with stable transactional reconciliation.
+- Manual edits survive later analyses; new verified evidence attaches to matched requirements.
+- Contradictory inclusion/exclusion decisions create persistent conflict records and require review. Open conflicts remain until a person resolves them.
+- Unsupported model quotations are rejected into analysis review items instead of becoming false Missing decisions.
+- Added basic deterministic rules for negation, explicit exclusion, uncertainty, and contradictory clauses. These rules are limited and do not claim full semantic entailment.
+- Added normalized source-linked evidence while preserving legacy evidence JSON compatibility.
+- Separated immutable candidate cache entries, source-specific analysis snapshots, and user-authored brief drafts with revision numbers.
+- Fixed draft retrieval in the API and removed frontend state resets that discarded saved edits.
+- PostgreSQL project row locking serializes concurrent source deduplication and analysis reconciliation.
+- Added SQLite regression coverage and opt-in PostgreSQL concurrency/rollback integration coverage, enabled in CI.
+- Added migration `dd0ce2fad7b1`; the local PostgreSQL database upgraded and `alembic check` found no schema drift.
+- Verified: Ruff passes; 14 SQLite tests and 1 PostgreSQL integration test pass locally; frontend lint and production build pass.
+- A fresh PostgreSQL migration test with seeded legacy records confirmed requirements and evidence survive, brief text moves into `BriefDraft`, and cached draft text is removed.
+
 ## Working
 - Next.js App Router workspace with responsive project creation, review, and source views.
 - FastAPI REST API backed by PostgreSQL and an Alembic initial migration.
 - Gemini provider adapter using the configured, account-discovered `gemini-3.8-flash` model, structured JSON output, versioned prompts, bounded retries, and request timeout.
 - Live Gemini call verified with a synthetic client request. A provider 504 was retried; the successful response was saved in PostgreSQL. The first measured full analysis took about 209 seconds, so long-running analysis feedback and model latency remain active work.
 - Original source text is preserved and displayed exactly as submitted.
-- Confirmed/unclear requirements require exact verified quotations; unsupported candidates are demoted to Missing.
+- Confirmed/unclear requirements require exact verified quotations; unsupported candidates are omitted from canonical requirements and surfaced for review.
 - Deliverables are included only when the model supplies a matching source quote.
-- Project-scoped cache key includes project, source hash, model, harness version, schema version, and operation.
+- Immutable project-scoped extraction cache key includes project, source hash, model, harness version, schema version, and operation.
 - Questions map to stable requirement IDs and remain linked after title edits.
-- Users can edit requirement titles/status, save brief edits, and copy the brief, checklist, and questions.
-- Automated tests cover verification, cache isolation/reuse, persistence, and missing-key behavior.
+- Users can edit requirement titles/status, save versioned brief drafts, and copy the brief, checklist, and questions.
+- Automated tests cover verification, cache isolation/reuse, persistence, state-preserving reanalysis, evidence accumulation, unsupported claims, negation and provider failure preservation.
 - Root `.env` is ignored by Git and mode 600. The actual key is local only.
 
 ## Not yet complete
@@ -25,4 +40,6 @@ Last updated: 2026-12-17
 ## Known limitations
 - This remains a local single-user MVP. Do not expose it to untrusted users or use sensitive client data until authentication and authorization exist.
 - Live Gemini generation can be slow or return transient 5xx/504 errors; retries are bounded and failed analyses are not cached.
+- Identity matching is deterministic and conservative; substantially different synonymous requirement titles may need manual reconciliation.
+- Source semantic validation is rule-based and limited. Human review remains necessary for nuanced language.
 - The configured default and advanced model are editable through environment settings; model availability can vary by account and provider.
