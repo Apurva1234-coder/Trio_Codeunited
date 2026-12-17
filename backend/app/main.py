@@ -87,6 +87,7 @@ from app.schemas import (
     UserRead,
 )
 from app.services.architecture import project_graph, resolve_project_architecture
+from app.services.discovery import expand_capability_requirements
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
 from app.services.questionnaire import draft_question_read, reconcile_questionnaire_draft
@@ -180,6 +181,19 @@ def _active_questionnaire(db: Session, project_id: str) -> tuple[QuestionnaireDr
         .order_by(ClarificationQuestion.position)
     ).all()
     return draft, [draft_question_read(row) for row in rows]
+
+
+def _questions_for_open_requirements(questions: list[dict], requirements: list[Requirement]) -> list[dict]:
+    open_ids = {
+        row.id for row in requirements
+        if row.status in {"unclear", "missing"}
+        and row.applicability == "applicable"
+        and row.disposition not in {"excluded", "conflicting"}
+    }
+    return [
+        question for question in questions
+        if open_ids.intersection(question.get("related_requirement_ids", []))
+    ]
 
 
 def _token_digest(token: str) -> str:
@@ -545,6 +559,9 @@ def submit_public_questionnaire(
     )
     if questions_changed:
         draft.project_revision = project.state_revision
+    expansion = expand_capability_requirements(db, project.id)
+    if expansion.truncated:
+        logger.warning("Capability expansion limit reached for project %s", project.id)
     graph_changed, graph_ids = resolve_project_architecture(db, project)
     if graph_changed:
         record_project_change(
@@ -555,7 +572,9 @@ def submit_public_questionnaire(
         select(Requirement).where(Requirement.project_id == project.id)
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
-    _, active_questions = _active_questionnaire(db, project.id)
+    _, stored_questions = _active_questionnaire(db, project.id)
+    active_questions = _questions_for_open_requirements(stored_questions, requirements)
+    questions_pruned = len(active_questions) != len(stored_questions)
     coverage = {
         requirement_id
         for question in active_questions
@@ -570,7 +589,7 @@ def submit_public_questionnaire(
         question for question in generated_questions
         if not coverage.intersection(question.get("related_requirement_ids", []))
     ][: max(0, 5 - len(active_questions))]
-    if next_questions:
+    if next_questions or questions_pruned:
         draft, draft_changed, draft_ids = reconcile_questionnaire_draft(
             db, project, [*active_questions, *next_questions]
         )
@@ -580,7 +599,7 @@ def submit_public_questionnaire(
                 affected_ids=draft_ids, summary="Prepared the next focused client clarification questions.",
             )
             draft.project_revision = project.state_revision
-    if questions_changed or next_questions:
+    if questions_changed or next_questions or questions_pruned:
         draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project.id))
         if draft:
             draft.project_revision = project.state_revision
@@ -1014,6 +1033,16 @@ async def analyze_project(
         )
         review_items.extend(match_review)
         db.flush()
+        expansion = expand_capability_requirements(db, project_id)
+        requirement_rows = db.scalars(
+            select(Requirement).where(Requirement.project_id == project_id)
+            .order_by(Requirement.created_at, Requirement.id)
+        ).all()
+        if expansion.truncated:
+            review_items.append({
+                "title": "Requirement discovery limit",
+                "reason": "The capability expansion safety limit was reached. Review the discovered requirements before proceeding.",
+            })
         current_requirements = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
         ).all()
@@ -1023,7 +1052,7 @@ async def analyze_project(
                 project,
                 origin="system",
                 operation_type="requirements_reconciled",
-                affected_ids=list(candidate_to_requirement.values()),
+                affected_ids=sorted(set(candidate_to_requirement.values()) | set(expansion.changed_ids)),
                 summary=f"Reconciled {len(accepted)} requirement candidates from a source.",
             )
         graph_changed, graph_ids = resolve_project_architecture(
@@ -1220,13 +1249,14 @@ def update_requirement(
         for conflict in row.conflicts:
             if conflict.resolution_status == "open":
                 conflict.resolution_status = "resolved"
+    expansion = expand_capability_requirements(db, project_id)
     graph_changed, graph_ids = resolve_project_architecture(db, project)
     record_project_change(
         db,
         project,
         origin="developer",
         operation_type="requirement_updated",
-        affected_ids=[row.id],
+        affected_ids=sorted({row.id, *expansion.changed_ids}),
         summary="Updated a project requirement.",
     )
     question_draft = db.scalar(
@@ -1246,6 +1276,39 @@ def update_requirement(
                 summary="Closed questions answered by a reviewed project requirement.",
             )
             question_draft.project_revision = project.state_revision
+    if question_draft:
+        _, stored_questions = _active_questionnaire(db, project_id)
+        current_requirements = db.scalars(
+            select(Requirement).where(Requirement.project_id == project_id)
+            .order_by(Requirement.created_at, Requirement.id)
+        ).all()
+        active_questions = _questions_for_open_requirements(stored_questions, current_requirements)
+        questions_pruned = len(active_questions) != len(stored_questions)
+        coverage = {
+            requirement_id
+            for question in active_questions
+            for requirement_id in question.get("related_requirement_ids", [])
+        }
+        generated = build_questions(
+            AnalysisCandidate(),
+            _canonical_data(current_requirements),
+            question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+        )
+        next_questions = [
+            question for question in generated
+            if not coverage.intersection(question.get("related_requirement_ids", []))
+        ][: max(0, 5 - len(active_questions))]
+        if next_questions or questions_pruned:
+            draft, draft_changed, question_ids = reconcile_questionnaire_draft(
+                db, project, [*active_questions, *next_questions]
+            )
+            if draft_changed:
+                record_project_change(
+                    db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                    affected_ids=question_ids,
+                    summary="Updated clarification questions after a developer requirement review.",
+                )
+                draft.project_revision = project.state_revision
     if graph_changed:
         record_project_change(
             db, project, origin="system", operation_type="architecture_recalculated",

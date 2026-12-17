@@ -8,8 +8,9 @@ Next.js workspace
       -> immutable project-scoped candidate cache
       -> Gemini structured candidate analysis
       -> exact quotation and basic source-semantics verification
-      -> validated versioned domain and capability registries
+          -> validated versioned domain and capability registries
           -> canonical domain aliases and conditional missing-decision slots
+          -> bounded three-valued capability expansion with stable derived decisions
           -> client-language clarification templates
       -> transactional canonical reconciliation under project row lock
           -> requirements with stable identities and manual field ownership
@@ -37,7 +38,7 @@ The API supports authenticated project creation/listing, text analysis, brief re
 - `Project`: project identity and timestamps.
 - `ProjectChange`: append-only revision event with origin, operation, affected IDs, and summary. Legacy projects receive a baseline event during migration.
 - `Source`: preserved original text plus SHA-256 fingerprint.
-- `Requirement`: canonical status, stable identity, manual field ownership, scope disposition, review state and legacy-compatible evidence JSON.
+- `Requirement`: canonical status, applicability, canonical structured answer, stable identity, manual field ownership, scope disposition, derivation rationale/parents, review state and legacy-compatible evidence JSON.
 - `RequirementEvidence`: normalized requirement/source provenance with verified quote spans.
 - `RequirementConflict`: conflicting inclusion/exclusion decisions retained for human review.
 - `ProjectCapability`: normalized abilities with stable IDs and supporting requirement IDs.
@@ -58,7 +59,9 @@ Project revisions advance for accepted source, requirement, and brief edits. Rep
 
 Question snapshots carry stable requirement IDs and identity keys, so title edits do not break their links. `GET brief` combines the latest analysis snapshot with current canonical requirements and the saved draft.
 
-The registry layer currently supports generic software, websites, mobile applications, e-commerce, SaaS, and internal tools. It only adds template decisions after domain applicability and capability triggers are checked. Generated template decisions are Missing with no evidence; a source mention the extractor did not capture is sent to review instead of being classified as missing. Evidence-backed capabilities, logical architecture proposals, typed relationships, and applicable blockers are persisted and exposed through the project architecture API. Developers can approve or reject component proposals; those reviews survive registry recalculation. The graph does not select implementation technologies. Registry dependency cycles and dangling project graph references are rejected.
+The domain registry currently supports generic software, websites, mobile applications, e-commerce, SaaS, and internal tools. The capability registry is version 2 and carries typed three-valued activation conditions and generated decision slots. The first implemented conditional modules cover account recovery, cross-device recovery/synchronization, and online payment follow-ups. A bounded deterministic expansion persists stable derived requirement IDs, marks unresolved prerequisites Conditional, changes inactive history to Not applicable without deleting it, and records the activation rationale. Only applicable unresolved decisions become questions or enter the readiness denominator. The expansion runs after initial reconciliation and after client answers, before architecture and questionnaire recalculation. Evidence-backed and rule-derived capabilities can resolve logical components; the registry does not select implementation technologies. Registry dependency cycles and dangling project graph references are rejected.
+
+Capability expansion is deliberately not a general semantic engine yet. It does not compose multiple domains, infer arbitrary capabilities, or claim completeness. New registry modules require human-reviewed rules, canonical question templates, and tests. Gemini remains a candidate source for unfamiliar semantics; it does not activate a capability by itself.
 
 ## Trust boundaries and limitations
 

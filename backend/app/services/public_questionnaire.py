@@ -238,6 +238,7 @@ def apply_questionnaire_response(
                 row.uncertainty_reason = mapped["uncertainty_reason"]
                 row.review_state = mapped["review_state"]
                 row.origin = "client"
+                row.canonical_value = answer.value
             evidence = {
                 "source_id": source.id,
                 "quote": quote,

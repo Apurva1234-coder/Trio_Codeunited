@@ -18,7 +18,10 @@ def project_readiness(db: Session, project: Project) -> dict:
     requirements = db.scalars(
         select(Requirement).where(Requirement.project_id == project.id)
     ).all()
-    applicable = [row for row in requirements if row.disposition != "excluded"]
+    applicable = [
+        row for row in requirements
+        if row.disposition != "excluded" and row.applicability == "applicable"
+    ]
     total_weight = sum(WEIGHTS.get(row.importance, 2) for row in applicable)
     category_weights: dict[str, list[int]] = {}
     for row in applicable:
@@ -33,7 +36,7 @@ def project_readiness(db: Session, project: Project) -> dict:
         for row in applicable
         if row.status == "confirmed" and row.review_state == "clear" and row.origin != "inferred"
     )
-    completeness = round(100 * resolved_weight / total_weight, 1) if total_weight else 100.0
+    completeness = round(100 * resolved_weight / total_weight, 1) if total_weight else 0.0
 
     graph = project_graph(db, project.id)
     components = db.scalars(
@@ -75,7 +78,7 @@ def project_readiness(db: Session, project: Project) -> dict:
         "category_readiness": [
             {
                 "category": category,
-                "completeness": round(100 * values[1] / values[0], 1) if values[0] else 100.0,
+                "completeness": round(100 * values[1] / values[0], 1) if values[0] else 0.0,
                 "resolved_weight": values[1],
                 "total_weight": values[0],
             }

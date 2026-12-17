@@ -140,10 +140,21 @@ class Requirement(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     category: Mapped[str] = mapped_column(String(80), default="general")
     status: Mapped[str] = mapped_column(String(24), nullable=False)
+    applicability: Mapped[str] = mapped_column(
+        String(24), default="applicable", server_default="applicable", nullable=False
+    )
     importance: Mapped[str] = mapped_column(String(24), default="medium")
     decision_owner: Mapped[str] = mapped_column(String(24), default="client")
     evidence: Mapped[list] = mapped_column(json_type, default=list)
     uncertainty_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    activation_reason: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    parent_requirement_ids: Mapped[list] = mapped_column(
+        json_type, default=list, server_default="[]", nullable=False
+    )
+    parent_capability_keys: Mapped[list] = mapped_column(
+        json_type, default=list, server_default="[]", nullable=False
+    )
+    canonical_value: Mapped[object | None] = mapped_column(json_type, nullable=True)
     origin: Mapped[str] = mapped_column(String(24), default="ai")
     manual_fields: Mapped[list] = mapped_column(json_type, default=list)
     disposition: Mapped[str] = mapped_column(String(24), default="included")

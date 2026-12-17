@@ -7,10 +7,58 @@ class RegistryModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class ActivationCondition(RegistryModel):
+    decision_identity: str = Field(min_length=2, max_length=240)
+    operator: Literal[
+        "equals", "not_equals", "contains", "any_of", "all_of", "exists",
+        "known", "unknown", "included", "excluded",
+    ]
+    value: str | list[str] | None = None
+
+    @model_validator(mode="after")
+    def validate_operator_value(self):
+        value_required = self.operator in {
+            "equals", "not_equals", "contains", "any_of", "all_of"
+        }
+        if value_required and self.value is None:
+            raise ValueError(f"Applicability operator {self.operator} requires a value.")
+        if self.operator in {"any_of", "all_of"} and not isinstance(self.value, list):
+            raise ValueError(f"Applicability operator {self.operator} requires a list value.")
+        return self
+
+
+class CapabilityRequirementSlot(RegistryModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    identity: str = Field(min_length=2, max_length=240)
+    title: str = Field(min_length=2, max_length=160)
+    description: str = Field(default="", max_length=500)
+    category: str = Field(default="general", min_length=1, max_length=80)
+    importance: Literal["low", "medium", "high", "critical"] = "medium"
+    decision_owner: Literal["client", "developer", "joint", "external_stakeholder"] = "client"
+
+    @model_validator(mode="after")
+    def identity_matches_display_title(self):
+        # Requirement identities are normalized separately by the application; keep the
+        # registry's declared identity stable and explicit instead of deriving it at runtime.
+        if not self.identity.strip():
+            raise ValueError("Capability requirement identities cannot be blank.")
+        return self
+
+
 class CapabilityDefinition(RegistryModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     label: str = Field(min_length=2, max_length=120)
     aliases: list[str] = Field(min_length=1)
+    description: str = Field(default="", max_length=800)
+    supported_domains: list[str] = Field(default_factory=list)
+    activation_mode: Literal["all", "any"] = "all"
+    activation_conditions: list[ActivationCondition] = Field(default_factory=list)
+    generated_requirement_slots: list[CapabilityRequirementSlot] = Field(default_factory=list)
+    related_capabilities: list[str] = Field(default_factory=list)
+    incompatible_capabilities: list[str] = Field(default_factory=list)
+    proposed_components: list[str] = Field(default_factory=list)
+    workflow_templates: list[str] = Field(default_factory=list)
+    quality_checks: list[str] = Field(default_factory=list)
 
     @field_validator("aliases")
     @classmethod
@@ -32,6 +80,16 @@ class CapabilityRegistry(RegistryModel):
         keys = [item.key for item in self.capabilities]
         if len(keys) != len(set(keys)):
             raise ValueError("Capability keys must be unique.")
+        known = set(keys)
+        identities: set[str] = set()
+        for capability in self.capabilities:
+            for related in (*capability.related_capabilities, *capability.incompatible_capabilities):
+                if related not in known:
+                    raise ValueError(f"Capability {capability.key} refers to unknown capability {related}.")
+            for slot in capability.generated_requirement_slots:
+                if slot.identity in identities:
+                    raise ValueError(f"Generated requirement identity {slot.identity} is duplicated.")
+                identities.add(slot.identity)
         return self
 
 

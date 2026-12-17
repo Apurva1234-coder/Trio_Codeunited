@@ -18,6 +18,11 @@ export type Requirement = {
   description: string;
   category: string;
   status: Status;
+  applicability: "applicable" | "conditional" | "not_applicable" | "undecided";
+  activation_reason: string;
+  parent_requirement_ids: string[];
+  parent_capability_keys: string[];
+  canonical_value: string | string[] | number | boolean | null;
   importance: string;
   decision_owner: string;
   evidence: Evidence[];

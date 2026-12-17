@@ -35,7 +35,8 @@ These items describe current repository state; they are not a claim that they we
 - [x] Generate a short prioritized batch from unresolved decisions, with blocker-aware ranking
 - [x] Add versioned human-reviewed everyday-language templates with canonical options
 - [x] Allow editing, reordering, removing, and reviewing a persisted question draft tied to a project revision
-- [ ] Add deterministic conditional follow-up branching from structured answers
+- [x] Add the first deterministic capability-activated follow-up requirements and questions for account recovery, synchronization, and online payment handling
+- [ ] Expand conditional branching to broader domain/capability combinations
 - [x] Publish reviewed question drafts through scoped public questionnaire links
 
 ## Milestone D — Secure client feedback loop
@@ -58,3 +59,17 @@ These items describe current repository state; they are not a claim that they we
 - [ ] PDF, image, audio, and video ingestion
 - [ ] Dynamic translation and additional export formats
 - [ ] Automatic project pricing
+
+## Requirement Intelligence Engine V2 — in progress
+
+- [x] Audit and fix verified CORS, multiple-choice, and ambiguous-answer reliability defects
+- [x] Add canonical applicability and capability-parent provenance with an additive migration
+- [x] Add bounded, idempotent three-valued capability expansion and stable derived decision IDs
+- [x] Recalculate derived requirements, architecture, questions, and readiness after structured client answers
+- [ ] Compose multiple relevant domains and broaden capability coverage through reviewed modules
+- [ ] Add workflow, quality-attribute, and project-specific semantic gap discovery
+- [ ] Improve transitive blocker explanations and answer-driven branch coverage
+- [ ] Build held-out evaluation cases and compare the current hybrid approach with baselines
+- [ ] Verify representative V2 journeys with live-model and browser tests without treating mocked results as AI quality evidence
+
+Current implementation and verification details are recorded in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).

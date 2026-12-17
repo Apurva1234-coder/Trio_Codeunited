@@ -213,14 +213,17 @@ def build_questions(
     unresolved = {
         r["identity_key"]: r
         for r in requirements
-        if r["status"] in {"unclear", "missing"} and r["disposition"] != "excluded"
+        if r["status"] in {"unclear", "missing"}
+        and r.get("applicability", "applicable") == "applicable"
+        and r["disposition"] != "excluded"
     }
     id_to_requirement = {r.get("id"): r for r in requirements if r.get("id")}
     title_to_requirement = {r["title"].casefold(): r for r in requirements}
     questions: list[dict] = []
     seen: set[str] = set()
     templates = {
-        item["requirement_identity"]: item for item in (question_templates or [])
+        requirement_identity(item["requirement_identity"]): item
+        for item in (question_templates or [])
     }
 
     def make_question(
@@ -336,6 +339,11 @@ def requirement_read(row) -> RequirementRead:
         description=row.description,
         category=row.category,
         status=row.status,
+        applicability=row.applicability or "applicable",
+        activation_reason=row.activation_reason or "",
+        parent_requirement_ids=row.parent_requirement_ids or [],
+        parent_capability_keys=row.parent_capability_keys or [],
+        canonical_value=row.canonical_value,
         importance=row.importance,
         decision_owner=row.decision_owner,
         evidence=[EvidenceRead.model_validate(e) for e in evidence],

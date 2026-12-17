@@ -54,6 +54,27 @@ def load_registries() -> LoadedRegistries:
             raise ValueError(f"Component {component.key} refers to an unknown capability.")
         if set(component.depends_on) - component_keys:
             raise ValueError(f"Component {component.key} refers to an unknown component.")
+    question_identities = {
+        requirement_identity(item.requirement_identity) for item in questions.templates
+    }
+    for capability in capabilities.capabilities:
+        unknown_domains = set(capability.supported_domains) - domain_keys
+        if unknown_domains:
+            raise ValueError(
+                f"Capability {capability.key} refers to unknown domains: "
+                f"{', '.join(sorted(unknown_domains))}."
+            )
+        unknown_components = set(capability.proposed_components) - component_keys
+        if unknown_components:
+            raise ValueError(
+                f"Capability {capability.key} refers to unknown components: "
+                f"{', '.join(sorted(unknown_components))}."
+            )
+        for slot in capability.generated_requirement_slots:
+            if requirement_identity(slot.identity) not in question_identities:
+                raise ValueError(
+                    f"Capability {capability.key} requirement {slot.identity} has no question template."
+                )
     return LoadedRegistries(domains, capabilities, components, questions)
 
 

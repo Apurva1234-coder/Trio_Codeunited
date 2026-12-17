@@ -11,6 +11,13 @@ class RequirementStatus(StrEnum):
     missing = "missing"
 
 
+class RequirementApplicability(StrEnum):
+    applicable = "applicable"
+    conditional = "conditional"
+    not_applicable = "not_applicable"
+    undecided = "undecided"
+
+
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=200)
@@ -216,6 +223,11 @@ class RequirementRead(BaseModel):
     description: str
     category: str
     status: RequirementStatus
+    applicability: RequirementApplicability = RequirementApplicability.applicable
+    activation_reason: str = ""
+    parent_requirement_ids: list[str] = Field(default_factory=list)
+    parent_capability_keys: list[str] = Field(default_factory=list)
+    canonical_value: str | list[str] | int | float | bool | None = None
     importance: str
     decision_owner: str
     evidence: list[EvidenceRead]

@@ -61,6 +61,7 @@ def requirement_state_signature(rows: list[Requirement]) -> tuple:
                 row.description,
                 row.category,
                 row.status,
+                row.applicability,
                 row.importance,
                 row.decision_owner,
                 tuple(
@@ -75,6 +76,10 @@ def requirement_state_signature(rows: list[Requirement]) -> tuple:
                     )
                 ),
                 row.uncertainty_reason,
+                row.activation_reason,
+                tuple(sorted(row.parent_requirement_ids or [])),
+                tuple(sorted(row.parent_capability_keys or [])),
+                str(row.canonical_value),
                 row.origin,
                 tuple(sorted(row.manual_fields or [])),
                 row.disposition,

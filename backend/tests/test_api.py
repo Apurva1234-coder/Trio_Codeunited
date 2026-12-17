@@ -644,6 +644,65 @@ def test_client_questionnaire_submit_preserves_provenance_and_updates_readiness(
         assert "2027-02-15" in date_requirement["evidence"][0]["quote"]
 
 
+def test_client_payment_answer_expands_requirements_architecture_and_followup_questions(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({"project_type": "e-commerce", "overview": "A pottery shop."}),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Pottery store payments"}).json()
+        analyzed = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "I want an online store that sells pottery and handmade cups."},
+        )
+        assert analyzed.status_code == 200
+        questions = analyzed.json()["brief"]["open_questions"]
+        payment_question = next(q for q in questions if "How should customers pay" in q["text"])
+        share = client.post(
+            f"/api/v1/projects/{project['id']}/questionnaire-links",
+            json={"expires_in_days": 7},
+        ).json()
+        token = share["url"].rsplit("/", 1)[-1]
+        response = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "online-payment-choice"},
+            json={
+                "client_name": "Sam",
+                "answers": [{"question_id": payment_question["id"], "value": "online", "note": ""}],
+            },
+        )
+        assert response.status_code == 200, response.text
+
+        brief = client.get(f"/api/v1/projects/{project['id']}/brief").json()
+        payment_children = {
+            item["title"]: item
+            for item in brief["requirements"]
+            if "online_payments" in item["parent_capability_keys"]
+        }
+        assert set(payment_children) == {
+            "Accepted payment methods",
+            "Payment failure handling",
+            "Refund handling",
+        }
+        assert all(item["applicability"] == "applicable" for item in payment_children.values())
+        assert any(
+            question["text"] in {
+                "Which ways should customers be able to pay online?",
+                "If an online payment does not go through, what should customers be able to do?",
+                "How should customers request a refund if an order needs to be returned?",
+            }
+            for question in brief["open_questions"]
+        )
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        assert any(
+            node["label"] == "Payment processing" and node["status"] in {"proposed", "blocked"}
+            for node in graph["nodes"]
+        )
+
+
 def test_public_scope_approval_records_client_decision_and_becomes_stale(monkeypatch):
     async def fake_analysis(_source_text):
         return (

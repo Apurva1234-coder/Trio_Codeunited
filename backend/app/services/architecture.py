@@ -53,7 +53,13 @@ def resolve_project_architecture(
         if item["status"] != "missing" and item["disposition"] not in {"excluded", "conflicting"}
         and item["evidence"]
     ]
-    capability_keys = capabilities_for_requirements(active_evidence)
+    derived_requirements = [
+        row for row in requirements
+        if row.applicability == "applicable" and row.disposition not in {"excluded", "conflicting"}
+    ]
+    capability_keys = capabilities_for_requirements(active_evidence) | {
+        key for row in derived_requirements for key in (row.parent_capability_keys or [])
+    }
     requirement_ids_by_capability: dict[str, list[str]] = {key: [] for key in capability_keys}
     # Keep the trace from a normalized capability to every supporting canonical requirement.
     for item in active_evidence:
@@ -62,6 +68,10 @@ def resolve_project_architecture(
         for definition in CAPABILITY_REGISTRY.capabilities:
             if definition.key in capability_keys and any(alias.casefold() in text for alias in [definition.label, *definition.aliases]):
                 requirement_ids_by_capability[definition.key].append(item["id"])
+    for row in derived_requirements:
+        for key in row.parent_capability_keys or []:
+            if key in requirement_ids_by_capability:
+                requirement_ids_by_capability[key].append(row.id)
 
     existing_capabilities = {
         row.capability_key: row for row in db.scalars(
@@ -127,15 +137,21 @@ def resolve_project_architecture(
             changed_ids.append(row.id)
 
     req_by_title = {requirement_identity(row.title): row for row in requirements}
+    req_by_id = {row.id: row for row in requirements}
     edge_values: dict[tuple, dict] = {}
     for key, ids in requirement_ids_by_capability.items():
         capability = existing_capabilities[key]
         for requirement_id in ids:
+            requirement = req_by_id[requirement_id]
+            derived = key in (requirement.parent_capability_keys or [])
             edge = {
                 "source_type": "requirement", "source_id": requirement_id,
                 "target_type": "capability", "target_id": capability.id,
                 "relationship_type": "enables", "blocking": False,
-                "explanation": "This verified requirement supports the capability.", "provenance": "registry",
+                "explanation": (
+                    f"This decision was derived from the activated {key.replace('_', ' ')} capability rule."
+                    if derived else "This verified requirement supports the capability."
+                ), "provenance": "registry" if derived else "evidence",
             }
             edge_values[_edge_key(edge)] = edge
     for key, definition in definitions.items():

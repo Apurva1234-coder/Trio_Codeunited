@@ -34,7 +34,7 @@ Last updated: 2026-12-17
 - Reanalysis and requirement title edits preserve question-to-requirement links. Confirming a requirement closes its active linked question.
 - Authenticated developers can publish and revoke expiring questionnaire links. Tokens are generated with high entropy and only hashes are persisted; the client view returns client-facing question fields without internal intent.
 - Client responses are stored with answer values and source provenance. Known structured decisions reconcile to stable requirement IDs transactionally; contradictions remain reviewable. Architecture, blockers, readiness and the next short question batch are recalculated after submission.
-- Verified locally: 33 SQLite backend tests pass; the full suite passes 34 tests against a fresh migrated PostgreSQL integration database; existing PostgreSQL application migrations upgraded without losing project data; Ruff and Alembic schema check pass. Frontend lint/build verification is being rerun after the final client UI edits. No live Gemini evaluation was run.
+- Verified locally at that milestone: 33 SQLite backend tests pass; the full suite passes 34 tests against a fresh migrated PostgreSQL integration database; existing PostgreSQL application migrations upgraded without losing project data; Ruff and Alembic schema check pass. No live Gemini evaluation was run.
 - Remaining: deterministic conditional branching, model-assisted interpretation for ambiguous free text, and browser-level end-to-end tests.
 
 ### Milestone D — Authenticated client feedback and approval
@@ -59,6 +59,16 @@ Last updated: 2026-12-17
 - Added migration `dd0ce2fad7b1`; the local PostgreSQL database upgraded and `alembic check` found no schema drift.
 - Verified: Ruff passes; 14 SQLite tests and 1 PostgreSQL integration test pass locally; frontend lint and production build pass.
 - A fresh PostgreSQL migration test with seeded legacy records confirmed requirements and evidence survive, brief text moves into `BriefDraft`, and cached draft text is removed.
+
+## Requirement Intelligence Engine V2 — first deterministic expansion slice
+- Verified the V2 baseline and fixed actual reliability defects: CORS now permits `Idempotency-Key`, multiple-choice reconciliation is type-safe, and vague free text such as “something modern and nice” stays unresolved.
+- Added additive requirement fields for applicability, canonical answer values, activation rationale, parent requirements, and parent capability provenance. Migration `a18c4d62b7f1` was upgraded, downgraded, and re-upgraded on a fresh PostgreSQL integration database; `alembic check` reports no schema drift. The configured local PostgreSQL database also applied the additive migration successfully.
+- Upgraded the capability registry to version `2.0.0` with validated activation predicates and derived requirement definitions. Three focused modules are implemented: account recovery, cross-device data recovery/synchronization, and online payment follow-ups.
+- Added a bounded deterministic expansion service with three-valued condition evaluation, stable UUID5 requirement identities, conditional/not-applicable states, idempotent recalculation, and preservation rather than deletion when a decision changes.
+- Connected expansion to initial analysis and client answer reconciliation. Activated capabilities drive persisted architecture components; conditional requirements do not enter client question batches or readiness denominators. Follow-up question templates remain mapped to stable requirement identities. Readiness for an empty applicable set is 0%, not 100%.
+- The requirement review displays conditional applicability and rule-derived provenance.
+- Verified: 44 SQLite backend tests pass, 1 opt-in test is skipped in the default run; PostgreSQL concurrency/rollback integration passes (1 test); Ruff passes; Alembic upgrade/downgrade/re-upgrade and schema checks pass; frontend lint, TypeScript check, and production build pass; Playwright passes 2 browser tests. No live Gemini evaluation was run.
+- Still open in V2: composing multiple domains, more capability modules, reusable workflow and quality-attribute discovery, semantic gap discovery, deeper graph/blocker propagation, explicit branching beyond conditional requirement activation, held-out AI evaluation corpus, and full production security hardening. The current module set is intentionally narrow and does not demonstrate system-wide requirement recall or semantic accuracy.
 
 ## Working
 - Next.js App Router workspace with responsive project creation, review, and source views.
