@@ -25,8 +25,11 @@ from app.models import (
     AnalysisRun,
     ArchitectureComponent,
     BriefDraft,
+    ClarificationQuestion,
     Project,
     ProjectChange,
+    ProjectRelationship,
+    QuestionnaireDraft,
     Requirement,
     Source,
 )
@@ -34,6 +37,7 @@ from app.registries import (
     CAPABILITY_REGISTRY,
     COMPONENT_REGISTRY,
     DOMAIN_REGISTRY,
+    QUESTION_TEMPLATE_REGISTRY,
     augment_analysis_candidate,
 )
 from app.schemas import (
@@ -47,11 +51,14 @@ from app.schemas import (
     ProjectCreate,
     ProjectGraphRead,
     ProjectRead,
+    QuestionnaireDraftRead,
+    QuestionUpdate,
     RequirementUpdate,
     SourceRead,
 )
 from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.project_state import record_project_change, requirement_state_signature
+from app.services.questionnaire import draft_question_read, reconcile_questionnaire_draft
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -82,12 +89,17 @@ def brief_from_result(
     requirements: list[Requirement],
     draft: BriefDraft | None = None,
     project_revision: int | None = None,
+    questionnaire: list[dict] | None = None,
 ) -> BriefRead:
     ordered_requirements = sorted(
         requirements, key=lambda row: (row.status != "confirmed", row.title.casefold())
     )
     output = [requirement_read(row) for row in ordered_requirements]
-    questions = [question_read(q, requirements) for q in result.get("questions", [])]
+    questions = [
+        question_read(q, requirements) for q in (
+            questionnaire if questionnaire is not None else result.get("questions", [])
+        )
+    ]
     unresolved = sum(1 for r in output if r.status != "confirmed")
     return BriefRead(
         overview=result.get("overview", ""),
@@ -123,6 +135,18 @@ def _canonical_data(rows: list[Requirement]) -> list[dict]:
         item["importance"] = row.importance
         data.append(item)
     return data
+
+
+def _active_questionnaire(db: Session, project_id: str) -> tuple[QuestionnaireDraft | None, list[dict]]:
+    draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
+    if draft is None:
+        return None, []
+    rows = db.scalars(
+        select(ClarificationQuestion)
+        .where(ClarificationQuestion.draft_id == draft.id, ClarificationQuestion.active.is_(True))
+        .order_by(ClarificationQuestion.position)
+    ).all()
+    return draft, [draft_question_read(row) for row in rows]
 
 
 @app.get("/api/v1/health")
@@ -172,6 +196,84 @@ def get_project_architecture(project_id: str, db: Session = Depends(get_db)):
     if not db.get(Project, project_id):
         raise HTTPException(404, "Project not found.")
     return project_graph(db, project_id)
+
+
+@app.get("/api/v1/projects/{project_id}/questionnaire-draft", response_model=QuestionnaireDraftRead)
+def get_questionnaire_draft(project_id: str, db: Session = Depends(get_db)):
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found.")
+    draft, questions = _active_questionnaire(db, project_id)
+    if draft is None:
+        raise HTTPException(404, "Analyze a source before reviewing client questions.")
+    return {
+        "project_id": project_id,
+        "project_revision": draft.project_revision,
+        "revision": draft.revision,
+        "questions": questions,
+    }
+
+
+@app.patch("/api/v1/questions/{question_id}", response_model=QuestionnaireDraftRead)
+def update_question(question_id: str, body: QuestionUpdate, db: Session = Depends(get_db)):
+    draft_id = db.scalar(
+        select(ClarificationQuestion.draft_id).where(ClarificationQuestion.id == question_id)
+    )
+    draft = db.get(QuestionnaireDraft, draft_id) if draft_id else None
+    if not draft:
+        raise HTTPException(404, "Question not found.")
+    project = db.scalar(select(Project).where(Project.id == draft.project_id).with_for_update())
+    row = db.scalar(
+        select(ClarificationQuestion).where(ClarificationQuestion.id == question_id).with_for_update()
+    )
+    if not project or not row or not row.active:
+        raise HTTPException(404, "Question not found.")
+    updates = body.model_dump(exclude_unset=True)
+    if not updates:
+        draft, questions = _active_questionnaire(db, project.id)
+        return {
+            "project_id": project.id, "project_revision": draft.project_revision,
+            "revision": draft.revision, "questions": questions,
+        }
+    if "options" in updates:
+        options = updates["options"] or []
+        values = [item.get("value") for item in options if isinstance(item, dict)]
+        if len(values) != len(options) or any(not isinstance(value, str) or not value for value in values) or len(values) != len(set(values)):
+            raise HTTPException(422, "Question options need unique, non-empty canonical values.")
+    target_type = updates.get("question_type", row.question_type)
+    target_options = updates.get("options", row.options or [])
+    if target_type in {"single_choice", "multiple_choice", "yes_no"} and len(target_options) < 2:
+        raise HTTPException(422, "Choice questions need at least two answer options.")
+    for field, value in updates.items():
+        if field != "position":
+            setattr(row, field, value)
+    row.manually_reviewed = True
+    row.manual_fields = sorted(set(row.manual_fields or []) | set(updates))
+    if "position" in updates:
+        active_rows = db.scalars(
+            select(ClarificationQuestion)
+            .where(ClarificationQuestion.draft_id == draft.id, ClarificationQuestion.active.is_(True))
+            .order_by(ClarificationQuestion.position)
+        ).all()
+        ordered = [question for question in active_rows if question.id != row.id]
+        ordered.insert(min(updates["position"], len(ordered)), row)
+        for position, question in enumerate(ordered):
+            if question.position != position:
+                question.position = position
+                question.manually_reviewed = True
+                question.manual_fields = sorted(set(question.manual_fields or []) | {"position"})
+    draft.revision += 1
+    record_project_change(
+        db, project, origin="developer", operation_type="question_updated",
+        affected_ids=[row.id], summary="Edited a client clarification question.",
+    )
+    draft.project_revision = project.state_revision
+    db.commit()
+    draft, questions = _active_questionnaire(db, project.id)
+    return {
+        "project_id": project.id, "project_revision": draft.project_revision,
+        "revision": draft.revision, "questions": questions,
+    }
 
 
 @app.patch("/api/v1/architecture/components/{component_id}", response_model=ProjectGraphRead)
@@ -359,20 +461,48 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
                 affected_ids=graph_ids, summary="Recalculated capabilities, proposed components, and dependencies.",
             )
         canonical = _canonical_data(requirement_rows)
-        questions = build_questions(candidate, canonical, candidate_to_requirement)
+        blocker_counts: dict[str, int] = {}
+        for requirement_id in db.scalars(
+            select(ProjectRelationship.source_id).where(
+                ProjectRelationship.project_id == project_id,
+                ProjectRelationship.source_type == "requirement",
+                ProjectRelationship.relationship_type == "blocks",
+                ProjectRelationship.blocking.is_(True),
+            )
+        ).all():
+            blocker_counts[requirement_id] = blocker_counts.get(requirement_id, 0) + 1
+        questions = build_questions(
+            candidate,
+            canonical,
+            candidate_to_requirement,
+            question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+            blocker_counts=blocker_counts,
+        )
+        questionnaire, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
+            db, project, questions
+        )
+        if questionnaire_changed:
+            record_project_change(
+                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                affected_ids=question_ids, summary="Prepared the current client clarification questions.",
+            )
+            questionnaire.project_revision = project.state_revision
+        _, persisted_questions = _active_questionnaire(db, project_id)
         analysis_result = {
             "overview": candidate.overview,
             "objective": candidate.objective,
             "project_type": candidate.project_type,
             "project_revision": project.state_revision,
+            "questionnaire_revision": questionnaire.revision,
             "registry_versions": {
                 "domains": DOMAIN_REGISTRY.registry_version,
                 "capabilities": CAPABILITY_REGISTRY.registry_version,
                 "components": COMPONENT_REGISTRY.registry_version,
+                "question_templates": QUESTION_TEMPLATE_REGISTRY.registry_version,
             },
             "capability_keys": list(registry_result.capability_keys),
             "deliverables": verified_deliverables(candidate, source_text),
-            "questions": questions,
+            "questions": persisted_questions,
             "review_items": review_items,
         }
         analysis = AnalysisRun(
@@ -406,7 +536,8 @@ async def analyze_project(project_id: str, body: AnalysisRequest, db: Session = 
         cache_hit=cache_hit,
         model_id=model_id,
         brief=brief_from_result(
-            analysis_result, requirement_rows, draft, project_revision=project.state_revision
+            analysis_result, requirement_rows, draft,
+            project_revision=project.state_revision, questionnaire=persisted_questions,
         ),
     )
 
@@ -428,7 +559,11 @@ def get_brief(project_id: str, db: Session = Depends(get_db)):
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
-    return brief_from_result(result, requirements, draft, project_revision=project.state_revision)
+    _, questionnaire = _active_questionnaire(db, project_id)
+    return brief_from_result(
+        result, requirements, draft, project_revision=project.state_revision,
+        questionnaire=questionnaire if questionnaire else None,
+    )
 
 
 @app.patch("/api/v1/projects/{project_id}/brief", response_model=BriefRead)
@@ -461,8 +596,10 @@ def update_brief(project_id: str, body: BriefUpdate, db: Session = Depends(get_d
     )
     db.commit()
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    _, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
-        analysis.result, requirements, draft, project_revision=project.state_revision
+        analysis.result, requirements, draft, project_revision=project.state_revision,
+        questionnaire=questionnaire if questionnaire else None,
     )
 
 
@@ -506,6 +643,23 @@ def update_requirement(requirement_id: str, body: RequirementUpdate, db: Session
         affected_ids=[row.id],
         summary="Updated a project requirement.",
     )
+    question_draft = db.scalar(
+        select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id)
+    )
+    retired_question_ids = []
+    if question_draft and (row.status == "confirmed" or row.disposition == "excluded"):
+        for question in question_draft.questions:
+            if question.active and row.id in (question.related_requirement_ids or []):
+                question.active = False
+                retired_question_ids.append(question.id)
+        if retired_question_ids:
+            question_draft.revision += 1
+            record_project_change(
+                db, project, origin="system", operation_type="question_closed",
+                affected_ids=retired_question_ids,
+                summary="Closed questions answered by a reviewed project requirement.",
+            )
+            question_draft.project_revision = project.state_revision
     if graph_changed:
         record_project_change(
             db, project, origin="system", operation_type="architecture_recalculated",

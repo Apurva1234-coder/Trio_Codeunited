@@ -32,9 +32,10 @@ These items describe current repository state; they are not a claim that they we
 
 ## Milestone C — Developer-reviewed client questions
 
-- [ ] Generate a short prioritized batch from unresolved decisions
-- [ ] Add human-reviewed everyday-language question templates and conditional branching
-- [ ] Allow editing and review of a draft against a specific project revision
+- [x] Generate a short prioritized batch from unresolved decisions, with blocker-aware ranking
+- [x] Add versioned human-reviewed everyday-language templates with canonical options
+- [x] Allow editing, reordering, removing, and reviewing a persisted question draft tied to a project revision
+- [ ] Add deterministic conditional follow-up branching from structured answers
 - [ ] Keep external publication disabled until Milestone D authorization and token controls pass
 
 ## Milestone D — Secure client feedback loop

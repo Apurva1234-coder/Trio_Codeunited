@@ -20,6 +20,7 @@ Next.js workspace
           -> evidence-backed canonical capability records
           -> logical component proposals and typed project relationships
           -> deterministic unresolved-decision blockers
+          -> versioned developer-reviewed question draft
           -> interactive architecture graph API and React Flow view
           -> PostgreSQL
 ```
@@ -37,6 +38,7 @@ The API supports project creation/listing, text analysis, brief retrieval and ed
 - `ProjectCapability`: normalized abilities with stable IDs and supporting requirement IDs.
 - `ArchitectureComponent`: registry-resolved logical component proposal with stable ID and developer review state.
 - `ProjectRelationship`: project-scoped typed, directional relationship between requirement, capability, and component IDs, with explicit blocker semantics.
+- `QuestionnaireDraft` and `ClarificationQuestion`: stable question IDs, canonical answer options, requirement links, review edits, ordering, and a project revision reference.
 - `AnalysisRun`: source-specific response snapshot and model/harness/schema/token/latency metadata.
 - `AnalysisCache`: immutable validated candidate extraction keyed by project, source hash, model and harness/schema versions.
 - `BriefDraft`: separately revisioned user-authored brief text; it is never written into an AI cache.

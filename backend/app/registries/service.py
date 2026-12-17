@@ -9,6 +9,7 @@ from app.registries.schemas import (
     CapabilityRegistry,
     ComponentRegistry,
     DomainRegistry,
+    QuestionTemplateRegistry,
     RegistryBundle,
 )
 from app.schemas import AnalysisCandidate
@@ -29,6 +30,7 @@ class LoadedRegistries:
     domains: DomainRegistry
     capabilities: CapabilityRegistry
     components: ComponentRegistry
+    questions: QuestionTemplateRegistry
 
 
 @lru_cache(maxsize=1)
@@ -38,6 +40,9 @@ def load_registries() -> LoadedRegistries:
         (DATA_DIR / "capabilities.json").read_text()
     )
     components = ComponentRegistry.model_validate_json((DATA_DIR / "components.json").read_text())
+    questions = QuestionTemplateRegistry.model_validate_json(
+        (DATA_DIR / "question_templates.json").read_text()
+    )
     RegistryBundle(domains=domains, capabilities=capabilities)
     component_keys = {item.key for item in components.components}
     capability_keys = {item.key for item in capabilities.capabilities}
@@ -49,13 +54,14 @@ def load_registries() -> LoadedRegistries:
             raise ValueError(f"Component {component.key} refers to an unknown capability.")
         if set(component.depends_on) - component_keys:
             raise ValueError(f"Component {component.key} refers to an unknown component.")
-    return LoadedRegistries(domains, capabilities, components)
+    return LoadedRegistries(domains, capabilities, components, questions)
 
 
 REGISTRIES = load_registries()
 DOMAIN_REGISTRY = REGISTRIES.domains
 CAPABILITY_REGISTRY = REGISTRIES.capabilities
 COMPONENT_REGISTRY = REGISTRIES.components
+QUESTION_TEMPLATE_REGISTRY = REGISTRIES.questions
 
 
 def _normalize(value: str) -> str:

@@ -6,6 +6,7 @@ from app.registries import (
     CAPABILITY_REGISTRY,
     COMPONENT_REGISTRY,
     DOMAIN_REGISTRY,
+    QUESTION_TEMPLATE_REGISTRY,
     augment_analysis_candidate,
     canonical_domain_key,
     capabilities_for_requirements,
@@ -43,6 +44,7 @@ def test_versioned_registries_validate_all_expected_domains_and_capabilities():
     }
     assert "accounts" in {capability.key for capability in CAPABILITY_REGISTRY.capabilities}
     assert COMPONENT_REGISTRY.registry_version
+    assert QUESTION_TEMPLATE_REGISTRY.registry_version
 
 
 def test_registry_bundle_rejects_invalid_conditional_capability_references():

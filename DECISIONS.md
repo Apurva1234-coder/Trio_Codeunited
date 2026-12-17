@@ -39,3 +39,7 @@ Advance one project revision for each transaction that changes accepted source, 
 ## 2026-12-17 — Logical architecture is registry-resolved and reviewable
 
 Persist normalized capabilities with evidence requirement IDs, then resolve logical component proposals and typed relationships from versioned registries. Keep provider/framework choices out of this layer. Recalculate deterministic relationships and blockers from current canonical requirements, while preserving manually reviewed component choices. Store polymorphic edge endpoints as typed IDs with project scoping and database checks; add full graph reference/cycle validation before client answer reconciliation.
+
+## 2026-12-17 — Client questions are separately versioned project drafts
+
+Keep questions in stable project-scoped records rather than only inside immutable AI analysis snapshots. Resolve common questions from validated human-reviewed templates, map canonical answer values separately from labels, and preserve developer edits/order/removal during analysis refresh. A question closes when its linked requirement is confirmed. Do not publish client access until authentication and token controls exist.

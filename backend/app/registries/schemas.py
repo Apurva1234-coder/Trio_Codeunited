@@ -143,3 +143,40 @@ class ComponentRegistry(RegistryModel):
         for key in keys:
             visit(key)
         return self
+
+
+class QuestionOptionDefinition(RegistryModel):
+    value: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    label: str = Field(min_length=1, max_length=200)
+
+
+class QuestionTemplate(RegistryModel):
+    requirement_identity: str = Field(min_length=2, max_length=240)
+    internal_intent: str = Field(min_length=2, max_length=500)
+    text: str = Field(min_length=5, max_length=500)
+    why_it_matters: str = Field(default="", max_length=500)
+    priority: Literal["low", "medium", "high", "critical"] = "medium"
+    question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] = "short_text"
+    help_text: str = Field(default="", max_length=500)
+    options: list[QuestionOptionDefinition] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_choice_options(self):
+        values = [option.value for option in self.options]
+        if len(values) != len(set(values)):
+            raise ValueError("Question option values must be unique.")
+        if self.question_type in {"single_choice", "multiple_choice", "yes_no"} and len(values) < 2:
+            raise ValueError("Choice questions must define at least two canonical options.")
+        return self
+
+
+class QuestionTemplateRegistry(RegistryModel):
+    registry_version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
+    templates: list[QuestionTemplate]
+
+    @model_validator(mode="after")
+    def validate_identities(self):
+        identities = [item.requirement_identity for item in self.templates]
+        if len(identities) != len(set(identities)):
+            raise ValueError("Question template requirement identities must be unique.")
+        return self

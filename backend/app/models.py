@@ -220,6 +220,42 @@ class ProjectRelationship(Base):
     provenance: Mapped[str] = mapped_column(String(24), default="registry")
 
 
+class QuestionnaireDraft(Base):
+    __tablename__ = "questionnaire_drafts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), unique=True, index=True)
+    project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    questions: Mapped[list["ClarificationQuestion"]] = relationship(
+        back_populates="draft", cascade="all, delete-orphan", order_by="ClarificationQuestion.position"
+    )
+
+
+class ClarificationQuestion(Base):
+    __tablename__ = "clarification_questions"
+    __table_args__ = (UniqueConstraint("draft_id", "stable_key", name="uq_draft_question_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    draft_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_drafts.id", ondelete="CASCADE"), index=True)
+    stable_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    internal_intent: Mapped[str] = mapped_column(Text, default="")
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    why_it_matters: Mapped[str] = mapped_column(Text, default="")
+    question_type: Mapped[str] = mapped_column(String(24), default="short_text")
+    options: Mapped[list] = mapped_column(json_type, default=list)
+    help_text: Mapped[str] = mapped_column(Text, default="")
+    priority: Mapped[str] = mapped_column(String(24), default="medium")
+    related_requirement_ids: Mapped[list] = mapped_column(json_type, default=list)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    manually_reviewed: Mapped[bool] = mapped_column(default=False, nullable=False)
+    manual_fields: Mapped[list] = mapped_column(json_type, default=list)
+    draft: Mapped[QuestionnaireDraft] = relationship(back_populates="questions")
+
+
 class AnalysisRun(Base):
     __tablename__ = "analysis_runs"
 

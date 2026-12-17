@@ -12,7 +12,7 @@ Last updated: 2026-12-17
 - Added monotonic project state revisions and append-only change events for project creation, source intake, requirement reconciliation and editing, and brief editing. Unchanged cache replays do not increment the revision.
 - Added a non-destructive migration that preserves existing projects and records their current entities as a baseline revision.
 - Added registry, alias, applicability, exclusion, generic-fallback, evidence, endpoint persistence, project revision, legacy-identity, and cache-stable-ID tests.
-- Verified locally: Ruff passes; 28 backend tests pass, including SQLite API coverage and PostgreSQL concurrency/rollback coverage; Alembic upgrade/check pass on a fresh PostgreSQL test database and an existing database with project data; frontend lint and production build pass. No live Gemini evaluation was run.
+- Verified locally: Ruff passes; 29 SQLite backend tests pass, including API coverage; 30 PostgreSQL-configured tests pass including concurrency/rollback coverage; Alembic upgrade/check pass on the existing PostgreSQL database with project data; frontend lint and production build pass. No live Gemini evaluation was run.
 - A separate first-class decision entity remains for the questionnaire reconciliation milestone.
 
 ### Milestone B — Persisted architecture and dependency slice
@@ -25,6 +25,16 @@ Last updated: 2026-12-17
 - Added migration `dfd191a38780`; it is additive and refuses downgrade when graph records exist. Fresh and existing PostgreSQL schema checks pass.
 - Verified locally: 28 SQLite tests pass; 28 PostgreSQL-configured tests pass including concurrency/rollback integration; Ruff, Alembic upgrade/check, frontend lint, and production build pass. No live Gemini evaluation was run.
 - Remaining: build the reviewed adaptive client-questionnaire and secure answer loop.
+
+### Milestone C — Persisted developer-reviewed question drafts
+- Added a validated, versioned question template registry with plain-language prompts, internal intent, canonical answer values, helper text, and input types for common decisions.
+- Generate and persist a short prioritized question batch from unresolved requirements. Priority increases for critical requirements and questions that block architecture components.
+- Added stable question IDs, related requirement IDs, question draft revisions, and append-only project change events. Manual wording, priority, order, and removal survive cached reanalysis.
+- Added API support to retrieve and edit question drafts. The workspace displays canonical choices and internal intent, and supports edit, reorder, remove, copy, and priority review.
+- Reanalysis and requirement title edits preserve question-to-requirement links. Confirming a requirement closes its active linked question.
+- No client publishing endpoint exists yet; public questionnaire access remains unavailable pending authentication and access controls.
+- Verified locally: 30 SQLite backend tests pass; 31 PostgreSQL-configured tests pass including concurrency/rollback coverage; Ruff, Alembic upgrade/check, frontend lint, and production build pass. No live Gemini evaluation was run.
+- Remaining: deterministic conditional follow-ups, authentication, secure client link and response reconciliation.
 
 ## Reliability and state integrity milestone
 - Replaced destructive project-wide requirement replacement with stable transactional reconciliation.

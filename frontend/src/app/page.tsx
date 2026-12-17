@@ -32,6 +32,7 @@ import {
   updateBrief,
   updateArchitectureComponent,
   updateRequirement,
+  updateQuestion,
   type Brief,
   type Project,
   type ProjectGraph,
@@ -195,6 +196,17 @@ export default function Home() {
     }
   }
 
+  async function saveQuestion(id: string, patch: { text?: string; why_it_matters?: string; priority?: string; active?: boolean; position?: number }) {
+    try {
+      const result = await updateQuestion(id, patch);
+      setBrief((current) => current ? { ...current, open_questions: result.questions } : current);
+      setNotice(patch.active === false ? "Question removed from the draft." : "Question draft updated.");
+      if (activeProject) setActiveProject({ ...activeProject, state_revision: result.project_revision });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save this question.");
+    }
+  }
+
   async function saveBriefEdits() {
     if (!activeProject || briefEdits === null) return;
     try {
@@ -331,7 +343,7 @@ export default function Home() {
                 <div className="requirement-list">{filteredRequirements.map((item) => <RequirementCard key={item.id} requirement={item} onSave={saveRequirement} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!filteredRequirements.length && <div className="empty-state"><Layers3 size={22} /><strong>No requirements in this filter</strong><span>Try another status or inspect the full list.</span></div>}</div>
               </div>}
               {tab === "architecture" && <div className="architecture-panel"><div className="panel-heading"><div><h2>Proposed project architecture</h2><p>Logical components are derived from verified requirements. Select a node to inspect its links and unresolved blockers.</p></div></div>{architecture ? <ArchitectureGraph graph={architecture} onReview={reviewComponent} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
-              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Prioritized questions tied to unresolved decisions.</p></div><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button></div><div className="question-list">{brief.open_questions.map((question, index) => <article className="question-card" key={question.id}><div className="question-index">{String(index + 1).padStart(2, "0")}</div><div className="question-body"><div className="question-meta"><span className={`priority priority-${question.priority}`}>{question.priority} priority</span>{question.related_requirement_ids.length > 0 && <span>{question.related_requirement_ids.length} related decision{question.related_requirement_ids.length > 1 ? "s" : ""}</span>}</div><h3>{question.text}</h3><p>{question.why_it_matters}</p></div><button className="icon-button" aria-label="Copy question" onClick={() => copy(question.text, "Question")}><Clipboard size={15} /></button></article>)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div></div>}
+              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review a short, prioritized draft in everyday client language.</p></div><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button></div><div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div></div>}
               {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Original client request</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />PASTED TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
               <div className="result-footnote"><ShieldCheck size={14} /><span>BriefReady can organize evidence, but the freelancer makes the final scope decisions.</span><span className="footnote-spacer" /><span>Analysis is saved to this project</span></div>
             </div>
@@ -340,6 +352,14 @@ export default function Home() {
       </section>
     </main>
   );
+}
+
+function QuestionCard({ question, index, count, onSave, onCopy }: { question: import("@/lib/api").Question; index: number; count: number; onSave: (id: string, patch: { text?: string; why_it_matters?: string; priority?: string; active?: boolean; position?: number }) => Promise<void>; onCopy: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(question.text);
+  const [why, setWhy] = useState(question.why_it_matters);
+  const [priority, setPriority] = useState(question.priority);
+  return <article className="question-card"><div className="question-index">{String(index + 1).padStart(2, "0")}</div><div className="question-body"><div className="question-meta"><span className={`priority priority-${question.priority}`}>{question.priority} priority</span><span>{question.related_requirement_ids.length} related decision{question.related_requirement_ids.length === 1 ? "" : "s"}</span>{question.manually_reviewed && <span>Edited</span>}</div>{editing ? <div className="question-edit"><textarea aria-label="Client-facing question" value={text} onChange={(event) => setText(event.target.value)} /><input aria-label="Why this question matters" value={why} onChange={(event) => setWhy(event.target.value)} /><label>Priority<select value={priority} onChange={(event) => setPriority(event.target.value)}><option>critical</option><option>high</option><option>medium</option><option>low</option></select></label><div><button onClick={async () => { await onSave(question.id, { text, why_it_matters: why, priority }); setEditing(false); }}>Save question</button><button onClick={() => { setText(question.text); setWhy(question.why_it_matters); setPriority(question.priority); setEditing(false); }}>Cancel</button></div></div> : <><h3>{question.text}</h3>{question.why_it_matters && <p>{question.why_it_matters}</p>}{question.options.length > 0 && <div className="question-options">{question.options.map((option) => <span key={option.value}>{option.label}</span>)}</div>}{question.help_text && <p className="question-help">{question.help_text}</p>}<details className="question-intent"><summary>Internal intent</summary><p>{question.internal_intent}</p></details></>}</div><div className="question-actions"><button className="icon-button" aria-label="Copy question" onClick={onCopy}><Clipboard size={15} /></button>{!editing && <button className="icon-button" aria-label="Edit question" onClick={() => setEditing(true)}>Edit</button>}{index > 0 && <button className="icon-button" aria-label="Move question up" onClick={() => onSave(question.id, { position: index - 1 })}>↑</button>}{index < count - 1 && <button className="icon-button" aria-label="Move question down" onClick={() => onSave(question.id, { position: index + 1 })}>↓</button>}<button className="icon-button" aria-label="Remove question" onClick={() => onSave(question.id, { active: false })}>Remove</button></div></article>;
 }
 
 function RequirementCard({ requirement, onSave, onViewSource }: { requirement: Requirement; onSave: (id: string, patch: Partial<Pick<Requirement, "title" | "status">>) => Promise<void>; onViewSource: (sourceId: string, start: number, end: number) => void }) {

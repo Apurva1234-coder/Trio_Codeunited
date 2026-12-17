@@ -205,6 +205,9 @@ def build_questions(
     candidate: AnalysisCandidate,
     requirements: list[dict],
     candidate_to_requirement: dict[str, str] | None = None,
+    question_templates: list[dict] | None = None,
+    blocker_counts: dict[str, int] | None = None,
+    limit: int = 5,
 ) -> list[dict]:
     candidate_to_requirement = candidate_to_requirement or {}
     unresolved = {
@@ -216,6 +219,45 @@ def build_questions(
     title_to_requirement = {r["title"].casefold(): r for r in requirements}
     questions: list[dict] = []
     seen: set[str] = set()
+    templates = {
+        item["requirement_identity"]: item for item in (question_templates or [])
+    }
+
+    def make_question(
+        text: str,
+        why: str,
+        priority: str,
+        related: list[dict],
+        *,
+        internal_intent: str = "",
+        question_type: str = "short_text",
+        options: list[dict] | None = None,
+        help_text: str = "",
+    ) -> dict:
+        ids = sorted(r["id"] for r in related if r.get("id"))
+        intent = internal_intent or "; ".join(r["identity_key"] for r in related)
+        importance = max(
+            (r.get("importance", "medium") for r in related),
+            key=lambda value: {"low": 0, "medium": 1, "high": 2, "critical": 3}.get(value, 1),
+        )
+        blocked = max((blocker_counts or {}).get(value, 0) for value in ids) if ids else 0
+        ranked = "critical" if blocked >= 2 or importance == "critical" else (
+            "high" if blocked or importance == "high" or priority == "high" else priority
+        )
+        identifier = sha256(("|".join(ids) + ":" + intent).encode()).hexdigest()[:16]
+        return {
+            "id": identifier,
+            "text": text.strip(),
+            "why_it_matters": why.strip(),
+            "priority": ranked if ranked in {"low", "medium", "high", "critical"} else "medium",
+            "related_requirement_ids": ids,
+            "related_identity_keys": [r["identity_key"] for r in related],
+            "internal_intent": intent,
+            "question_type": question_type,
+            "options": options or [],
+            "help_text": help_text,
+        }
+
     for item in candidate.questions:
         related = []
         for title in item.related_titles:
@@ -234,36 +276,40 @@ def build_questions(
         priority = (
             item.priority if item.priority in {"low", "medium", "high", "critical"} else "medium"
         )
-        questions.append(
-            {
-                "id": None,
-                "text": item.text.strip(),
-                "why_it_matters": item.why_it_matters.strip(),
-                "priority": priority,
-                "related_requirement_ids": [r.get("id") for r in related if r.get("id")],
-                "related_identity_keys": [r["identity_key"] for r in related],
-            }
-        )
+        template = templates.get(related[0]["identity_key"]) if len(related) == 1 else None
+        questions.append(make_question(
+            template["text"] if template else item.text,
+            template["why_it_matters"] if template else item.why_it_matters,
+            template["priority"] if template else priority,
+            related,
+            internal_intent=(template or {}).get("internal_intent", item.internal_intent),
+            question_type=(template or {}).get("question_type", item.question_type),
+            options=(template or {}).get("options", item.options),
+            help_text=(template or {}).get("help_text", item.help_text),
+        ))
     for requirement in requirements:
         if requirement["identity_key"] not in unresolved:
             continue
         if any(requirement["identity_key"] in q["related_identity_keys"] for q in questions):
             continue
         title = requirement["title"]
-        text = f"What should be included in {title.lower()}?"
-        questions.append(
-            {
-                "id": None,
-                "text": text,
-                "why_it_matters": "This decision is still unresolved in the project request.",
-                "priority": requirement["importance"]
-                if requirement["importance"] != "low"
-                else "medium",
-                "related_requirement_ids": [requirement["id"]] if requirement.get("id") else [],
-                "related_identity_keys": [requirement["identity_key"]],
-            }
+        template = templates.get(requirement["identity_key"], {})
+        text = template.get("text", f"What should be included in {title.lower()}?")
+        why = template.get(
+            "why_it_matters", "This decision is still unresolved in the project request."
         )
-    return questions
+        questions.append(make_question(
+            text,
+            why,
+            template.get("priority", requirement["importance"]),
+            [requirement],
+            internal_intent=template.get("internal_intent", requirement["identity_key"]),
+            question_type=template.get("question_type", "short_text"),
+            options=template.get("options", []),
+            help_text=template.get("help_text", ""),
+        ))
+    priority_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    return sorted(questions, key=lambda item: (priority_rank[item["priority"]], item["text"].casefold()))[:limit]
 
 
 def requirement_read(row) -> RequirementRead:
@@ -319,4 +365,9 @@ def question_read(question: dict, requirements: list) -> QuestionRead:
         why_it_matters=question.get("why_it_matters", ""),
         priority=question.get("priority", "medium"),
         related_requirement_ids=related_ids,
+        internal_intent=question.get("internal_intent", ""),
+        question_type=question.get("question_type", "short_text"),
+        options=question.get("options", []),
+        help_text=question.get("help_text", ""),
+        manually_reviewed=question.get("manually_reviewed", False),
     )

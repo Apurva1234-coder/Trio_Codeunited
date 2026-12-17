@@ -33,6 +33,10 @@ class QuestionCandidate(BaseModel):
     why_it_matters: str = Field(default="", max_length=500)
     priority: str = "medium"
     related_titles: list[str] = Field(default_factory=list)
+    internal_intent: str = Field(default="", max_length=500)
+    question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] = "short_text"
+    options: list[dict] = Field(default_factory=list)
+    help_text: str = Field(default="", max_length=500)
 
 
 class DeliverableCandidate(BaseModel):
@@ -128,6 +132,30 @@ class QuestionRead(BaseModel):
     why_it_matters: str
     priority: str
     related_requirement_ids: list[str]
+    internal_intent: str = ""
+    question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] = "short_text"
+    options: list[dict] = Field(default_factory=list)
+    help_text: str = ""
+    manually_reviewed: bool = False
+
+
+class QuestionnaireDraftRead(BaseModel):
+    project_id: str
+    project_revision: int
+    revision: int
+    questions: list[QuestionRead]
+
+
+class QuestionUpdate(BaseModel):
+    text: str | None = Field(default=None, min_length=5, max_length=500)
+    why_it_matters: str | None = Field(default=None, max_length=500)
+    priority: Literal["low", "medium", "high", "critical"] | None = None
+    internal_intent: str | None = Field(default=None, max_length=500)
+    question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] | None = None
+    options: list[dict] | None = None
+    help_text: str | None = Field(default=None, max_length=500)
+    active: bool | None = None
+    position: int | None = Field(default=None, ge=0, le=100)
 
 
 class BriefRead(BaseModel):

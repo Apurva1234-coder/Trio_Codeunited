@@ -217,6 +217,20 @@ h1 span { color: #787e87; font-weight: 500; }
 .priority-low { color: #858b94; }
 .question-card h3 { font-size: 11px; font-weight: 650; margin: 8px 0 4px; }
 .question-card p { margin: 0; font-size: 9px; line-height: 1.55; color: #858b94; }
+.question-actions { display: flex; flex-direction: column; gap: 3px; }
+.question-options { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.question-options span { border: 1px solid #e8e8ed; border-radius: 20px; padding: 4px 8px; color: #656b75; background: #fcfcfd; font-size: 8px; }
+.question-help { margin-top: 8px !important; color: #8e7a50 !important; }
+.question-intent { margin-top: 10px; color: #7b818a; font-size: 8px; }
+.question-intent summary { cursor: pointer; font-weight: 650; }
+.question-intent p { margin-top: 6px; }
+.question-edit { display: flex; flex-direction: column; gap: 8px; margin-top: 9px; }
+.question-edit textarea, .question-edit input, .question-edit select { width: 100%; border: 1px solid #e4e5e8; border-radius: 5px; padding: 8px; color: #3c424b; background: white; font-size: 10px; }
+.question-edit textarea { min-height: 70px; resize: vertical; }
+.question-edit label { display: flex; align-items: center; gap: 8px; color: #7b818a; font-size: 9px; }
+.question-edit label select { width: auto; }
+.question-edit > div { display: flex; gap: 7px; }
+.question-edit button { border: 1px solid #dfdfeb; border-radius: 5px; padding: 6px 9px; color: #514a80; background: #fafaff; font-size: 9px; font-weight: 650; }
 .empty-state { min-height: 160px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; border: 1px dashed #dfdfdc; border-radius: 8px; background: #fff; color: #969ba3; }
 .empty-state > svg { color: #786bd2; }
 .empty-state strong { color: #565c65; font-size: 11px; }

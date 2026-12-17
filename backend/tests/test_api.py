@@ -108,7 +108,10 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert data["brief"]["requirements"][0]["status"] == "confirmed"
         assert data["brief"]["requirements"][0]["evidence"][0]["quote"] == "pay online"
         assert data["brief"]["deliverables"] == ["Online store"]
-        assert data["brief"]["open_questions"][0]["text"] == "When do you want to launch?"
+        assert any(
+            question["text"] == "Is there a date or event you need the first version ready for?"
+            for question in data["brief"]["open_questions"]
+        )
         missing = next(
             item for item in data["brief"]["requirements"] if item["status"] == "missing"
         )
@@ -122,7 +125,11 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         launch_requirement = next(
             item for item in data["brief"]["requirements"] if item["title"] == "Timeline"
         )
-        question_requirement_id = data["brief"]["open_questions"][0]["related_requirement_ids"][0]
+        timeline_question = next(
+            question for question in data["brief"]["open_questions"]
+            if "date or event" in question["text"]
+        )
+        question_requirement_id = timeline_question["related_requirement_ids"][0]
         assert question_requirement_id == launch_requirement["id"]
         updated_title = client.patch(
             f"/api/v1/requirements/{launch_requirement['id']}",
@@ -130,9 +137,11 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         )
         assert updated_title.status_code == 200
         reloaded_brief = client.get(f"/api/v1/projects/{project['id']}/brief").json()
-        assert reloaded_brief["open_questions"][0]["related_requirement_ids"] == [
-            question_requirement_id
-        ]
+        reloaded_timeline_question = next(
+            question for question in reloaded_brief["open_questions"]
+            if "date or event" in question["text"]
+        )
+        assert reloaded_timeline_question["related_requirement_ids"] == [question_requirement_id]
         edited_text = "# Reviewed brief\n\nThe client approved this draft."
         saved_brief = client.patch(
             f"/api/v1/projects/{project['id']}/brief", json={"edited_text": edited_text}
@@ -202,8 +211,8 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
         first = client.post(path, json={"source_text": source_text})
         assert first.status_code == 200
         brief = first.json()["brief"]
-        assert first.json()["project"]["state_revision"] == 4
-        assert brief["project_revision"] == 4
+        assert first.json()["project"]["state_revision"] == 5
+        assert brief["project_revision"] == 5
         assert brief["project_type"] == "mobile_application"
         by_title = {item["title"]: item for item in brief["requirements"]}
         assert by_title["Supported mobile platforms"]["status"] == "missing"
@@ -222,8 +231,8 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
         cached = client.post(path, json={"source_text": source_text})
         assert cached.status_code == 200
         assert cached.json()["cache_hit"] is True
-        assert cached.json()["project"]["state_revision"] == 4
-        assert cached.json()["brief"]["project_revision"] == 4
+        assert cached.json()["project"]["state_revision"] == 5
+        assert cached.json()["brief"]["project_revision"] == 5
         cached_ids = {
             item["title"]: item["id"]
             for item in cached.json()["brief"]["requirements"]
@@ -241,7 +250,7 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
             json={"edited_text": "Reviewed sticker app brief."},
         )
         assert updated_draft.status_code == 200
-        assert updated_draft.json()["project_revision"] == 6
+        assert updated_draft.json()["project_revision"] == 7
 
         graph = client.get(f"/api/v1/projects/{project['id']}/architecture")
         assert graph.status_code == 200
@@ -262,12 +271,13 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
 
         changes = client.get(f"/api/v1/projects/{project['id']}/changes")
         assert changes.status_code == 200
-        assert [change["revision"] for change in changes.json()] == [1, 2, 3, 4, 5, 6]
+        assert [change["revision"] for change in changes.json()] == [1, 2, 3, 4, 5, 6, 7]
         assert [change["operation_type"] for change in changes.json()] == [
             "project_created",
             "source_added",
             "requirements_reconciled",
             "architecture_recalculated",
+            "questionnaire_draft_reconciled",
             "requirement_updated",
             "brief_draft_updated",
         ]
@@ -315,6 +325,57 @@ def test_architecture_review_survives_cached_reanalysis(monkeypatch):
         assert image_component["status"] == "blocked"
         assert image_component["review_status"] == "approved"
         assert image_component["manually_reviewed"] is True
+
+
+def test_question_templates_are_persisted_editable_and_stable_on_cached_reanalysis(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "project_type": "mobile app",
+                    "requirements": [
+                        {
+                            "title": "Sticker creation",
+                            "status": "confirmed",
+                            "evidence": [{"quote": "create stickers"}],
+                        }
+                    ],
+                }
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    source_text = "The app lets people create stickers for mobile phones."
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Question review"}).json()
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(path, json={"source_text": source_text})
+        assert first.status_code == 200
+        draft = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft")
+        assert draft.status_code == 200
+        platform = next(
+            item for item in draft.json()["questions"]
+            if item["text"] == "Should the app work on Android phones, iPhones, or both?"
+        )
+        assert platform["question_type"] == "single_choice"
+        assert [option["value"] for option in platform["options"]] == [
+            "android", "ios", "both", "undecided"
+        ]
+        edited_text = "Which phones should the first version support?"
+        edited = client.patch(
+            f"/api/v1/questions/{platform['id']}", json={"text": edited_text}
+        )
+        assert edited.status_code == 200
+        cached = client.post(path, json={"source_text": source_text})
+        assert cached.status_code == 200 and cached.json()["cache_hit"] is True
+        refreshed = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft").json()
+        saved = next(item for item in refreshed["questions"] if item["id"] == platform["id"])
+        assert saved["text"] == edited_text
+        assert saved["manually_reviewed"] is True
 
 
 def test_client_followup_reconciles_domain_slot_to_the_same_stable_requirement(monkeypatch):

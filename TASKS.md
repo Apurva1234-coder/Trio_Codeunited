@@ -20,9 +20,10 @@
 
 ## Milestone C — Clarification questions
 
-- [ ] Prioritize unresolved decisions by criticality and affected components.
-- [ ] Add client-friendly question templates, technical intent, canonical answer values, and conditional rules.
-- [ ] Add developer review and questionnaire revisioning.
+- [x] Prioritize unresolved decisions by criticality and affected components.
+- [x] Add client-friendly question templates, technical intent, canonical answer values, and validated choice definitions.
+- [x] Add developer question review, editing, ordering, removal, and persisted draft revisioning.
+- [ ] Add deterministic conditional follow-up branches for structured answers.
 - [ ] Keep public link issuance disabled until Milestone D authentication, authorization, and token controls pass.
 
 ## Milestone D — Authenticated client loop
