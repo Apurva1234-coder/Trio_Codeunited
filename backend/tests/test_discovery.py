@@ -178,6 +178,98 @@ def test_explicit_capability_evidence_activates_only_its_own_reviewed_followups(
     engine.dispose()
 
 
+def test_manual_sticker_editing_activates_plain_language_followups_only_when_selected():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Manual sticker workflow test")
+        db.add(project)
+        db.flush()
+        decision = Requirement(
+            project_id=project.id,
+            identity_key="image editing approach",
+            title="Image editing approach",
+            description="How people create stickers.",
+            category="creative",
+            status="missing",
+            importance="high",
+            decision_owner="client",
+            evidence=[],
+            origin="rule_derived",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add(decision)
+        db.flush()
+
+        conditional = expand_capability_requirements(db, project.id)
+        children = [
+            row for row in db.scalars(
+                select(Requirement).where(Requirement.project_id == project.id)
+            ).all()
+            if "manual_image_editing" in (row.parent_capability_keys or [])
+        ]
+        assert "manual_image_editing" not in conditional.active_capabilities
+        assert {row.identity_key for row in children} == {
+            "sticker editing tool",
+            "sticker saving behavior",
+        }
+        assert all(row.applicability == "conditional" for row in children)
+
+        decision.status = "confirmed"
+        decision.canonical_value = "manual_editing"
+        decision.description = "People upload and manually edit images."
+        applicable = expand_capability_requirements(db, project.id)
+        children = [
+            row for row in db.scalars(
+                select(Requirement).where(Requirement.project_id == project.id)
+            ).all()
+            if "manual_image_editing" in (row.parent_capability_keys or [])
+        ]
+        assert "manual_image_editing" in applicable.active_capabilities
+        assert all(row.applicability == "applicable" for row in children)
+
+        question_rows = [
+            {
+                "id": row.id,
+                "title": row.title,
+                "description": row.description,
+                "category": row.category,
+                "identity_key": row.identity_key,
+                "status": row.status,
+                "applicability": row.applicability,
+                "importance": row.importance,
+                "disposition": row.disposition,
+            }
+            for row in children
+        ]
+        questions = build_questions(
+            AnalysisCandidate(),
+            question_rows,
+            question_templates=[
+                item.model_dump(mode="json")
+                for item in QUESTION_TEMPLATE_REGISTRY.templates
+            ],
+        )
+        assert {question["text"] for question in questions} == {
+            "What should people be able to change when they edit a sticker?",
+            "After someone finishes a sticker, where should they be able to find it?",
+        }
+        assert next(q for q in questions if q["question_type"] == "multiple_choice")["options"]
+
+        stable_ids = {row.identity_key: row.id for row in children}
+        decision.canonical_value = "generated_from_description"
+        expand_capability_requirements(db, project.id)
+        inactive = [
+            row for row in db.scalars(
+                select(Requirement).where(Requirement.project_id == project.id)
+            ).all()
+            if row.identity_key in stable_ids
+        ]
+        assert {row.identity_key: row.id for row in inactive} == stable_ids
+        assert all(row.applicability == "not_applicable" for row in inactive)
+    engine.dispose()
+
+
 def test_explicitly_excluded_capability_does_not_activate_generation_component_rules():
     engine = _database()
     with Session(engine) as db:

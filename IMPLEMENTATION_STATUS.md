@@ -81,6 +81,13 @@ Last updated: 2026-12-17
 - Verified: Ruff passes; SQLite backend suite passes (51 passed, 1 opt-in PostgreSQL test skipped); dedicated PostgreSQL concurrency/rollback integration passes; the additive migration upgraded, downgraded, and re-upgraded on a dedicated test database and `alembic check` reported no drift; frontend lint, TypeScript check, and production build pass; Playwright passes 2 browser tests. No live Gemini quality evaluation was run.
 - Limitations: goal extraction is evidence-gated but semantic entailment is not independently proven; goal editing and goal-level conflict resolution are not yet exposed as a dedicated workflow. Workflow decomposition, quality attributes, broader capability expansion, held-out evaluation, and richer blocker paths remain future V2 slices.
 
+### Adaptive manual image-editing decisions
+- Upgraded the validated capability registry to `2.2.0` with a manual image-editing module that activates only when the client selects manual editing. It does not activate for an unresolved choice or for generation from a description.
+- Added stable derived decisions for editing tools and where finished stickers are kept, with plain-language client question templates. Existing image-processing architecture resolution remains the logical component output; no AI-generation service is inferred from manual editing.
+- Added deterministic expansion tests for conditional activation/deactivation and an API-level client questionnaire test proving an answer activates the derived decisions and a follow-up question.
+- Verified: Ruff passes; backend suite passes (53 passed, 1 opt-in PostgreSQL test skipped); Playwright passes 2 browser tests. The running local frontend and API both return HTTP 200. No provider call was used by these tests.
+- Limitation: the current discovery system exposes a bounded reviewed set of rules. This slice does not yet implement general workflow decomposition, broad quality-attribute discovery, or a held-out semantic evaluation corpus.
+
 ## Working
 - Next.js App Router workspace with responsive project creation, review, and source views.
 - FastAPI REST API backed by PostgreSQL and an Alembic initial migration.

@@ -37,6 +37,7 @@ These items describe current repository state; they are not a claim that they we
 - [x] Allow editing, reordering, removing, and reviewing a persisted question draft tied to a project revision
 - [x] Add the first deterministic capability-activated follow-up requirements and questions for account recovery, synchronization, and online payment handling
 - [x] Resolve explicit image-generation scope separately from ordinary image editing
+- [x] Activate manual sticker editing follow-ups only after the client selects manual editing
 - [ ] Expand conditional branching to broader domain/capability combinations
 - [x] Publish reviewed question drafts through scoped public questionnaire links
 

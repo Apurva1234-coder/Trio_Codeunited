@@ -830,6 +830,67 @@ def test_client_payment_answer_expands_requirements_architecture_and_followup_qu
         )
 
 
+def test_client_manual_editing_answer_activates_adaptive_sticker_questions(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "mobile application",
+                "requirements": [{
+                    "title": "Sticker creation",
+                    "status": "confirmed",
+                    "evidence": [{"quote": "create stickers"}],
+                }],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Sticker editing decisions"}).json()
+        analyzed = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "I want a mobile app where people can create stickers."},
+        )
+        assert analyzed.status_code == 200
+        editing_question = next(
+            question for question in analyzed.json()["brief"]["open_questions"]
+            if question["text"] == "How should people create or customize their stickers?"
+        )
+        link = client.post(
+            f"/api/v1/projects/{project['id']}/questionnaire-links",
+            json={"expires_in_days": 7},
+        ).json()
+        token = link["url"].rsplit("/", 1)[-1]
+        answer = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "manual-sticker-editing"},
+            json={
+                "client_name": "Alex",
+                "answers": [{
+                    "question_id": editing_question["id"],
+                    "value": "manual_editing",
+                    "note": "",
+                }],
+            },
+        )
+        assert answer.status_code == 200, answer.text
+        brief = client.get(f"/api/v1/projects/{project['id']}/brief").json()
+        children = {
+            item["title"]: item
+            for item in brief["requirements"]
+            if "manual_image_editing" in item["parent_capability_keys"]
+        }
+        assert set(children) == {"Sticker editing tools", "Saving created stickers"}
+        assert all(item["applicability"] == "applicable" for item in children.values())
+        assert any(
+            question["text"] == "What should people be able to change when they edit a sticker?"
+            for question in brief["open_questions"]
+        ) or any(
+            question["text"] == "After someone finishes a sticker, where should they be able to find it?"
+            for question in brief["open_questions"]
+        )
+
+
 def test_public_scope_approval_records_client_decision_and_becomes_stale(monkeypatch):
     async def fake_analysis(_source_text):
         return (
