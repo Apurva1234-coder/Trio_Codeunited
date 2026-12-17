@@ -47,6 +47,64 @@ Use versioned JSON/YAML registries for domain slots, capability aliases, compone
 
 Represent graph edges explicitly (`requires`, `depends_on`, `enables`, `blocks`, `conflicts_with`). Define direction and blocker semantics per edge. Do not treat all architecture dependencies as blockers. Persist manual overrides separately from recalculated proposals.
 
+## Integration and API boundary
+
+Keep the current REST API and modular monolith. Existing routes remain supported while responses gain explicit `project_revision` values. Put new behavior in domain services; HTTP handlers validate access and payloads, call one transactional service operation, then return the revision-consistent state.
+
+Candidate route shape, subject to the repository audit at implementation time:
+
+| Route | Purpose | Revision / access rule |
+| --- | --- | --- |
+| `GET /api/v1/projects/{id}/state` | Read current requirements, decisions, capabilities, graph, blockers, readiness, and approval summary | Authenticated project member; one consistent project revision |
+| `GET /api/v1/projects/{id}/architecture` | Read persisted proposed and reviewed logical components and edges | Authenticated project member; include provenance and revision |
+| `PUT /api/v1/projects/{id}/questionnaires/draft` | Replace or edit the developer's question selection/order/text | Authenticated editor; optimistic expected revision |
+| `POST /api/v1/projects/{id}/questionnaires` | Publish a reviewed questionnaire revision and issue a client link | Authenticated editor; hash token, scope to one immutable question set, expiry and revocation |
+| `GET /api/v1/public/questionnaires/{token}` | Read only the public project context and questions authorized by that token | Token hash lookup, active/not-expired check, rate limited; never return private source text or notes |
+| `POST /api/v1/public/questionnaires/{token}/responses` | Save or submit client answers | Token scope, questionnaire revision, idempotency key, payload limits, transactional provenance |
+| `POST /api/v1/projects/{id}/approvals` | Approve a particular reviewed scope/brief revision | Authenticated authorized actor; approval must reference current revision |
+| `GET /api/v1/projects/{id}/brief?revision=current` | Assemble canonical brief and approval history | Authenticated project member; generated from a single revision |
+
+Avoid adding separate routes whose responses duplicate canonical state. Mutations should return stable entity IDs, changed entity IDs, new project revision, review items, and recalculated projections needed by the UI. The client portal must never call internal analysis or source-inspection routes.
+
+## Transaction boundary for client answers
+
+For each submission, use one application service with this ordering:
+
+1. Authenticate the freelancer for private routes, or validate the scoped client token for the public route.
+2. Lock or compare-and-swap the project revision and validate the questionnaire's immutable revision.
+3. Check the idempotency key. Return the prior result for a replay; do not create duplicate answer evidence.
+4. Persist the raw answer and provenance before interpreting open text.
+5. Map structured canonical values deterministically. Invoke Gemini only for open text that requires semantic interpretation; validate its structured candidate and preserve uncertainty/conflict.
+6. Reconcile only linked requirements/decisions, preserving prior evidence and manual decisions.
+7. Recalculate affected capability/component/relationship/readiness projections. For the first version, a deterministic full-project recompute is acceptable if all projections are revision-bound and the transaction remains bounded; optimize only after measured need.
+8. Mark existing approval stale if the reviewed scope materially changed; never create approval as a side effect of client submission.
+9. Append a change event, advance project revision, persist consistent derived state, and commit.
+
+If interpretation or persistence fails, the previous canonical state remains unchanged. A raw answer must not become a confirmed decision just because a model returned a valid JSON shape. Explicit `not sure` remains unresolved. An answer that conflicts with an earlier confirmed/approved decision is retained as new evidence and surfaced for developer review.
+
+## Frontend workflow wiring
+
+The developer workspace should retain the existing project/source/requirement review and add a single project flow with these transitions:
+
+`Analyze -> Review findings and proposed architecture -> Edit/publish questions -> Copy/share client link -> Review response -> Inspect graph/readiness changes -> Edit brief -> Approve revision`
+
+The client route is a separate public surface with only project context explicitly selected by the developer, language-ready question strings, answer progress, save/resume where safe, submit confirmation, and accessible mobile behavior. Every stage displays whether it is a client fact, developer decision, unresolved item, or system proposal. A visual architecture node opens its persisted explanation and relevant evidence; it is not generated from a frontend-only mock.
+
+## End-to-end acceptance matrix
+
+| Scenario | Evidence required to pass |
+| --- | --- |
+| Sticker app initial request | Stored source and evidence-backed requirement IDs; “easy to use” unresolved; no assumed login, cloud, AI generation, or platform |
+| Review and publish | Developer edits question set; only unresolved relevant decisions are published; public token cannot reveal private notes or source files |
+| Structured client answers | Android/manual editing/local storage/no account persist as canonical decisions; only relevant logical components appear; stable prior IDs/evidence remain |
+| Uncertain answer | Decision remains unresolved and the next focused question remains available |
+| Prompt-based generation added later | Existing manual editing remains; AI-generation proposal and new dependencies/questions appear as reviewable scope change |
+| Approval and later change | Approval references a specific revision; a material subsequent change marks it stale without erasing history |
+| Reload/restart and duplicate submission | State survives process restart; replay returns the prior submission result and creates no duplicate answer/evidence |
+| Other project domains | Generic, website, e-commerce, SaaS, mobile, and internal-tool fixtures show applicable behavior without hardcoding the sticker request |
+
+Each row needs both service/database tests and at least one browser-level path where it describes a user interaction. Test against isolated PostgreSQL for migrations, locking, foreign keys, uniqueness, and transaction behavior; SQLite tests alone do not prove production database semantics.
+
 ## Milestones and completion gates
 
 ### A — Canonical contracts and registries
