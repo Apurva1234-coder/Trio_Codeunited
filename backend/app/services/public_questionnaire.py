@@ -19,6 +19,26 @@ from app.models import (
 from app.schemas import QuestionnaireAnswerInput
 
 UNDECIDED_VALUES = {"undecided", "not_sure", "help_me_decide", "other"}
+AMBIGUOUS_TEXT_MARKERS = (
+    "not sure",
+    "not certain",
+    "maybe",
+    "help me decide",
+    "undecided",
+    "i don't know",
+    "i dont know",
+    "something modern",
+    "modern and nice",
+    "nice and modern",
+    "whatever you think",
+    "up to you",
+    "we can decide later",
+    "decide later",
+    "to be decided",
+    "tbd",
+    "it depends",
+    "anything is fine",
+)
 
 
 def validate_share_current(db: Session, share: QuestionnaireShare, project: Project) -> QuestionnaireDraft:
@@ -53,12 +73,14 @@ def _display_answer(question: ClarificationQuestion, answer: QuestionnaireAnswer
 def _requirement_answer(row: Requirement, question: ClarificationQuestion, answer: QuestionnaireAnswerInput, display: str) -> dict:
     identity = row.identity_key or requirement_identity(row.title)
     raw_value = answer.value
-    value = raw_value[0] if isinstance(raw_value, list) and len(raw_value) == 1 else raw_value
-    if isinstance(value, str):
-        value = value.casefold()
-    uncertain = value in UNDECIDED_VALUES or any(
+    values = raw_value if isinstance(raw_value, list) else [raw_value]
+    normalized_values = [
+        value.strip().casefold() for value in values if isinstance(value, str)
+    ]
+    value = normalized_values[0] if len(normalized_values) == 1 else None
+    uncertain = bool(UNDECIDED_VALUES.intersection(normalized_values)) or any(
         phrase in display.casefold()
-        for phrase in ("not sure", "not certain", "maybe", "help me decide", "undecided")
+        for phrase in AMBIGUOUS_TEXT_MARKERS
     )
     disposition = "included"
     status = "confirmed"

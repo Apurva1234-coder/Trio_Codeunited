@@ -12,8 +12,9 @@ from app.ai.provider import ProviderNotConfigured
 from app.authentication import get_current_user
 from app.database import Base, get_db
 from app.main import app
-from app.models import Requirement, User
-from app.schemas import AnalysisCandidate
+from app.models import ClarificationQuestion, Requirement, User
+from app.schemas import AnalysisCandidate, QuestionnaireAnswerInput
+from app.services.public_questionnaire import _display_answer, _requirement_answer
 
 engine = create_engine(
     "sqlite://",
@@ -85,6 +86,74 @@ def test_local_auth_bypass_is_disabled_outside_development(monkeypatch):
     with TestingSession() as db, pytest.raises(HTTPException) as error:
         get_current_user(authorization=None, db=db)
     assert error.value.status_code == 401
+
+
+def test_cors_preflight_allows_questionnaire_idempotency_header():
+    with TestClient(app) as client:
+        response = client.options(
+            "/api/v1/public/questionnaires/example/responses",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type,idempotency-key",
+            },
+        )
+    assert response.status_code == 200
+    assert "idempotency-key" in response.headers["access-control-allow-headers"].casefold()
+
+
+def test_multiple_choice_answers_are_type_safe_and_preserve_uncertainty():
+    question = ClarificationQuestion(
+        id="payment-options",
+        question_type="multiple_choice",
+        options=[
+            {"value": "cards", "label": "Credit or debit cards"},
+            {"value": "upi", "label": "UPI"},
+            {"value": "undecided", "label": "Help me decide"},
+        ],
+    )
+    requirement = Requirement(
+        id="payment-method",
+        identity_key="payment method",
+        title="Payment methods",
+        status="missing",
+    )
+
+    selected = QuestionnaireAnswerInput(
+        question_id=question.id, value=["cards", "upi"], note=""
+    )
+    display = _display_answer(question, selected)
+    mapped = _requirement_answer(requirement, question, selected, display)
+    assert mapped["status"] == "confirmed"
+    assert "Credit or debit cards" in mapped["description"]
+    assert "UPI" in mapped["description"]
+
+    uncertain = QuestionnaireAnswerInput(
+        question_id=question.id, value=["cards", "undecided"], note=""
+    )
+    display = _display_answer(question, uncertain)
+    mapped = _requirement_answer(requirement, question, uncertain, display)
+    assert mapped["status"] == "unclear"
+    assert mapped["review_state"] == "required"
+
+
+def test_vague_free_text_answer_stays_unclear():
+    question = ClarificationQuestion(
+        id="design-preference", question_type="long_text", options=[]
+    )
+    requirement = Requirement(
+        id="design-requirement",
+        identity_key="design preference",
+        title="Design preferences",
+        status="missing",
+    )
+    answer = QuestionnaireAnswerInput(
+        question_id=question.id, value="Something modern and nice", note=""
+    )
+    display = _display_answer(question, answer)
+    mapped = _requirement_answer(requirement, question, answer, display)
+    assert mapped["status"] == "unclear"
+    assert mapped["disposition"] == "uncertain"
 
 
 def test_auth_registration_login_project_isolation_and_logout(monkeypatch):
