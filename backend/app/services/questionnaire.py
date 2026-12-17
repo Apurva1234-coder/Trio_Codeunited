@@ -8,6 +8,17 @@ from sqlalchemy.orm import Session
 from app.models import ClarificationQuestion, Project, QuestionnaireDraft
 
 
+def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:
+    """Count distinct affected components per unresolved decision for question ranking."""
+    affected: dict[str, set[str]] = {}
+    for blocker in blockers:
+        requirement_id = blocker.get("requirement_id")
+        component_id = blocker.get("component_id")
+        if requirement_id and component_id:
+            affected.setdefault(requirement_id, set()).add(component_id)
+    return {requirement_id: len(component_ids) for requirement_id, component_ids in affected.items()}
+
+
 def _signature(row: ClarificationQuestion) -> str:
     return json.dumps(
         {

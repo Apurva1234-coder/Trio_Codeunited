@@ -81,15 +81,19 @@ class CapabilityRegistry(RegistryModel):
         if len(keys) != len(set(keys)):
             raise ValueError("Capability keys must be unique.")
         known = set(keys)
-        identities: set[str] = set()
+        slots_by_identity: dict[str, CapabilityRequirementSlot] = {}
         for capability in self.capabilities:
             for related in (*capability.related_capabilities, *capability.incompatible_capabilities):
                 if related not in known:
                     raise ValueError(f"Capability {capability.key} refers to unknown capability {related}.")
             for slot in capability.generated_requirement_slots:
-                if slot.identity in identities:
-                    raise ValueError(f"Generated requirement identity {slot.identity} is duplicated.")
-                identities.add(slot.identity)
+                existing = slots_by_identity.get(slot.identity)
+                if existing and existing != slot:
+                    raise ValueError(
+                        f"Capabilities sharing requirement identity {slot.identity} "
+                        "must use the same reviewed requirement definition."
+                    )
+                slots_by_identity[slot.identity] = slot
         return self
 
 
@@ -167,7 +171,7 @@ class ComponentDefinition(RegistryModel):
     trigger_capabilities: list[str] = Field(default_factory=list)
     trigger_domains: list[str] = Field(default_factory=list)
     depends_on: list[str] = Field(default_factory=list)
-    blocked_by_titles: list[str] = Field(default_factory=list)
+    blocked_by_requirement_identities: list[str] = Field(default_factory=list)
 
 
 class ComponentRegistry(RegistryModel):

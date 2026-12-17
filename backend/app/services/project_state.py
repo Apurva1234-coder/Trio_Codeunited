@@ -81,6 +81,7 @@ def requirement_state_signature(rows: list[Requirement]) -> tuple:
                 row.activation_reason,
                 tuple(sorted(row.parent_requirement_ids or [])),
                 tuple(sorted(row.parent_capability_keys or [])),
+                tuple(sorted(row.active_parent_capability_keys or [])),
                 str(row.canonical_value),
                 row.origin,
                 tuple(sorted(row.manual_fields or [])),

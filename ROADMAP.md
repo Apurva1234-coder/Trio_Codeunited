@@ -77,6 +77,11 @@ These items describe current repository state; they are not a claim that they we
 - [x] Let developers edit workflow steps and failure scenarios, then approve or exclude inferred workflows
 - [x] Stale earlier client approval when a workflow is materially reviewed or changed
 - [x] Add an end-to-end appointment-booking capability with decisions, questions, architecture, and client-answer follow-up
+- [x] Keep active and historical capability supporters separate and combine shared-slot activation order-independently
+- [x] Propagate hard dependency blockers downstream with traceable paths
+- [x] Use propagated blockers consistently for initial and follow-up question ranking
+- [x] Recalculate deterministic derived state after workflow review changes
+- [x] Mark empty architecture readiness as unassessed
 - [ ] Derive applicable requirements, exception questions, and readiness measures from reviewed workflows
 - [ ] Broaden capability coverage through additional reviewed modules
 - [ ] Add goal decomposition, workflow, quality-attribute, and project-specific semantic gap discovery

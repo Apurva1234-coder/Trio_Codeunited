@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
@@ -134,6 +136,181 @@ def test_activation_operators_use_three_valued_results():
         ActivationCondition(decision_identity="unknown decision", operator="known"),
         decisions,
     ) is False
+
+
+def test_inapplicable_or_conditional_parent_does_not_reuse_stale_canonical_value():
+    decision = Requirement(
+        project_id="p", identity_key="payment method", title="Payment method", description="",
+        category="payments", status="confirmed", applicability="conditional", importance="high",
+        decision_owner="client", evidence=[], canonical_value="online", origin="client",
+        disposition="included", review_state="clear",
+    )
+    condition = ActivationCondition(
+        decision_identity="payment method", operator="equals", value="online"
+    )
+    decisions = {"payment method": decision}
+    assert _condition_value(condition, decisions) is None
+    decision.applicability = "not_applicable"
+    assert _condition_value(condition, decisions) is False
+
+
+def test_explicitly_excluded_requirement_never_supports_a_lexical_capability(monkeypatch):
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Excluded capability")
+        db.add(project)
+        db.flush()
+        row = Requirement(
+            project_id=project.id, identity_key="online payment", title="Online payment",
+            description="", category="payments", status="confirmed", applicability="conditional",
+            importance="medium", decision_owner="client",
+            evidence=[{"quote": "online payments"}], origin="client",
+            disposition="excluded", review_state="clear",
+        )
+        db.add(row)
+        db.flush()
+        monkeypatch.setattr(
+            "app.services.discovery.CAPABILITY_REGISTRY",
+            SimpleNamespace(capabilities=[SimpleNamespace(
+                key="online_payment", label="Online payment", aliases=["online payment"],
+                activation_mode="all", activation_conditions=[],
+                generated_requirement_slots=[SimpleNamespace(
+                    identity="provider choice", title="Provider choice", description="",
+                    category="payments", importance="medium", decision_owner="client",
+                )],
+            )]),
+        )
+        result = expand_capability_requirements(db, project.id)
+        assert "online_payment" not in result.active_capabilities
+        assert db.scalar(select(Requirement).where(
+            Requirement.project_id == project.id,
+            Requirement.identity_key == "provider choice",
+        )) is None
+    engine.dispose()
+
+
+def test_shared_derived_slot_uses_all_current_supporters_independent_of_registry_order(monkeypatch):
+    def module(key, decision_identity):
+        return SimpleNamespace(
+            key=key,
+            label=key.replace("_", " "),
+            aliases=[],
+            activation_mode="all",
+            activation_conditions=[ActivationCondition(
+                decision_identity=decision_identity, operator="equals", value="yes"
+            )],
+            generated_requirement_slots=[SimpleNamespace(
+                identity="shared delivery preference", title="Delivery preference",
+                description="How the item is delivered.", category="delivery",
+                importance="medium", decision_owner="client",
+            )],
+        )
+
+    first = module("courier_delivery", "courier option")
+    second = module("store_collection", "collection option")
+    engine = _database()
+    results = []
+    for order in ((first, second), (second, first)):
+        monkeypatch.setattr(
+            "app.services.discovery.CAPABILITY_REGISTRY",
+            SimpleNamespace(capabilities=list(order)),
+        )
+        with Session(engine) as db:
+            project = Project(name="Composed delivery test")
+            db.add(project)
+            db.flush()
+            for identity, value in (("courier option", "yes"), ("collection option", "no")):
+                db.add(Requirement(
+                    project_id=project.id, identity_key=identity, title=identity.title(),
+                    description="", category="delivery", status="confirmed", importance="medium",
+                    decision_owner="client", evidence=[], canonical_value=value, origin="client",
+                    disposition="included", review_state="clear",
+                ))
+            db.flush()
+            expand_capability_requirements(db, project.id)
+            slot = db.scalar(select(Requirement).where(
+                Requirement.project_id == project.id,
+                Requirement.identity_key == "shared delivery preference",
+            ))
+            results.append((slot.applicability, slot.active_parent_capability_keys, slot.parent_capability_keys))
+            parent_by_identity = {
+                row.identity_key: row
+                for row in db.scalars(select(Requirement).where(Requirement.project_id == project.id)).all()
+            }
+            parent_by_identity["collection option"].canonical_value = "yes"
+            expand_capability_requirements(db, project.id)
+            assert slot.active_parent_capability_keys == ["courier_delivery", "store_collection"]
+            slot.status = "confirmed"
+            slot.canonical_value = "weekly_schedule"
+            parent_by_identity["courier option"].canonical_value = "no"
+            expand_capability_requirements(db, project.id)
+            assert slot.applicability == "applicable"
+            assert slot.active_parent_capability_keys == ["store_collection"]
+            assert slot.status == "confirmed" and slot.canonical_value == "weekly_schedule"
+            parent_by_identity["collection option"].canonical_value = "no"
+            expand_capability_requirements(db, project.id)
+            assert slot.applicability == "not_applicable"
+            assert slot.active_parent_capability_keys == []
+            assert slot.parent_capability_keys == ["courier_delivery", "store_collection"]
+            parent_by_identity["courier option"].canonical_value = "yes"
+            expand_capability_requirements(db, project.id)
+            assert slot.applicability == "applicable"
+            assert slot.status == "confirmed" and slot.canonical_value == "weekly_schedule"
+            db.commit()
+
+    assert results[0] == results[1]
+    assert results[0] == (
+        "applicable", ["courier_delivery"], ["courier_delivery"]
+    )
+    engine.dispose()
+
+
+def test_partial_activation_conditions_preserve_any_vs_all_semantics(monkeypatch):
+    condition = ActivationCondition(
+        decision_identity="known setting", operator="equals", value="yes"
+    )
+    missing_condition = ActivationCondition(
+        decision_identity="future setting", operator="equals", value="yes"
+    )
+    shared_slot = SimpleNamespace(
+        identity="conditional follow-up", title="Conditional follow-up",
+        description="A follow-up decision.", category="general", importance="medium",
+        decision_owner="client",
+    )
+
+    def capability(mode):
+        return SimpleNamespace(
+            key=f"mode_{mode}", label=f"Mode {mode}", aliases=[], activation_mode=mode,
+            activation_conditions=[condition, missing_condition],
+            generated_requirement_slots=[shared_slot],
+        )
+
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Partial activation conditions")
+        db.add(project)
+        db.flush()
+        decision = Requirement(
+            project_id=project.id, identity_key="known setting", title="Known setting",
+            description="", category="general", status="confirmed", importance="medium",
+            decision_owner="client", evidence=[], canonical_value="yes", origin="client",
+            disposition="included", review_state="clear",
+        )
+        db.add(decision)
+        db.flush()
+        monkeypatch.setattr(
+            "app.services.discovery.CAPABILITY_REGISTRY",
+            SimpleNamespace(capabilities=[capability("any"), capability("all")]),
+        )
+
+        result = expand_capability_requirements(db, project.id)
+        derived = db.scalar(select(Requirement).where(
+            Requirement.project_id == project.id,
+            Requirement.identity_key == "conditional follow up",
+        ))
+        assert result.active_capabilities == ("mode_any",)
+        assert derived.applicability == "applicable"
+    engine.dispose()
 
 
 def test_explicit_capability_evidence_activates_only_its_own_reviewed_followups():
@@ -337,5 +514,6 @@ def test_conditional_decisions_do_not_become_questions_or_readiness_items():
 
         assert questions == []
         assert readiness["requirement_completeness"] == 0.0
+        assert readiness["architecture_readiness"] is None
         assert readiness["development_ready"] is False
     engine.dispose()

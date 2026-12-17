@@ -89,7 +89,7 @@ class ReadinessRead(BaseModel):
     project_revision: int
     requirement_completeness: float
     category_readiness: list[dict]
-    architecture_readiness: float
+    architecture_readiness: float | None
     development_ready: bool
     confirmed_count: int
     unclear_count: int
@@ -276,6 +276,7 @@ class RequirementRead(BaseModel):
     activation_reason: str = ""
     parent_requirement_ids: list[str] = Field(default_factory=list)
     parent_capability_keys: list[str] = Field(default_factory=list)
+    active_parent_capability_keys: list[str] = Field(default_factory=list)
     canonical_value: str | list[str] | int | float | bool | None = None
     parent_goal_id: str | None = None
     importance: str

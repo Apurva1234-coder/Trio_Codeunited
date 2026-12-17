@@ -43,7 +43,6 @@ from app.models import (
     ProjectChange,
     ProjectGoal,
     ProjectMembership,
-    ProjectRelationship,
     ProjectWorkflow,
     QuestionnaireDraft,
     QuestionnaireResponse,
@@ -94,7 +93,11 @@ from app.services.discovery import expand_capability_requirements
 from app.services.goals import goal_read, reconcile_project_goals, verify_goal_candidates
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
-from app.services.questionnaire import draft_question_read, reconcile_questionnaire_draft
+from app.services.questionnaire import (
+    blocker_counts_by_requirement,
+    draft_question_read,
+    reconcile_questionnaire_draft,
+)
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 from app.services.workflows import (
@@ -596,7 +599,9 @@ def submit_public_questionnaire(
     generated_questions = build_questions(
         AnalysisCandidate(),
         _canonical_data(requirements),
+        blocker_counts=blocker_counts_by_requirement(project_graph(db, project.id)["blockers"]),
         question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+        limit=128,
     )
     next_questions = [
         question for question in generated_questions
@@ -1104,16 +1109,7 @@ async def analyze_project(
                 affected_ids=graph_ids, summary="Recalculated capabilities, proposed components, and dependencies.",
             )
         canonical = _canonical_data(requirement_rows)
-        blocker_counts: dict[str, int] = {}
-        for requirement_id in db.scalars(
-            select(ProjectRelationship.source_id).where(
-                ProjectRelationship.project_id == project_id,
-                ProjectRelationship.source_type == "requirement",
-                ProjectRelationship.relationship_type == "blocks",
-                ProjectRelationship.blocking.is_(True),
-            )
-        ).all():
-            blocker_counts[requirement_id] = blocker_counts.get(requirement_id, 0) + 1
+        blocker_counts = blocker_counts_by_requirement(project_graph(db, project_id)["blockers"])
         questions = build_questions(
             candidate,
             canonical,
@@ -1354,7 +1350,9 @@ def update_requirement(
         generated = build_questions(
             AnalysisCandidate(),
             _canonical_data(current_requirements),
+            blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
             question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+            limit=128,
         )
         next_questions = [
             question for question in generated
@@ -1419,6 +1417,50 @@ def update_workflow(
         affected_ids=[workflow.id],
         summary="Reviewed or edited a project workflow.",
     )
+    expansion = expand_capability_requirements(db, project_id)
+    if expansion.truncated:
+        logger.warning("Capability expansion limit reached for project %s after workflow review", project_id)
+    graph_changed, graph_ids = resolve_project_architecture(db, project)
+    if graph_changed:
+        record_project_change(
+            db, project, origin="system", operation_type="architecture_recalculated",
+            affected_ids=graph_ids, summary="Recalculated project architecture after workflow review.",
+        )
+
+    requirements = db.scalars(
+        select(Requirement).where(Requirement.project_id == project_id)
+        .order_by(Requirement.created_at, Requirement.id)
+    ).all()
+    question_draft, stored_questions = _active_questionnaire(db, project_id)
+    active_questions = _questions_for_open_requirements(stored_questions, requirements)
+    questions_pruned = len(active_questions) != len(stored_questions)
+    coverage = {
+        requirement_id
+        for question in active_questions
+        for requirement_id in question.get("related_requirement_ids", [])
+    }
+    generated_questions = build_questions(
+        AnalysisCandidate(),
+        _canonical_data(requirements),
+        blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
+        question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+        limit=128,
+    )
+    additional_questions = [
+        item for item in generated_questions
+        if not coverage.intersection(item.get("related_requirement_ids", []))
+    ][:max(0, 5 - len(active_questions))]
+    if additional_questions or questions_pruned:
+        question_draft, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
+            db, project, [*active_questions, *additional_questions]
+        )
+        if questionnaire_changed:
+            record_project_change(
+                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                affected_ids=question_ids,
+                summary="Refreshed clarification questions after workflow review.",
+            )
+            question_draft.project_revision = project.state_revision
     db.commit()
     db.refresh(workflow)
     return workflow_read(workflow)

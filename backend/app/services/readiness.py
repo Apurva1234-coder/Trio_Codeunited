@@ -46,10 +46,12 @@ def project_readiness(db: Session, project: Project) -> dict:
         )
     ).all()
     blocked_ids = {item["component_id"] for item in graph["blockers"]}
+    # No proposed components means there is no architecture to assess. A zero or
+    # perfect percentage would both imply more knowledge than the project contains.
     architecture_readiness = (
         round(100 * (len(components) - len(blocked_ids)) / len(components), 1)
         if components
-        else 100.0
+        else None
     )
     unresolved = [
         {"id": row.id, "title": row.title, "status": row.status, "importance": row.importance}

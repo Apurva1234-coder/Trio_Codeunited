@@ -11,7 +11,7 @@ from app.registries import (
     canonical_domain_key,
     capabilities_for_requirements,
 )
-from app.registries.schemas import ComponentRegistry, RegistryBundle
+from app.registries.schemas import CapabilityRegistry, ComponentRegistry, RegistryBundle
 from app.schemas import AnalysisCandidate
 
 
@@ -43,6 +43,36 @@ def test_versioned_registries_validate_all_expected_domains_and_capabilities():
         "internal_tool",
     }
     assert "accounts" in {capability.key for capability in CAPABILITY_REGISTRY.capabilities}
+
+
+def test_registry_allows_shared_requirement_identity_only_for_matching_definitions():
+    slot = {
+        "key": "shared_decision",
+        "identity": "shared delivery preference",
+        "title": "Delivery preference",
+        "description": "How the item is delivered.",
+        "category": "delivery",
+        "importance": "medium",
+        "decision_owner": "client",
+    }
+    registry = CapabilityRegistry.model_validate({
+        "registry_version": "1.0.0",
+        "capabilities": [
+            {"key": "courier", "label": "Courier delivery", "aliases": ["courier"], "generated_requirement_slots": [slot]},
+            {"key": "collection", "label": "Store collection", "aliases": ["collection"], "generated_requirement_slots": [slot]},
+        ],
+    })
+    assert len(registry.capabilities) == 2
+
+    mismatched = {**slot, "title": "Collection preference"}
+    with pytest.raises(ValidationError, match="same reviewed requirement definition"):
+        CapabilityRegistry.model_validate({
+            "registry_version": "1.0.0",
+            "capabilities": [
+                {"key": "courier", "label": "Courier delivery", "aliases": ["courier"], "generated_requirement_slots": [slot]},
+                {"key": "collection", "label": "Store collection", "aliases": ["collection"], "generated_requirement_slots": [mismatched]},
+            ],
+        })
     assert COMPONENT_REGISTRY.registry_version
     assert QUESTION_TEMPLATE_REGISTRY.registry_version
 

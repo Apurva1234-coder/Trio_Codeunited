@@ -67,3 +67,15 @@ AI-interpreted workflows remain review-required until an authorized developer ex
 ## 2026-12-17 — Capability slot matching must use the candidate's semantic label
 
 Do not classify a requirement by matching aliases against its free-form description. Incidental words can collapse a distinct feature into a broad slot (for example, appointment booking was relabeled as target users because its description mentioned customers). Match reviewed slot titles, keys, and aliases against the candidate title/category, then retain unmatched evidence-backed requirements for capability expansion. New registry modules must be covered through the full analysis, question, architecture, and client-answer path.
+
+## 2026-12-18 — Track active capability support separately from historical derivation
+
+Keep existing parent-capability provenance as historical support and add an explicit active-support field. Shared requirement slots can be supported by multiple modules; their current applicability is the union of active and conditional supporters, independent of registry order. Architecture consumes only current supporters. Conditional or inactive parent decisions must not reuse stale canonical values to activate descendants.
+
+## 2026-12-18 — Propagate blockers only along typed hard dependencies
+
+Treat a direct unresolved requirement blocker as affecting its component and downstream components reachable through directed `depends_on` edges. Preserve the root decision and dependency path in each explanation. Do not propagate across informational or `enables` relationships. Use the same propagated blocker set for readiness and question ranking.
+
+## 2026-12-18 — Key registry blockers by canonical decision identity
+
+Component blocker rules reference canonical requirement identities rather than display titles. This keeps graph behavior stable when developers edit human-readable titles. Free-text answer relevance checks remain conservative and decision-specific; they prevent known nonresponsive answers from resolving a decision without claiming general semantic validation.

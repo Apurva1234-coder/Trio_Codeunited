@@ -90,6 +90,26 @@ def test_question_links_only_to_unresolved_requirements():
     assert questions[0]["related_identity_keys"] == ["launch timing"]
 
 
+def test_question_generation_can_return_full_queue_for_followup_refill():
+    requirements = [
+        {
+            "id": f"decision-{index}",
+            "identity_key": f"decision {index}",
+            "title": f"Decision {index}",
+            "description": "",
+            "category": "general",
+            "status": "missing",
+            "applicability": "applicable",
+            "importance": "medium",
+            "disposition": "included",
+        }
+        for index in range(8)
+    ]
+    questions = build_questions(AnalysisCandidate(), requirements, limit=128)
+    assert len(questions) == 8
+    assert len(build_questions(AnalysisCandidate(), requirements)) == 5
+
+
 def test_cache_key_is_version_and_project_scoped():
     baseline = make_cache_key("project-a", "hash", "model-a")
 

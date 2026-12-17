@@ -353,6 +353,7 @@ def requirement_read(row) -> RequirementRead:
         activation_reason=row.activation_reason or "",
         parent_requirement_ids=row.parent_requirement_ids or [],
         parent_capability_keys=row.parent_capability_keys or [],
+        active_parent_capability_keys=row.active_parent_capability_keys or [],
         canonical_value=row.canonical_value,
         parent_goal_id=row.parent_goal_id,
         importance=row.importance,

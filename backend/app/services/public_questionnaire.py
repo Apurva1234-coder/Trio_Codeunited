@@ -39,6 +39,32 @@ AMBIGUOUS_TEXT_MARKERS = (
     "it depends",
     "anything is fine",
 )
+TEXT_DECISION_TERMS = {
+    # Open text is not enough to resolve these decisions unless it names the
+    # choice being made. This deliberately conservative check is a review
+    # safeguard; it does not claim to establish semantic entailment.
+    "payment method": (
+        "online", "cash", "card", "credit", "debit", "upi", "wallet",
+        "bank transfer", "collect", "collection", "delivery", "deliver",
+    ),
+    "accepted payment methods": (
+        "card", "credit", "debit", "upi", "wallet", "bank transfer", "cash",
+    ),
+    "supported mobile platform": ("android", "ios", "iphone", "ipad"),
+    "image editing approach": (
+        "manual", "edit", "upload", "template", "ready-made", "generate",
+        "written description", "prompt",
+    ),
+    "use across device": (
+        "same phone", "current device", "another device", "other device",
+        "new phone", "switch phones", "sync", "synchronize", "synchronise",
+        "cloud", "recover",
+    ),
+    "user account": (
+        "account", "sign in", "sign-in", "log in", "login", "password",
+        "without an account", "no account",
+    ),
+}
 
 
 def validate_share_current(db: Session, share: QuestionnaireShare, project: Project) -> QuestionnaireDraft:
@@ -82,6 +108,10 @@ def _requirement_answer(row: Requirement, question: ClarificationQuestion, answe
         phrase in display.casefold()
         for phrase in AMBIGUOUS_TEXT_MARKERS
     )
+    if question.question_type in {"short_text", "long_text"}:
+        expected_terms = TEXT_DECISION_TERMS.get(identity)
+        if expected_terms and not any(term in display.casefold() for term in expected_terms):
+            uncertain = True
     disposition = "included"
     status = "confirmed"
     reason = None

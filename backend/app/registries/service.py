@@ -124,9 +124,12 @@ def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
     """Map evidence-backed, non-excluded requirements to known capabilities."""
     detected: set[str] = set()
     for requirement in requirements:
-        if requirement.get("status") == "missing":
+        if (
+            requirement.get("status") != "confirmed"
+            or requirement.get("applicability", "applicable") != "applicable"
+        ):
             continue
-        if requirement.get("disposition") in {"excluded", "conflicting"}:
+        if requirement.get("disposition") in {"excluded", "uncertain", "conflicting"}:
             continue
         text = " ".join(
             str(requirement.get(field, ""))

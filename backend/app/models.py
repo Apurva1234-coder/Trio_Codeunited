@@ -214,6 +214,9 @@ class Requirement(Base):
     parent_capability_keys: Mapped[list] = mapped_column(
         json_type, default=list, server_default="[]", nullable=False
     )
+    active_parent_capability_keys: Mapped[list] = mapped_column(
+        json_type, default=list, server_default="[]", nullable=False
+    )
     canonical_value: Mapped[object | None] = mapped_column(json_type, nullable=True)
     origin: Mapped[str] = mapped_column(String(24), default="ai")
     manual_fields: Mapped[list] = mapped_column(json_type, default=list)

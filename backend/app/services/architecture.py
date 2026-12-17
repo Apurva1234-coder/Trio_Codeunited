@@ -55,13 +55,16 @@ def resolve_project_architecture(
             "description": row.description,
             "category": row.category,
             "status": row.status,
+            "applicability": row.applicability,
             "disposition": row.disposition,
             "evidence": row.evidence or [],
         }
         requirement_data.append(item)
     active_evidence = [
         item for item in requirement_data
-        if item["status"] != "missing" and item["disposition"] not in {"excluded", "conflicting"}
+        if item["status"] != "missing"
+        and item["applicability"] == "applicable"
+        and item["disposition"] not in {"excluded", "conflicting"}
         and item["evidence"]
     ]
     derived_requirements = [
@@ -69,7 +72,7 @@ def resolve_project_architecture(
         if row.applicability == "applicable" and row.disposition not in {"excluded", "conflicting"}
     ]
     capability_keys = capabilities_for_requirements(active_evidence) | {
-        key for row in derived_requirements for key in (row.parent_capability_keys or [])
+        key for row in derived_requirements for key in (row.active_parent_capability_keys or [])
     }
     requirement_ids_by_capability: dict[str, list[str]] = {key: [] for key in capability_keys}
     # Keep the trace from a normalized capability to every supporting canonical requirement.
@@ -80,7 +83,7 @@ def resolve_project_architecture(
             if definition.key in capability_keys and any(alias.casefold() in text for alias in [definition.label, *definition.aliases]):
                 requirement_ids_by_capability[definition.key].append(item["id"])
     for row in derived_requirements:
-        for key in row.parent_capability_keys or []:
+        for key in row.active_parent_capability_keys or []:
             if key in requirement_ids_by_capability:
                 requirement_ids_by_capability[key].append(row.id)
 
@@ -147,14 +150,17 @@ def resolve_project_architecture(
             row.active = False
             changed_ids.append(row.id)
 
-    req_by_title = {requirement_identity(row.title): row for row in requirements}
+    req_by_identity: dict[str, list[Requirement]] = {}
+    for row in requirements:
+        identity = row.identity_key or requirement_identity(row.title)
+        req_by_identity.setdefault(identity, []).append(row)
     req_by_id = {row.id: row for row in requirements}
     edge_values: dict[tuple, dict] = {}
     for key, ids in requirement_ids_by_capability.items():
         capability = existing_capabilities[key]
         for requirement_id in ids:
             requirement = req_by_id[requirement_id]
-            derived = key in (requirement.parent_capability_keys or [])
+            derived = key in (requirement.active_parent_capability_keys or [])
             edge = {
                 "source_type": "requirement", "source_id": requirement_id,
                 "target_type": "capability", "target_id": capability.id,
@@ -187,9 +193,10 @@ def resolve_project_architecture(
                     "explanation": f"{definition.label} uses {parent.label} when both are in scope.", "provenance": "registry",
                 }
                 edge_values[_edge_key(edge)] = edge
-        for title in definition.blocked_by_titles:
-            requirement = req_by_title.get(requirement_identity(title))
-            if requirement and requirement.status in {"missing", "unclear"}:
+        for identity in definition.blocked_by_requirement_identities:
+            for requirement in req_by_identity.get(identity, []):
+                if requirement.status not in {"missing", "unclear"}:
+                    continue
                 edge = {
                     "source_type": "requirement", "source_id": requirement.id,
                     "target_type": "component", "target_id": component.id,
@@ -245,7 +252,45 @@ def project_graph(db: Session, project_id: str) -> dict:
         ArchitectureComponent.project_id == project_id, ArchitectureComponent.active.is_(True)
     )).all()
     edges = db.scalars(select(ProjectRelationship).where(ProjectRelationship.project_id == project_id)).all()
-    blocked_component_ids = {edge.target_id for edge in edges if edge.blocking and edge.target_type == "component"}
+    component_labels = {row.id: row.label for row in components}
+    dependents: dict[str, list[str]] = {}
+    for edge in edges:
+        if edge.relationship_type == "depends_on" and edge.source_type == edge.target_type == "component":
+            dependents.setdefault(edge.source_id, []).append(edge.target_id)
+    direct_blockers = [
+        edge for edge in edges
+        if edge.blocking and edge.target_type == "component" and edge.source_type == "requirement"
+    ]
+    blockers_by_key: dict[tuple[str, str], dict] = {}
+    for root in direct_blockers:
+        queue = [(root.target_id, [root.target_id])]
+        visited = {root.target_id}
+        while queue:
+            component_id, path = queue.pop(0)
+            if component_id not in component_labels:
+                continue
+            explanation = root.explanation
+            if len(path) > 1:
+                labels = [component_labels[item] for item in path if item in component_labels]
+                explanation += (
+                    f" This also blocks {component_labels[component_id]} because it depends on "
+                    + " → ".join(labels[:-1]) + "."
+                )
+            blockers_by_key[(component_id, root.source_id)] = {
+                "component_id": component_id,
+                "requirement_id": root.source_id,
+                "explanation": explanation,
+                "dependency_path": path,
+            }
+            for dependent_id in sorted(dependents.get(component_id, [])):
+                if dependent_id not in visited:
+                    visited.add(dependent_id)
+                    queue.append((dependent_id, [*path, dependent_id]))
+    blockers = sorted(
+        blockers_by_key.values(),
+        key=lambda item: (item["component_id"], item["requirement_id"]),
+    )
+    blocked_component_ids = {item["component_id"] for item in blockers}
     nodes = [
         {"id": row.id, "type": "requirement", "label": row.title, "status": row.status,
          "description": row.description, "provenance": row.origin, "source_requirement_ids": [row.id]}
@@ -271,7 +316,5 @@ def project_graph(db: Session, project_id: str) -> dict:
             "type": edge.relationship_type, "blocking": edge.blocking,
             "explanation": edge.explanation,
         } for edge in edges],
-        "blockers": [{"component_id": edge.target_id, "requirement_id": edge.source_id,
-                      "explanation": edge.explanation}
-                     for edge in edges if edge.blocking],
+        "blockers": blockers,
     }

@@ -8,6 +8,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+import app.main as main_module
 from app.ai.provider import ProviderNotConfigured
 from app.authentication import get_current_user
 from app.database import Base, get_db
@@ -154,6 +155,49 @@ def test_vague_free_text_answer_stays_unclear():
     mapped = _requirement_answer(requirement, question, answer, display)
     assert mapped["status"] == "unclear"
     assert mapped["disposition"] == "uncertain"
+
+
+def test_specific_sounding_but_nonresponsive_payment_answer_stays_unclear():
+    question = ClarificationQuestion(
+        id="payment-method", question_type="long_text", options=[]
+    )
+    requirement = Requirement(
+        id="payment-method-requirement",
+        identity_key="payment method",
+        title="Payment method",
+        status="missing",
+    )
+    answer = QuestionnaireAnswerInput(
+        question_id=question.id, value="Make it easy for everyone", note=""
+    )
+    display = _display_answer(question, answer)
+
+    mapped = _requirement_answer(requirement, question, answer, display)
+
+    assert mapped["status"] == "unclear"
+    assert mapped["disposition"] == "uncertain"
+    assert mapped["review_state"] == "required"
+
+
+def test_relevant_written_payment_answer_resolves_payment_method():
+    question = ClarificationQuestion(
+        id="payment-method", question_type="long_text", options=[]
+    )
+    requirement = Requirement(
+        id="payment-method-requirement",
+        identity_key="payment method",
+        title="Payment method",
+        status="missing",
+    )
+    answer = QuestionnaireAnswerInput(
+        question_id=question.id, value="Customers should pay cash on delivery", note=""
+    )
+    display = _display_answer(question, answer)
+
+    mapped = _requirement_answer(requirement, question, answer, display)
+
+    assert mapped["status"] == "confirmed"
+    assert mapped["disposition"] == "included"
 
 
 def test_auth_registration_login_project_isolation_and_logout(monkeypatch):
@@ -719,6 +763,20 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         assert approval.status_code == 201, approval.text
         approval = approval.json()
         approval_token = approval["url"].rsplit("/", 1)[-1]
+        recalculation_calls = {"capabilities": 0, "architecture": 0}
+        original_expand = main_module.expand_capability_requirements
+        original_resolve = main_module.resolve_project_architecture
+
+        def expand_spy(db, project_id):
+            recalculation_calls["capabilities"] += 1
+            return original_expand(db, project_id)
+
+        def resolve_spy(db, project, **kwargs):
+            recalculation_calls["architecture"] += 1
+            return original_resolve(db, project, **kwargs)
+
+        monkeypatch.setattr("app.main.expand_capability_requirements", expand_spy)
+        monkeypatch.setattr("app.main.resolve_project_architecture", resolve_spy)
         reviewed = client.patch(
             f"/api/v1/workflows/{workflow_id}",
             json={
@@ -729,6 +787,7 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         assert reviewed.status_code == 200, reviewed.text
         assert reviewed.json()["review_state"] == "accepted"
         assert reviewed.json()["origin"] == "manual"
+        assert recalculation_calls == {"capabilities": 1, "architecture": 1}
         assert client.get(f"/api/v1/public/approvals/{approval_token}").status_code == 409
 
         third_source = "People create stickers by editing and saving a photo before sharing it."
