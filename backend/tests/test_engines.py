@@ -5,6 +5,7 @@ from app.engines import (
     verified_deliverables,
     verified_requirements,
 )
+from app.registries.service import QUESTION_TEMPLATE_REGISTRY
 from app.schemas import AnalysisCandidate
 
 
@@ -63,6 +64,28 @@ def test_missing_decision_is_retained_without_fabricated_evidence():
 
     assert result[0]["status"] == "missing"
     assert result[0]["evidence"] == []
+
+
+def test_vague_quality_preference_is_unresolved_and_gets_a_specific_question():
+    source = "The app should be easy to use."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Ease of Use",
+            "status": "confirmed",
+            "evidence": [{"quote": "easy to use"}],
+        }]
+    })
+
+    requirements = verified_requirements(candidate, "source-1", source)
+    questions = build_questions(
+        candidate,
+        requirements,
+        question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+    )
+
+    assert requirements[0]["status"] == "unclear"
+    assert "acceptance criteria" in requirements[0]["uncertainty_reason"]
+    assert questions[0]["text"] == "What should feel especially simple for people to do in the app?"
 
 
 def test_question_links_only_to_unresolved_requirements():

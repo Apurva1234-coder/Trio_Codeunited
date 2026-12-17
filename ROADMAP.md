@@ -34,6 +34,7 @@ These items describe current repository state; they are not a claim that they we
 
 - [x] Generate a short prioritized batch from unresolved decisions, with blocker-aware ranking
 - [x] Add versioned human-reviewed everyday-language templates with canonical options
+- [x] Keep vague quality preferences such as “easy to use” unresolved and ask what should be easy for users to do
 - [x] Allow editing, reordering, removing, and reviewing a persisted question draft tied to a project revision
 - [x] Add the first deterministic capability-activated follow-up requirements and questions for account recovery, synchronization, and online payment handling
 - [x] Resolve explicit image-generation scope separately from ordinary image editing

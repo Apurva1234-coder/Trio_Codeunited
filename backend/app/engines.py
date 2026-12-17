@@ -16,6 +16,10 @@ NEGATION_PATTERN = re.compile(
 )
 CONTRAST_PATTERN = re.compile(r"\b(?:but|however|whereas|although|while)\b|[,;]", re.IGNORECASE)
 GENERIC_TITLE_WORDS = {"feature", "functionality", "function", "support", "system", "component"}
+VAGUE_QUALITY_PHRASES = (
+    "easy to use", "user friendly", "user-friendly", "intuitive", "modern", "nice",
+    "simple to use", "fast", "quick", "secure", "scalable", "high performance",
+)
 
 
 def _fold(value: str) -> str:
@@ -146,6 +150,18 @@ def verify_requirements(
         status = item.status.value
         if disposition == "conflicting" or disposition == "uncertain" and status == "confirmed":
             status = "unclear"
+        evidence_text = " ".join(
+            [item.title, item.description]
+            + [citation.quote for citation in item.evidence]
+        ).casefold()
+        if status == "confirmed" and any(
+            phrase in evidence_text for phrase in VAGUE_QUALITY_PHRASES
+        ):
+            status = "unclear"
+            semantic_note = (
+                "The client stated a general quality preference, but its observable behavior "
+                "or acceptance criteria are not yet defined."
+            )
 
         row = {
             "identity_key": identity_key,
