@@ -34,7 +34,7 @@ export type Requirement = {
   conflicts: string[];
 };
 export type Goal = { id: string; identity_key: string; goal_type: "business" | "user"; description: string; status: Status; evidence: Evidence[]; uncertainty_reason: string | null; origin: string; review_state: string };
-export type Workflow = { id: string; identity_key: string; actor: string; goal: string; trigger: string; preconditions: string[]; steps: string[]; expected_outcome: string; alternatives: string[]; failure_scenarios: string[]; related_requirement_ids: string[]; evidence: Evidence[]; origin: string; review_state: string; uncertainty_reason: string | null };
+export type Workflow = { id: string; identity_key: string; actor: string; goal: string; trigger: string; preconditions: string[]; steps: string[]; expected_outcome: string; alternatives: string[]; failure_scenarios: string[]; related_goal_ids: string[]; related_requirement_ids: string[]; evidence: Evidence[]; origin: string; review_state: string; uncertainty_reason: string | null };
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
   nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; review_status?: string; description: string; provenance: string; source_requirement_ids: string[]; manually_reviewed?: boolean }[];

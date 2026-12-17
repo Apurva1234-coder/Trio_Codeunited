@@ -575,10 +575,17 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         return (
             AnalysisCandidate.model_validate({
                 "project_type": "mobile application",
+                "goals": [{
+                    "key": "sticker_utility",
+                    "description": "Let people create and share stickers.",
+                    "goal_type": "user",
+                    "evidence": [{"quote": source_text}],
+                }],
                 "requirements": [{
                     "title": "Sticker creation",
                     "status": "confirmed",
                     "evidence": [{"quote": "create stickers"}],
+                    "parent_goal_key": "sticker_utility",
                 }],
                 "workflows": [{
                     "key": "create_and_share_sticker",
@@ -587,6 +594,7 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
                     "trigger": "The user opens the sticker editor.",
                     "steps": ["Choose a photo", "Edit and preview it", "Share the sticker"],
                     "expected_outcome": "The sticker is ready to share.",
+                    "related_goal_keys": ["sticker_utility"],
                     "related_requirement_titles": ["Sticker creation"],
                     "evidence": [{"quote": source_text}],
                 }],
@@ -604,11 +612,13 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         assert first.status_code == 200, first.text
         workflow = first.json()["brief"]["workflows"][0]
         workflow_id = workflow["id"]
+        goal_id = first.json()["brief"]["goals"][0]["id"]
         requirement_id = next(
             item["id"] for item in first.json()["brief"]["requirements"]
             if item["title"] == "Sticker creation"
         )
         assert workflow["related_requirement_ids"] == [requirement_id]
+        assert workflow["related_goal_ids"] == [goal_id]
         assert workflow["evidence"][0]["quote"] == first_source
         assert workflow["review_state"] == "required"
 
@@ -618,6 +628,7 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         assert len(workflows) == 1
         assert workflows[0]["id"] == workflow_id
         assert workflows[0]["related_requirement_ids"] == [requirement_id]
+        assert workflows[0]["related_goal_ids"] == [goal_id]
         assert {item["quote"] for item in workflows[0]["evidence"]} == {
             first_source,
             second_source,

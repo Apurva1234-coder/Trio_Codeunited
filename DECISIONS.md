@@ -59,3 +59,5 @@ If a structured model response contains an unknown parent-goal reference, preser
 ## 2026-12-17 — Interpreted workflows remain reviewable canonical records
 
 Persist source-verified workflow candidates separately from requirements so actor, trigger, ordered steps, outcomes, alternatives, and failure scenarios remain structured and traceable. Link candidate requirement titles to canonical requirement IDs during reconciliation and accumulate evidence under stable actor/goal identities. Mark AI-interpreted workflows as requiring developer review: matching an exact source quote proves provenance but cannot validate every inferred step. Workflow-based expansion into new requirements and readiness remains a separate deterministic milestone.
+
+Workflow candidates can refer to extracted goal keys, but project state stores only canonical goal IDs. Resolve these links during the same reconciliation transaction as requirements, and retain unlinked workflows with a review item if a referenced key is unknown. This keeps semantic identifiers from the model out of authoritative project relationships.

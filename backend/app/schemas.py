@@ -160,6 +160,7 @@ class WorkflowCandidate(BaseModel):
     expected_outcome: str = Field(default="", max_length=500)
     alternatives: list[str] = Field(default_factory=list, max_length=12)
     failure_scenarios: list[str] = Field(default_factory=list, max_length=12)
+    related_goal_keys: list[str] = Field(default_factory=list, max_length=12)
     related_requirement_titles: list[str] = Field(default_factory=list, max_length=16)
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
     uncertainty_reason: str | None = None
@@ -310,6 +311,7 @@ class WorkflowRead(BaseModel):
     expected_outcome: str
     alternatives: list[str]
     failure_scenarios: list[str]
+    related_goal_ids: list[str]
     related_requirement_ids: list[str]
     evidence: list[EvidenceRead]
     origin: str

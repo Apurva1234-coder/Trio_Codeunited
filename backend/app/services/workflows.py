@@ -15,6 +15,7 @@ def verify_workflow_candidates(
     source_id: str,
     source_text: str,
     candidate_to_requirement: dict[str, str],
+    goal_ids: dict[str, str],
 ) -> tuple[list[dict], list[dict[str, str]]]:
     accepted: list[dict] = []
     review: list[dict[str, str]] = []
@@ -42,6 +43,16 @@ def verify_workflow_candidates(
             for title in workflow.related_requirement_titles
             if requirement_identity(title) in candidate_to_requirement
         })
+        related_goal_ids = sorted({
+            goal_ids[key] for key in workflow.related_goal_keys if key in goal_ids
+        })
+        unknown_goal_keys = [key for key in workflow.related_goal_keys if key not in goal_ids]
+        if unknown_goal_keys:
+            review.append({
+                "title": workflow.goal,
+                "reason": "Some proposed goal links could not be verified and were omitted: "
+                + ", ".join(unknown_goal_keys),
+            })
         unknown_titles = [
             title for title in workflow.related_requirement_titles
             if requirement_identity(title) not in candidate_to_requirement
@@ -71,6 +82,7 @@ def verify_workflow_candidates(
             "expected_outcome": workflow.expected_outcome.strip(),
             "alternatives": [item.strip() for item in workflow.alternatives if item.strip()],
             "failure_scenarios": [item.strip() for item in workflow.failure_scenarios if item.strip()],
+            "related_goal_ids": related_goal_ids,
             "related_requirement_ids": related_ids,
             "evidence": evidence,
             "uncertainty_reason": reason,
@@ -92,7 +104,7 @@ def reconcile_project_workflows(
     changed: set[str] = set()
     mutable_fields = (
         "actor", "goal", "trigger", "preconditions", "steps", "expected_outcome",
-        "alternatives", "failure_scenarios", "related_requirement_ids",
+        "alternatives", "failure_scenarios", "related_goal_ids", "related_requirement_ids",
         "uncertainty_reason", "review_state",
     )
     for candidate in candidates:
@@ -149,6 +161,7 @@ def workflow_read(row: ProjectWorkflow) -> dict:
         "expected_outcome": row.expected_outcome,
         "alternatives": row.alternatives or [],
         "failure_scenarios": row.failure_scenarios or [],
+        "related_goal_ids": row.related_goal_ids or [],
         "related_requirement_ids": row.related_requirement_ids or [],
         "evidence": row.evidence or [],
         "origin": row.origin,

@@ -1051,7 +1051,7 @@ async def analyze_project(
             db, project, source, accepted
         )
         verified_workflows, workflow_review = verify_workflow_candidates(
-            candidate, source.id, source_text, candidate_to_requirement
+            candidate, source.id, source_text, candidate_to_requirement, goal_ids
         )
         workflow_rows, changed_workflow_ids = reconcile_project_workflows(
             db, project, verified_workflows

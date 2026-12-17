@@ -40,7 +40,7 @@ The API supports authenticated project creation/listing, text analysis, brief re
 - `Source`: preserved original text plus SHA-256 fingerprint.
 - `Requirement`: canonical status, applicability, canonical structured answer, stable identity, manual field ownership, scope disposition, derivation rationale/parents, review state and legacy-compatible evidence JSON.
 - `ProjectGoal`: stable project-scoped business/user goal identity, verified source evidence, uncertainty, provenance, review state, and manual-field ownership. Requirements may link to a validated goal through a nullable foreign key; goal records are reconciled and accumulated rather than regenerated on each analysis.
-- `ProjectWorkflow`: stable project-scoped actor/goal workflow with user-visible steps, optional trigger/preconditions/outcomes/alternatives/failure scenarios, explicit requirement links, verified source evidence, and review state. AI-interpreted workflows remain marked for developer review and are reconciled without destructive replacement.
+- `ProjectWorkflow`: stable project-scoped actor/goal workflow with user-visible steps, optional trigger/preconditions/outcomes/alternatives/failure scenarios, explicit goal and requirement links, verified source evidence, and review state. AI-interpreted workflows remain marked for developer review and are reconciled without destructive replacement.
 - `RequirementEvidence`: normalized requirement/source provenance with verified quote spans.
 - `RequirementConflict`: conflicting inclusion/exclusion decisions retained for human review.
 - `ProjectCapability`: normalized abilities with stable IDs and supporting requirement IDs.
@@ -69,7 +69,7 @@ Goal extraction is part of the versioned structured Gemini operation. Candidate 
 
 An unknown requirement `parent_goal_key` is treated as an unverified relation, not a reason to discard the entire analysis candidate. The independently evidence-verified requirement remains eligible for reconciliation; its goal link is omitted and a review item records the problem.
 
-Workflow extraction uses the same candidate-validation boundary. A candidate must quote preserved source text and its requirement links must resolve to canonical requirement IDs. Stable workflow identity uses normalized actor and goal; source evidence accumulates across analyses. AI-interpreted steps are explicitly marked for developer review because quotation validation confirms provenance but not that every step is entailed. Workflows appear in the brief and evidence list; they do not yet activate workflow-derived requirements, architecture, or readiness calculations.
+Workflow extraction uses the same candidate-validation boundary. A candidate must quote preserved source text; requirement titles and goal keys are resolved to canonical requirement and goal IDs. Unsupported links are omitted and reported for review. Stable workflow identity uses normalized actor and goal; source evidence accumulates across analyses. AI-interpreted steps are explicitly marked for developer review because quotation validation confirms provenance but not that every step is entailed. Workflows appear in the brief and evidence list; they do not yet activate workflow-derived requirements, architecture, or readiness calculations.
 
 ## Trust boundaries and limitations
 

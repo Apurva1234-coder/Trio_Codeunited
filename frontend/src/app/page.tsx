@@ -385,6 +385,10 @@ export default function Home() {
     "## User workflows",
     ...(brief.workflows.length ? brief.workflows.flatMap((workflow) => [
       `### ${workflow.actor}: ${workflow.goal}${workflow.review_state === "required" ? " (developer review required)" : ""}`,
+      ...workflow.related_goal_ids.flatMap((goalId) => {
+        const goal = brief.goals.find((item) => item.id === goalId);
+        return goal ? [`Supports project goal: ${goal.description}`] : [];
+      }),
       ...(workflow.trigger ? [`Trigger: ${workflow.trigger}`] : []),
       ...workflow.steps.map((step, index) => `${index + 1}. ${step}`),
       ...(workflow.expected_outcome ? [`Expected outcome: ${workflow.expected_outcome}`] : []),

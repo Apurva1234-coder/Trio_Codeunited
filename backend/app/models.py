@@ -171,6 +171,7 @@ class ProjectWorkflow(Base):
     expected_outcome: Mapped[str] = mapped_column(Text, default="", nullable=False)
     alternatives: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     failure_scenarios: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    related_goal_ids: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     related_requirement_ids: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     evidence: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     uncertainty_reason: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -72,6 +72,7 @@ These items describe current repository state; they are not a claim that they we
 - [x] Persist evidence-backed business/user goals and link requirements to stable goals
 - [x] Include goal evidence and requirement-to-goal traceability in the brief and review UI
 - [x] Persist source-verified user workflow candidates with stable requirement links and developer-review state
+- [x] Link workflow candidates to stable, evidence-backed project goals
 - [x] Include workflow steps, outcomes, exceptions, and source evidence in the editable brief
 - [ ] Derive applicable requirements, exception questions, and readiness measures from reviewed workflows
 - [ ] Broaden capability coverage through additional reviewed modules
