@@ -7,6 +7,7 @@
 
 ## Milestone A — Canonical contracts and registries
 
+- [ ] Review and finalize `docs/CANONICAL_DOMAIN_CONTRACTS.md` against the current source and tests before writing migrations.
 - [ ] Define shared lifecycle, provenance, revision, and stable-ID rules.
 - [ ] Validate generic, website, mobile, e-commerce, SaaS, and internal-tool registries.
 - [ ] Add applicability and alias tests; prevent unrelated defaults from being suggested.

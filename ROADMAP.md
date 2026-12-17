@@ -16,6 +16,7 @@ These items describe current repository state; they are not a claim that they we
 
 ## Milestone A — Canonical contracts and registries
 
+- [ ] Review and finalize the [canonical domain contract draft](docs/CANONICAL_DOMAIN_CONTRACTS.md) before implementation migrations
 - [ ] Finalize stable requirement, decision, capability, component, relationship, question, and revision contracts
 - [ ] Add validated versioned generic, website, mobile, e-commerce, SaaS, and internal-tool registries
 - [ ] Test applicability, aliases, conditional slots, and graceful generic fallback

@@ -31,6 +31,8 @@ The current persistence model does not yet contain first-class decisions, capabi
 
 These are design targets to validate before the first schema migration, not a mandate to create one table per concept. Keep a modular monolith and use relational records for identity and relationships.
 
+See [CANONICAL_DOMAIN_CONTRACTS.md](CANONICAL_DOMAIN_CONTRACTS.md) for the proposed graph-node identity, typed relationship, lifecycle, revision, evidence, questionnaire, approval, readiness, and non-destructive migration contracts.
+
 | Concept | Required durable identity and links | Important lifecycle |
 | --- | --- | --- |
 | Requirement | project, category, certainty, priority, provenance, revision | confirmed, unclear, missing, conflicting, not applicable |
