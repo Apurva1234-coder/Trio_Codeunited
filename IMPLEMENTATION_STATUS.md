@@ -94,9 +94,10 @@ Last updated: 2026-12-17
 - Added explicit links from workflows to validated project goals via migration `4d5c6a8b2e10`. Unrecognized goal keys are omitted with a review item; the workflow and its independently verified evidence remain available.
 - Added source quote validation and requirement-link resolution. Workflow candidates with unverifiable quotations are rejected into review items; accepted AI-interpreted workflows remain explicitly `developer review required` because quote matching does not establish that each step is semantically entailed.
 - Added workflows, goal links, and evidence to the canonical brief API and editable brief output. The extraction harness and cache/schema versions are now `0.6.0`.
+- Added an authorized workflow review API and workspace tab. Developers can edit ordered steps and failure scenarios, approve or exclude a workflow, and return it to review. These changes advance the material scope revision, making earlier client approvals stale; reviewed fields survive reanalysis.
 - Added API coverage for source evidence, requirement traceability, stable workflow IDs, and evidence accumulation across two distinct sources.
-- Verified after goal links: Ruff passes; backend suite passes (55 passed, 1 opt-in PostgreSQL test skipped); dedicated PostgreSQL concurrency/rollback integration passes; migration upgrade/downgrade/re-upgrade and Alembic schema check pass on the dedicated test database; the configured PostgreSQL app database upgraded and reports no schema drift; frontend lint, TypeScript, production build, and 2 Playwright tests pass. No live Gemini quality evaluation was completed.
-- Limitations: workflows are captured and reviewed but do not yet activate workflow-specific requirement modules, workflow exception questions, or readiness measures. Developer workflow editing is not yet exposed.
+- Verified latest workflow-review slice: Ruff passes; backend suite passes (55 passed, 1 opt-in PostgreSQL test skipped); frontend lint, TypeScript, and production build pass; all 3 Playwright tests pass, including workflow editing and approval. The PostgreSQL concurrency/rollback integration and migration checks passed earlier against the dedicated test database; the current opt-in test invocation skipped because `POSTGRES_TEST_DATABASE_URL` is not configured in this shell. No live Gemini quality evaluation was completed.
+- Limitations: workflow review currently edits steps and failure scenarios only; actor, trigger, outcome, and linked requirements are read-only. Reviewed workflows do not yet activate workflow-specific requirement modules, exception questions, or readiness measures.
 
 ### Provider response boundary hardening
 - A synthetic request through the configured Gemini Flash Lite model exposed a dangling `parent_goal_key`: Gemini returned a requirement linked to a goal it had omitted. Rejecting the whole candidate discarded otherwise evidence-backed requirements.
@@ -120,7 +121,7 @@ Last updated: 2026-12-17
 ## Not yet complete
 - Distributed rate limiting, source deletion, and production security review/deployment hardening.
 - PDF/image/audio/video ingestion and localization.
-- Conditional question branching, model-assisted ambiguous free-text interpretation, and browser-level end-to-end automation.
+- Conditional question branching, model-assisted ambiguous free-text interpretation, and broader browser-level end-to-end automation.
 
 ## Known limitations
 - Project APIs now enforce account membership. The workflow has not had a security review or hosted deployment hardening; do not expose it publicly or process sensitive production client data yet.

@@ -87,6 +87,7 @@ from app.schemas import (
     SourceRead,
     UserCreate,
     UserRead,
+    WorkflowUpdate,
 )
 from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.discovery import expand_capability_requirements
@@ -1378,3 +1379,46 @@ def update_requirement(
     db.commit()
     db.refresh(row)
     return requirement_read(row)
+
+
+@app.patch("/api/v1/workflows/{workflow_id}")
+def update_workflow(
+    workflow_id: str,
+    body: WorkflowUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    project_id = db.scalar(
+        select(ProjectWorkflow.project_id).where(ProjectWorkflow.id == workflow_id)
+    )
+    if not project_id:
+        raise HTTPException(404, "Workflow not found.")
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    workflow = db.scalar(
+        select(ProjectWorkflow).where(
+            ProjectWorkflow.id == workflow_id,
+            ProjectWorkflow.project_id == project_id,
+        ).with_for_update()
+    )
+    if not project or not workflow:
+        raise HTTPException(404, "Workflow not found.")
+    updates = body.model_dump(exclude_unset=True)
+    if not updates:
+        return workflow_read(workflow)
+    for field, value in updates.items():
+        if value is not None:
+            setattr(workflow, field, value)
+    workflow.manual_fields = sorted(set(workflow.manual_fields or []) | set(updates))
+    workflow.origin = "manual"
+    record_project_change(
+        db,
+        project,
+        origin="developer",
+        operation_type="workflow_updated",
+        affected_ids=[workflow.id],
+        summary="Reviewed or edited a project workflow.",
+    )
+    db.commit()
+    db.refresh(workflow)
+    return workflow_read(workflow)

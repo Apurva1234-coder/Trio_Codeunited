@@ -319,6 +319,18 @@ class WorkflowRead(BaseModel):
     uncertainty_reason: str | None = None
 
 
+class WorkflowUpdate(BaseModel):
+    actor: str | None = Field(default=None, min_length=2, max_length=160)
+    goal: str | None = Field(default=None, min_length=3, max_length=500)
+    trigger: str | None = Field(default=None, max_length=500)
+    preconditions: list[str] | None = Field(default=None, max_length=12)
+    steps: list[str] | None = Field(default=None, min_length=1, max_length=16)
+    expected_outcome: str | None = Field(default=None, max_length=500)
+    alternatives: list[str] | None = Field(default=None, max_length=12)
+    failure_scenarios: list[str] | None = Field(default=None, max_length=12)
+    review_state: Literal["required", "accepted", "rejected"] | None = None
+
+
 class ReviewItem(BaseModel):
     title: str
     reason: str

@@ -9,6 +9,7 @@ SCOPE_CHANGE_OPERATIONS = {
     "architecture_component_reviewed",
     "brief_draft_updated",
     "client_answers_reconciled",
+    "workflow_updated",
 }
 
 

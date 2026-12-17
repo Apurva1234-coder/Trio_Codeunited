@@ -87,3 +87,58 @@ test("client can answer questions and explicitly approve the reviewed brief", as
   await page.getByRole("button", { name: "Confirm approval" }).click();
   await expect(page.getByRole("heading", { name: "Scope approval recorded" })).toBeVisible();
 });
+
+test("developer can edit and approve an evidence-backed workflow", async ({ page }) => {
+  const projectId = "workflow-project";
+  const workflowId = "workflow-1";
+  const workflow = {
+    id: workflowId,
+    identity_key: "app user create and share sticker",
+    actor: "App user",
+    goal: "Create and share a sticker",
+    trigger: "The user opens the editor.",
+    preconditions: [],
+    steps: ["Choose a photo", "Preview the sticker", "Share it"],
+    expected_outcome: "The sticker is shared.",
+    alternatives: [],
+    failure_scenarios: ["The chosen photo cannot be opened."],
+    related_goal_ids: [],
+    related_requirement_ids: ["requirement-1"],
+    evidence: [{ source_id: "source-1", quote: "create and share stickers", start_offset: 0, end_offset: 25, verified: true }],
+    origin: "ai",
+    review_state: "required",
+    uncertainty_reason: null,
+  };
+  const brief = () => ({
+    overview: "A sticker app.", objective: "Create stickers.", project_type: "mobile_application",
+    goals: [], workflows: [workflow], deliverables: [], requirements: [], open_questions: [],
+    completion_note: "Review inferred workflows.", project_revision: 2, edited_text: null,
+    draft_revision: null, review_items: [],
+  });
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { id: "local-user", email: "local@briefready.test" } }));
+  await page.route("**/api/v1/projects", (route) => route.fulfill({ json: [{ id: projectId, name: "Sticker creator", created_at: "2026-12-17T00:00:00Z", state_revision: 2 }] }));
+  await page.route(`**/api/v1/projects/${projectId}/brief`, (route) => route.fulfill({ json: brief() }));
+  await page.route(`**/api/v1/projects/${projectId}/sources`, (route) => route.fulfill({ json: [{ id: "source-1", source_type: "text", original_text: "We need an app to create and share stickers.", content_hash: "hash", created_at: "2026-12-17T00:00:00Z" }] }));
+  await page.route(`**/api/v1/projects/${projectId}/architecture`, (route) => route.fulfill({ json: { nodes: [], edges: [], blockers: [] } }));
+  await page.route(`**/api/v1/projects/${projectId}/readiness`, (route) => route.fulfill({ json: {
+    project_id: projectId, project_revision: 2, requirement_completeness: 0, category_readiness: [],
+    architecture_readiness: 0, development_ready: false, confirmed_count: 0, unclear_count: 0,
+    missing_count: 0, critical_blockers: [], unresolved_decisions: [], current_scope_approval: "Pending client review",
+  } }));
+  await page.route(`**/api/v1/workflows/${workflowId}`, async (route) => {
+    const patchData = route.request().postDataJSON();
+    Object.assign(workflow, patchData);
+    await route.fulfill({ json: workflow });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sticker creator" }).click();
+  await page.getByRole("tab", { name: /Workflows/ }).click();
+  await expect(page.getByText("Review required")).toBeVisible();
+  await page.getByRole("button", { name: "Edit steps" }).click();
+  await page.getByLabel("Workflow steps").fill("Choose a photo\nEdit it\nShare it");
+  await page.getByRole("button", { name: "Save workflow" }).click();
+  await expect(page.getByText("Edit it", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+});

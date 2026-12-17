@@ -633,6 +633,37 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
             first_source,
             second_source,
         }
+        saved_brief = client.patch(
+            f"/api/v1/projects/{project['id']}/brief",
+            json={"edited_text": "Reviewed sticker workflow brief."},
+        )
+        assert saved_brief.status_code == 200, saved_brief.text
+        approval = client.post(
+            f"/api/v1/projects/{project['id']}/approval-links",
+            json={"expires_in_days": 7},
+        )
+        assert approval.status_code == 201, approval.text
+        approval = approval.json()
+        approval_token = approval["url"].rsplit("/", 1)[-1]
+        reviewed = client.patch(
+            f"/api/v1/workflows/{workflow_id}",
+            json={
+                "steps": ["Choose a photo", "Edit, preview, and save it", "Share the sticker"],
+                "review_state": "accepted",
+            },
+        )
+        assert reviewed.status_code == 200, reviewed.text
+        assert reviewed.json()["review_state"] == "accepted"
+        assert reviewed.json()["origin"] == "manual"
+        assert client.get(f"/api/v1/public/approvals/{approval_token}").status_code == 409
+
+        third_source = "People create stickers by editing and saving a photo before sharing it."
+        third = client.post(endpoint, json={"source_text": third_source})
+        assert third.status_code == 200, third.text
+        preserved = third.json()["brief"]["workflows"][0]
+        assert preserved["review_state"] == "accepted"
+        assert preserved["steps"][1] == "Edit, preview, and save it"
+        assert len(preserved["evidence"]) == 3
 
 
 def test_unresolved_goal_reference_does_not_discard_an_evidence_backed_requirement(monkeypatch):

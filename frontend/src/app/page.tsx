@@ -13,6 +13,7 @@ import {
   Clipboard,
   FileText,
   FolderKanban,
+  GitBranch,
   Layers3,
   LoaderCircle,
   Menu,
@@ -32,6 +33,7 @@ import {
   updateBrief,
   updateArchitectureComponent,
   updateRequirement,
+  updateWorkflow,
   updateQuestion,
   createQuestionnaireLink,
   createApprovalLink,
@@ -51,11 +53,13 @@ import {
   type Requirement,
   type Source,
   type Readiness,
+  type Workflow,
+  type WorkflowPatch,
 } from "@/lib/api";
 
 const ArchitectureGraph = dynamic(() => import("@/components/ArchitectureGraph"), { ssr: false });
 
-type Tab = "brief" | "requirements" | "architecture" | "questions" | "source";
+type Tab = "brief" | "requirements" | "workflows" | "architecture" | "questions" | "source";
 type Status = "confirmed" | "unclear" | "missing";
 
 const statusLabels: Record<Status, string> = {
@@ -293,6 +297,20 @@ export default function Home() {
     }
   }
 
+  async function saveWorkflow(id: string, patch: WorkflowPatch): Promise<boolean> {
+    if (!activeProject) return false;
+    try {
+      await updateWorkflow(id, patch);
+      setBrief(await getProjectBrief(activeProject.id));
+      setReadiness(await getProjectReadiness(activeProject.id));
+      setNotice(patch.review_state === "accepted" ? "Workflow approved for the project brief." : patch.review_state === "rejected" ? "Workflow excluded from the project brief." : "Workflow review saved.");
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save this workflow review.");
+      return false;
+    }
+  }
+
   async function reviewComponent(id: string, status: "approved" | "rejected") {
     try {
       setArchitecture(await updateArchitectureComponent(id, { status }));
@@ -383,8 +401,8 @@ export default function Home() {
     ...(brief.goals.length ? brief.goals.map((goal) => `- ${goal.goal_type === "business" ? "Business" : "User"} goal: ${goal.description}`) : ["- To be confirmed."]),
     "",
     "## User workflows",
-    ...(brief.workflows.length ? brief.workflows.flatMap((workflow) => [
-      `### ${workflow.actor}: ${workflow.goal}${workflow.review_state === "required" ? " (developer review required)" : ""}`,
+    ...(brief.workflows.some((workflow) => workflow.review_state !== "rejected") ? brief.workflows.filter((workflow) => workflow.review_state !== "rejected").flatMap((workflow) => [
+      `### ${workflow.actor}: ${workflow.goal}${workflow.review_state === "required" ? " (developer review required)" : " (developer approved)"}`,
       ...workflow.related_goal_ids.flatMap((goalId) => {
         const goal = brief.goals.find((item) => item.id === goalId);
         return goal ? [`Supports project goal: ${goal.description}`] : [];
@@ -395,7 +413,7 @@ export default function Home() {
       ...(workflow.alternatives.length ? [`Alternative paths: ${workflow.alternatives.join("; ")}`] : []),
       ...(workflow.failure_scenarios.length ? [`Possible exceptions to review: ${workflow.failure_scenarios.join("; ")}`] : []),
       "",
-    ]) : ["- To be confirmed."]),
+    ]) : ["- No approved or reviewable workflows remain." ]),
     "",
     "## Target users",
     ...(brief.requirements.some((r) => /audience|target user/i.test(`${r.category} ${r.title}`)) ? brief.requirements.filter((r) => /audience|target user/i.test(`${r.category} ${r.title}`)).map((r) => `- ${r.description || r.title}`) : ["To be confirmed."]),
@@ -533,6 +551,7 @@ export default function Home() {
               <div className="results-tabs" role="tablist" aria-label="Project analysis views">
                 <button role="tab" aria-selected={tab === "brief"} className={tab === "brief" ? "tab-active" : ""} onClick={() => setTab("brief")}><FileText size={15} />Project brief</button>
                 <button role="tab" aria-selected={tab === "requirements"} className={tab === "requirements" ? "tab-active" : ""} onClick={() => setTab("requirements")}><Layers3 size={15} />Requirements <span>{brief.requirements.length}</span></button>
+              <button role="tab" aria-selected={tab === "workflows"} className={tab === "workflows" ? "tab-active" : ""} onClick={() => setTab("workflows")}><GitBranch size={15} />Workflows <span>{brief.workflows.length}</span></button>
               <button role="tab" aria-selected={tab === "architecture"} className={tab === "architecture" ? "tab-active" : ""} onClick={() => setTab("architecture")}><Layers3 size={15} />Architecture <span>{architecture?.nodes.filter((node) => node.type === "component").length ?? 0}</span></button>
               <button role="tab" aria-selected={tab === "questions"} className={tab === "questions" ? "tab-active" : ""} onClick={() => setTab("questions")}><MessageSquareText size={15} />Questions <span>{brief.open_questions.length}</span></button>
               <button role="tab" aria-selected={tab === "source"} className={tab === "source" ? "tab-active" : ""} onClick={() => setTab("source")}><BookOpenText size={15} />Original request</button>
@@ -551,6 +570,7 @@ export default function Home() {
                 {brief.review_items.length > 0 && <div className="uncertainty-note" role="status"><strong>Analysis items requiring review</strong>{brief.review_items.map((item, index) => <p key={`${item.title}-${index}`}><b>{item.title}:</b> {item.reason}</p>)}</div>}
                 <div className="requirement-list">{filteredRequirements.map((item) => <RequirementCard key={item.id} requirement={item} goalDescription={brief.goals.find((goal) => goal.id === item.parent_goal_id)?.description} onSave={saveRequirement} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!filteredRequirements.length && <div className="empty-state"><Layers3 size={22} /><strong>No requirements in this filter</strong><span>Try another status or inspect the full list.</span></div>}</div>
               </div>}
+              {tab === "workflows" && <div className="question-panel"><div className="panel-heading"><div><h2>User workflows</h2><p>Review the client journeys inferred from source material. Approve only the steps that match the intended experience.</p></div></div><div className="question-list">{brief.workflows.map((workflow) => <WorkflowCard key={workflow.id} workflow={workflow} goals={brief.goals} onSave={saveWorkflow} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!brief.workflows.length && <div className="empty-state"><GitBranch size={22} /><strong>No user workflows identified</strong><span>Workflow journeys will appear here when the request describes how people use the product.</span></div>}</div></div>}
               {tab === "architecture" && <div className="architecture-panel"><div className="panel-heading"><div><h2>Proposed project architecture</h2><p>Logical components are derived from verified requirements. Select a node to inspect its links and unresolved blockers.</p></div></div>{architecture ? <ArchitectureGraph graph={architecture} onReview={reviewComponent} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
               {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review a short, prioritized draft in everyday client language.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}>Create client link</button></div></div>{clientLink && <div className="share-result share-banner"><span>Share this secure link with your client</span><input aria-label="Client questionnaire link" readOnly value={clientLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(clientLink, "Client questionnaire link")}>Copy link</button><button onClick={revokeClientLink}>Revoke</button></div>}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div></div>}
               {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Original client request</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />PASTED TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
@@ -560,6 +580,81 @@ export default function Home() {
         </div>
       </section>
     </main>
+  );
+}
+
+function WorkflowCard({
+  workflow,
+  goals,
+  onSave,
+  onViewSource,
+}: {
+  workflow: Workflow;
+  goals: Brief["goals"];
+  onSave: (id: string, patch: WorkflowPatch) => Promise<boolean>;
+  onViewSource: (sourceId: string, start: number, end: number) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [steps, setSteps] = useState(workflow.steps.join("\n"));
+  const [failures, setFailures] = useState(workflow.failure_scenarios.join("\n"));
+  const stepItems = steps.split("\n").map((item) => item.trim()).filter(Boolean);
+  const failureItems = failures.split("\n").map((item) => item.trim()).filter(Boolean);
+  const relatedGoals = goals.filter((goal) => workflow.related_goal_ids.includes(goal.id));
+  return (
+    <article className="question-card workflow-card">
+      <div className="question-index"><GitBranch size={15} /></div>
+      <div className="question-body">
+        <div className="question-meta">
+          <span className={`priority priority-${workflow.review_state === "accepted" ? "low" : workflow.review_state === "rejected" ? "critical" : "high"}`}>
+            {workflow.review_state === "accepted" ? "Approved" : workflow.review_state === "rejected" ? "Excluded" : "Review required"}
+          </span>
+          <span>{workflow.related_requirement_ids.length} linked requirements</span>
+        </div>
+        <h3>{workflow.actor}: {workflow.goal}</h3>
+        {relatedGoals.map((goal) => <p className="question-help" key={goal.id}>Supports goal: {goal.description}</p>)}
+        {workflow.trigger && <p><strong>Starts when:</strong> {workflow.trigger}</p>}
+        {workflow.preconditions.length > 0 && <p><strong>Assumes:</strong> {workflow.preconditions.join("; ")}</p>}
+        {editing ? (
+          <div className="question-edit">
+            <label>Steps, one per line
+              <textarea aria-label="Workflow steps" rows={5} value={steps} onChange={(event) => setSteps(event.target.value)} />
+            </label>
+            <label>Possible user-facing problems, one per line
+              <textarea aria-label="Workflow failure scenarios" rows={3} value={failures} onChange={(event) => setFailures(event.target.value)} />
+            </label>
+            <div>
+              <button disabled={!stepItems.length} onClick={async () => { if (await onSave(workflow.id, { steps: stepItems, failure_scenarios: failureItems })) setEditing(false); }}>Save workflow</button>
+              <button onClick={() => { setSteps(workflow.steps.join("\n")); setFailures(workflow.failure_scenarios.join("\n")); setEditing(false); }}>Cancel</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <ol>{workflow.steps.map((step, index) => <li key={`${workflow.id}-step-${index}`}>{step}</li>)}</ol>
+            {workflow.expected_outcome && <p><strong>Expected outcome:</strong> {workflow.expected_outcome}</p>}
+            {workflow.alternatives.length > 0 && <p><strong>Other paths:</strong> {workflow.alternatives.join("; ")}</p>}
+            {workflow.failure_scenarios.length > 0 && <p><strong>Possible problems to review:</strong> {workflow.failure_scenarios.join("; ")}</p>}
+            {workflow.uncertainty_reason && <p className="uncertainty-note">{workflow.uncertainty_reason}</p>}
+          </>
+        )}
+        {workflow.evidence.map((evidence, index) => (
+          <blockquote className="evidence-quote" key={`${evidence.source_id}-${index}`}>
+            <p>“{evidence.quote}”</p>
+            <button className="source-link" onClick={() => onViewSource(evidence.source_id, evidence.start_offset, evidence.end_offset)}>
+              View source <ArrowRight size={12} />
+            </button>
+          </blockquote>
+        ))}
+        <div className="question-actions workflow-actions">
+          {!editing && <button className="icon-button" onClick={() => setEditing(true)}>Edit steps</button>}
+          {workflow.review_state === "required" ? (
+            <>
+              <button className="icon-button" onClick={() => onSave(workflow.id, { review_state: "accepted" })}>Approve</button>
+              <button className="icon-button" onClick={() => onSave(workflow.id, { review_state: "rejected" })}>Exclude</button>
+            </>
+          ) : <button className="icon-button" onClick={() => onSave(workflow.id, { review_state: "required" })}>Return to review</button>}
+        </div>
+      </div>
+    </article>
   );
 }
 

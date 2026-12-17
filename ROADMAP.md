@@ -74,6 +74,8 @@ These items describe current repository state; they are not a claim that they we
 - [x] Persist source-verified user workflow candidates with stable requirement links and developer-review state
 - [x] Link workflow candidates to stable, evidence-backed project goals
 - [x] Include workflow steps, outcomes, exceptions, and source evidence in the editable brief
+- [x] Let developers edit workflow steps and failure scenarios, then approve or exclude inferred workflows
+- [x] Stale earlier client approval when a workflow is materially reviewed or changed
 - [ ] Derive applicable requirements, exception questions, and readiness measures from reviewed workflows
 - [ ] Broaden capability coverage through additional reviewed modules
 - [ ] Add goal decomposition, workflow, quality-attribute, and project-specific semantic gap discovery
