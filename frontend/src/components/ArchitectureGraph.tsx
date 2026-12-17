@@ -10,6 +10,11 @@ const statusColor: Record<string, string> = {
   missing: "#fbe7e5",
   blocked: "#f7dfdd",
   proposed: "#e9e8f5",
+  ready_to_develop: "#e6f2e9",
+  awaiting_clarification: "#fff3d8",
+  awaiting_developer_review: "#e9e8f5",
+  unassessed: "#f1f2f3",
+  rejected: "#ececee",
 };
 
 export default function ArchitectureGraph({ graph, onReview }: { graph: ProjectGraph; onReview: (id: string, status: "approved" | "rejected") => Promise<void> }) {
@@ -62,9 +67,9 @@ export default function ArchitectureGraph({ graph, onReview }: { graph: ProjectG
       <div className="architecture-legend"><span><i className="legend-green" />Confirmed</span><span><i className="legend-amber" />Unresolved</span><span><i className="legend-violet" />Proposed</span></div>
       <h3>{selected?.label ?? "Project structure"}</h3>
       <p>{selected?.description ?? "Select a node to inspect its purpose and evidence links."}</p>
-      {selected?.type === "component" && <div className="proposal-note">Logical architecture proposal · no framework or provider selected</div>}
+      {selected?.type === "component" && <div className="proposal-note">Logical architecture proposal · {selected.readiness_status?.replaceAll("_", " ") ?? selected.status} · no framework or provider selected</div>}
       {selected?.type === "component" && !selected.manually_reviewed && <div className="architecture-review-actions"><button onClick={() => onReview(selected.id, "approved")}>Approve proposal</button><button onClick={() => onReview(selected.id, "rejected")}>Reject proposal</button></div>}
-      {selected?.type === "component" && selected.manually_reviewed && <div className="proposal-note">Reviewed by the developer · {selected.review_status ?? selected.status}{selected.status === "blocked" ? " · blocked by an unresolved decision" : ""}</div>}
+      {selected?.type === "component" && selected.manually_reviewed && <div className="proposal-note">Developer review: {selected.review_status ?? "pending"} · readiness: {selected.readiness_status?.replaceAll("_", " ") ?? selected.status}</div>}
       {selected?.source_requirement_ids.length ? <div className="architecture-sources"><strong>Related requirements</strong>{selected.source_requirement_ids.map((id) => <span key={id}>{graph.nodes.find((item) => item.id === id)?.label ?? id}</span>)}</div> : null}
       {graph.blockers.length > 0 && <div className="architecture-blockers"><strong>Open blockers ({graph.blockers.length})</strong>{graph.blockers.map((blocker) => <p key={`${blocker.requirement_id}-${blocker.component_id}`}>{blocker.explanation}</p>)}</div>}
     </aside>

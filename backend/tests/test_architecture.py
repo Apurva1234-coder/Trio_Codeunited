@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import Base
 from app.models import ArchitectureComponent, Project, ProjectRelationship, Requirement
 from app.services.architecture import project_graph, resolve_project_architecture
+from app.services.readiness import project_readiness
 
 
 def test_project_graph_propagates_hard_blockers_downstream_with_paths():
@@ -73,6 +74,10 @@ def test_project_graph_propagates_hard_blockers_downstream_with_paths():
         assert "Component C" in blockers_by_component[components[2].id]["explanation"]
         node_status = {node["id"]: node["status"] for node in graph["nodes"]}
         assert all(node_status[component.id] == "blocked" for component in components)
+        assert all(
+            node["readiness_status"] == "blocked" and node["review_status"] == "proposed"
+            for node in graph["nodes"] if node["type"] == "component"
+        )
     engine.dispose()
 
 
@@ -173,8 +178,31 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
         payment_component = next(
             node for node in graph["nodes"] if node["label"] == "Payment processing"
         )
+        assert payment_component["status"] == "awaiting_developer_review"
+        assert payment_component["review_status"] == "proposed"
+        payment_capability = next(
+            node for node in graph["nodes"]
+            if node["type"] == "capability" and node["label"] == "Online Payments"
+        )
+        assert payment_capability["status"] == "proposed"
         assert not any(
             blocker["component_id"] == payment_component["id"]
             for blocker in graph["blockers"]
         )
+        component_row = db.get(ArchitectureComponent, payment_component["id"])
+        component_row.status = "approved"
+        db.flush()
+        ready_graph = project_graph(db, project.id)
+        ready_component = next(
+            node for node in ready_graph["nodes"] if node["id"] == payment_component["id"]
+        )
+        assert ready_component["status"] == "ready_to_develop"
+        readiness = project_readiness(db, project)
+        assert readiness["architecture_readiness"] == 50.0
+        assert readiness["architecture_component_states"] == {
+            "awaiting_developer_review": 1,
+            "ready_to_develop": 1,
+            "unassessed": 1,
+        }
+        assert readiness["development_ready"] is False
     engine.dispose()

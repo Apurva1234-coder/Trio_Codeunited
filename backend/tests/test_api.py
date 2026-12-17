@@ -1146,7 +1146,9 @@ def test_client_payment_answer_expands_requirements_architecture_and_followup_qu
         )
         graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
         assert any(
-            node["label"] == "Payment processing" and node["status"] in {"proposed", "blocked"}
+            node["label"] == "Payment processing"
+            and node["status"] == "awaiting_clarification"
+            and node["review_status"] == "proposed"
             for node in graph["nodes"]
         )
 

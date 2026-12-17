@@ -1,3 +1,5 @@
+from collections import Counter
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -45,13 +47,17 @@ def project_readiness(db: Session, project: Project) -> dict:
             ArchitectureComponent.active.is_(True),
         )
     ).all()
-    blocked_ids = {item["component_id"] for item in graph["blockers"]}
-    # No proposed components means there is no architecture to assess. A zero or
-    # perfect percentage would both imply more knowledge than the project contains.
+    component_states = Counter(
+        node["readiness_status"]
+        for node in graph["nodes"] if node["type"] == "component"
+    )
+    assessed_components = sum(
+        count for state, count in component_states.items()
+        if state not in {"unassessed", "rejected"}
+    )
     architecture_readiness = (
-        round(100 * (len(components) - len(blocked_ids)) / len(components), 1)
-        if components
-        else None
+        round(100 * component_states.get("ready_to_develop", 0) / assessed_components, 1)
+        if assessed_components else None
     )
     unresolved = [
         {"id": row.id, "title": row.title, "status": row.status, "importance": row.importance}
@@ -87,7 +93,16 @@ def project_readiness(db: Session, project: Project) -> dict:
             for category, values in sorted(category_weights.items())
         ],
         "architecture_readiness": architecture_readiness,
-        "development_ready": completeness >= 100 and not graph["blockers"] and not conflicts and not unresolved and current_approval == "approved",
+        "development_ready": (
+            completeness >= 100
+            and bool(components)
+            and component_states.get("ready_to_develop", 0) == len(components)
+            and not graph["blockers"]
+            and not conflicts
+            and not unresolved
+            and current_approval == "approved"
+        ),
+        "architecture_component_states": dict(component_states),
         "confirmed_count": sum(row.status == "confirmed" for row in applicable),
         "unclear_count": sum(row.status == "unclear" for row in applicable),
         "missing_count": sum(row.status == "missing" for row in applicable),

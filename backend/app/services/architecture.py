@@ -23,6 +23,27 @@ def _edge_key(edge: dict) -> tuple:
     return tuple(edge[key] for key in ("source_type", "source_id", "target_type", "target_id", "relationship_type"))
 
 
+def _component_readiness(component, requirements_by_id: dict[str, Requirement], blocked: bool) -> str:
+    if component.status == "rejected":
+        return "rejected"
+    if blocked:
+        return "blocked"
+    supporting = [requirements_by_id[item] for item in component.requirement_ids or [] if item in requirements_by_id]
+    if not supporting:
+        return "unassessed"
+    if any(
+        row.status != "confirmed"
+        or row.applicability != "applicable"
+        or row.disposition != "included"
+        or row.review_state != "clear"
+        for row in supporting
+    ):
+        return "awaiting_clarification"
+    if component.status != "approved":
+        return "awaiting_developer_review"
+    return "ready_to_develop"
+
+
 def resolve_project_architecture(
     db: Session,
     project: Project,
@@ -295,18 +316,21 @@ def project_graph(db: Session, project_id: str) -> dict:
         key=lambda item: (item["component_id"], item["requirement_id"]),
     )
     blocked_component_ids = {item["component_id"] for item in blockers}
+    requirements_by_id = {row.id: row for row in requirements}
     nodes = [
         {"id": row.id, "type": "requirement", "label": row.title, "status": row.status,
          "description": row.description, "provenance": row.origin, "source_requirement_ids": [row.id]}
         for row in requirements
     ] + [
         {"id": row.id, "type": "capability", "label": row.capability_key.replace("_", " ").title(),
-         "status": "confirmed", "description": "Normalized from verified requirements.",
+         "status": "proposed", "review_status": "not_reviewed",
+         "description": "A proposed capability inferred from linked project information; it is not a client-approved requirement.",
          "provenance": row.provenance, "source_requirement_ids": row.requirement_ids}
         for row in capabilities
     ] + [
         {"id": row.id, "type": "component", "label": row.label,
-         "status": "blocked" if row.id in blocked_component_ids else row.status,
+         "status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
+         "readiness_status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
          "review_status": row.status,
          "description": row.description, "provenance": row.provenance,
          "source_requirement_ids": row.requirement_ids, "manually_reviewed": row.manually_reviewed}

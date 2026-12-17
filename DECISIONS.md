@@ -79,3 +79,7 @@ Treat a direct unresolved requirement blocker as affecting its component and dow
 ## 2026-12-18 — Key registry blockers by canonical decision identity
 
 Component blocker rules reference canonical requirement identities rather than display titles. This keeps graph behavior stable when developers edit human-readable titles. Free-text answer relevance checks remain conservative and decision-specific; they prevent known nonresponsive answers from resolving a decision without claiming general semantic validation.
+
+## 2026-12-18 — Separate component review from readiness
+
+Keep component approval state independent from derived readiness. A proposal becomes ready to develop only when it is approved, has applicable confirmed requirement support, and has no unresolved blocker. Capabilities inferred from requirements remain proposals in the graph and are not presented as confirmed client scope. Readiness percentages exclude unassessed and rejected nodes and expose their counts separately.

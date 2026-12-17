@@ -28,6 +28,11 @@ These items describe current repository state; they are not a claim that they we
 - [x] Resolve registered components and typed dependencies deterministically
 - [x] Expose graph and blocker APIs backed by canonical project state
 - [x] Render the actual graph in the frontend with requirement links and blocker explanations
+- [x] Separate capability proposals, component developer review, and component readiness states
+- [x] Require confirmed traceability, no unresolved blocker, and developer approval before a component is ready to develop
+- [x] Report unassessed/rejected component counts separately so they do not inflate architecture readiness
+- [ ] Add evidence-linked, developer-reviewable Gemini component proposals alongside known registry components
+- [ ] Validate hard, optional, and conditional component dependency proposals; retain them across recalculation
 - [x] Validate registry dependency cycles and project graph references; retain manually reviewed component overrides through recalculation
 
 ## Milestone C — Developer-reviewed client questions

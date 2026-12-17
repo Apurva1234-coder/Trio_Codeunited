@@ -90,6 +90,7 @@ class ReadinessRead(BaseModel):
     requirement_completeness: float
     category_readiness: list[dict]
     architecture_readiness: float | None
+    architecture_component_states: dict[str, int]
     development_ready: bool
     confirmed_count: int
     unclear_count: int
