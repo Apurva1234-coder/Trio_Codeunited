@@ -136,6 +136,80 @@ def test_activation_operators_use_three_valued_results():
     ) is False
 
 
+def test_explicit_capability_evidence_activates_only_its_own_reviewed_followups():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Description to image test")
+        db.add(project)
+        db.flush()
+        quote = "describe a sticker and have the app create it"
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="sticker generation",
+            title="Sticker generation",
+            description="Create stickers from a written description.",
+            category="creative",
+            status="confirmed",
+            importance="high",
+            decision_owner="client",
+            evidence=[{"quote": quote}],
+            origin="ai",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add(requirement)
+        db.flush()
+
+        result = expand_capability_requirements(db, project.id)
+        children = [
+            row for row in db.scalars(
+                select(Requirement).where(Requirement.project_id == project.id)
+            ).all()
+            if "image_generation" in (row.parent_capability_keys or [])
+        ]
+
+        assert "image_generation" in result.active_capabilities
+        assert {row.identity_key for row in children} == {
+            "generated image style",
+            "review generated image",
+        }
+        assert all(row.applicability == "applicable" for row in children)
+        assert all(row.parent_requirement_ids == [requirement.id] for row in children)
+    engine.dispose()
+
+
+def test_explicitly_excluded_capability_does_not_activate_generation_component_rules():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="No generation test")
+        db.add(project)
+        db.flush()
+        db.add(Requirement(
+            project_id=project.id,
+            identity_key="sticker generation",
+            title="Sticker generation",
+            description="Do not generate stickers from a written description.",
+            category="creative",
+            status="confirmed",
+            importance="high",
+            decision_owner="client",
+            evidence=[{"quote": "do not generate stickers from a written description"}],
+            origin="ai",
+            disposition="excluded",
+            review_state="clear",
+        ))
+        db.flush()
+
+        result = expand_capability_requirements(db, project.id)
+        derived = db.scalars(
+            select(Requirement).where(Requirement.project_id == project.id)
+        ).all()
+
+        assert "image_generation" not in result.active_capabilities
+        assert len(derived) == 1
+    engine.dispose()
+
+
 def test_conditional_decisions_do_not_become_questions_or_readiness_items():
     engine = _database()
     with Session(engine) as db:

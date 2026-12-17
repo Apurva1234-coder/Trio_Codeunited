@@ -476,6 +476,42 @@ def test_verified_secondary_domain_composes_architecture_components(monkeypatch)
         )
 
 
+def test_explicit_ai_generation_scope_updates_components_and_questions(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "mobile app",
+                "requirements": [{
+                    "title": "Sticker generation",
+                    "status": "confirmed",
+                    "evidence": [{"quote": "describe a sticker and have the app create it"}],
+                }],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Generated stickers"}).json()
+        analyzed = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={
+                "source_text": (
+                    "Build a mobile app where people can describe a sticker and have the app create it."
+                )
+            },
+        )
+        assert analyzed.status_code == 200
+        requirements = analyzed.json()["brief"]["requirements"]
+        assert any(item["title"] == "Generated image style" for item in requirements)
+        assert any(item["title"] == "Reviewing generated images" for item in requirements)
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        labels = {node["label"] for node in graph["nodes"] if node["type"] == "component"}
+        assert "Image generation service" in labels
+        questions = analyzed.json()["brief"]["open_questions"]
+        assert any("visual styles" in question["text"] for question in questions)
+
+
 def test_architecture_review_survives_cached_reanalysis(monkeypatch):
     async def fake_analysis(_source_text):
         return (

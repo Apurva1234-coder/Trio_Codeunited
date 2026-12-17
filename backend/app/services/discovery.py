@@ -1,5 +1,7 @@
 """Deterministic, bounded expansion of capability-specific decisions."""
 
+import re
+import unicodedata
 from dataclasses import dataclass
 from uuid import NAMESPACE_URL, uuid5
 
@@ -73,9 +75,12 @@ def _condition_value(condition, decisions: dict[str, Requirement]) -> bool | Non
 
 
 def _evaluate(capability, decisions: dict[str, Requirement]) -> bool | None:
-    if not capability.activation_conditions:
-        return False
     values = [_condition_value(item, decisions) for item in capability.activation_conditions]
+    if not values:
+        supported, uncertain = _requirements_supporting(capability, decisions)
+        if supported:
+            return True
+        return None if uncertain else False
     if capability.activation_mode == "all":
         if False in values:
             return False
@@ -83,6 +88,38 @@ def _evaluate(capability, decisions: dict[str, Requirement]) -> bool | None:
     if True in values:
         return True
     return False if all(value is False for value in values) else None
+
+
+def _normalize(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value.casefold())
+    without_marks = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", without_marks).strip()
+
+
+def _contains_phrase(text: str, phrase: str) -> bool:
+    normalized_text = f" {_normalize(text)} "
+    normalized_phrase = _normalize(phrase)
+    return bool(normalized_phrase) and f" {normalized_phrase} " in normalized_text
+
+
+def _requirements_supporting(capability, decisions: dict[str, Requirement]):
+    supported = []
+    uncertain = []
+    aliases = [capability.label, *capability.aliases]
+    for row in decisions.values():
+        if row.applicability != "applicable" or not row.evidence:
+            continue
+        text = " ".join(
+            [row.title, row.description, row.category]
+            + [str(item.get("quote", "")) for item in row.evidence if isinstance(item, dict)]
+        )
+        if not any(_contains_phrase(text, alias) for alias in aliases):
+            continue
+        if row.status == "confirmed" and row.disposition not in {"excluded", "conflicting", "uncertain"}:
+            supported.append(row)
+        elif row.status == "unclear" or row.disposition in {"conflicting", "uncertain"}:
+            uncertain.append(row)
+    return supported, uncertain
 
 
 def expand_capability_requirements(
@@ -114,7 +151,7 @@ def expand_capability_requirements(
             # A module is only in scope when its parent decision exists. A missing decision
             # within an existing parent keeps expansion conditional; an unrelated project
             # with no such decision must not inherit every registry module.
-            if any(
+            if capability.activation_conditions and any(
                 requirement_identity(condition.decision_identity) not in by_identity
                 for condition in capability.activation_conditions
             ):
@@ -128,10 +165,14 @@ def expand_capability_requirements(
                 applicability = "conditional"
             else:
                 applicability = "applicable"
-            parent_rows = [
-                by_identity.get(requirement_identity(condition.decision_identity))
-                for condition in capability.activation_conditions
-            ]
+            if capability.activation_conditions:
+                parent_rows = [
+                    by_identity.get(requirement_identity(condition.decision_identity))
+                    for condition in capability.activation_conditions
+                ]
+            else:
+                supported, uncertain = _requirements_supporting(capability, by_identity)
+                parent_rows = supported or uncertain
             parent_ids = sorted({row.id for row in parent_rows if row is not None})
             explanation = (
                 f"Activated by the {capability.label} capability rule."
