@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.1.0",
+  "registry_version": "1.2.0",
   "components": [
     {"key":"web_frontend","label":"Website interface","description":"The pages and interactive experience people use in a web browser.","trigger_domains":["website","e_commerce","saas"],"trigger_capabilities":[],"depends_on":[],"blocked_by_titles":[]},
     {"key":"mobile_application","label":"Mobile application","description":"An application experience designed for the confirmed mobile platforms.","trigger_domains":["mobile_application"],"trigger_capabilities":[],"depends_on":[],"blocked_by_titles":["Supported mobile platforms"]},
@@ -11,6 +11,7 @@
     {"key":"payment_integration","label":"Payment processing","description":"Connects the product to an online payment provider when online payments are in scope.","trigger_domains":[],"trigger_capabilities":["online_payments","recurring_billing"],"depends_on":["api_server"],"blocked_by_titles":["Payment method"]},
     {"key":"notification_service","label":"Notifications","description":"Delivers requested updates or reminders to users.","trigger_domains":[],"trigger_capabilities":["notifications"],"depends_on":["api_server"],"blocked_by_titles":[]},
     {"key":"device_sharing","label":"Sharing to other apps","description":"Lets people pass their created content to another app using the device's supported sharing options.","trigger_domains":[],"trigger_capabilities":["content_sharing"],"depends_on":[],"blocked_by_titles":[]},
-    {"key":"ai_generation_service","label":"Image generation service","description":"Creates images from a user's written description. The specific provider and model remain developer decisions.","trigger_domains":[],"trigger_capabilities":["image_generation"],"depends_on":["api_server"],"blocked_by_titles":[]}
+    {"key":"ai_generation_service","label":"Image generation service","description":"Creates images from a user's written description. The specific provider and model remain developer decisions.","trigger_domains":[],"trigger_capabilities":["image_generation"],"depends_on":["api_server"],"blocked_by_titles":[]},
+    {"key":"booking_management","label":"Appointment management","description":"Keeps track of bookable times and confirmed appointments. Calendar and notification integrations remain separate decisions.","trigger_domains":[],"trigger_capabilities":["appointment_booking"],"depends_on":[],"blocked_by_titles":["Appointment availability"]}
   ]
 }

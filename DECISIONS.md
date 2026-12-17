@@ -63,3 +63,7 @@ Persist source-verified workflow candidates separately from requirements so acto
 Workflow candidates can refer to extracted goal keys, but project state stores only canonical goal IDs. Resolve these links during the same reconciliation transaction as requirements, and retain unlinked workflows with a review item if a referenced key is unknown. This keeps semantic identifiers from the model out of authoritative project relationships.
 
 AI-interpreted workflows remain review-required until an authorized developer explicitly approves or excludes them. Developer edits to steps or failure scenarios are marked manual and survive reanalysis. Any workflow review change advances the material scope revision so an earlier client approval cannot remain current against changed content.
+
+## 2026-12-17 — Capability slot matching must use the candidate's semantic label
+
+Do not classify a requirement by matching aliases against its free-form description. Incidental words can collapse a distinct feature into a broad slot (for example, appointment booking was relabeled as target users because its description mentioned customers). Match reviewed slot titles, keys, and aliases against the candidate title/category, then retain unmatched evidence-backed requirements for capability expansion. New registry modules must be covered through the full analysis, question, architecture, and client-answer path.

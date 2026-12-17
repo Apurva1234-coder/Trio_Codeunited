@@ -512,6 +512,80 @@ def test_explicit_ai_generation_scope_updates_components_and_questions(monkeypat
         assert any("visual styles" in question["text"] for question in questions)
 
 
+def test_appointment_booking_capability_expands_client_decisions_and_architecture(monkeypatch):
+    source_text = (
+        "Customers can book appointments. Help local clients arrange consultations. "
+        "It is for local clients. Only appointment booking is in scope. "
+        "It is complete when a client can choose a time. Budget is ₹20,000. "
+        "Ready by 1 June 2027."
+    )
+
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "general software",
+                "objective": "Help local clients arrange consultations.",
+                "requirements": [
+                    {"title": "Appointment booking", "description": "Customers can reserve an appointment.", "category": "scheduling", "status": "confirmed", "evidence": [{"quote": "Customers can book appointments."}]},
+                    {"title": "Target users", "description": "Local clients.", "category": "users", "status": "confirmed", "evidence": [{"quote": "It is for local clients."}]},
+                    {"title": "Scope boundaries", "description": "Appointment booking only.", "category": "scope", "status": "confirmed", "evidence": [{"quote": "Only appointment booking is in scope."}]},
+                    {"title": "Completion expectations", "description": "A client can choose a time.", "category": "acceptance", "status": "confirmed", "evidence": [{"quote": "It is complete when a client can choose a time."}]},
+                    {"title": "Budget", "description": "₹20,000.", "category": "commercial", "status": "confirmed", "evidence": [{"quote": "Budget is ₹20,000."}]},
+                    {"title": "Timeline", "description": "1 June 2027.", "category": "timeline", "status": "confirmed", "evidence": [{"quote": "Ready by 1 June 2027."}]},
+                ],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Appointment site"}).json()
+        analyzed = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": source_text},
+        )
+        assert analyzed.status_code == 200, analyzed.text
+        brief = analyzed.json()["brief"]
+        requirements = {item["title"]: item for item in brief["requirements"]}
+        assert "Appointment booking" in requirements, {
+            "requirements": list(requirements), "review_items": brief["review_items"]
+        }
+        assert requirements["Appointment booking"]["status"] == "confirmed"
+        assert requirements["Appointment availability"]["status"] == "missing"
+        assert requirements["Changing or cancelling appointments"]["status"] == "missing"
+        availability_question = next(
+            item for item in brief["open_questions"]
+            if "When should people be able to book an appointment" in item["text"]
+        )
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        components = {node["label"] for node in graph["nodes"] if node["type"] == "component"}
+        assert "Appointment management" in components
+        share = client.post(
+            f"/api/v1/projects/{project['id']}/questionnaire-links",
+            json={"expires_in_days": 7},
+        )
+        assert share.status_code == 201, share.text
+        token = share.json()["url"].rsplit("/", 1)[-1]
+        submitted = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "appointment-availability-answer"},
+            json={
+                "client_name": "Sam",
+                "answers": [{
+                    "question_id": availability_question["id"],
+                    "value": "staff_published_times",
+                    "note": "Staff publish the available hours each week.",
+                }],
+            },
+        )
+        assert submitted.status_code == 200, submitted.text
+        updated = client.get(f"/api/v1/projects/{project['id']}/brief").json()
+        availability = next(item for item in updated["requirements"] if item["title"] == "Appointment availability")
+        assert availability["status"] == "confirmed"
+        next_questions = {item["text"] for item in updated["open_questions"]}
+        assert "Should people be able to change or cancel an appointment after booking it?" in next_questions
+
+
 def test_goal_extraction_persists_traceability_across_reanalysis(monkeypatch):
     async def fake_analysis(source_text):
         quote = "help customers find our bakery"

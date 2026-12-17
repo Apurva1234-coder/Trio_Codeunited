@@ -76,6 +76,7 @@ These items describe current repository state; they are not a claim that they we
 - [x] Include workflow steps, outcomes, exceptions, and source evidence in the editable brief
 - [x] Let developers edit workflow steps and failure scenarios, then approve or exclude inferred workflows
 - [x] Stale earlier client approval when a workflow is materially reviewed or changed
+- [x] Add an end-to-end appointment-booking capability with decisions, questions, architecture, and client-answer follow-up
 - [ ] Derive applicable requirements, exception questions, and readiness measures from reviewed workflows
 - [ ] Broaden capability coverage through additional reviewed modules
 - [ ] Add goal decomposition, workflow, quality-attribute, and project-specific semantic gap discovery

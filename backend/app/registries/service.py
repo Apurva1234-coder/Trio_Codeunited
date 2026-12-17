@@ -144,10 +144,12 @@ def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
 
 
 def _candidate_mentions_slot(candidate_item, slot) -> bool:
-    text = f"{candidate_item.title} {candidate_item.description} {candidate_item.category}"
-    return candidate_item.category.casefold() == slot.category.casefold() or any(
-        _contains_phrase(text, alias) for alias in (slot.title, *slot.aliases)
-    )
+    # Match the semantic title, not incidental words in a description. For example,
+    # "customers can book appointments" must not be mistaken for the Target users slot
+    # just because the description contains the word "customers".
+    title = f"{candidate_item.title} {candidate_item.category}"
+    aliases = (slot.title, slot.key.replace("_", " "), *slot.aliases)
+    return any(_contains_phrase(title, alias) for alias in aliases)
 
 
 def _slot_for_candidate(candidate_item, domain):
