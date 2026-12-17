@@ -144,6 +144,46 @@ def test_unrecognized_project_uses_generic_slots_without_ecommerce_assumptions()
     assert not result.capability_keys
 
 
+def test_secondary_domain_requires_registry_signal_and_verified_source_evidence():
+    candidate = AnalysisCandidate.model_validate(
+        {
+            "project_type": "mobile app",
+            "domain_candidates": [
+                {
+                    "domain_id": "e_commerce",
+                    "supporting_evidence": [{"quote": "online store"}],
+                }
+            ],
+        }
+    )
+
+    result = augment_analysis_candidate(
+        candidate,
+        "Build a mobile app that connects to our online store.",
+    )
+
+    assert result.domain_keys == ("mobile_application", "e_commerce")
+    titles = {item.title for item in result.candidate.requirements}
+    assert "Supported mobile platforms" in titles
+    assert "Product catalogue" in titles
+    assert "Order checkout" in titles
+
+    unsupported = augment_analysis_candidate(
+        AnalysisCandidate.model_validate(
+            {
+                "project_type": "mobile app",
+                "domain_candidates": [{
+                    "domain_id": "e_commerce",
+                    "supporting_evidence": [{"quote": "connects to our app"}],
+                }],
+            }
+        ),
+        "Build a mobile app that connects to our app.",
+    )
+    assert unsupported.domain_keys == ("mobile_application",)
+    assert any("reviewed signal" in item["reason"] for item in unsupported.review_items)
+
+
 def test_source_mention_omitted_by_extraction_is_flagged_for_review_not_marked_missing():
     source = "Please make an Android app for our customers."
     result = augment_analysis_candidate(_candidate("mobile app"), source)

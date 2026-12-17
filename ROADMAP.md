@@ -66,7 +66,8 @@ These items describe current repository state; they are not a claim that they we
 - [x] Add canonical applicability and capability-parent provenance with an additive migration
 - [x] Add bounded, idempotent three-valued capability expansion and stable derived decision IDs
 - [x] Recalculate derived requirements, architecture, questions, and readiness after structured client answers
-- [ ] Compose multiple relevant domains and broaden capability coverage through reviewed modules
+- [x] Compose verified secondary domains and deduplicate shared requirement slots
+- [ ] Broaden capability coverage through additional reviewed modules
 - [ ] Add workflow, quality-attribute, and project-specific semantic gap discovery
 - [ ] Improve transitive blocker explanations and answer-driven branch coverage
 - [ ] Build held-out evaluation cases and compare the current hybrid approach with baselines

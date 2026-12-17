@@ -24,7 +24,10 @@ def _edge_key(edge: dict) -> tuple:
 
 
 def resolve_project_architecture(
-    db: Session, project: Project, domain_key: str | None = None
+    db: Session,
+    project: Project,
+    domain_key: str | None = None,
+    domain_keys: list[str] | tuple[str, ...] | None = None,
 ) -> tuple[bool, list[str]]:
     """Persist a deterministic logical architecture from current canonical requirements."""
     requirements = db.scalars(
@@ -34,8 +37,16 @@ def resolve_project_architecture(
         select(AnalysisRun).where(AnalysisRun.project_id == project.id)
         .order_by(AnalysisRun.created_at.desc())
     )
-    if domain_key is None:
-        domain_key = (latest_analysis.result or {}).get("project_type", "general") if latest_analysis else "general"
+    if domain_keys is None:
+        stored_domains = (latest_analysis.result or {}).get("domain_keys") if latest_analysis else None
+        if stored_domains:
+            domain_keys = stored_domains
+        else:
+            domain_keys = [
+                domain_key
+                or ((latest_analysis.result or {}).get("project_type", "general") if latest_analysis else "general")
+            ]
+    domain_keys = set(domain_keys)
     requirement_data = []
     for row in requirements:
         item = {
@@ -100,7 +111,7 @@ def resolve_project_architecture(
 
     definitions = {
         item.key: item for item in COMPONENT_REGISTRY.components
-        if domain_key in item.trigger_domains or capability_keys.intersection(item.trigger_capabilities)
+        if domain_keys.intersection(item.trigger_domains) or capability_keys.intersection(item.trigger_capabilities)
     }
     existing_components = {
         row.component_key: row for row in db.scalars(

@@ -1056,7 +1056,8 @@ async def analyze_project(
                 summary=f"Reconciled {len(accepted)} requirement candidates from a source.",
             )
         graph_changed, graph_ids = resolve_project_architecture(
-            db, project, domain_key=candidate.project_type
+            db, project, domain_key=candidate.project_type,
+            domain_keys=registry_result.domain_keys,
         )
         if graph_changed:
             record_project_change(
@@ -1095,6 +1096,7 @@ async def analyze_project(
             "overview": candidate.overview,
             "objective": candidate.objective,
             "project_type": candidate.project_type,
+            "domain_keys": list(registry_result.domain_keys),
             "project_revision": project.state_revision,
             "questionnaire_revision": questionnaire.revision,
             "registry_versions": {

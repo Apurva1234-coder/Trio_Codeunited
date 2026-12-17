@@ -443,6 +443,39 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
         ]
 
 
+def test_verified_secondary_domain_composes_architecture_components(monkeypatch):
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "mobile app",
+                "domain_candidates": [{
+                    "domain_id": "e_commerce",
+                    "supporting_evidence": [{"quote": "online store"}],
+                }],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Mobile store"}).json()
+        analyzed = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "Build a mobile app connected to our online store."},
+        )
+        assert analyzed.status_code == 200
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        component_labels = {
+            node["label"] for node in graph["nodes"] if node["type"] == "component"
+        }
+        assert "Mobile application" in component_labels
+        assert "Website interface" in component_labels
+        assert any(
+            item["title"] == "Product catalogue"
+            for item in analyzed.json()["brief"]["requirements"]
+        )
+
+
 def test_architecture_review_survives_cached_reanalysis(monkeypatch):
     async def fake_analysis(_source_text):
         return (

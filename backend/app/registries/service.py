@@ -21,6 +21,7 @@ DATA_DIR = Path(__file__).parent / "data"
 class RegistryAugmentation:
     candidate: AnalysisCandidate
     domain_key: str
+    domain_keys: tuple[str, ...]
     capability_keys: tuple[str, ...]
     review_items: tuple[dict[str, str], ...]
 
@@ -107,6 +108,18 @@ def canonical_domain_key(project_type: str) -> str:
     return DOMAIN_REGISTRY.fallback_domain
 
 
+def _recognized_domain_key(domain_name: str) -> str | None:
+    normalized = _normalize(domain_name)
+    for domain in DOMAIN_REGISTRY.domains:
+        if normalized in {
+            _normalize(domain.key),
+            _normalize(domain.label),
+            *(_normalize(alias) for alias in domain.aliases),
+        }:
+            return domain.key
+    return None
+
+
 def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
     """Map evidence-backed, non-excluded requirements to known capabilities."""
     detected: set[str] = set()
@@ -158,7 +171,59 @@ def augment_analysis_candidate(
     incorrectly labelled missing.
     """
     domain_key = canonical_domain_key(candidate.project_type)
-    domain = next(item for item in DOMAIN_REGISTRY.domains if item.key == domain_key)
+    candidate_data = candidate.model_dump(mode="json")
+    domain_keys = [domain_key]
+    verified_domain_candidates = []
+    review_items: list[dict[str, str]] = []
+    for domain_candidate in candidate.domain_candidates:
+        candidate_domain_key = _recognized_domain_key(domain_candidate.domain_id)
+        quotes = [
+            item.quote.strip()
+            for item in domain_candidate.supporting_evidence
+            if item.quote.strip() and item.quote.strip() in source_text
+        ]
+        if candidate_domain_key is None:
+            review_items.append({
+                "title": domain_candidate.domain_id,
+                "reason": "The proposed project domain is not in the reviewed registry; it was not activated.",
+            })
+            continue
+        if not quotes:
+            review_items.append({
+                "title": domain_candidate.domain_id,
+                "reason": "No exact source evidence supports this additional domain; it was not activated.",
+            })
+            continue
+        domain_definition = next(
+            item for item in DOMAIN_REGISTRY.domains if item.key == candidate_domain_key
+        )
+        if not any(
+            _contains_phrase(quote, alias)
+            for quote in quotes
+            for alias in (domain_definition.label, *domain_definition.aliases)
+        ):
+            review_items.append({
+                "title": domain_candidate.domain_id,
+                "reason": "The evidence quote does not contain a reviewed signal for this domain; it remains a review suggestion.",
+            })
+            continue
+        if candidate_domain_key not in domain_keys:
+            domain_keys.append(candidate_domain_key)
+        verified_domain_candidates.append(domain_candidate.model_dump(mode="json"))
+    candidate_data["domain_candidates"] = verified_domain_candidates
+    ordered_domain_keys = [domain_key, *sorted(set(domain_keys) - {domain_key})]
+    domains = [
+        next(item for item in DOMAIN_REGISTRY.domains if item.key == key)
+        for key in ordered_domain_keys
+    ]
+    # Shared slot keys merge across domains; the primary domain's reviewed wording wins.
+    applicable_slots = []
+    seen_slot_keys = set()
+    for domain in domains:
+        for slot in domain.slots:
+            if slot.key not in seen_slot_keys:
+                applicable_slots.append(slot)
+                seen_slot_keys.add(slot.key)
     verified_objective = (
         candidate.objective
         if candidate.objective.strip() and candidate.objective.strip() in source_text
@@ -186,8 +251,6 @@ def augment_analysis_candidate(
     capability_keys = capabilities_for_requirements(evidence_backed)
     generated_requirements: list[dict] = []
     generated_questions: list[dict] = []
-    review_items: list[dict[str, str]] = []
-    candidate_data = candidate.model_dump(mode="json")
     title_aliases: dict[str, str] = {}
     for source_item, output_item in zip(candidate.requirements, candidate_data["requirements"]):
         source_identity = requirement_identity(source_item.title)
@@ -196,7 +259,8 @@ def augment_analysis_candidate(
             output_item["category"] = existing["category"]
             title_aliases[_normalize(source_item.title)] = source_item.title
             continue
-        slot = _slot_for_candidate(source_item, domain)
+        matches = [slot for slot in applicable_slots if _candidate_mentions_slot(source_item, slot)]
+        slot = matches[0] if len(matches) == 1 else None
         if slot:
             title_aliases[_normalize(source_item.title)] = slot.title
             output_item["title"] = slot.title
@@ -207,7 +271,7 @@ def augment_analysis_candidate(
             for title in question.get("related_titles", [])
         ]
 
-    for slot in domain.slots:
+    for slot in applicable_slots:
         if slot.requires_any_capability and not capability_keys.intersection(
             slot.requires_any_capability
         ):
@@ -286,6 +350,7 @@ def augment_analysis_candidate(
     return RegistryAugmentation(
         candidate=normalized_candidate,
         domain_key=domain_key,
+        domain_keys=tuple(ordered_domain_keys),
         capability_keys=tuple(sorted(capability_keys)),
         review_items=tuple(review_items),
     )

@@ -156,8 +156,14 @@ class DeliverableCandidate(BaseModel):
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
 
 
+class DomainCandidate(BaseModel):
+    domain_id: str = Field(min_length=2, max_length=80)
+    supporting_evidence: list[EvidenceCandidate] = Field(default_factory=list)
+
+
 class AnalysisCandidate(BaseModel):
     project_type: str = "general"
+    domain_candidates: list[DomainCandidate] = Field(default_factory=list)
     overview: str = ""
     objective: str = ""
     requirements: list[RequirementCandidate] = Field(default_factory=list)
