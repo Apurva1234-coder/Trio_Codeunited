@@ -23,6 +23,7 @@ export type Requirement = {
   parent_requirement_ids: string[];
   parent_capability_keys: string[];
   canonical_value: string | string[] | number | boolean | null;
+  parent_goal_id: string | null;
   importance: string;
   decision_owner: string;
   evidence: Evidence[];
@@ -32,6 +33,7 @@ export type Requirement = {
   review_state: "clear" | "required";
   conflicts: string[];
 };
+export type Goal = { id: string; identity_key: string; goal_type: "business" | "user"; description: string; status: Status; evidence: Evidence[]; uncertainty_reason: string | null; origin: string; review_state: string };
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
   nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; review_status?: string; description: string; provenance: string; source_requirement_ids: string[]; manually_reviewed?: boolean }[];
@@ -42,6 +44,7 @@ export type Brief = {
   overview: string;
   objective: string;
   project_type: string;
+  goals: Goal[];
   deliverables: string[];
   requirements: Requirement[];
   open_questions: Question[];

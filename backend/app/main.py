@@ -41,6 +41,7 @@ from app.models import (
     ProjectApproval,
     ProjectApprovalLink,
     ProjectChange,
+    ProjectGoal,
     ProjectMembership,
     ProjectRelationship,
     QuestionnaireDraft,
@@ -88,6 +89,7 @@ from app.schemas import (
 )
 from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.discovery import expand_capability_requirements
+from app.services.goals import goal_read, reconcile_project_goals, verify_goal_candidates
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
 from app.services.questionnaire import draft_question_read, reconcile_questionnaire_draft
@@ -124,6 +126,7 @@ def brief_from_result(
     draft: BriefDraft | None = None,
     project_revision: int | None = None,
     questionnaire: list[dict] | None = None,
+    goals: list[ProjectGoal] | None = None,
 ) -> BriefRead:
     ordered_requirements = sorted(
         requirements, key=lambda row: (row.status != "confirmed", row.title.casefold())
@@ -139,6 +142,7 @@ def brief_from_result(
         overview=result.get("overview", ""),
         objective=result.get("objective", ""),
         project_type=result.get("project_type", "general"),
+        goals=[goal_read(row) for row in (goals or [])],
         deliverables=result.get("deliverables", []),
         requirements=output,
         open_questions=questions,
@@ -1026,7 +1030,14 @@ async def analyze_project(
             candidate, source_text, existing_requirement_details=existing_requirement_details
         )
         candidate = registry_result.candidate
-        accepted, review_items = verify_requirements(candidate, source.id, source_text)
+        verified_goals, goal_review = verify_goal_candidates(candidate, source.id, source_text)
+        goal_rows, goal_ids, changed_goal_ids = reconcile_project_goals(
+            db, project, verified_goals
+        )
+        accepted, review_items = verify_requirements(
+            candidate, source.id, source_text, goal_ids=goal_ids
+        )
+        review_items.extend(goal_review)
         review_items.extend(registry_result.review_items)
         requirement_rows, candidate_to_requirement, match_review = reconcile_requirements(
             db, project, source, accepted
@@ -1046,14 +1057,21 @@ async def analyze_project(
         current_requirements = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
         ).all()
-        if requirement_state_signature(current_requirements) != prior_signature:
+        if requirement_state_signature(current_requirements) != prior_signature or changed_goal_ids:
             record_project_change(
                 db,
                 project,
                 origin="system",
                 operation_type="requirements_reconciled",
-                affected_ids=sorted(set(candidate_to_requirement.values()) | set(expansion.changed_ids)),
-                summary=f"Reconciled {len(accepted)} requirement candidates from a source.",
+                affected_ids=sorted(
+                    set(candidate_to_requirement.values())
+                    | set(expansion.changed_ids)
+                    | set(changed_goal_ids)
+                ),
+                summary=(
+                    f"Reconciled {len(accepted)} requirement candidates and "
+                    f"{len(verified_goals)} goals from a source."
+                ),
             )
         graph_changed, graph_ids = resolve_project_architecture(
             db, project, domain_key=candidate.project_type,
@@ -1096,6 +1114,7 @@ async def analyze_project(
             "overview": candidate.overview,
             "objective": candidate.objective,
             "project_type": candidate.project_type,
+            "goals": [goal_read(row) for row in goal_rows],
             "domain_keys": list(registry_result.domain_keys),
             "project_revision": project.state_revision,
             "questionnaire_revision": questionnaire.revision,
@@ -1143,6 +1162,7 @@ async def analyze_project(
         brief=brief_from_result(
             analysis_result, requirement_rows, draft,
             project_revision=project.state_revision, questionnaire=persisted_questions,
+            goals=goal_rows,
         ),
     )
 
@@ -1166,11 +1186,16 @@ def get_brief(
         .where(Requirement.project_id == project_id)
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
+    goals = db.scalars(
+        select(ProjectGoal).where(ProjectGoal.project_id == project_id)
+        .order_by(ProjectGoal.goal_type, ProjectGoal.created_at, ProjectGoal.id)
+    ).all()
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
     _, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
         result, requirements, draft, project_revision=project.state_revision,
         questionnaire=questionnaire if questionnaire else None,
+        goals=goals,
     )
 
 
@@ -1207,10 +1232,12 @@ def update_brief(
     )
     db.commit()
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    goals = db.scalars(select(ProjectGoal).where(ProjectGoal.project_id == project_id)).all()
     _, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
         analysis.result, requirements, draft, project_revision=project.state_revision,
         questionnaire=questionnaire if questionnaire else None,
+        goals=goals,
     )
 
 

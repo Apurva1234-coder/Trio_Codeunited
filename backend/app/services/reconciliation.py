@@ -13,6 +13,7 @@ AI_FIELDS = {
     "status",
     "importance",
     "decision_owner",
+    "parent_goal_id",
     "disposition",
     "uncertainty_reason",
 }
@@ -189,6 +190,8 @@ def reconcile_requirements(
                     if field in manual_fields:
                         continue
                     incoming_value = candidate.get(field)
+                    if field == "parent_goal_id" and incoming_value is None:
+                        continue
                     if (
                         field == "status"
                         and incoming_value == "missing"

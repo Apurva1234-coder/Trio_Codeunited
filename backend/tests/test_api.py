@@ -512,6 +512,64 @@ def test_explicit_ai_generation_scope_updates_components_and_questions(monkeypat
         assert any("visual styles" in question["text"] for question in questions)
 
 
+def test_goal_extraction_persists_traceability_across_reanalysis(monkeypatch):
+    async def fake_analysis(source_text):
+        quote = "help customers find our bakery"
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "website",
+                "goals": [{
+                    "key": "customer_discovery",
+                    "description": "Help customers find our bakery.",
+                    "goal_type": "business",
+                    "status": "confirmed",
+                    "evidence": [{"quote": quote}],
+                }],
+                "requirements": [{
+                    "title": "Bakery location information",
+                    "description": "Show the bakery's address and directions.",
+                    "status": "confirmed",
+                    "evidence": [{"quote": quote}],
+                    "parent_goal_key": "customer_discovery",
+                }],
+            }),
+            "test-model", 1, 1, 1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Bakery discovery goals"}).json()
+        path = f"/api/v1/projects/{project['id']}/analyses"
+        first = client.post(
+            path,
+            json={"source_text": "We want a website to help customers find our bakery."},
+        )
+        assert first.status_code == 200, first.text
+        goal = first.json()["brief"]["goals"][0]
+        requirement = next(
+            item for item in first.json()["brief"]["requirements"]
+            if item["title"] == "Bakery location information"
+        )
+        assert goal["status"] == "confirmed"
+        assert goal["evidence"][0]["quote"] == "help customers find our bakery"
+        assert requirement["parent_goal_id"] == goal["id"]
+
+        second = client.post(
+            path,
+            json={"source_text": "The goal remains to help customers find our bakery and see opening hours."},
+        )
+        assert second.status_code == 200, second.text
+        goals = second.json()["brief"]["goals"]
+        refreshed = next(item for item in goals if item["id"] == goal["id"])
+        linked_requirement = next(
+            item for item in second.json()["brief"]["requirements"]
+            if item["title"] == "Bakery location information"
+        )
+        assert len(goals) == 1
+        assert len(refreshed["evidence"]) == 2
+        assert linked_requirement["parent_goal_id"] == goal["id"]
+
+
 def test_architecture_review_survives_cached_reanalysis(monkeypatch):
     async def fake_analysis(_source_text):
         return (

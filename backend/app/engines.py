@@ -4,8 +4,8 @@ from hashlib import sha256
 
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-HARNESS_VERSION = "0.3.0"
-SCHEMA_VERSION = "0.3.0"
+HARNESS_VERSION = "0.4.0"
+SCHEMA_VERSION = "0.4.0"
 UNCERTAINTY_PATTERN = re.compile(
     r"\b(?:not sure|unsure|undecided|unclear|not decided|not specified|not clear|maybe|might|possibly|whether)\b",
     re.IGNORECASE,
@@ -99,8 +99,12 @@ def verified_deliverables(candidate: AnalysisCandidate, source_text: str) -> lis
 
 
 def verify_requirements(
-    candidate: AnalysisCandidate, source_id: str, source_text: str
+    candidate: AnalysisCandidate,
+    source_id: str,
+    source_text: str,
+    goal_ids: dict[str, str] | None = None,
 ) -> tuple[list[dict], list[dict]]:
+    goal_ids = goal_ids or {}
     accepted: dict[str, dict] = {}
     rejected: list[dict] = []
     for item in candidate.requirements:
@@ -160,7 +164,13 @@ def verify_requirements(
             "origin": "ai",
             "disposition": disposition,
             "review_state": "required" if disposition == "conflicting" else "clear",
+            "parent_goal_id": goal_ids.get(item.parent_goal_key) if item.parent_goal_key else None,
         }
+        if item.parent_goal_key and item.parent_goal_key not in goal_ids:
+            rejected.append({
+                "title": item.title,
+                "reason": "Its proposed goal could not be verified, so the requirement was retained without that goal link.",
+            })
         if rejected_quotes:
             rejected.append(
                 {
@@ -344,6 +354,7 @@ def requirement_read(row) -> RequirementRead:
         parent_requirement_ids=row.parent_requirement_ids or [],
         parent_capability_keys=row.parent_capability_keys or [],
         canonical_value=row.canonical_value,
+        parent_goal_id=row.parent_goal_id,
         importance=row.importance,
         decision_owner=row.decision_owner,
         evidence=[EvidenceRead.model_validate(e) for e in evidence],

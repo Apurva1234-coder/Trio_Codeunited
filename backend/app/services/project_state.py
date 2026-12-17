@@ -61,6 +61,7 @@ def requirement_state_signature(rows: list[Requirement]) -> tuple:
                 row.description,
                 row.category,
                 row.status,
+                row.parent_goal_id,
                 row.applicability,
                 row.importance,
                 row.decision_owner,

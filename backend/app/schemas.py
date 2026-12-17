@@ -138,6 +138,16 @@ class RequirementCandidate(BaseModel):
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
     uncertainty_reason: str | None = None
     disposition: Literal["included", "excluded", "uncertain", "conflicting"] = "included"
+    parent_goal_key: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]*$")
+
+
+class GoalCandidate(BaseModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    description: str = Field(min_length=5, max_length=1000)
+    goal_type: Literal["business", "user"] = "business"
+    status: RequirementStatus = RequirementStatus.confirmed
+    evidence: list[EvidenceCandidate] = Field(default_factory=list)
+    uncertainty_reason: str | None = None
 
 
 class QuestionCandidate(BaseModel):
@@ -164,11 +174,29 @@ class DomainCandidate(BaseModel):
 class AnalysisCandidate(BaseModel):
     project_type: str = "general"
     domain_candidates: list[DomainCandidate] = Field(default_factory=list)
+    goals: list[GoalCandidate] = Field(default_factory=list)
     overview: str = ""
     objective: str = ""
     requirements: list[RequirementCandidate] = Field(default_factory=list)
     deliverables: list[DeliverableCandidate] = Field(default_factory=list)
     questions: list[QuestionCandidate] = Field(default_factory=list)
+
+    @field_validator("goals")
+    @classmethod
+    def goal_keys_are_unique(cls, values: list[GoalCandidate]) -> list[GoalCandidate]:
+        keys = [goal.key for goal in values]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Goal keys must be unique within an analysis.")
+        return values
+
+    @field_validator("requirements")
+    @classmethod
+    def parent_goal_keys_exist(cls, values, info):
+        known = {goal.key for goal in info.data.get("goals", [])}
+        unknown = {item.parent_goal_key for item in values if item.parent_goal_key} - known
+        if unknown:
+            raise ValueError(f"Requirements refer to unknown goal keys: {', '.join(sorted(unknown))}.")
+        return values
 
 
 class ProjectCreate(BaseModel):
@@ -234,6 +262,7 @@ class RequirementRead(BaseModel):
     parent_requirement_ids: list[str] = Field(default_factory=list)
     parent_capability_keys: list[str] = Field(default_factory=list)
     canonical_value: str | list[str] | int | float | bool | None = None
+    parent_goal_id: str | None = None
     importance: str
     decision_owner: str
     evidence: list[EvidenceRead]
@@ -242,6 +271,18 @@ class RequirementRead(BaseModel):
     disposition: str = "included"
     review_state: str = "clear"
     conflicts: list[str] = Field(default_factory=list)
+
+
+class GoalRead(BaseModel):
+    id: str
+    identity_key: str
+    goal_type: Literal["business", "user"]
+    description: str
+    status: RequirementStatus
+    evidence: list[EvidenceRead] = Field(default_factory=list)
+    uncertainty_reason: str | None = None
+    origin: str
+    review_state: str
 
 
 class ReviewItem(BaseModel):
@@ -285,6 +326,7 @@ class BriefRead(BaseModel):
     overview: str
     objective: str
     project_type: str
+    goals: list[GoalRead] = Field(default_factory=list)
     deliverables: list[str]
     requirements: list[RequirementRead]
     open_questions: list[QuestionRead]

@@ -47,3 +47,7 @@ Keep questions in stable project-scoped records rather than only inside immutabl
 ## 2026-12-17 — Capability-derived decisions have explicit applicability and provenance
 
 Store applicability independently from certainty, approval, and scope disposition. Capability rules evaluate to true, false, or unknown; unknown requirements remain conditional and are not shown as active client questions or counted in readiness. Persist generated requirements with stable IDs, parent decisions, capability keys, and a human-readable activation reason. When a parent decision changes, mark a previously generated slot not applicable instead of deleting it. This keeps evidence and references stable while preventing unrelated projects from inheriting every possible capability question.
+
+## 2026-12-17 — Goals are persistent evidence-backed project entities
+
+Persist extracted business and user goals with stable project-scoped identities rather than leaving them only in an analysis response. Require source-verifiable quotations for extracted goal candidates and link requirements to goals using a nullable foreign key. Reconcile evidence and preserve manually owned goal fields across reanalysis. Exact quotation checks establish provenance, not semantic entailment, so uncertain goal interpretations remain reviewable. This supports goal-to-requirement traceability without making AI output authoritative by itself.

@@ -72,6 +72,15 @@ Last updated: 2026-12-17
 - Verified after the capability and domain slices: 50 SQLite backend tests pass, 1 opt-in test is skipped in the default run; PostgreSQL concurrency/rollback integration passes (1 test); Ruff passes; Alembic upgrade/downgrade/re-upgrade and schema checks pass; frontend lint, TypeScript check, and production build pass; Playwright passes 2 browser tests. No live Gemini evaluation was run.
 - Still open in V2: broader capability modules, reusable workflow and quality-attribute discovery, project-specific semantic gap discovery, deeper graph/blocker propagation, explicit branching beyond conditional requirement activation, held-out AI evaluation corpus, and full production security hardening. Domain/capability activation is conservative and lexical; this does not demonstrate system-wide requirement recall or semantic accuracy.
 
+### Evidence-backed goal traceability slice
+- Added a persistent `ProjectGoal` entity with stable project-scoped identity, source evidence, uncertainty, origin, review state, and manual-field ownership. Added a nullable requirement-to-goal foreign key through additive migration `5c5f9e2e1c74`.
+- Extended the structured extraction contract and extraction harness to accept business/user goals only with verifiable source quotations. Goals are reconciled without replacing stable goal IDs; new evidence accumulates, while manually owned fields remain protected.
+- Linked extracted requirements to validated goals, included goals and their evidence in the canonical brief response, and surfaced “supports goal” traceability in requirement review.
+- Bumped extraction harness/schema cache versions to `0.4.0` so old structured cache entries are not treated as current-schema output.
+- Added an API regression test covering stable goal identity and requirement traceability across reanalysis.
+- Verified: Ruff passes; SQLite backend suite passes (51 passed, 1 opt-in PostgreSQL test skipped); dedicated PostgreSQL concurrency/rollback integration passes; the additive migration upgraded, downgraded, and re-upgraded on a dedicated test database and `alembic check` reported no drift; frontend lint, TypeScript check, and production build pass; Playwright passes 2 browser tests. No live Gemini quality evaluation was run.
+- Limitations: goal extraction is evidence-gated but semantic entailment is not independently proven; goal editing and goal-level conflict resolution are not yet exposed as a dedicated workflow. Workflow decomposition, quality attributes, broader capability expansion, held-out evaluation, and richer blocker paths remain future V2 slices.
+
 ## Working
 - Next.js App Router workspace with responsive project creation, review, and source views.
 - FastAPI REST API backed by PostgreSQL and an Alembic initial migration.

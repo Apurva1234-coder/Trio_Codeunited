@@ -53,6 +53,9 @@ class Project(Base):
     memberships: Mapped[list["ProjectMembership"]] = relationship(
         back_populates="project", cascade="all, delete-orphan"
     )
+    goals: Mapped[list["ProjectGoal"]] = relationship(
+        back_populates="project", cascade="all, delete-orphan"
+    )
 
 
 class User(Base):
@@ -128,12 +131,37 @@ class Source(Base):
     project: Mapped[Project] = relationship(back_populates="sources")
 
 
+class ProjectGoal(Base):
+    __tablename__ = "project_goals"
+    __table_args__ = (UniqueConstraint("project_id", "identity_key", name="uq_project_goal_identity"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    identity_key: Mapped[str] = mapped_column(String(240), nullable=False)
+    goal_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False)
+    evidence: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    uncertainty_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    origin: Mapped[str] = mapped_column(String(24), default="ai", nullable=False)
+    manual_fields: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    review_state: Mapped[str] = mapped_column(String(24), default="clear", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    project: Mapped[Project] = relationship(back_populates="goals")
+
+
 class Requirement(Base):
     __tablename__ = "requirements"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     project_id: Mapped[str] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    parent_goal_id: Mapped[str | None] = mapped_column(
+        ForeignKey("project_goals.id", ondelete="SET NULL", name="fk_requirements_parent_goal_id_project_goals"),
+        nullable=True,
+        index=True,
     )
     identity_key: Mapped[str] = mapped_column(String(240), default="", index=True)
     title: Mapped[str] = mapped_column(String(240), nullable=False)

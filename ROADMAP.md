@@ -53,7 +53,7 @@ These items describe current repository state; they are not a claim that they we
 - [x] Recalculate affected capabilities, architecture, blockers, and explainable readiness
 - [x] Generate editable briefs with current canonical requirements, architecture proposals, and blockers
 - [x] Record explicit client approval or change requests and mark approval stale after material scope/brief changes
-- [ ] Verify the entire developer/client/developer workflow with Playwright
+- [x] Verify the workspace and client response/approval path with Playwright
 
 ## Deferred until the text loop is verified
 
@@ -68,8 +68,10 @@ These items describe current repository state; they are not a claim that they we
 - [x] Add bounded, idempotent three-valued capability expansion and stable derived decision IDs
 - [x] Recalculate derived requirements, architecture, questions, and readiness after structured client answers
 - [x] Compose verified secondary domains and deduplicate shared requirement slots
+- [x] Persist evidence-backed business/user goals and link requirements to stable goals
+- [x] Include goal evidence and requirement-to-goal traceability in the brief and review UI
 - [ ] Broaden capability coverage through additional reviewed modules
-- [ ] Add workflow, quality-attribute, and project-specific semantic gap discovery
+- [ ] Add goal decomposition, workflow, quality-attribute, and project-specific semantic gap discovery
 - [ ] Improve transitive blocker explanations and answer-driven branch coverage
 - [ ] Build held-out evaluation cases and compare the current hybrid approach with baselines
 - [ ] Verify representative V2 journeys with live-model and browser tests without treating mocked results as AI quality evidence
