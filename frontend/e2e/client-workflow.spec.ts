@@ -178,3 +178,73 @@ test("architecture graph switches between a compact overview and requirement tra
   await page.getByText("Offline record capture").click();
   await expect(page.getByText("When should saved records upload?")).toBeVisible();
 });
+
+test("ELK keeps branching architecture layouts distinct from 5 through 55 components", async ({ page }) => {
+  const projectId = "large-architecture-project";
+  const nodeCounts = [5, 15, 30, 55];
+  let activeCount = nodeCounts[0];
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { id: "local-user", email: "local@briefready.test" } }));
+  await page.route("**/api/v1/projects", (route) => route.fulfill({ json: [{ id: projectId, name: "Branching system", created_at: "2026-12-18T00:00:00Z", state_revision: 1 }] }));
+  await page.route(`**/api/v1/projects/${projectId}/brief`, (route) => route.fulfill({ json: {
+    overview: "A synthetic branching project graph.", objective: "Stress layout behavior.", project_type: "general",
+    goals: [], workflows: [], deliverables: [], requirements: [], open_questions: [],
+    completion_note: "Synthetic layout fixture.", project_revision: 1, edited_text: null, draft_revision: null, review_items: [],
+  } }));
+  await page.route(`**/api/v1/projects/${projectId}/sources`, (route) => route.fulfill({ json: [] }));
+  await page.route(`**/api/v1/projects/${projectId}/readiness`, (route) => route.fulfill({ json: {
+    project_id: projectId, project_revision: 1, requirement_completeness: 0, category_readiness: [],
+    architecture_readiness: 0, workflow_coverage: null, workflow_count: 0, reviewed_workflow_count: 0,
+    architecture_component_states: { unassessed: activeCount }, development_ready: false,
+    confirmed_count: 0, unclear_count: 0, missing_count: 0, critical_blockers: [], unresolved_decisions: [],
+    current_scope_approval: "pending",
+  } }));
+  await page.route(`**/api/v1/projects/${projectId}/architecture`, (route) => {
+    const nodes = Array.from({ length: activeCount }, (_, index) => ({
+      id: `component-${index}`,
+      type: "component",
+      component_key: `component_${index}`,
+      label: `Subsystem ${index}`,
+      status: "unassessed",
+      readiness_status: "unassessed",
+      review_status: "proposed",
+      description: `Synthetic subsystem ${index} for ELK layout stress testing.`,
+      category: ["application_service", "data", "processing", "integration"][index % 4],
+      provenance: "registry",
+      source_requirement_ids: [],
+      review_issues: [],
+      manually_reviewed: false,
+    }));
+    const edges = nodes.flatMap((node, index) => index === 0 ? [] : [{
+      id: `edge-${Math.floor((index - 1) / 3)}-${index}`,
+      source: `component-${Math.floor((index - 1) / 3)}`,
+      target: node.id,
+      source_type: "component",
+      target_type: "component",
+      type: "depends_on",
+      blocking: false,
+      explanation: "Branching synthetic dependency.",
+    }]);
+    return route.fulfill({ json: { nodes, edges, blockers: [] } });
+  });
+
+  for (const count of nodeCounts) {
+    activeCount = count;
+    await page.goto("/");
+    await page.getByRole("button", { name: "Branching system" }).click();
+    await page.getByRole("tab", { name: /Architecture/ }).click();
+    const graphNodes = page.locator(".react-flow__node");
+    await expect(graphNodes).toHaveCount(count, { timeout: 15_000 });
+    const boxes = await graphNodes.evaluateAll((elements) => elements.map((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+    }));
+    for (let first = 0; first < boxes.length; first += 1) {
+      for (let second = first + 1; second < boxes.length; second += 1) {
+        const a = boxes[first];
+        const b = boxes[second];
+        const overlaps = a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        expect(overlaps, `nodes ${first} and ${second} overlap in the ${count}-node graph`).toBe(false);
+      }
+    }
+  }
+});
