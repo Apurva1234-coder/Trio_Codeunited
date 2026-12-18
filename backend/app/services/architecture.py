@@ -272,6 +272,7 @@ def resolve_project_architecture(
     domain_key: str | None = None,
     domain_keys: list[str] | tuple[str, ...] | None = None,
     component_candidates: list[dict] | None = None,
+    include_registry_components: bool = True,
 ) -> tuple[bool, list[str]]:
     """Persist a deterministic logical architecture from current canonical requirements."""
     requirements = db.scalars(
@@ -364,9 +365,12 @@ def resolve_project_architecture(
 
     definitions = {
         item.key: item for item in COMPONENT_REGISTRY.components
-        if domain_keys.intersection(item.trigger_domains) or capability_keys.intersection(item.trigger_capabilities)
+        if include_registry_components
+        and (domain_keys.intersection(item.trigger_domains) or capability_keys.intersection(item.trigger_capabilities))
     }
-    definitions_by_key = {item.key: item for item in COMPONENT_REGISTRY.components}
+    definitions_by_key = {
+        item.key: item for item in COMPONENT_REGISTRY.components
+    } if include_registry_components else {}
     pending_components = list(definitions.values())
     while pending_components:
         current = pending_components.pop()
@@ -945,7 +949,7 @@ def project_graph(db: Session, project_id: str) -> dict:
          "provenance": row.provenance, "source_requirement_ids": row.requirement_ids}
         for row in capabilities
     ] + [
-        {"id": row.id, "type": "component", "label": row.label,
+        {"id": row.id, "type": "component", "component_key": row.component_key, "label": row.label,
          "status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
          "readiness_status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
          "review_status": row.status,

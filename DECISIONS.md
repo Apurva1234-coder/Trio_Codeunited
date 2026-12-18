@@ -91,3 +91,7 @@ Keep the registered component catalog as the deterministic baseline, while allow
 ## 2026-12-18 — Preserve current architecture support and review issues separately
 
 Keep historical component requirement links, active support, and unresolved architecture review issues in distinct fields. Validate the full active hard-dependency graph on recalculation, persist missing or cyclic prerequisites for review, and propagate non-ready hard prerequisites downstream. Include every active component in the architecture readiness denominator so unassessed/rejected states cannot inflate the score. Store an immutable public question snapshot on each published share; later draft changes make that link stale without rewriting the published content.
+
+## 2026-12-18 — Evaluate persisted outcomes with isolated baselines
+
+Compare Gemini-only, deterministic registry-only, and hybrid processing as separate projects through the same API and persistence workflow. Gemini-only must disable registry augmentation and registry architecture; registry-only must make no provider call. Score persisted requirements, components, relationships, and final questions rather than intermediate model candidates. Save the complete validated Pydantic candidate for provider-free replay. Keep lexical coverage explicitly labeled as a proxy and pair it with human review; exact quotation presence does not establish semantic support. Use isolated test data for PostgreSQL integration and never direct destructive integration tests at the configured application database.

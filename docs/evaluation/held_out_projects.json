@@ -33,12 +33,16 @@
       "editing",
       "share"
     ],
-    "expected_dependency_pairs": [
-      [
-        "image editing",
-        "mobile application"
+    "expected_dependency_pairs": [],
+    "answer_adaptation": {
+      "decision_identity": "supported mobile platform",
+      "answer_value": "android",
+      "answer_label_contains": "android",
+      "expected_canonical_values": [
+        "android",
+        "android_only"
       ]
-    ]
+    }
   },
   {
     "id": "clothing_cod_store",
@@ -116,7 +120,24 @@
       "manager",
       "approval"
     ],
-    "expected_dependency_pairs": []
+    "expected_dependency_pairs": [
+      {
+        "prerequisite_key": "application_service",
+        "dependent_key": "shared_project_data"
+      }
+    ],
+    "component_identity_aliases": {
+      "application_service": [
+        "api_server",
+        "application service",
+        "server-side service"
+      ],
+      "shared_project_data": [
+        "database",
+        "shared project data",
+        "data store"
+      ]
+    }
   },
   {
     "id": "offline_audio_desktop",
@@ -412,11 +433,23 @@
       "comparison"
     ],
     "expected_dependency_pairs": [
-      [
+      {
+        "prerequisite_key": "marine_data_processing",
+        "dependent_key": "spectrogram_analysis"
+      }
+    ],
+    "component_identity_aliases": {
+      "marine_data_processing": [
+        "marine data processing engine",
         "marine data processing",
-        "spectrogram"
+        "audio sonar alignment processing"
+      ],
+      "spectrogram_analysis": [
+        "spectrogram analysis module",
+        "spectrogram analysis",
+        "spectrogram comparison engine"
       ]
-    ]
+    }
   },
   {
     "id": "team_subscription_service",
@@ -461,7 +494,33 @@
       "storage",
       "members"
     ],
-    "expected_dependency_pairs": []
+    "expected_dependency_pairs": [
+      {
+        "prerequisite_key": "application_service",
+        "dependent_key": "payment_processing"
+      },
+      {
+        "prerequisite_key": "application_service",
+        "dependent_key": "shared_project_data"
+      }
+    ],
+    "component_identity_aliases": {
+      "application_service": [
+        "api_server",
+        "application service",
+        "server-side service"
+      ],
+      "payment_processing": [
+        "payment_integration",
+        "payment processing",
+        "payment integration"
+      ],
+      "shared_project_data": [
+        "database",
+        "shared project data",
+        "data store"
+      ]
+    }
   },
   {
     "id": "salon_booking",

@@ -1,0 +1,129 @@
+from app.schemas import AnalysisCandidate
+from scripts.evaluate_intelligence import _run_persisted_approach, candidate_summary
+
+
+def _candidate():
+    return AnalysisCandidate.model_validate({
+        "project_type": "marine acoustics",
+        "requirements": [
+            {
+                "title": "Compare spectrograms",
+                "description": "Researchers compare spectrograms.",
+                "status": "confirmed",
+                "evidence": [{"quote": "Researchers compare spectrograms from marine acoustic recordings."}],
+            },
+            {
+                "title": "Align marine recordings",
+                "description": "A processing engine aligns recordings.",
+                "status": "confirmed",
+                "evidence": [{"quote": "The processing engine aligns recordings before the spectrogram analysis."}],
+            },
+        ],
+        "architecture_components": [
+            {
+                "key": "marine_processing",
+                "label": "Marine data processing engine",
+                "description": "Aligns marine acoustic recordings before analysis.",
+                "category": "processing",
+                "supporting_requirement_titles": ["Align marine recordings"],
+                "evidence": [{"quote": "The processing engine aligns recordings before the spectrogram analysis."}],
+            },
+            {
+                "key": "spectrogram_analysis",
+                "label": "Spectrogram analysis module",
+                "description": "Compares spectrograms from recorded acoustic data.",
+                "category": "processing",
+                "supporting_requirement_titles": ["Compare spectrograms"],
+                "evidence": [{"quote": "Researchers compare spectrograms from marine acoustic recordings."}],
+                "dependencies": [{
+                    "component_key": "marine_processing",
+                    "relationship_type": "depends_on",
+                    "explanation": "Spectrogram analysis requires aligned recordings.",
+                }],
+            },
+        ],
+    })
+
+
+def test_evaluation_approaches_persist_independent_component_sets():
+    case = {
+        "id": "marine_test",
+        "category": "unfamiliar marine software",
+        "domain": "general_software",
+        "source": (
+            "Researchers compare spectrograms from marine acoustic recordings. "
+            "The processing engine aligns recordings before the spectrogram analysis."
+        ),
+        "expected_requirement_terms": [["spectrograms"], ["aligns recordings"]],
+        "expected_component_terms": ["Marine data processing", "Spectrogram analysis"],
+        "expected_question_terms": [],
+        "expected_dependency_pairs": [],
+        "forbidden_assumptions": [],
+    }
+    candidate = _candidate()
+
+    gemini = _run_persisted_approach(case, "Gemini-only", candidate)
+    registry = _run_persisted_approach(case, "Registry-only", candidate)
+    hybrid = _run_persisted_approach(case, "Hybrid", candidate)
+
+    assert {item["key"] for item in gemini["persisted_components"]} == {
+        "custom_marine_processing", "custom_spectrogram_analysis"
+    }
+    assert not any(item["key"].startswith("custom_") for item in registry["persisted_components"])
+    assert {item["key"] for item in hybrid["persisted_components"]} == {
+        "custom_marine_processing", "custom_spectrogram_analysis"
+    }
+    assert gemini["persisted_dependency_pairs"] == [
+        {
+            "prerequisite_key": "custom_marine_processing",
+            "prerequisite_label": "Marine data processing engine",
+            "dependent_key": "custom_spectrogram_analysis",
+            "dependent_label": "Spectrogram analysis module",
+            "relationship_type": "depends_on",
+        }
+    ]
+
+
+def test_evaluation_candidate_replay_preserves_complete_validated_payload():
+    candidate = _candidate()
+
+    replayed = AnalysisCandidate.model_validate(candidate_summary(candidate))
+
+    assert replayed.model_dump(mode="json") == candidate.model_dump(mode="json")
+
+
+def test_evaluation_runner_measures_real_questionnaire_answer_reconciliation():
+    case = {
+        "id": "sticker_answer_adaptation",
+        "category": "mobile content creation",
+        "domain": "mobile_application",
+        "source": "Build a mobile app where people can make and share stickers.",
+        "expected_requirement_terms": [["mobile app"], ["stickers"]],
+        "expected_component_terms": ["Mobile application"],
+        "expected_question_terms": ["Android", "iPhones"],
+        "expected_dependency_pairs": [],
+        "forbidden_assumptions": [],
+        "answer_adaptation": {
+            "decision_identity": "supported mobile platform",
+            "answer_value": "android",
+            "expected_canonical_value": "android",
+        },
+    }
+    candidate = AnalysisCandidate.model_validate({
+        "project_type": "mobile application",
+        "requirements": [{
+            "title": "Sticker sharing",
+            "description": "People can make and share stickers.",
+            "status": "confirmed",
+            "evidence": [{"quote": "make and share stickers"}],
+        }],
+    })
+
+    result = _run_persisted_approach(case, "Hybrid", candidate)
+
+    adaptation = result["answer_adaptation"]
+    assert adaptation["status"] == "submitted"
+    assert adaptation["decision_resolved"] is True
+    assert adaptation["requirement_status_before"] == "missing"
+    assert adaptation["requirement_status_after"] == "confirmed"
+    assert adaptation["linked_blockers_after"] < adaptation["linked_blockers_before"]

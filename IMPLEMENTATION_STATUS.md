@@ -2,6 +2,19 @@
 
 Last updated: 2026-12-18
 
+## Evaluation correction and reliability follow-up (2026-12-18)
+
+- Rebuilt the benchmark approaches so Gemini-only disables registry augmentation/components, registry-only makes no model call, and hybrid combines both. All approaches now execute through isolated persisted application workflows; scoring inspects persisted requirements, components, final questions, graph edges and readiness.
+- Replaced the lossy saved candidate summary with a complete Pydantic payload and added a round-trip regression test. Replay now re-runs saved candidates without provider calls while preserving evidence and answer options.
+- Corrected manually reviewed canonical component aliases for the annotated inventory and marine dependency pairs. Current replay scores those persisted directed graph relationships; the small annotated sample is not broad dependency validation.
+- Live Lite run: 12/12 calls succeeded, mean model latency 5.75 seconds, 17,859 input tokens, 20,783 output tokens. Hybrid requirement term coverage proxy was 0.942 (Gemini-only 0.925; registry-only 0.037). These remain lexical proxies, not semantic accuracy results.
+- A live-pipeline replay exposed answer-loop behavior: registry-only successfully confirmed the Android decision and removed its linked blocker (1→0), but produced generic follow-up questions. Gemini-only and hybrid did not discover the platform decision in this case. Hybrid also missed annotated team subscription components/dependencies. These are recorded as open product failures, not masked by aggregate scores.
+- Added a 5/15/30/55-node branching React Flow layout stress test; Playwright verified nodes do not overlap.
+- Fixed question selection when manually reviewed questions already fill the batch. Added stable option normalization and duplicate option rejection.
+- The full backend suite skipped its opt-in PostgreSQL case because `POSTGRES_TEST_DATABASE_URL` is unset. I separately ran the concurrency/rollback test against a fresh temporary `postgres:17-alpine` Docker database: `1 passed`; the container and data were removed afterward. The configured application database was not used.
+- Verification: Ruff passed; backend suite passed (`86 passed, 1 skipped`); frontend lint, TypeScript check, and production build passed; Playwright passed (`5 passed`), including 5/15/30/55-node layout stress; PostgreSQL concurrency/rollback integration passed separately (`1 passed`); `git diff --check` passed.
+- See [the corrected evaluation report](docs/evaluation/INTELLIGENCE_EVALUATION.md) and live/replay artifacts under `docs/evaluation/results/`.
+
 ## Architecture reliability and evaluation update
 
 - Added additive migration `ea891eeb1a2c` for current active requirement support, durable per-component review issues, and immutable questionnaire question snapshots. Historical requirement associations remain available separately.
@@ -10,7 +23,7 @@ Last updated: 2026-12-18
 - Architecture readiness now counts every active component, including unassessed and rejected states. Workflow review coverage is reported separately. An empty architecture remains unassessed (`null`).
 - Questionnaire selection now considers the complete ranked candidate queue, keeps manually reviewed draft questions, and lets newer high-priority questions replace lower-priority unreviewed items within the five-question batch. Published question text/options are snapshotted on share links, while stale links remain guarded by their revision check.
 - Architecture view now has semantic registry icon categories, component search, category-group filtering, selected-component focus, review issue detail, and deduplicated blocker edges.
-- Added a 12-category held-out synthetic evaluation corpus and live runner. On the recorded Lite run, 12 provider calls succeeded with mean latency 5.4s, 17,295 input tokens, and 14,325 output tokens. The lexical hybrid requirement coverage proxy was 0.983 versus 0.946 for raw Gemini and 0.037 for registry-only. These are phrase-matching proxies, not human-reviewed semantic accuracy; human scoring, answer-adaptation evaluation, and app-cache effectiveness remain open. See [the evaluation report](docs/evaluation/INTELLIGENCE_EVALUATION.md).
+- The initial held-out evaluation report and metrics from this slice were superseded by the corrected methodology documented above. Retain the original report artifact for provenance; use the current report for comparisons and limitations.
 - Verification in this slice: full SQLite suite 79 passed, 1 skipped after the added regression coverage; Ruff passed; Alembic migration upgraded on configured PostgreSQL (`ea891eeb1a2c` head) and `alembic check` reported no drift; frontend lint, TypeScript, production build, and Playwright (4 tests) passed. PostgreSQL concurrency integration remains opt-in and was not run because `POSTGRES_TEST_DATABASE_URL` is not configured. A fresh full-history SQLite migration attempt still stops at pre-existing migration `dd0ce2fad7b1`, which uses SQLite-unsupported `create_foreign_key`; the new migration itself is verified against PostgreSQL. One template's image-generation style question was raised to high priority so it participates in the initial focused batch. A Starlette/httpx deprecation warning remains.
 
 ## Hybrid architecture intelligence — current slice
