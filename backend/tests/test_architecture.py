@@ -9,6 +9,7 @@ from app.models import (
     ArchitectureComponent,
     ClarificationQuestion,
     Project,
+    ProjectCapability,
     ProjectRelationship,
     ProjectWorkflow,
     QuestionnaireDraft,
@@ -20,6 +21,7 @@ from app.services.architecture import (
     resolve_project_architecture,
     verify_architecture_candidates,
 )
+from app.services.capabilities import verify_capability_candidates
 from app.services.readiness import project_readiness
 
 
@@ -118,6 +120,121 @@ def test_project_graph_propagates_hard_blockers_downstream_with_paths():
             for node in graph["nodes"] if node["type"] == "component"
         )
     engine.dispose()
+
+
+def test_semantic_capability_proposal_is_evidence_linked_and_persisted_as_reviewable():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Shared workspace product")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="teams create shared workspaces",
+            title="Teams create shared workspaces",
+            description="Small teams can create shared workspaces.",
+            category="collaboration",
+            status="confirmed",
+            kind="requirement",
+            evidence=[{
+                "source_id": "source-1",
+                "quote": "Small teams can create shared workspaces",
+                "verified": True,
+            }],
+            origin="ai",
+            disposition="included",
+        )
+        db.add(requirement)
+        db.flush()
+        candidate = AnalysisCandidate.model_validate({
+            "requirements": [{
+                "title": "Teams create shared workspaces",
+                "description": "Small teams can create shared workspaces.",
+                "category": "collaboration",
+                "status": "confirmed",
+                "evidence": [{"quote": "Small teams can create shared workspaces"}],
+            }],
+            "capabilities": [{
+                "key": "shared_workspace_management",
+                "label": "Shared workspace management",
+                "description": "Create and manage shared spaces for small teams.",
+                "supporting_requirement_titles": ["Teams create shared workspaces"],
+                "evidence": [{"quote": "Small teams can create shared workspaces"}],
+                "origin": "explicit",
+            }]
+        })
+        verified, review = verify_capability_candidates(
+            candidate,
+            "source-1",
+            "Small teams can create shared workspaces.",
+            {requirement_identity("Teams create shared workspaces"): requirement.id},
+        )
+
+        assert review == []
+        assert verified[0]["key"] == "project_shared_workspace_management"
+        assert verified[0]["requirement_ids"] == [requirement.id]
+        assert verified[0]["review_state"] == "required"
+
+        resolve_project_architecture(
+            db,
+            project,
+            domain_keys=["general"],
+            semantic_capabilities=verified,
+        )
+        db.flush()
+        persisted = db.scalar(
+            select(ProjectCapability).where(
+                ProjectCapability.project_id == project.id,
+                ProjectCapability.capability_key == "project_shared_workspace_management",
+            )
+        )
+        graph = project_graph(db, project.id)
+
+        assert persisted is not None
+        assert persisted.active is True
+        assert persisted.provenance == "ai_explicit"
+        assert persisted.review_state == "required"
+        node = next(item for item in graph["nodes"] if item["id"] == persisted.id)
+        assert node["label"] == "Shared workspace management"
+        assert node["review_status"] == "required"
+        assert any(
+            edge["source"] == requirement.id and edge["target"] == persisted.id
+            for edge in graph["edges"]
+        )
+    engine.dispose()
+
+
+def test_semantic_capability_cannot_activate_from_an_explicitly_excluded_requirement():
+    source = "We do not want online payments in the first version."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Online payments",
+            "status": "confirmed",
+            "disposition": "included",
+            "evidence": [{"quote": "do not want online payments"}],
+        }],
+        "capabilities": [{
+            "key": "online_payments",
+            "label": "Online payments",
+            "description": "Accept payments over the internet.",
+            "registry_key": "online_payments",
+            "supporting_requirement_titles": ["Online payments"],
+            "evidence": [{"quote": "do not want online payments"}],
+            "origin": "explicit",
+        }],
+    })
+
+    verified, review = verify_capability_candidates(
+        candidate,
+        "source-1",
+        source,
+        {requirement_identity("Online payments"): "requirement-1"},
+    )
+
+    assert verified == []
+    assert review
+    assert "not persisted" in review[-1]["reason"]
 
 
 def test_component_blocker_uses_stable_requirement_identity_after_title_edit():

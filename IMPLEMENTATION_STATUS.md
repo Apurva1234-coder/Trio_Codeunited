@@ -2,6 +2,19 @@
 
 Last updated: 2026-12-18
 
+## Requirement discovery and decision intelligence V3 — current implementation slice (2026-12-18)
+
+- Added an explicit `Requirement.kind` contract so user-requested behavior and choices needed to implement that behavior remain distinguishable. The additive migration also extends project capabilities with a display label, semantic description, source evidence, and review state.
+- Finite domain decisions now carry canonical answer values and reviewed language aliases. The backend resolves them only from source-supported values; broad product categories, negation, uncertain wording, and alternatives do not become a specific confirmed decision. The mobile-app case now leaves Android/iOS selection open until a platform is stated.
+- Added a semantic capability candidate contract and project-scoped validator. It checks source and requirement references, quotation presence, support alignment, exclusions, and conflicts. Known capabilities are normalized; valid unknowns remain review-required project proposals and do not alter the global registry.
+- Added reusable registry coverage for account sign-in method, storage entitlement behavior, and recurring billing collection. Monthly paid storage can therefore expose separate decisions and architecture blockers even when Gemini misses the storage-entitlement capability. Payment integration is not inferred from recurring billing alone.
+- Added registry-versioned cache identity and updated the prompt context with reviewed capability/component registries. Updated workspace labels and architecture inspection to distinguish decisions and show evidence for semantic capability proposals.
+- Live Gemini Lite integration succeeded after simplifying provider JSON schema constraints (Pydantic validation remains authoritative after the response). A persisted end-to-end team-storage API run returned HTTP 200; recurring billing, membership, storage-entitlement proposals, two relevant missing decisions, and corresponding blocked components were persisted. Direct model samples still missed storage entitlements, which the deterministic registry recovered. This is a few scenario checks, not a held-out semantic evaluation or measured accuracy claim.
+- Verification: backend Ruff passed; full SQLite suite `94 passed, 1 skipped` (the opt-in PostgreSQL test was skipped in that run), with one existing Starlette/httpx deprecation warning. A separate disposable PostgreSQL 17 test database ran concurrency/rollback integration (`1 passed`); a separate fresh PostgreSQL 17 database completed Alembic upgrade to `48c2f317a9d1` and `alembic check` reported no drift. Frontend lint, TypeScript check, production build, and Playwright passed (`5 passed`), including 5/15/30/55-node graph layout stress. `git diff --check` passed.
+- Known limitations: finite answer extraction and negation checks are conservative alias-based rules, not general semantic entailment; the Gemini capability candidate still needs broader held-out and human-reviewed evaluation; unfamiliar capabilities remain review-required; workflow-driven expansion and multilingual/multimodal input are outside this slice.
+
+See [Requirement Discovery V3 evaluation notes](docs/evaluation/REQUIREMENT_DISCOVERY_V3.md) for the live scenario and its limitations.
+
 ## Evaluation correction and reliability follow-up (2026-12-18)
 
 - Rebuilt the benchmark approaches so Gemini-only disables registry augmentation/components, registry-only makes no model call, and hybrid combines both. All approaches now execute through isolated persisted application workflows; scoring inspects persisted requirements, components, final questions, graph edges and readiness.

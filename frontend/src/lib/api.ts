@@ -18,6 +18,7 @@ export type Requirement = {
   description: string;
   category: string;
   status: Status;
+  kind: "requirement" | "decision";
   applicability: "applicable" | "conditional" | "not_applicable" | "undecided";
   activation_reason: string;
   parent_requirement_ids: string[];

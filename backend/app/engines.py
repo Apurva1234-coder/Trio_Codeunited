@@ -4,8 +4,8 @@ from hashlib import sha256
 
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-HARNESS_VERSION = "0.8.1"
-SCHEMA_VERSION = "0.8.1"
+HARNESS_VERSION = "0.10.0"
+SCHEMA_VERSION = "0.10.0"
 UNCERTAINTY_PATTERN = re.compile(
     r"\b(?:not sure|unsure|undecided|unclear|not decided|not specified|not clear|maybe|might|possibly|whether)\b",
     re.IGNORECASE,
@@ -41,8 +41,16 @@ def requirement_identity(title: str) -> str:
     return " ".join(tokens)[:240]
 
 
-def make_cache_key(project_id: str, source_hash: str, model_id: str) -> str:
-    raw = f"{project_id}:{source_hash}:initial_extraction:{model_id}:{HARNESS_VERSION}:{SCHEMA_VERSION}"
+def make_cache_key(
+    project_id: str,
+    source_hash: str,
+    model_id: str,
+    registry_version: str = "",
+) -> str:
+    raw = (
+        f"{project_id}:{source_hash}:initial_extraction:{model_id}:"
+        f"{HARNESS_VERSION}:{SCHEMA_VERSION}:{registry_version}"
+    )
     return sha256(raw.encode()).hexdigest()
 
 
@@ -163,12 +171,31 @@ def verify_requirements(
                 "or acceptance criteria are not yet defined."
             )
 
+        canonical_value = item.canonical_value if status == "confirmed" else None
+        if item.kind != "decision":
+            canonical_value = None
+        elif canonical_value is not None:
+            quote_text = " ".join(record["quote"] for record in evidence).casefold()
+            values = canonical_value if isinstance(canonical_value, list) else [canonical_value]
+            unsupported_values = [
+                value for value in values
+                if str(value).strip().casefold() not in quote_text
+            ]
+            if unsupported_values:
+                status = "unclear"
+                canonical_value = None
+                semantic_note = (
+                    "The proposed decision value could not be located in its verified source evidence."
+                )
+
         row = {
             "identity_key": identity_key,
             "title": item.title.strip(),
             "description": item.description.strip(),
             "category": item.category.strip().lower() or "general",
             "status": status,
+            "kind": item.kind,
+            "canonical_value": canonical_value,
             "importance": item.importance
             if item.importance in {"low", "medium", "high", "critical"}
             else "medium",
@@ -375,6 +402,7 @@ def requirement_read(row) -> RequirementRead:
         description=row.description,
         category=row.category,
         status=row.status,
+        kind=row.kind,
         applicability=row.applicability or "applicable",
         activation_reason=row.activation_reason or "",
         parent_requirement_ids=row.parent_requirement_ids or [],

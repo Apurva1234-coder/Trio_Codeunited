@@ -9,6 +9,7 @@ from app.models import Project, Requirement
 from app.registries.schemas import ActivationCondition
 from app.registries.service import QUESTION_TEMPLATE_REGISTRY
 from app.schemas import AnalysisCandidate
+from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.discovery import (
     _condition_value,
     expand_capability_requirements,
@@ -99,6 +100,116 @@ def test_unknown_activation_stays_conditional_and_does_not_claim_readiness():
         assert "online_payments" not in result.active_capabilities
         assert len(children) == 3
         assert all(row.applicability == "conditional" for row in children)
+    engine.dispose()
+
+
+def test_accounts_capability_separates_account_need_from_sign_in_method():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Account method decision test")
+        db.add(project)
+        db.flush()
+        db.add(Requirement(
+            project_id=project.id,
+            identity_key="user account",
+            title="User accounts",
+            description="People need an account.",
+            category="accounts",
+            status="confirmed",
+            kind="decision",
+            canonical_value="accounts_required",
+            importance="medium",
+            decision_owner="client",
+            evidence=[{"quote": "Users need an account."}],
+            origin="client",
+            disposition="included",
+            review_state="clear",
+        ))
+        db.flush()
+
+        expansion = expand_capability_requirements(db, project.id)
+        sign_in = db.scalar(select(Requirement).where(
+            Requirement.project_id == project.id,
+            Requirement.identity_key == "sign in method",
+        ))
+
+        assert "accounts" in expansion.active_capabilities
+        assert sign_in is not None
+        assert sign_in.kind == "decision"
+        assert sign_in.status == "missing"
+        assert sign_in.applicability == "applicable"
+
+        questions = build_questions(
+            AnalysisCandidate(),
+            [{
+                "id": sign_in.id,
+                "identity_key": sign_in.identity_key,
+                "title": sign_in.title,
+                "status": sign_in.status,
+                "applicability": sign_in.applicability,
+                "disposition": sign_in.disposition,
+                "importance": sign_in.importance,
+            }],
+            question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+        )
+        assert questions[0]["text"] == "How should people sign in to their account?"
+    engine.dispose()
+
+
+def test_paid_storage_expands_to_billing_and_storage_decisions_and_components():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Paid team storage")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="pay monthly for additional storage",
+            title="Pay monthly for additional storage",
+            description="Teams pay monthly to add storage.",
+            category="commercial",
+            status="confirmed",
+            kind="requirement",
+            importance="high",
+            decision_owner="client",
+            evidence=[{"source_id": "source-1", "quote": "pay monthly for additional storage", "verified": True}],
+            origin="ai",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add(requirement)
+        db.flush()
+
+        expansion = expand_capability_requirements(db, project.id)
+        decisions = {
+            row.identity_key: row
+            for row in db.scalars(select(Requirement).where(
+                Requirement.project_id == project.id,
+            )).all()
+        }
+        resolve_project_architecture(db, project, domain_keys=["general"])
+        graph = project_graph(db, project.id)
+        component_labels = {
+            node["label"] for node in graph["nodes"] if node["type"] == "component"
+        }
+
+        assert {"recurring_billing", "storage_entitlements"}.issubset(
+            set(expansion.active_capabilities)
+        )
+        assert decisions["billing collection method"].kind == "decision"
+        assert decisions["billing collection method"].status == "missing"
+        assert decisions["storage limit behavior"].kind == "decision"
+        assert decisions["storage limit behavior"].status == "missing"
+        assert "Recurring billing management" in component_labels
+        assert "Storage allowance management" in component_labels
+        blocking_decisions = {
+            graph_node["label"]
+            for blocker in graph["blockers"]
+            if (graph_node := next(
+                node for node in graph["nodes"] if node["id"] == blocker["requirement_id"]
+            ))
+        }
+        assert {"Billing collection method", "Storage limit behavior"}.issubset(blocking_decisions)
     engine.dispose()
 
 

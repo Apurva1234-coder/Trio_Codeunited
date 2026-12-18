@@ -21,11 +21,28 @@ class ProviderFailure(Exception):
 
 
 def analysis_response_schema() -> dict:
-    """Keep the novel-architecture decision explicit in structured model output."""
+    """Keep extraction structured without overconstraining Gemini's schema engine.
+
+    Pydantic applies the full length constraints after generation. Gemini rejects the
+    nested candidate schema when every array has a large ``maxItems`` state space, so
+    array cardinality limits are enforced at validation time rather than provider time.
+    """
     schema = AnalysisCandidate.model_json_schema()
     required = set(schema.get("required", []))
     required.add("architecture_components")
+    required.add("capabilities")
     schema["required"] = sorted(required)
+
+    def remove_array_limits(value) -> None:
+        if isinstance(value, dict):
+            value.pop("maxItems", None)
+            for child in value.values():
+                remove_array_limits(child)
+        elif isinstance(value, list):
+            for child in value:
+                remove_array_limits(child)
+
+    remove_array_limits(schema)
     return schema
 
 

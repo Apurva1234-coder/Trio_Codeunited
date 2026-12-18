@@ -161,7 +161,57 @@ def _slot_for_candidate(candidate_item, domain):
 
 
 def _source_mentions_slot(source_text: str, slot) -> bool:
+    if slot.decision_value_aliases:
+        return bool(_decision_value_evidence(source_text, slot)[0])
     return any(_contains_phrase(source_text, alias) for alias in (slot.title, *slot.aliases))
+
+
+def _decision_value_evidence(source_text: str, slot) -> tuple[list[str], list[str], bool]:
+    """Resolve only explicit values in source text for finite-value decisions.
+
+    A product label such as "mobile app" cannot resolve the separate platform choice.
+    The function returns canonical values, exact source sentences, and whether the
+    source presents mutually exclusive values as an unresolved choice.
+    """
+    found: dict[str, str] = {}
+    ambiguous_choice = False
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+|\n+", source_text) if part.strip()]
+    negative = re.compile(r"\b(?:not|no|without|never|excluding|exclude|avoid|do not|don t|doesn t|won t)\b")
+    for sentence in sentences:
+        normalized_sentence = f" {_normalize(sentence)} "
+        sentence_values: set[str] = set()
+        for value, aliases in slot.decision_value_aliases.items():
+            for alias in aliases:
+                normalized_alias = _normalize(alias)
+                marker = f" {normalized_alias} "
+                position = normalized_sentence.find(marker)
+                if position < 0:
+                    continue
+                left = normalized_sentence.rfind(",", 0, position)
+                right = normalized_sentence.find(",", position + len(marker))
+                context_start = left + 1 if left >= 0 else 0
+                context_end = right if right >= 0 else len(normalized_sentence)
+                context = normalized_sentence[context_start:context_end]
+                alias_is_explicitly_negative = bool(
+                    re.match(r"^(?:no |without |do not |don t |doesn t |won t )", normalized_alias)
+                )
+                if not alias_is_explicitly_negative and negative.search(context):
+                    continue
+                # Store the smallest exact source phrase that supports the value. This
+                # keeps evidence useful while retaining original casing and punctuation.
+                original_alias = re.search(
+                    r"\b" + r"\s+".join(re.escape(part) for part in alias.split()) + r"\b",
+                    sentence,
+                    re.IGNORECASE,
+                )
+                found[value] = original_alias.group(0) if original_alias else sentence
+                sentence_values.add(value)
+                break
+        if len(sentence_values) > 1 and re.search(r"\bor\b", sentence, re.IGNORECASE):
+            ambiguous_choice = True
+    values = sorted(found)
+    evidence = sorted(set(found.values()))
+    return values, evidence, ambiguous_choice
 
 
 def augment_analysis_candidate(
@@ -263,18 +313,89 @@ def augment_analysis_candidate(
         if existing:
             output_item["category"] = existing["category"]
             title_aliases[_normalize(source_item.title)] = source_item.title
-            continue
+            if not any(
+                _candidate_mentions_slot(source_item, slot)
+                and slot.decision_value_aliases
+                for slot in applicable_slots
+            ):
+                continue
         matches = [slot for slot in applicable_slots if _candidate_mentions_slot(source_item, slot)]
         slot = matches[0] if len(matches) == 1 else None
         if slot:
             title_aliases[_normalize(source_item.title)] = slot.title
             output_item["title"] = slot.title
             output_item["category"] = slot.category
+            output_item["kind"] = slot.kind
+            # Never trust a model-supplied canonical value. Finite-value decisions
+            # are resolved only from an explicit value found in the original source.
+            output_item["canonical_value"] = None
+            if slot.decision_value_aliases:
+                values, quotes, ambiguous_choice = _decision_value_evidence(source_text, slot)
+                disposition, uncertainty = infer_disposition(
+                    slot.title, source_text, source_item.disposition
+                )
+                if disposition in {"excluded", "conflicting"}:
+                    output_item["status"] = "confirmed" if disposition == "excluded" else "unclear"
+                    output_item["disposition"] = disposition
+                    output_item["uncertainty_reason"] = uncertainty
+                    output_item["evidence"] = [
+                        {"quote": quote, "source_id": evidence.source_id}
+                        for evidence in source_item.evidence
+                        if (quote := evidence.quote.strip()) and quote in source_text
+                    ]
+                elif values and not ambiguous_choice:
+                    output_item["status"] = "confirmed"
+                    output_item["canonical_value"] = values[0] if len(values) == 1 else values
+                    output_item["disposition"] = "included"
+                    output_item["uncertainty_reason"] = None
+                    output_item["evidence"] = [
+                        {"quote": quote, "source_id": source_item.evidence[0].source_id if source_item.evidence else None}
+                        for quote in quotes
+                    ]
+                else:
+                    output_item["status"] = "unclear" if ambiguous_choice or disposition == "uncertain" else "missing"
+                    output_item["canonical_value"] = None
+                    output_item["disposition"] = "uncertain" if output_item["status"] == "unclear" else "included"
+                    output_item["uncertainty_reason"] = (
+                        "The source mentions more than one possible value without choosing one."
+                        if ambiguous_choice
+                        else uncertainty or "The product type is known, but this specific decision is not resolved."
+                    )
+                    output_item["evidence"] = (
+                        [{"quote": quote} for quote in quotes]
+                        if output_item["status"] == "unclear"
+                        else []
+                    )
     for question in candidate_data["questions"]:
         question["related_titles"] = [
             title_aliases.get(_normalize(title), title)
             for title in question.get("related_titles", [])
         ]
+
+    for slot in applicable_slots:
+        if not slot.decision_value_aliases:
+            continue
+        matched_items = [
+            (source_item, output_item)
+            for source_item, output_item in zip(candidate.requirements, candidate_data["requirements"])
+            if _candidate_mentions_slot(source_item, slot)
+        ]
+        if len(matched_items) != 1 or matched_items[0][1]["status"] not in {"missing", "unclear"}:
+            continue
+        if any(
+            any(requirement_identity(title) == requirement_identity(slot.title)
+                for title in question.get("related_titles", []))
+            for question in candidate_data["questions"]
+        ):
+            continue
+        generated_questions.append(
+            {
+                "text": slot.question,
+                "why_it_matters": slot.why_it_matters,
+                "priority": slot.importance,
+                "related_titles": [slot.title],
+            }
+        )
 
     for slot in applicable_slots:
         if slot.requires_any_capability and not capability_keys.intersection(
@@ -291,6 +412,7 @@ def augment_analysis_candidate(
                         "title": slot.title,
                         "description": objective,
                         "category": slot.category,
+                        "kind": slot.kind,
                         "status": "confirmed",
                         "importance": slot.importance,
                         "decision_owner": "client",
@@ -310,6 +432,38 @@ def augment_analysis_candidate(
                     }
                 )
             continue
+        if slot.decision_value_aliases:
+            values, quotes, ambiguous_choice = _decision_value_evidence(source_text, slot)
+            if values:
+                generated_requirements.append(
+                    {
+                        "title": slot.title,
+                        "description": slot.description,
+                        "category": slot.category,
+                        "kind": slot.kind,
+                        "status": "unclear" if ambiguous_choice else "confirmed",
+                        "importance": slot.importance,
+                        "decision_owner": "client",
+                        "canonical_value": None if ambiguous_choice else values[0] if len(values) == 1 else values,
+                        "evidence": [{"quote": quote} for quote in quotes],
+                        "uncertainty_reason": (
+                            "The source mentions more than one possible value without choosing one."
+                            if ambiguous_choice else None
+                        ),
+                        "disposition": "uncertain" if ambiguous_choice else "included",
+                    }
+                )
+                generated_questions.extend(
+                    [{
+                        "text": slot.question,
+                        "why_it_matters": slot.why_it_matters,
+                        "priority": slot.importance,
+                        "related_titles": [slot.title],
+                    }]
+                    if ambiguous_choice else []
+                )
+                continue
+
         if _source_mentions_slot(source_text, slot):
             review_items.append(
                 {
@@ -327,10 +481,12 @@ def augment_analysis_candidate(
                 "title": slot.title,
                 "description": slot.description,
                 "category": slot.category,
+                "kind": slot.kind,
                 "status": "missing",
                 "importance": slot.importance,
                 "decision_owner": "client",
                 "evidence": [],
+                "canonical_value": None,
                 "uncertainty_reason": "This applicable decision was not specified in the source.",
                 "disposition": "included",
             }

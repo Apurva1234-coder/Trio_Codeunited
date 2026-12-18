@@ -170,6 +170,7 @@ def test_cache_key_is_version_and_project_scoped():
     assert baseline != make_cache_key("project-b", "hash", "model-a")
     assert baseline != make_cache_key("project-a", "other-hash", "model-a")
     assert baseline != make_cache_key("project-a", "hash", "model-b")
+    assert baseline != make_cache_key("project-a", "hash", "model-a", "capabilities-2")
 
 
 def test_deliverables_require_an_exact_source_quote():

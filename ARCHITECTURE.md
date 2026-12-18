@@ -9,6 +9,8 @@ Next.js workspace
       -> Gemini structured candidate analysis
       -> exact quotation and basic source-semantics verification
           -> validated versioned domain and capability registries
+          -> semantically proposed capability candidates with source-backed validation
+          -> finite decision values kept separate from broad product categories
           -> canonical domain aliases and conditional missing-decision slots
           -> bounded three-valued capability expansion with stable derived decisions
           -> client-language clarification templates
@@ -52,6 +54,16 @@ The API supports authenticated project creation/listing, text analysis, brief re
 Registered components continue to resolve deterministically from current project domains and capabilities. The initial Gemini analysis may additionally propose a small set of custom logical components. The backend rejects proposals without validated requirement references or exact source quotations, omits invalid dependency edges, flags unresolved links and hard-dependency cycles for review, and persists accepted components with `provenance=ai` and `status=proposed`. Relationship types distinguish hard dependencies, optional dependencies, conditional relationships, and integrations. Only hard dependency paths propagate blockers. Recalculation retains reviewed relationship choices and evidence, deactivates custom components whose supporting requirements are no longer in scope, and requires renewed review if an approved proposal later becomes active again.
 
 Component readiness is derived independently from proposal approval. A component can be blocked by unresolved prerequisite decisions, awaiting clarification, awaiting developer review, ready to develop, rejected, or unassessed. Unknown support does not count as ready. The graph API links blocker traces to active clarification question text.
+
+### Semantic capabilities and specific decisions
+
+The analysis schema distinguishes requirements from decisions and includes project-scoped semantic capability candidates. Gemini proposals are candidates only: the backend checks that their source references belong to the analyzed project, quotations occur in preserved source text, and they link to reconciled requirements. Known registry matches reuse a canonical capability identity; validated unfamiliar candidates remain project scoped and review required. They do not mutate the shared registry.
+
+Requirements have an explicit `kind` (`requirement` or `decision`). A broad product category does not resolve a narrower finite choice: identifying a mobile application does not choose Android or iOS. For registry decisions with finite canonical values, the backend maps reviewed source aliases to those values, checks local negation and uncertainty, and treats unsupported model values as unresolved. These evidence checks are conservative text rules, not general semantic entailment; ambiguous language still needs human review.
+
+The extraction cache includes model, harness, schema, and registry versions. Registry-derived decisions and architecture are reconciled after cache retrieval so a registry change can update derived state without treating old cached candidates as authoritative project state.
+
+For team products, the reviewed registry can derive separate recurring-billing and storage-entitlement decisions from monthly paid storage language. A payment integration is not inferred solely from recurring billing; a specific online payment choice is needed before the payment integration component is proposed.
 
 The frontend uses ELK layered layout to display the persisted model through Architecture, Dependencies, Blockers, and Traceability views. Category icons are bundled from Lucide; unknown categories use a local fallback. The graph does not select implementation technologies. Custom proposals with dependencies on registered components that are inactive in the current project still require a clearer review path; this remains tracked work.
 - `QuestionnaireDraft` and `ClarificationQuestion`: stable question IDs, canonical answer options, requirement links, review edits, ordering, and a project revision reference.

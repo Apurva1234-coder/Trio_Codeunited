@@ -200,6 +200,9 @@ class Requirement(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     category: Mapped[str] = mapped_column(String(80), default="general")
     status: Mapped[str] = mapped_column(String(24), nullable=False)
+    kind: Mapped[str] = mapped_column(
+        String(24), default="requirement", server_default="requirement", nullable=False
+    )
     applicability: Mapped[str] = mapped_column(
         String(24), default="applicable", server_default="applicable", nullable=False
     )
@@ -283,8 +286,12 @@ class ProjectCapability(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
     capability_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    label: Mapped[str] = mapped_column(String(160), default="", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    evidence: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     requirement_ids: Mapped[list] = mapped_column(json_type, default=list)
     provenance: Mapped[str] = mapped_column(String(24), default="evidence")
+    review_state: Mapped[str] = mapped_column(String(24), default="clear", nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
 

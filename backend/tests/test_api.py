@@ -277,6 +277,15 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
                     "objective": "Sell handmade ceramics online.",
                     "requirements": [
                         {
+                            "title": "Supported mobile platforms",
+                            "description": "The application will run on supported mobile platforms.",
+                            "category": "platform",
+                            "kind": "decision",
+                            "status": "confirmed",
+                            "canonical_value": "mobile_application",
+                            "evidence": [{"quote": "mobile app"}],
+                        },
+                        {
                             "title": "Online payments",
                             "status": "confirmed",
                             "evidence": [{"quote": "pay online"}],
@@ -421,6 +430,7 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
         assert brief["project_type"] == "mobile_application"
         by_title = {item["title"]: item for item in brief["requirements"]}
         assert by_title["Supported mobile platforms"]["status"] == "missing"
+        assert by_title["Supported mobile platforms"]["canonical_value"] is None
         assert by_title["Image editing approach"]["status"] == "missing"
         assert not any("payment" in title.casefold() for title in by_title)
         assert not any("account" in title.casefold() for title in by_title)
@@ -488,6 +498,90 @@ def test_domain_rules_are_connected_to_the_persisted_text_analysis_workflow(monk
             "brief_draft_updated",
         ]
 
+
+def test_semantic_capabilities_persist_from_evidence_to_the_project_graph(monkeypatch):
+    source_text = (
+        "Small teams can create shared workspaces, invite colleagues, and pay monthly "
+        "for additional storage. Workspace owners can remove members."
+    )
+
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate({
+                "project_type": "collaboration platform",
+                "requirements": [
+                    {
+                        "title": "Create shared workspaces",
+                        "status": "confirmed",
+                        "evidence": [{"quote": "create shared workspaces"}],
+                    },
+                    {
+                        "title": "Invite colleagues",
+                        "status": "confirmed",
+                        "evidence": [{"quote": "invite colleagues"}],
+                    },
+                    {
+                        "title": "Pay monthly for additional storage",
+                        "status": "confirmed",
+                        "kind": "requirement",
+                        "evidence": [{"quote": "pay monthly for additional storage"}],
+                    },
+                    {
+                        "title": "Workspace owners remove members",
+                        "status": "confirmed",
+                        "evidence": [{"quote": "Workspace owners can remove members"}],
+                    },
+                ],
+                "capabilities": [
+                    {
+                        "key": "shared_workspace_management",
+                        "label": "Shared workspace management",
+                        "description": "Create and manage shared spaces for small teams.",
+                        "supporting_requirement_titles": ["Create shared workspaces"],
+                        "evidence": [{"quote": "create shared workspaces"}],
+                        "origin": "explicit",
+                    },
+                    {
+                        "key": "recurring_storage_entitlements",
+                        "label": "Recurring storage entitlements",
+                        "description": "Charge regularly for storage and apply the purchased allowance.",
+                        "supporting_requirement_titles": ["Pay monthly for additional storage"],
+                        "evidence": [{"quote": "pay monthly for additional storage"}],
+                        "origin": "explicit",
+                    },
+                ],
+            }),
+            "test-model",
+            20,
+            10,
+            1,
+        )
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post(
+            "/api/v1/projects", json={"name": "Shared storage workspace"}
+        ).json()
+        response = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": source_text},
+        )
+        assert response.status_code == 200
+        graph = client.get(f"/api/v1/projects/{project['id']}/architecture")
+        assert graph.status_code == 200
+        capability_nodes = {
+            item["label"]: item
+            for item in graph.json()["nodes"]
+            if item["type"] == "capability"
+        }
+        assert "Shared workspace management" in capability_nodes
+        assert "Recurring storage entitlements" in capability_nodes
+        assert capability_nodes["Shared workspace management"]["review_status"] == "required"
+        node_ids = {item["id"] for item in graph.json()["nodes"]}
+        assert all(
+            edge["source"] in node_ids and edge["target"] in node_ids
+            for edge in graph.json()["edges"]
+        )
 
 def test_verified_secondary_domain_composes_architecture_components(monkeypatch):
     async def fake_analysis(_source_text):

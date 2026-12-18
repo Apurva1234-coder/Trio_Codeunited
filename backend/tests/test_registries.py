@@ -214,13 +214,65 @@ def test_secondary_domain_requires_registry_signal_and_verified_source_evidence(
     assert any("reviewed signal" in item["reason"] for item in unsupported.review_items)
 
 
-def test_source_mention_omitted_by_extraction_is_flagged_for_review_not_marked_missing():
+def test_specific_platform_is_discovered_even_when_extraction_omits_it():
     source = "Please make an Android app for our customers."
     result = augment_analysis_candidate(_candidate("mobile app"), source)
 
     platform = [item for item in result.candidate.requirements if item.title == "Supported mobile platforms"]
-    assert platform == []
-    assert any(item["title"] == "Supported mobile platforms" for item in result.review_items)
+    assert len(platform) == 1
+    assert platform[0].kind == "decision"
+    assert platform[0].status.value == "confirmed"
+    assert platform[0].canonical_value == "android"
+    assert platform[0].evidence[0].quote == "Android"
+
+
+def test_broad_mobile_product_category_never_confirms_supported_platforms():
+    source = "I want a mobile app where people can create stickers by editing their own photos."
+    candidate = _candidate("mobile app", [{
+        "title": "Supported mobile platforms",
+        "description": "The mobile application must be available on supported platforms.",
+        "category": "platform",
+        "status": "confirmed",
+        "evidence": [{"quote": "mobile app"}],
+    }])
+
+    result = augment_analysis_candidate(candidate, source)
+    platform = next(
+        item for item in result.candidate.requirements
+        if item.title == "Supported mobile platforms"
+    )
+
+    assert platform.kind == "decision"
+    assert platform.status.value == "missing"
+    assert platform.canonical_value is None
+    assert any(
+        "Android phones" in question.text
+        for question in result.candidate.questions
+    )
+
+
+def test_platform_choice_with_or_remains_unresolved():
+    source = "The app should work on Android or iPhone."
+    result = augment_analysis_candidate(_candidate("mobile app"), source)
+    platform = next(
+        item for item in result.candidate.requirements
+        if item.title == "Supported mobile platforms"
+    )
+
+    assert platform.status.value == "unclear"
+    assert platform.canonical_value is None
+
+
+def test_negated_platform_is_not_treated_as_a_supported_value():
+    source = "Build a mobile app, but it should not support Android."
+    result = augment_analysis_candidate(_candidate("mobile app"), source)
+    platform = next(
+        item for item in result.candidate.requirements
+        if item.title == "Supported mobile platforms"
+    )
+
+    assert platform.status.value == "missing"
+    assert platform.canonical_value is None
 
 
 def test_unverifiable_extracted_objective_is_not_displayed_as_project_fact():

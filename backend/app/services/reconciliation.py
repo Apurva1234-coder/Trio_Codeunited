@@ -11,6 +11,8 @@ AI_FIELDS = {
     "description",
     "category",
     "status",
+    "kind",
+    "canonical_value",
     "importance",
     "decision_owner",
     "parent_goal_id",
@@ -185,6 +187,20 @@ def reconcile_requirements(
                     incoming_disposition,
                     summary,
                 )
+            elif (
+                row.kind == "decision"
+                and row.canonical_value is not None
+                and candidate.get("canonical_value") is not None
+                and row.canonical_value != candidate["canonical_value"]
+            ):
+                _record_conflict(
+                    db,
+                    row,
+                    source,
+                    old_disposition,
+                    incoming_disposition,
+                    "A new source gives a different value for this project decision. Review both sources before replacing the confirmed choice.",
+                )
             else:
                 for field in AI_FIELDS:
                     if field in manual_fields:
@@ -196,6 +212,10 @@ def reconcile_requirements(
                         field == "status"
                         and incoming_value == "missing"
                         and row.status in {"confirmed", "unclear"}
+                    ) and not (
+                        row.kind == "decision"
+                        and row.canonical_value is None
+                        and "status" not in manual_fields
                     ):
                         continue
                     if field in {"status", "disposition"} and not candidate.get("evidence"):

@@ -31,6 +31,7 @@ class CapabilityRequirementSlot(RegistryModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     identity: str = Field(min_length=2, max_length=240)
     title: str = Field(min_length=2, max_length=160)
+    kind: Literal["requirement", "decision"] = "decision"
     description: str = Field(default="", max_length=500)
     category: str = Field(default="general", min_length=1, max_length=80)
     importance: Literal["low", "medium", "high", "critical"] = "medium"
@@ -99,12 +100,14 @@ class CapabilityRegistry(RegistryModel):
 
 class RequirementSlot(RegistryModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    kind: Literal["requirement", "decision"] = "decision"
     title: str = Field(min_length=2, max_length=160)
     description: str = Field(default="", max_length=500)
     category: str = Field(default="general", min_length=1, max_length=80)
     importance: Literal["low", "medium", "high", "critical"] = "medium"
     aliases: list[str] = Field(default_factory=list)
     requires_any_capability: list[str] = Field(default_factory=list)
+    decision_value_aliases: dict[str, list[str]] = Field(default_factory=dict)
     question: str = Field(min_length=5, max_length=500)
     why_it_matters: str = Field(default="", max_length=500)
 
@@ -115,6 +118,14 @@ class RequirementSlot(RegistryModel):
         if any(not value for value in cleaned):
             raise ValueError("Requirement slot aliases cannot be blank.")
         return cleaned
+
+    @field_validator("decision_value_aliases")
+    @classmethod
+    def valid_decision_values(cls, values: dict[str, list[str]]) -> dict[str, list[str]]:
+        if any(not key.strip() or not aliases or any(not alias.strip() for alias in aliases)
+               for key, aliases in values.items()):
+            raise ValueError("Decision values and their evidence aliases cannot be blank.")
+        return values
 
 
 class DomainDefinition(RegistryModel):

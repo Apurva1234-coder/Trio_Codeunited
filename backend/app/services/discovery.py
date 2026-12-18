@@ -242,6 +242,7 @@ def expand_capability_requirements(
                     description=slot.description,
                     category=slot.category,
                     status="missing",
+                    kind=getattr(slot, "kind", "decision"),
                     applicability=applicability,
                     importance=slot.importance,
                     decision_owner=slot.decision_owner,

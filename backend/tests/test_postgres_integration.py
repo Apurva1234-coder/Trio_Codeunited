@@ -163,7 +163,10 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
         assert response.status_code == 500
         db = factory()
         assert (
-            db.scalar(select(Requirement.id).where(Requirement.project_id == project_id))
+            db.scalar(select(Requirement.id).where(
+                Requirement.project_id == project_id,
+                Requirement.title == "User accounts",
+            ))
             == stable_id
         )
         assert (

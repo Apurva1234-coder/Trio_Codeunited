@@ -95,3 +95,11 @@ Keep historical component requirement links, active support, and unresolved arch
 ## 2026-12-18 — Evaluate persisted outcomes with isolated baselines
 
 Compare Gemini-only, deterministic registry-only, and hybrid processing as separate projects through the same API and persistence workflow. Gemini-only must disable registry augmentation and registry architecture; registry-only must make no provider call. Score persisted requirements, components, relationships, and final questions rather than intermediate model candidates. Save the complete validated Pydantic candidate for provider-free replay. Keep lexical coverage explicitly labeled as a proxy and pair it with human review; exact quotation presence does not establish semantic support. Use isolated test data for PostgreSQL integration and never direct destructive integration tests at the configured application database.
+
+## 2026-12-18 — Keep broad requirements separate from finite decisions
+
+Persist an explicit requirement-versus-decision kind. A broad product category (for example, “mobile app”) cannot resolve a narrower implementation decision (for example, supported phone platforms). For finite registry decisions, require a source-supported canonical value before resolving the decision; use reviewed aliases conservatively and preserve unknown, negated, conflicting, or ambiguous values for clarification. This is a bounded evidence rule, not semantic entailment.
+
+## 2026-12-18 — Treat semantic capability extraction as a validated proposal
+
+Allow Gemini to propose project-scoped capabilities, but only accept candidates linked to canonical requirements and verified source excerpts from the same project. Normalize known meanings to registry identities; keep novel candidates review-required and do not mutate the global registry. The deterministic registry can add domain-specific missing decisions even when model capability recall is incomplete, while cache identity includes registry versions so derived state can be recalculated safely.

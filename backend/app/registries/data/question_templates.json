@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.3.1",
+  "registry_version": "1.3.4",
   "templates": [
     {
       "requirement_identity": "supported mobile platform",
@@ -435,6 +435,51 @@
           "value": "undecided",
           "label": "I'm not sure yet"
         }
+      ]
+    },
+    {
+      "requirement_identity": "sign in method",
+      "internal_intent": "Identify how account holders will sign in; the client chooses the experience while the developer selects the protocol.",
+      "text": "How should people sign in to their account?",
+      "why_it_matters": "The sign-in options shape how people access and recover their account.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "help_text": "The development team can recommend a secure implementation for the option you choose.",
+      "options": [
+        {"value": "email_password", "label": "Email address and password"},
+        {"value": "phone_code", "label": "Phone number and verification code"},
+        {"value": "google_account", "label": "Google account"},
+        {"value": "apple_account", "label": "Apple account"},
+        {"value": "other", "label": "Something else"},
+        {"value": "undecided", "label": "I'm not sure yet"}
+      ]
+    },
+    {
+      "requirement_identity": "storage limit behavior",
+      "internal_intent": "Determine the user-facing behavior when a person or workspace reaches its storage allowance.",
+      "text": "What should happen when a workspace reaches its storage limit?",
+      "why_it_matters": "This helps the team explain storage limits and decide whether people can continue working.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {"value": "warn_and_offer_more", "label": "Warn the team and let an owner add more storage"},
+        {"value": "warn_and_stop_uploads", "label": "Warn the team and stop new uploads until space is freed"},
+        {"value": "allow_overage", "label": "Let the team keep uploading and review extra usage later"},
+        {"value": "undecided", "label": "I'm not sure yet"}
+      ]
+    },
+    {
+      "requirement_identity": "billing collection method",
+      "internal_intent": "Determine how recurring charges should be collected without asking the client to select a payment provider or technical integration.",
+      "text": "How should recurring charges be collected?",
+      "why_it_matters": "The chosen process affects how customers pay and what billing steps the team needs to support.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {"value": "automatic_online_charge", "label": "Charge a saved payment method automatically"},
+        {"value": "send_invoice", "label": "Send an invoice for each billing period"},
+        {"value": "manual_collection", "label": "Collect payment another way outside the app"},
+        {"value": "undecided", "label": "I'm not sure yet"}
       ]
     }
   ]

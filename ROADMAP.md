@@ -108,3 +108,18 @@ These items describe current repository state; they are not a claim that they we
 - [ ] Complete held-out live Gemini component-discovery evaluation and document model quality across varied domains
 
 Current implementation and verification details are recorded in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
+## Requirement Discovery V3 — active slice
+
+- [x] Separate requirement records from explicit implementation decisions in the candidate and persisted contracts.
+- [x] Keep finite mobile platform choices unresolved unless source evidence supports Android/iOS values.
+- [x] Validate semantic capability proposals against project evidence and canonical requirements; preserve novel proposals as review-required and project-scoped.
+- [x] Add reusable account sign-in, recurring-billing collection, and storage-entitlement decisions with client-facing question templates.
+- [x] Avoid proposing a payment integration solely because recurring billing is present.
+- [x] Include domain, capability, and component registry versions in extraction cache identity.
+- [x] Show decision kind and semantic capability proposal evidence in the workspace.
+- [x] Exercise a persisted live Lite workflow for mobile platform selection and team storage/billing; document exact observations and limits in [the V3 evaluation notes](docs/evaluation/REQUIREMENT_DISCOVERY_V3.md).
+- [x] Run PostgreSQL concurrency/rollback, fresh migration/schema checks, frontend lint/typecheck/build, and Playwright verification for this slice.
+- [ ] Build a held-out, human-reviewed evaluation for requirement, capability, component, question, and dependency quality before claiming general semantic improvement.
+
+Multilingual, multimodal, and pricing work remain deferred until the text workflow’s semantic and persistence quality is evaluated more broadly.

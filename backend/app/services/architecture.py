@@ -272,6 +272,7 @@ def resolve_project_architecture(
     domain_key: str | None = None,
     domain_keys: list[str] | tuple[str, ...] | None = None,
     component_candidates: list[dict] | None = None,
+    semantic_capabilities: list[dict] | None = None,
     include_registry_components: bool = True,
 ) -> tuple[bool, list[str]]:
     """Persist a deterministic logical architecture from current canonical requirements."""
@@ -325,6 +326,37 @@ def resolve_project_architecture(
     capability_keys = capabilities_for_requirements(active_evidence) | {
         key for row in derived_requirements for key in (row.active_parent_capability_keys or [])
     }
+    semantic_by_key = {item["key"]: item for item in (semantic_capabilities or [])}
+    active_requirement_ids = {
+        row.id for row in requirements
+        if row.applicability == "applicable"
+        and row.disposition not in {"excluded", "conflicting"}
+        and row.status != "missing"
+    }
+    # Preserve validated semantic proposals across later source analyses while their
+    # supporting requirements remain in scope. The registry remains authoritative for
+    # component triggers; project-scoped capabilities never mutate it.
+    for row in db.scalars(
+        select(ProjectCapability).where(ProjectCapability.project_id == project.id)
+    ).all():
+        if row.provenance.startswith("ai_"):
+            supported = set(row.requirement_ids or []) & active_requirement_ids
+            if supported and row.review_state != "rejected":
+                capability_keys.add(row.capability_key)
+                if row.capability_key not in semantic_by_key:
+                    semantic_by_key[row.capability_key] = {
+                        "key": row.capability_key,
+                        "label": row.label or row.capability_key.replace("_", " ").title(),
+                        "description": row.description,
+                        "requirement_ids": sorted(supported),
+                        "evidence": row.evidence or [],
+                        "provenance": row.provenance,
+                        "review_state": row.review_state,
+                    }
+    capability_keys.update(
+        key for key, item in semantic_by_key.items()
+        if item.get("review_state") != "rejected"
+    )
     requirement_ids_by_capability: dict[str, list[str]] = {key: [] for key in capability_keys}
     # Keep the trace from a normalized capability to every supporting canonical requirement.
     for item in active_evidence:
@@ -337,6 +369,12 @@ def resolve_project_architecture(
         for key in row.active_parent_capability_keys or []:
             if key in requirement_ids_by_capability:
                 requirement_ids_by_capability[key].append(row.id)
+    for key, semantic in semantic_by_key.items():
+        requirement_ids_by_capability.setdefault(key, [])
+        requirement_ids_by_capability[key] = sorted(
+            set(requirement_ids_by_capability[key])
+            | set(semantic.get("requirement_ids", []))
+        )
 
     existing_capabilities = {
         row.capability_key: row for row in db.scalars(
@@ -346,21 +384,64 @@ def resolve_project_architecture(
     changed_ids: list[str] = []
     for row in existing_capabilities.values():
         active = row.capability_key in capability_keys
+        if row.provenance.startswith("ai_"):
+            active = active and row.review_state != "rejected"
         if row.active != active:
             row.active = active
             changed_ids.append(row.id)
     for key in sorted(capability_keys):
         ids = sorted(set(requirement_ids_by_capability[key]))
         row = existing_capabilities.get(key)
+        semantic = semantic_by_key.get(key)
+        display_label = semantic["label"] if semantic else key.replace("_", " ").title()
+        display_description = semantic.get("description", "") if semantic else ""
+        support_ids = sorted(set(ids) | set(semantic.get("requirement_ids", []) if semantic else []))
         if row is None:
-            row = ProjectCapability(project_id=project.id, capability_key=key, requirement_ids=ids)
+            row = ProjectCapability(
+                project_id=project.id,
+                capability_key=key,
+                label=display_label,
+                description=display_description,
+                evidence=semantic.get("evidence", []) if semantic else [],
+                requirement_ids=support_ids,
+                provenance=semantic.get("provenance", "evidence") if semantic else "evidence",
+                review_state=semantic.get("review_state", "clear") if semantic else "clear",
+            )
             db.add(row)
             db.flush()
             existing_capabilities[key] = row
             changed_ids.append(row.id)
-        elif not row.active or sorted(row.requirement_ids or []) != ids:
-            row.requirement_ids = ids
+        elif (
+            not row.active
+            or sorted(row.requirement_ids or []) != support_ids
+            or (semantic and (
+                row.label != display_label
+                or row.description != display_description
+                or row.evidence != semantic.get("evidence", [])
+                or row.provenance != semantic.get("provenance")
+                or row.review_state != semantic.get("review_state")
+            ))
+        ):
+            row.requirement_ids = support_ids
             row.active = True
+            if semantic:
+                reviewed = row.review_state in {"approved", "rejected"}
+                if not reviewed:
+                    row.label = display_label
+                    row.description = display_description
+                existing_evidence = {
+                    (entry.get("source_id"), entry.get("quote")): entry
+                    for entry in (row.evidence or [])
+                }
+                existing_evidence.update({
+                    (entry.get("source_id"), entry.get("quote")): entry
+                    for entry in semantic.get("evidence", [])
+                })
+                row.evidence = list(existing_evidence.values())
+                row.provenance = semantic.get("provenance", row.provenance)
+                # A human review decision is durable across repeated analysis.
+                if row.review_state not in {"approved", "rejected"}:
+                    row.review_state = semantic.get("review_state", row.review_state)
             changed_ids.append(row.id)
 
     definitions = {
@@ -943,10 +1024,11 @@ def project_graph(db: Session, project_id: str) -> dict:
          "description": row.description, "provenance": row.origin, "source_requirement_ids": [row.id]}
         for row in requirements
     ] + [
-        {"id": row.id, "type": "capability", "label": row.capability_key.replace("_", " ").title(),
-         "status": "proposed", "review_status": "not_reviewed",
-         "description": "A proposed capability inferred from linked project information; it is not a client-approved requirement.",
-         "provenance": row.provenance, "source_requirement_ids": row.requirement_ids}
+        {"id": row.id, "type": "capability", "label": row.label or row.capability_key.replace("_", " ").title(),
+         "status": "proposed", "review_status": row.review_state,
+         "description": row.description or "A proposed capability inferred from linked project information; it is not a client-approved requirement.",
+         "evidence": row.evidence or [], "provenance": row.provenance,
+         "source_requirement_ids": row.requirement_ids}
         for row in capabilities
     ] + [
         {"id": row.id, "type": "component", "component_key": row.component_key, "label": row.label,

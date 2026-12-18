@@ -138,6 +138,8 @@ class RequirementCandidate(BaseModel):
     description: str = Field(default="", max_length=2000)
     category: str = Field(default="general", max_length=80)
     status: RequirementStatus
+    kind: Literal["requirement", "decision"] = "requirement"
+    canonical_value: str | list[str] | int | float | bool | None = None
     importance: str = "medium"
     decision_owner: str = "client"
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
@@ -232,6 +234,18 @@ class ArchitectureComponentCandidate(BaseModel):
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
 
 
+class CapabilityCandidate(BaseModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=80)
+    label: str = Field(min_length=2, max_length=160)
+    description: str = Field(min_length=8, max_length=1000)
+    registry_key: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]*$", max_length=80)
+    supporting_requirement_titles: list[str] = Field(default_factory=list, max_length=12)
+    related_user_activities: list[str] = Field(default_factory=list, max_length=12)
+    unresolved_decisions: list[str] = Field(default_factory=list, max_length=12)
+    evidence: list[EvidenceCandidate] = Field(default_factory=list, max_length=8)
+    origin: Literal["explicit", "inferred"] = "inferred"
+
+
 class AnalysisCandidate(BaseModel):
     project_type: str = "general"
     domain_candidates: list[DomainCandidate] = Field(default_factory=list)
@@ -241,6 +255,7 @@ class AnalysisCandidate(BaseModel):
     objective: str = ""
     requirements: list[RequirementCandidate] = Field(default_factory=list)
     architecture_components: list[ArchitectureComponentCandidate] = Field(default_factory=list, max_length=4)
+    capabilities: list[CapabilityCandidate] = Field(default_factory=list, max_length=24)
     deliverables: list[DeliverableCandidate] = Field(default_factory=list)
     questions: list[QuestionCandidate] = Field(default_factory=list)
 
@@ -268,6 +283,14 @@ class AnalysisCandidate(BaseModel):
         keys = [item.key for item in values]
         if len(keys) != len(set(keys)):
             raise ValueError("Architecture component keys must be unique within an analysis.")
+        return values
+
+    @field_validator("capabilities")
+    @classmethod
+    def capability_keys_are_unique(cls, values: list[CapabilityCandidate]) -> list[CapabilityCandidate]:
+        keys = [item.key for item in values]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Capability keys must be unique within an analysis.")
         return values
 
 class ProjectCreate(BaseModel):
@@ -328,6 +351,7 @@ class RequirementRead(BaseModel):
     description: str
     category: str
     status: RequirementStatus
+    kind: Literal["requirement", "decision"] = "requirement"
     applicability: RequirementApplicability = RequirementApplicability.applicable
     activation_reason: str = ""
     parent_requirement_ids: list[str] = Field(default_factory=list)
