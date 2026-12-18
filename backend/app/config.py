@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     ai_max_output_tokens: int = 4_000
     ai_max_retries: int = 1
     ai_request_timeout_ms: int = 60_000
+    translation_provider: str = "disabled"
+    translation_model_version: str | None = None
+    translation_en_indic_model_path: str | None = None
+    translation_indic_en_model_path: str | None = None
+    translation_max_text_characters: int = 2_000
     frontend_url: str = "http://localhost:3000"
     backend_url: str = "http://localhost:8000"
 

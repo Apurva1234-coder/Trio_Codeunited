@@ -103,3 +103,7 @@ Persist an explicit requirement-versus-decision kind. A broad product category (
 ## 2026-12-18 — Treat semantic capability extraction as a validated proposal
 
 Allow Gemini to propose project-scoped capabilities, but only accept candidates linked to canonical requirements and verified source excerpts from the same project. Normalize known meanings to registry identities; keep novel candidates review-required and do not mutate the global registry. The deterministic registry can add domain-specific missing decisions even when model capability recall is incomplete, while cache identity includes registry versions so derived state can be recalculated safely.
+
+## 2026-12-18 — Translation is a separate optional questionnaire adapter
+
+Use English as the canonical processing language and IndicTrans2 as an optional local CPU translation provider for English, Hindi, Marathi, Bengali, Tamil, and Telugu. Keep translation out of canonical decision logic: structured options retain language-independent values, written answers retain their original text and language, and only a validated English translation is passed to the existing reconciliation path. A translation failure saves the source answer as pending. Use project-scoped persistent caching, local checkpoint paths, explicit model revisions, and no runtime downloads or Gemini fallback. The distilled checkpoints are gated, so real inference and hosting requirements must be benchmarked after authorized checkpoint access is provisioned.

@@ -44,48 +44,98 @@ TEXT_DECISION_TERMS = {
     # choice being made. This deliberately conservative check is a review
     # safeguard; it does not claim to establish semantic entailment.
     "payment method": (
-        "online", "cash", "card", "credit", "debit", "upi", "wallet",
-        "bank transfer", "collect", "collection", "delivery", "deliver",
+        "online",
+        "cash",
+        "card",
+        "credit",
+        "debit",
+        "upi",
+        "wallet",
+        "bank transfer",
+        "collect",
+        "collection",
+        "delivery",
+        "deliver",
     ),
     "accepted payment methods": (
-        "card", "credit", "debit", "upi", "wallet", "bank transfer", "cash",
+        "card",
+        "credit",
+        "debit",
+        "upi",
+        "wallet",
+        "bank transfer",
+        "cash",
     ),
     "supported mobile platform": ("android", "ios", "iphone", "ipad"),
     "image editing approach": (
-        "manual", "edit", "upload", "template", "ready-made", "generate",
-        "written description", "prompt",
+        "manual",
+        "edit",
+        "upload",
+        "template",
+        "ready-made",
+        "generate",
+        "written description",
+        "prompt",
     ),
     "use across device": (
-        "same phone", "current device", "another device", "other device",
-        "new phone", "switch phones", "sync", "synchronize", "synchronise",
-        "cloud", "recover",
+        "same phone",
+        "current device",
+        "another device",
+        "other device",
+        "new phone",
+        "switch phones",
+        "sync",
+        "synchronize",
+        "synchronise",
+        "cloud",
+        "recover",
     ),
     "user account": (
-        "account", "sign in", "sign-in", "log in", "login", "password",
-        "without an account", "no account",
+        "account",
+        "sign in",
+        "sign-in",
+        "log in",
+        "login",
+        "password",
+        "without an account",
+        "no account",
     ),
 }
 
 
-def validate_share_current(db: Session, share: QuestionnaireShare, project: Project) -> QuestionnaireDraft:
+def validate_share_current(
+    db: Session, share: QuestionnaireShare, project: Project
+) -> QuestionnaireDraft:
     draft = db.get(QuestionnaireDraft, share.draft_id)
     if not draft:
         raise ValueError("This questionnaire is no longer available.")
-    if project.state_revision != share.project_revision or draft.revision != share.questionnaire_revision:
-        raise ValueError("This questionnaire changed after it was shared. Ask the project owner for an updated link.")
+    if (
+        project.state_revision != share.project_revision
+        or draft.revision != share.questionnaire_revision
+    ):
+        raise ValueError(
+            "This questionnaire changed after it was shared. Ask the project owner for an updated link."
+        )
     return draft
 
 
 def _display_answer(question: ClarificationQuestion, answer: QuestionnaireAnswerInput) -> str:
-    options = {item.get("value"): item.get("label", item.get("value", "")) for item in (question.options or [])}
+    options = {
+        item.get("value"): item.get("label", item.get("value", ""))
+        for item in (question.options or [])
+    }
     if isinstance(answer.value, list):
         values = [str(value) for value in answer.value]
         if any(value not in options for value in values):
-            raise ValueError("An answer contains an option that is not available for this question.")
+            raise ValueError(
+                "An answer contains an option that is not available for this question."
+            )
         text = ", ".join(options[value] for value in values)
     elif isinstance(answer.value, str) and options:
         if answer.value not in options:
-            raise ValueError("An answer contains an option that is not available for this question.")
+            raise ValueError(
+                "An answer contains an option that is not available for this question."
+            )
         text = options[answer.value]
     elif answer.value is None or answer.value == "":
         text = ""
@@ -96,17 +146,30 @@ def _display_answer(question: ClarificationQuestion, answer: QuestionnaireAnswer
     return text
 
 
-def _requirement_answer(row: Requirement, question: ClarificationQuestion, answer: QuestionnaireAnswerInput, display: str) -> dict:
+def _original_answer_text(question: ClarificationQuestion, answer: QuestionnaireAnswerInput) -> str:
+    selected = (
+        (answer.display_text or "").strip() or _display_answer(question, answer)
+        if question.options
+        else _display_answer(question, answer)
+    )
+    if answer.note.strip():
+        return f"{selected}: {answer.note.strip()}" if selected else answer.note.strip()
+    return selected
+
+
+def _requirement_answer(
+    row: Requirement,
+    question: ClarificationQuestion,
+    answer: QuestionnaireAnswerInput,
+    display: str,
+) -> dict:
     identity = row.identity_key or requirement_identity(row.title)
     raw_value = answer.value
     values = raw_value if isinstance(raw_value, list) else [raw_value]
-    normalized_values = [
-        value.strip().casefold() for value in values if isinstance(value, str)
-    ]
+    normalized_values = [value.strip().casefold() for value in values if isinstance(value, str)]
     value = normalized_values[0] if len(normalized_values) == 1 else None
     uncertain = bool(UNDECIDED_VALUES.intersection(normalized_values)) or any(
-        phrase in display.casefold()
-        for phrase in AMBIGUOUS_TEXT_MARKERS
+        phrase in display.casefold() for phrase in AMBIGUOUS_TEXT_MARKERS
     )
     if question.question_type in {"short_text", "long_text"}:
         expected_terms = TEXT_DECISION_TERMS.get(identity)
@@ -143,7 +206,10 @@ def _requirement_answer(row: Requirement, question: ClarificationQuestion, answe
         status = "unclear"
         disposition = "uncertain"
         reason = "The client has not made a definite choice yet."
-    elif question.question_type in {"short_text", "long_text", "budget", "date", "number"} and not display:
+    elif (
+        question.question_type in {"short_text", "long_text", "budget", "date", "number"}
+        and not display
+    ):
         return {"skip": True}
     elif value == "other":
         status = "unclear"
@@ -169,6 +235,8 @@ def apply_questionnaire_response(
     answers: list[QuestionnaireAnswerInput],
     idempotency_key: str,
     client_name: str,
+    language_code: str = "en",
+    translations_by_question: dict[str, dict] | None = None,
 ) -> tuple[QuestionnaireResponse, int, bool]:
     if len({answer.question_id for answer in answers}) != len(answers):
         raise ValueError("Each question can only be answered once per submission.")
@@ -179,11 +247,47 @@ def apply_questionnaire_response(
         answer.question_id: _display_answer(questions[answer.question_id], answer)
         for answer in answers
     }
-    source_text = "\n\n".join(
-        f"{questions[answer.question_id].text}\nClient response: {answer_text_by_id[answer.question_id]}"
+    original_answer_by_id = {
+        answer.question_id: _original_answer_text(questions[answer.question_id], answer)
         for answer in answers
-        if answer_text_by_id[answer.question_id]
+    }
+    translations_by_question = translations_by_question or {}
+    source_blocks: list[str] = []
+    evidence_offsets: dict[str, tuple[str, int]] = {}
+    source_cursor = 0
+    for answer in answers:
+        question = questions[answer.question_id]
+        original_answer = original_answer_by_id[answer.question_id]
+        if not original_answer:
+            continue
+        block = _answer_source_block(
+            question,
+            answer,
+            original_answer,
+            language_code,
+            translations_by_question.get(answer.question_id, {}),
     )
+        quote = _answer_evidence_quote(question, answer, original_answer)
+        marker = (
+            f"Client selected ({language_code}):"
+            if question.options and answer.display_text
+            else f"Client wrote ({language_code}):"
+            if answer.note.strip()
+            or (not question.options and isinstance(answer.value, str) and answer.value.strip())
+            else f"Client response ({language_code}):"
+        )
+        marker_end = block.find(marker)
+        if marker_end < 0:
+            marker_end = 0
+        else:
+            marker_end += len(marker)
+        local_offset = block.find(quote, marker_end)
+        if local_offset < 0:
+            raise ValueError("The submitted answer could not be linked to its preserved source.")
+        evidence_offsets[answer.question_id] = (quote, source_cursor + local_offset)
+        source_blocks.append(block)
+        source_cursor += len(block) + 2
+    source_text = "\n\n".join(source_blocks)
     if not source_text.strip():
         raise ValueError("Provide at least one answer before submitting.")
 
@@ -217,30 +321,38 @@ def apply_questionnaire_response(
     for question_id, answer in answers_by_id.items():
         question = questions[question_id]
         display = answer_text_by_id[question_id]
+        translation = translations_by_question.get(question_id, {})
+        processing_display = _processing_display(question, answer, display, translation)
         db.add(
             QuestionnaireAnswer(
                 response_id=response.id,
                 question_id=question.id,
                 answer_value=answer.value,
-                answer_text=display,
+                answer_text=original_answer_by_id[question_id],
+                language_code=language_code,
+                translated_text=translation.get("text"),
+                translation_status=translation.get("status", "not_needed"),
+                translation_model=translation.get("model_version"),
                 source_id=source.id,
             )
         )
         if not display:
             continue
-        quote = display
-        offset = source_text.find(quote)
-        if offset < 0:
-            raise ValueError("The submitted answer could not be linked to its preserved source.")
+        if (
+            question.question_type in {"short_text", "long_text", "budget", "date", "number"}
+            and translation.get("status") == "pending"
+        ):
+            continue
+        quote, offset = evidence_offsets[question_id]
         for requirement_id in question.related_requirement_ids or []:
             row = db.scalar(
-                select(Requirement).where(
-                    Requirement.id == requirement_id, Requirement.project_id == project.id
-                ).with_for_update()
+                select(Requirement)
+                .where(Requirement.id == requirement_id, Requirement.project_id == project.id)
+                .with_for_update()
             )
             if not row:
                 continue
-            mapped = _requirement_answer(row, question, answer, display)
+            mapped = _requirement_answer(row, question, answer, processing_display)
             if mapped["skip"]:
                 continue
             prior_disposition = row.disposition
@@ -251,7 +363,9 @@ def apply_questionnaire_response(
                 row.status = "unclear"
                 row.disposition = "conflicting"
                 row.review_state = "required"
-                row.uncertainty_reason = "The new client response conflicts with an earlier confirmed requirement."
+                row.uncertainty_reason = (
+                    "The new client response conflicts with an earlier confirmed requirement."
+                )
                 db.add(
                     RequirementConflict(
                         requirement_id=row.id,
@@ -268,7 +382,12 @@ def apply_questionnaire_response(
                 row.uncertainty_reason = mapped["uncertainty_reason"]
                 row.review_state = mapped["review_state"]
                 row.origin = "client"
-                row.canonical_value = answer.value
+                row.canonical_value = (
+                    answer.value
+                    if question.question_type
+                    in {"single_choice", "multiple_choice", "yes_no", "boolean"}
+                    else None
+                )
             evidence = {
                 "source_id": source.id,
                 "quote": quote,
@@ -277,7 +396,10 @@ def apply_questionnaire_response(
                 "verified": True,
             }
             existing = row.evidence or []
-            if not any(item.get("source_id") == source.id and item.get("quote") == quote for item in existing):
+            if not any(
+                item.get("source_id") == source.id and item.get("quote") == quote
+                for item in existing
+            ):
                 row.evidence = [*existing, evidence]
             if not db.scalar(
                 select(RequirementEvidence.id).where(
@@ -311,3 +433,64 @@ def apply_questionnaire_response(
     response.updated_requirement_count = updated_count
     db.flush()
     return response, updated_count, bool(resolved_question_ids)
+
+
+def _answer_source_block(
+    question: ClarificationQuestion,
+    answer: QuestionnaireAnswerInput,
+    display: str,
+    language_code: str,
+    translation: dict,
+) -> str:
+    lines = [f"Question: {question.text}"]
+    if question.options:
+        lines.append(f"Client selected canonical option: {answer.value}")
+        if answer.display_text:
+            lines.append(f"Client selected ({language_code}): {answer.display_text.strip()}")
+        if answer.note.strip():
+            lines.append(f"Client wrote ({language_code}): {answer.note.strip()}")
+    elif isinstance(answer.value, str) and answer.value.strip():
+        lines.append(f"Client wrote ({language_code}): {answer.value.strip()}")
+    elif answer.note.strip():
+        lines.append(f"Client wrote ({language_code}): {answer.note.strip()}")
+    elif display:
+        lines.append(f"Client response ({language_code}): {display}")
+    if translation.get("status") == "translated" and translation.get("text"):
+        lines.append(f"English translation for processing: {translation['text']}")
+    return "\n".join(lines)
+
+
+def _processing_display(
+    question: ClarificationQuestion,
+    answer: QuestionnaireAnswerInput,
+    display: str,
+    translation: dict,
+) -> str:
+    if translation.get("status") != "translated" or not translation.get("text"):
+        return display
+    translated = translation["text"]
+    if question.options:
+        if answer.note.strip():
+            base = _display_answer(question, answer)
+            if ": " in base:
+                return f"{base.split(': ', 1)[0]}: {translated}"
+        return display
+    return translated
+
+
+def _answer_evidence_quote(
+    question: ClarificationQuestion,
+    answer: QuestionnaireAnswerInput,
+    display: str,
+) -> str:
+    if question.options:
+        if answer.display_text:
+            return answer.display_text.strip()
+        if answer.value is None and answer.note.strip():
+            return answer.note.strip()
+        return f"Client selected canonical option: {answer.value}"
+    if isinstance(answer.value, str) and answer.value.strip():
+        return answer.value.strip()
+    if answer.note.strip():
+        return answer.note.strip()
+    return display

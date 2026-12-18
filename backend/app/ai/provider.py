@@ -101,9 +101,11 @@ async def analyze_with_gemini(source_text: str) -> tuple[AnalysisCandidate, str,
                 break
             await asyncio.sleep(min((2**attempt) + random.uniform(0, 0.4), 4))
         except (ValidationError, ValueError, TypeError) as exc:
-            raise ProviderFailure(
-                "Gemini returned a response that did not match the required schema."
-            ) from exc
+            last_error = exc
+            if attempt >= settings.ai_max_retries:
+                break
+            await asyncio.sleep(min((2**attempt) + random.uniform(0, 0.4), 4))
     raise ProviderFailure(
-        f"Gemini analysis failed: {type(last_error).__name__ if last_error else 'unknown error'}"
+        "Gemini analysis failed validation: "
+        f"{type(last_error).__name__ if last_error else 'unknown error'}"
     )

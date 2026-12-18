@@ -36,6 +36,8 @@ import {
   updateWorkflow,
   updateQuestion,
   createQuestionnaireLink,
+  getQuestionnaireResponses,
+  correctQuestionnaireTranslation,
   createApprovalLink,
   getProjectBrief,
   getProjectReadiness,
@@ -55,6 +57,8 @@ import {
   type Readiness,
   type Workflow,
   type WorkflowPatch,
+  type QuestionnaireLanguage,
+  type QuestionnaireResponse,
 } from "@/lib/api";
 
 const ArchitectureGraph = dynamic(() => import("@/components/ArchitectureGraph"), { ssr: false });
@@ -100,6 +104,9 @@ export default function Home() {
   const [approvalLink, setApprovalLink] = useState("");
   const [approvalLinkId, setApprovalLinkId] = useState("");
   const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [questionnaireLanguage, setQuestionnaireLanguage] = useState<QuestionnaireLanguage>("en");
+  const [questionnaireResponses, setQuestionnaireResponses] = useState<QuestionnaireResponse[]>([]);
+  const [translationDrafts, setTranslationDrafts] = useState<Record<string, string>>({});
 
   function startNewProject() {
     setBrief(null);
@@ -350,12 +357,34 @@ export default function Home() {
   async function makeClientLink() {
     if (!activeProject) return;
     try {
-      const share = await createQuestionnaireLink(activeProject.id);
+      const share = await createQuestionnaireLink(activeProject.id, questionnaireLanguage);
       setClientLink(share.url);
       setClientLinkId(share.id);
       setNotice("Secure client questionnaire link created.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create a questionnaire link.");
+    }
+  }
+
+  async function loadQuestionnaireResponses() {
+    if (!activeProject) return;
+    try {
+      setQuestionnaireResponses(await getQuestionnaireResponses(activeProject.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load client responses.");
+    }
+  }
+
+  async function saveTranslationCorrection(answerId: string) {
+    if (!activeProject) return;
+    try {
+      await correctQuestionnaireTranslation(activeProject.id, answerId, translationDrafts[answerId] ?? "");
+      setNotice("Translation correction saved. Review the linked decision before confirming it.");
+      await loadQuestionnaireResponses();
+      setBrief(await getProjectBrief(activeProject.id));
+      setReadiness(await getProjectReadiness(activeProject.id));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save the translation correction.");
     }
   }
 
@@ -575,7 +604,7 @@ export default function Home() {
               </div>}
               {tab === "workflows" && <div className="question-panel"><div className="panel-heading"><div><h2>User workflows</h2><p>Review the client journeys inferred from source material. Approve only the steps that match the intended experience.</p></div></div><div className="question-list">{brief.workflows.map((workflow) => <WorkflowCard key={workflow.id} workflow={workflow} goals={brief.goals} onSave={saveWorkflow} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!brief.workflows.length && <div className="empty-state"><GitBranch size={22} /><strong>No user workflows identified</strong><span>Workflow journeys will appear here when the request describes how people use the product.</span></div>}</div></div>}
               {tab === "architecture" && <div className="architecture-panel"><div className="panel-heading"><div><h2>Proposed project architecture</h2><p>Logical components are derived from verified requirements. Select a node to inspect its links and unresolved blockers.</p></div></div>{architecture ? <ArchitectureGraph graph={architecture} onReview={reviewComponent} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
-              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review a short, prioritized draft in everyday client language.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}>Create client link</button></div></div>{clientLink && <div className="share-result share-banner"><span>Share this secure link with your client</span><input aria-label="Client questionnaire link" readOnly value={clientLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(clientLink, "Client questionnaire link")}>Copy link</button><button onClick={revokeClientLink}>Revoke</button></div>}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div></div>}
+              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review a short, prioritized draft in everyday client language.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><label className="filter-select"><span>Client language</span><select aria-label="Initial client questionnaire language" value={questionnaireLanguage} onChange={(event) => setQuestionnaireLanguage(event.target.value as QuestionnaireLanguage)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}>Create client link</button></div></div>{clientLink && <div className="share-result share-banner"><span>Share this secure link with your client</span><input aria-label="Client questionnaire link" readOnly value={clientLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(clientLink, "Client questionnaire link")}>Copy link</button><button onClick={revokeClientLink}>Revoke</button></div>}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
               {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Original client request</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />PASTED TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
               <div className="result-footnote"><ShieldCheck size={14} /><span>BriefReady can organize evidence, but the freelancer makes the final scope decisions.</span><span className="footnote-spacer" /><span>Analysis is saved to this project</span></div>
             </div>

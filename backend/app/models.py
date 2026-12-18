@@ -81,7 +81,9 @@ class ProjectMembership(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     role: Mapped[str] = mapped_column(String(24), default="owner", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -136,10 +138,14 @@ class Source(Base):
 
 class ProjectGoal(Base):
     __tablename__ = "project_goals"
-    __table_args__ = (UniqueConstraint("project_id", "identity_key", name="uq_project_goal_identity"),)
+    __table_args__ = (
+        UniqueConstraint("project_id", "identity_key", name="uq_project_goal_identity"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
     identity_key: Mapped[str] = mapped_column(String(240), nullable=False)
     goal_type: Mapped[str] = mapped_column(String(24), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
@@ -150,7 +156,9 @@ class ProjectGoal(Base):
     manual_fields: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     review_state: Mapped[str] = mapped_column(String(24), default="clear", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
     project: Mapped[Project] = relationship(back_populates="goals")
 
 
@@ -161,7 +169,9 @@ class ProjectWorkflow(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
     identity_key: Mapped[str] = mapped_column(String(240), nullable=False)
     actor: Mapped[str] = mapped_column(String(160), nullable=False)
     goal: Mapped[str] = mapped_column(Text, nullable=False)
@@ -179,7 +189,9 @@ class ProjectWorkflow(Base):
     manual_fields: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     review_state: Mapped[str] = mapped_column(String(24), default="clear", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
     project: Mapped[Project] = relationship(back_populates="workflows")
 
 
@@ -191,7 +203,11 @@ class Requirement(Base):
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
     )
     parent_goal_id: Mapped[str | None] = mapped_column(
-        ForeignKey("project_goals.id", ondelete="SET NULL", name="fk_requirements_parent_goal_id_project_goals"),
+        ForeignKey(
+            "project_goals.id",
+            ondelete="SET NULL",
+            name="fk_requirements_parent_goal_id_project_goals",
+        ),
         nullable=True,
         index=True,
     )
@@ -210,7 +226,9 @@ class Requirement(Base):
     decision_owner: Mapped[str] = mapped_column(String(24), default="client")
     evidence: Mapped[list] = mapped_column(json_type, default=list)
     uncertainty_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-    activation_reason: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    activation_reason: Mapped[str] = mapped_column(
+        Text, default="", server_default="", nullable=False
+    )
     parent_requirement_ids: Mapped[list] = mapped_column(
         json_type, default=list, server_default="[]", nullable=False
     )
@@ -281,10 +299,14 @@ class ProjectCapability(Base):
     """A normalized ability supported by one or more project requirements."""
 
     __tablename__ = "project_capabilities"
-    __table_args__ = (UniqueConstraint("project_id", "capability_key", name="uq_project_capability"),)
+    __table_args__ = (
+        UniqueConstraint("project_id", "capability_key", name="uq_project_capability"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
     capability_key: Mapped[str] = mapped_column(String(100), nullable=False)
     label: Mapped[str] = mapped_column(String(160), default="", nullable=False)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
@@ -293,7 +315,9 @@ class ProjectCapability(Base):
     provenance: Mapped[str] = mapped_column(String(24), default="evidence")
     review_state: Mapped[str] = mapped_column(String(24), default="clear", nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
 
 
 class ArchitectureComponent(Base):
@@ -303,7 +327,9 @@ class ArchitectureComponent(Base):
     __table_args__ = (UniqueConstraint("project_id", "component_key", name="uq_project_component"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
     component_key: Mapped[str] = mapped_column(String(100), nullable=False)
     label: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
@@ -316,7 +342,9 @@ class ArchitectureComponent(Base):
     requirement_ids: Mapped[list] = mapped_column(json_type, default=list)
     active_requirement_ids: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     review_issues: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
 
 
 class ProjectRelationship(Base):
@@ -324,7 +352,15 @@ class ProjectRelationship(Base):
 
     __tablename__ = "project_relationships"
     __table_args__ = (
-        UniqueConstraint("project_id", "source_type", "source_id", "target_type", "target_id", "relationship_type", name="uq_project_relationship"),
+        UniqueConstraint(
+            "project_id",
+            "source_type",
+            "source_id",
+            "target_type",
+            "target_id",
+            "relationship_type",
+            name="uq_project_relationship",
+        ),
         CheckConstraint(
             "relationship_type IN ('requires', 'depends_on', 'optional_depends_on', 'conditional_on', 'integrates_with', 'enables', 'blocks', 'conflicts')",
             name="ck_project_relationship_type",
@@ -337,7 +373,9 @@ class ProjectRelationship(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
     source_type: Mapped[str] = mapped_column(String(32), nullable=False)
     source_id: Mapped[str] = mapped_column(String(100), nullable=False)
     target_type: Mapped[str] = mapped_column(String(32), nullable=False)
@@ -352,13 +390,19 @@ class QuestionnaireDraft(Base):
     __tablename__ = "questionnaire_drafts"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), unique=True, index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), unique=True, index=True
+    )
     project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, onupdate=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
     questions: Mapped[list["ClarificationQuestion"]] = relationship(
-        back_populates="draft", cascade="all, delete-orphan", order_by="ClarificationQuestion.position"
+        back_populates="draft",
+        cascade="all, delete-orphan",
+        order_by="ClarificationQuestion.position",
     )
 
 
@@ -367,7 +411,9 @@ class ClarificationQuestion(Base):
     __table_args__ = (UniqueConstraint("draft_id", "stable_key", name="uq_draft_question_key"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    draft_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_drafts.id", ondelete="CASCADE"), index=True)
+    draft_id: Mapped[str] = mapped_column(
+        ForeignKey("questionnaire_drafts.id", ondelete="CASCADE"), index=True
+    )
     stable_key: Mapped[str] = mapped_column(String(64), nullable=False)
     internal_intent: Mapped[str] = mapped_column(Text, default="")
     text: Mapped[str] = mapped_column(Text, nullable=False)
@@ -388,27 +434,38 @@ class QuestionnaireShare(Base):
     __tablename__ = "questionnaire_shares"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
-    draft_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_drafts.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    draft_id: Mapped[str] = mapped_column(
+        ForeignKey("questionnaire_drafts.id", ondelete="CASCADE"), index=True
+    )
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     questionnaire_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     question_snapshot: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
+    initial_language: Mapped[str] = mapped_column(String(8), default="en", nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    created_by: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class QuestionnaireResponse(Base):
     __tablename__ = "questionnaire_responses"
     __table_args__ = (
-        UniqueConstraint("share_id", "idempotency_key", name="uq_questionnaire_response_idempotency"),
+        UniqueConstraint(
+            "share_id", "idempotency_key", name="uq_questionnaire_response_idempotency"
+        ),
         UniqueConstraint("share_id", name="uq_questionnaire_response_share"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    share_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_shares.id", ondelete="CASCADE"), index=True)
+    share_id: Mapped[str] = mapped_column(
+        ForeignKey("questionnaire_shares.id", ondelete="CASCADE"), index=True
+    )
     idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False)
     questionnaire_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -422,29 +479,82 @@ class QuestionnaireResponse(Base):
 
 class QuestionnaireAnswer(Base):
     __tablename__ = "questionnaire_answers"
-    __table_args__ = (UniqueConstraint("response_id", "question_id", name="uq_response_question_answer"),)
+    __table_args__ = (
+        UniqueConstraint("response_id", "question_id", name="uq_response_question_answer"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    response_id: Mapped[str] = mapped_column(ForeignKey("questionnaire_responses.id", ondelete="CASCADE"), index=True)
+    response_id: Mapped[str] = mapped_column(
+        ForeignKey("questionnaire_responses.id", ondelete="CASCADE"), index=True
+    )
     question_id: Mapped[str] = mapped_column(String(36), nullable=False)
-    answer_value: Mapped[dict | list | str | int | float | bool | None] = mapped_column(json_type, nullable=True)
+    answer_value: Mapped[dict | list | str | int | float | bool | None] = mapped_column(
+        json_type, nullable=True
+    )
     answer_text: Mapped[str] = mapped_column(Text, default="")
-    source_id: Mapped[str] = mapped_column(ForeignKey("sources.id", ondelete="RESTRICT"), nullable=False)
+    language_code: Mapped[str] = mapped_column(String(8), default="en", nullable=False)
+    translated_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    translation_status: Mapped[str] = mapped_column(
+        String(24), default="not_needed", nullable=False
+    )
+    translation_model: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    corrected_translation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    translation_corrected_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    translation_corrected_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("sources.id", ondelete="RESTRICT"), nullable=False
+    )
     response: Mapped[QuestionnaireResponse] = relationship(back_populates="answers")
+
+
+class TranslationCache(Base):
+    __tablename__ = "translation_cache"
+    __table_args__ = (
+        UniqueConstraint("project_id", "cache_key", name="uq_project_translation_cache_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    cache_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_language: Mapped[str] = mapped_column(String(8), nullable=False)
+    target_language: Mapped[str] = mapped_column(String(8), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(160), nullable=False)
+    preprocessing_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    terminology_version: Mapped[str] = mapped_column(String(160), nullable=False)
+    translated_text: Mapped[str] = mapped_column(Text, nullable=False)
+    inference_latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    hit_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+    last_used_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
 
 
 class ProjectApprovalLink(Base):
     __tablename__ = "project_approval_links"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     scope_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     brief_draft_revision: Mapped[int] = mapped_column(Integer, nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    created_by: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
@@ -452,7 +562,9 @@ class ProjectApproval(Base):
     __tablename__ = "project_approvals"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    link_id: Mapped[str] = mapped_column(ForeignKey("project_approval_links.id", ondelete="RESTRICT"), unique=True, index=True)
+    link_id: Mapped[str] = mapped_column(
+        ForeignKey("project_approval_links.id", ondelete="RESTRICT"), unique=True, index=True
+    )
     idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False)
     project_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     scope_revision: Mapped[int] = mapped_column(Integer, nullable=False)

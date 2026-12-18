@@ -43,6 +43,7 @@ class SessionRead(BaseModel):
 
 class ShareCreate(BaseModel):
     expires_in_days: int = Field(default=14, ge=1, le=90)
+    preferred_language: str = "en"
 
 
 class QuestionnaireShareRead(BaseModel):
@@ -58,12 +59,15 @@ class PublicQuestion(BaseModel):
     options: list[dict]
     help_text: str
     required: bool = False
+    translation_status: str = "not_needed"
 
 
 class PublicQuestionnaireRead(BaseModel):
     project_name: str
     introduction: str
     questionnaire_revision: int
+    language_code: str = "en"
+    translation_status: str = "not_needed"
     questions: list[PublicQuestion]
 
 
@@ -71,11 +75,13 @@ class QuestionnaireAnswerInput(BaseModel):
     question_id: str
     value: str | list[str] | int | float | bool | None
     note: str = Field(default="", max_length=2000)
+    display_text: str | None = Field(default=None, max_length=2000)
 
 
 class QuestionnaireSubmit(BaseModel):
     answers: list[QuestionnaireAnswerInput] = Field(min_length=1, max_length=50)
     client_name: str = Field(default="", max_length=160)
+    language_code: str = "en"
 
 
 class QuestionnaireSubmitRead(BaseModel):
@@ -83,6 +89,31 @@ class QuestionnaireSubmitRead(BaseModel):
     response_id: str
     project_revision: int
     updated_requirement_count: int
+
+
+class QuestionnaireResponseAnswerRead(BaseModel):
+    id: str
+    question_id: str
+    question_text: str
+    answer_value: object | None
+    answer_text: str
+    language_code: str
+    translated_text: str | None
+    corrected_translation: str | None
+    translation_status: str
+    translation_model: str | None
+    source_id: str
+
+
+class QuestionnaireResponseRead(BaseModel):
+    id: str
+    client_name: str
+    submitted_at: datetime
+    answers: list[QuestionnaireResponseAnswerRead]
+
+
+class TranslationCorrection(BaseModel):
+    translated_text: str = Field(min_length=1, max_length=2000)
 
 
 class ReadinessRead(BaseModel):
@@ -179,7 +210,16 @@ class QuestionCandidate(BaseModel):
     priority: str = "medium"
     related_titles: list[str] = Field(default_factory=list)
     internal_intent: str = Field(default="", max_length=500)
-    question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] = "short_text"
+    question_type: Literal[
+        "single_choice",
+        "multiple_choice",
+        "short_text",
+        "long_text",
+        "number",
+        "date",
+        "budget",
+        "yes_no",
+    ] = "short_text"
     options: list[dict] = Field(default_factory=list)
     help_text: str = Field(default="", max_length=500)
 
@@ -194,7 +234,9 @@ class QuestionCandidate(BaseModel):
             if not label:
                 raise ValueError("Question options need a human-readable label.")
             if not value:
-                value = re.sub(r"[^a-z0-9]+", "_", label.casefold()).strip("_") or f"option_{index + 1}"
+                value = (
+                    re.sub(r"[^a-z0-9]+", "_", label.casefold()).strip("_") or f"option_{index + 1}"
+                )
             if value in seen:
                 raise ValueError("Question option values must be unique.")
             seen.add(value)
@@ -225,8 +267,13 @@ class ArchitectureComponentCandidate(BaseModel):
     label: str = Field(min_length=2, max_length=160)
     description: str = Field(min_length=8, max_length=1000)
     category: Literal[
-        "client_interface", "application_service", "data", "integration",
-        "processing", "infrastructure", "other",
+        "client_interface",
+        "application_service",
+        "data",
+        "integration",
+        "processing",
+        "infrastructure",
+        "other",
     ] = "other"
     supporting_requirement_titles: list[str] = Field(default_factory=list)
     required_decision_titles: list[str] = Field(default_factory=list)
@@ -254,7 +301,9 @@ class AnalysisCandidate(BaseModel):
     overview: str = ""
     objective: str = ""
     requirements: list[RequirementCandidate] = Field(default_factory=list)
-    architecture_components: list[ArchitectureComponentCandidate] = Field(default_factory=list, max_length=4)
+    architecture_components: list[ArchitectureComponentCandidate] = Field(
+        default_factory=list, max_length=4
+    )
     capabilities: list[CapabilityCandidate] = Field(default_factory=list, max_length=24)
     deliverables: list[DeliverableCandidate] = Field(default_factory=list)
     questions: list[QuestionCandidate] = Field(default_factory=list)
@@ -287,11 +336,14 @@ class AnalysisCandidate(BaseModel):
 
     @field_validator("capabilities")
     @classmethod
-    def capability_keys_are_unique(cls, values: list[CapabilityCandidate]) -> list[CapabilityCandidate]:
+    def capability_keys_are_unique(
+        cls, values: list[CapabilityCandidate]
+    ) -> list[CapabilityCandidate]:
         keys = [item.key for item in values]
         if len(keys) != len(set(keys)):
             raise ValueError("Capability keys must be unique within an analysis.")
         return values
+
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=2, max_length=160)
@@ -424,7 +476,16 @@ class QuestionRead(BaseModel):
     priority: str
     related_requirement_ids: list[str]
     internal_intent: str = ""
-    question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] = "short_text"
+    question_type: Literal[
+        "single_choice",
+        "multiple_choice",
+        "short_text",
+        "long_text",
+        "number",
+        "date",
+        "budget",
+        "yes_no",
+    ] = "short_text"
     options: list[dict] = Field(default_factory=list)
     help_text: str = ""
     manually_reviewed: bool = False
@@ -442,7 +503,19 @@ class QuestionUpdate(BaseModel):
     why_it_matters: str | None = Field(default=None, max_length=500)
     priority: Literal["low", "medium", "high", "critical"] | None = None
     internal_intent: str | None = Field(default=None, max_length=500)
-    question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] | None = None
+    question_type: (
+        Literal[
+            "single_choice",
+            "multiple_choice",
+            "short_text",
+            "long_text",
+            "number",
+            "date",
+            "budget",
+            "yes_no",
+        ]
+        | None
+    ) = None
     options: list[dict] | None = None
     help_text: str | None = Field(default=None, max_length=500)
     active: bool | None = None

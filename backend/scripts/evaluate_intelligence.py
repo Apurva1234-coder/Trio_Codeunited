@@ -51,8 +51,17 @@ from app.schemas import AnalysisCandidate
 CORPUS = REPO_ROOT / "docs/evaluation/held_out_projects.json"
 REPORT_DIR = REPO_ROOT / "docs/evaluation/results"
 JARGON = {
-    "oauth", "rbac", "database", "api", "cloud", "synchronization",
-    "synchronisation", "latency", "webhook", "infrastructure", "authentication",
+    "oauth",
+    "rbac",
+    "database",
+    "api",
+    "cloud",
+    "synchronization",
+    "synchronisation",
+    "latency",
+    "webhook",
+    "infrastructure",
+    "authentication",
 }
 APPROACHES = ("Gemini-only", "Registry-only", "Hybrid")
 
@@ -78,7 +87,11 @@ def candidate_summary(candidate: AnalysisCandidate) -> dict:
 
 def canonical_component_identity(component: dict, case: dict) -> str:
     key = normalize(component.get("key", ""))
-    text = normalize(" ".join((component.get("key", ""), component.get("label", ""), component.get("description", ""))))
+    text = normalize(
+        " ".join(
+            (component.get("key", ""), component.get("label", ""), component.get("description", ""))
+        )
+    )
     aliases = case.get("component_identity_aliases", {})
     for identity, alternatives in aliases.items():
         if any(normalize(alias) in text for alias in [identity, *alternatives]):
@@ -137,13 +150,15 @@ def _collect_state(factory, project_id: str) -> dict:
             ):
                 prerequisite = component_by_id[edge.source_id]
                 dependent = component_by_id[edge.target_id]
-                dependency_pairs.append({
+                dependency_pairs.append(
+                    {
                     "prerequisite_key": prerequisite.component_key,
                     "prerequisite_label": prerequisite.label,
                     "dependent_key": dependent.component_key,
                     "dependent_label": dependent.label,
                     "relationship_type": edge.relationship_type,
-                })
+                    }
+                )
         return {
             "requirements": [
                 {
@@ -227,8 +242,7 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
     )
 
     component_identity_by_key = {
-        item["key"]: canonical_component_identity(item, case)
-        for item in state["components"]
+        item["key"]: canonical_component_identity(item, case) for item in state["components"]
     }
     actual_edges = {
         (
@@ -247,13 +261,14 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
 
     forbidden = case.get("forbidden_assumptions", [])
     source_text = case["source"]
-    output_text = " ".join(
-        f"{item['title']} {item['description']}" for item in state["requirements"]
-    ) + " " + " ".join(
-        f"{item['label']} {item['description']}" for item in state["components"]
+    output_text = (
+        " ".join(f"{item['title']} {item['description']}" for item in state["requirements"])
+        + " "
+        + " ".join(f"{item['label']} {item['description']}" for item in state["components"])
     )
     unsupported = [
-        term for term in forbidden
+        term
+        for term in forbidden
         if matches_any(output_text, [term]) and not matches_any(source_text, [term])
     ]
     return {
@@ -262,9 +277,12 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         "persisted_requirement_count": len(state["requirements"]),
         "persisted_requirements": [
             {
-                "identity": item["identity"], "title": item["title"],
-                "status": item["status"], "applicability": item["applicability"],
-                "disposition": item["disposition"], "review_state": item["review_state"],
+                "identity": item["identity"],
+                "title": item["title"],
+                "status": item["status"],
+                "applicability": item["applicability"],
+                "disposition": item["disposition"],
+                "review_state": item["review_state"],
             }
             for item in state["requirements"]
         ],
@@ -276,8 +294,10 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         "active_question_count": len(state["questions"]),
         "persisted_questions": [
             {
-                "text": item["text"], "priority": item["priority"],
-                "internal_intent": item["intent"], "question_type": item["question_type"],
+                "text": item["text"],
+                "priority": item["priority"],
+                "internal_intent": item["intent"],
+                "question_type": item["question_type"],
                 "options": item["options"],
                 "related_requirement_identities": sorted(
                     state["requirement_identity_by_id"].get(requirement_id, "unknown")
@@ -324,13 +344,13 @@ def _run_answer_adaptation(
     if not requirement:
         return {"status": "decision_not_discovered", "decision_identity": identity}
     related_questions = [
-        item for item in state_before["questions"]
-        if requirement["id"] in item["requirement_ids"]
+        item for item in state_before["questions"] if requirement["id"] in item["requirement_ids"]
     ]
     label_match = adaptation.get("answer_label_contains", "").casefold()
     question = next(
         (
-            item for item in related_questions
+            item
+            for item in related_questions
             if any(
                 option.get("value") == adaptation.get("answer_value")
                 or (label_match and label_match in str(option.get("label", "")).casefold())
@@ -357,7 +377,8 @@ def _run_answer_adaptation(
         return {"status": "question_missing_from_published_snapshot"}
     selected_option = next(
         (
-            option for option in public_question["options"]
+            option
+            for option in public_question["options"]
             if option.get("value") == adaptation.get("answer_value")
             or (label_match and label_match in str(option.get("label", "")).casefold())
         ),
@@ -368,8 +389,12 @@ def _run_answer_adaptation(
             "status": "answer_not_an_allowed_option",
             "question_text": public_question["text"],
             "question_type": public_question["question_type"],
-            "available_option_values": [option.get("value") for option in public_question["options"]],
-            "available_option_labels": [option.get("label") for option in public_question["options"]],
+            "available_option_values": [
+                option.get("value") for option in public_question["options"]
+            ],
+            "available_option_labels": [
+                option.get("label") for option in public_question["options"]
+            ],
             "related_question_count": len(related_questions),
         }
     answer_value = selected_option["value"]
@@ -391,12 +416,10 @@ def _run_answer_adaptation(
         item for item in state_after["requirements"] if item["id"] == requirement["id"]
     )
     before_blocker_count = sum(
-        item.get("requirement_id") == requirement["id"]
-        for item in graph_before.get("blockers", [])
+        item.get("requirement_id") == requirement["id"] for item in graph_before.get("blockers", [])
     )
     after_blocker_count = sum(
-        item.get("requirement_id") == requirement["id"]
-        for item in graph_after.get("blockers", [])
+        item.get("requirement_id") == requirement["id"] for item in graph_after.get("blockers", [])
     )
     after_identities = state_after["requirement_identity_by_id"]
     follow_up_identities = {
@@ -418,7 +441,8 @@ def _run_answer_adaptation(
         "decision_resolved": (
             after_requirement["status"] == "confirmed"
             and after_requirement["review_state"] == "clear"
-            and after_requirement["canonical_value"] in adaptation.get(
+            and after_requirement["canonical_value"]
+            in adaptation.get(
                 "expected_canonical_values", [adaptation.get("expected_canonical_value")]
             )
         ),
@@ -430,7 +454,9 @@ def _run_answer_adaptation(
         "readiness_after": readiness_after["architecture_readiness"],
         "follow_up_questions": [item["text"] for item in draft_after["questions"]],
         "expected_follow_up_identity": expected_follow_up,
-        "expected_follow_up_present": expected_follow_up in follow_up_identities if expected_follow_up else None,
+        "expected_follow_up_present": expected_follow_up in follow_up_identities
+        if expected_follow_up
+        else None,
     }
 
 
@@ -447,7 +473,9 @@ def _run_persisted_approach(case: dict, approach: str, candidate: AnalysisCandid
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as db:
-        user = User(email=f"{case['id']}-{approach.lower()}@evaluation.invalid", password_hash="evaluation")
+        user = User(
+            email=f"{case['id']}-{approach.lower()}@evaluation.invalid", password_hash="evaluation"
+        )
         db.add(user)
         db.flush()
         project = Project(name=f"Evaluation: {case['id']} / {approach}")
@@ -474,7 +502,9 @@ def _run_persisted_approach(case: dict, approach: str, candidate: AnalysisCandid
             capability_keys=(),
             review_items=(),
         )
-        replacements.append(patch.object(api, "augment_analysis_candidate", lambda *_args, **_kwargs: augmentation))
+        replacements.append(
+            patch.object(api, "augment_analysis_candidate", lambda *_args, **_kwargs: augmentation)
+        )
 
         def no_registry_resolver(*args, **kwargs):
             return actual_resolver(*args, **kwargs, include_registry_components=False)
@@ -492,14 +522,18 @@ def _run_persisted_approach(case: dict, approach: str, candidate: AnalysisCandid
             with TestClient(api.app) as client:
                 created = client.post("/api/v1/projects", json={"name": f"{case['id']} {approach}"})
                 if created.status_code != 201:
-                    raise RuntimeError(f"Project creation failed ({created.status_code}): {created.text}")
+                    raise RuntimeError(
+                        f"Project creation failed ({created.status_code}): {created.text}"
+                    )
                 project_id = created.json()["id"]
                 analyzed = client.post(
                     f"/api/v1/projects/{project_id}/analyses",
                     json={"source_text": case["source"]},
                 )
                 if analyzed.status_code != 200:
-                    raise RuntimeError(f"Persisted analysis failed ({analyzed.status_code}): {analyzed.text}")
+                    raise RuntimeError(
+                        f"Persisted analysis failed ({analyzed.status_code}): {analyzed.text}"
+                    )
                 graph = client.get(f"/api/v1/projects/{project_id}/architecture").json()
                 readiness = client.get(f"/api/v1/projects/{project_id}/readiness").json()
                 state = _collect_state(factory, project_id)
@@ -523,13 +557,26 @@ def _run_persisted_approach(case: dict, approach: str, candidate: AnalysisCandid
 
 async def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--live", action="store_true", help="Call the configured Lite Gemini model once per case.")
-    parser.add_argument("--replay", type=Path, help="Replay saved Gemini candidates through the current persistence pipeline without provider calls.")
+    parser.add_argument(
+        "--live", action="store_true", help="Call the configured Lite Gemini model once per case."
+    )
+    parser.add_argument(
+        "--replay",
+        type=Path,
+        help="Replay saved Gemini candidates through the current persistence pipeline without provider calls.",
+    )
     parser.add_argument("--limit", type=int, default=12)
+    parser.add_argument(
+        "--corpus",
+        type=Path,
+        default=CORPUS,
+        help="Evaluation case JSON file. Use a separate file for held-out cases.",
+    )
     args = parser.parse_args()
     if args.live == bool(args.replay):
         parser.error("Pass exactly one of --live or --replay.")
-    corpus = json.loads(CORPUS.read_text())
+    corpus_path = args.corpus.resolve()
+    corpus = json.loads(corpus_path.read_text())
     cases = corpus[: max(1, min(args.limit, len(corpus)))]
     replay_records = {}
     if args.replay:
@@ -539,24 +586,41 @@ async def main() -> int:
     results = []
     for case in cases:
         record = {
-            "id": case["id"], "category": case["category"], "model": None,
-            "latency_ms": None, "input_tokens": None, "output_tokens": None,
-            "error": None, "approaches": [],
+            "id": case["id"],
+            "category": case["category"],
+            "model": None,
+            "latency_ms": None,
+            "input_tokens": None,
+            "output_tokens": None,
+            "error": None,
+            "approaches": [],
         }
         try:
             if args.live:
                 started = perf_counter()
-                candidate, model_id, input_tokens, output_tokens, latency_ms = await analyze_with_gemini(case["source"])
-                record.update({
+                (
+                    candidate,
+                    model_id,
+                    input_tokens,
+                    output_tokens,
+                    latency_ms,
+                ) = await analyze_with_gemini(case["source"])
+                record.update(
+                    {
                     "model": model_id,
-                    "latency_ms": latency_ms if latency_ms is not None else round((perf_counter() - started) * 1000),
+                        "latency_ms": latency_ms
+                        if latency_ms is not None
+                        else round((perf_counter() - started) * 1000),
                     "input_tokens": input_tokens,
                     "output_tokens": output_tokens,
-                })
+                    }
+                )
             else:
                 prior = replay_records.get(case["id"])
                 if not prior or not prior.get("gemini_candidate"):
-                    raise ValueError(f"No saved Gemini candidate exists for {case['id']} in the replay file.")
+                    raise ValueError(
+                        f"No saved Gemini candidate exists for {case['id']} in the replay file."
+                    )
                 candidate_data = prior["gemini_candidate"]
                 # Accept the earlier lossy report format for historical runs.
                 # New reports store the full Pydantic candidate and need no
@@ -569,26 +633,37 @@ async def main() -> int:
                                 {"quote": quote} for quote in item.pop("evidence_quotes")
                             ]
                 candidate = AnalysisCandidate.model_validate(candidate_data)
-                record.update({
+                record.update(
+                    {
                     "model": prior.get("model"),
                     "latency_ms": prior.get("latency_ms"),
                     "input_tokens": prior.get("input_tokens"),
                     "output_tokens": prior.get("output_tokens"),
                     "replayed_from": str(args.replay),
-                })
+                    }
+                )
             record["gemini_candidate"] = candidate_summary(candidate)
             for approach in APPROACHES:
                 record["approaches"].append(_run_persisted_approach(case, approach, candidate))
         except Exception as exc:  # noqa: BLE001 - retain a complete per-case failure record
             record["error"] = f"{type(exc).__name__}: {exc}"
         results.append(record)
-        print(json.dumps({"id": case["id"], "model": record["model"], "error": record["error"]}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {"id": case["id"], "model": record["model"], "error": record["error"]},
+                ensure_ascii=False,
+            )
+        )
 
     successful = [item for item in results if item["error"] is None]
     totals = {
         "provider_calls": len([item for item in results if item["model"]]) if args.live else 0,
         "evaluation_case_failures": sum(item["error"] is not None for item in results),
-        "mean_latency_ms": round(sum(item["latency_ms"] or 0 for item in successful) / len(successful)) if successful else None,
+        "mean_latency_ms": round(
+            sum(item["latency_ms"] or 0 for item in successful) / len(successful)
+        )
+        if successful
+        else None,
         "input_tokens": sum(item["input_tokens"] or 0 for item in successful),
         "output_tokens": sum(item["output_tokens"] or 0 for item in successful),
         "approach_runs": sum(len(item["approaches"]) for item in successful),
@@ -597,9 +672,15 @@ async def main() -> int:
     }
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     report_path = REPORT_DIR / f"run-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}.json"
-    report_path.write_text(json.dumps({
+    report_path.write_text(
+        json.dumps(
+            {
         "run_at_utc": datetime.now(UTC).isoformat(),
-        "dataset": str(CORPUS.relative_to(REPO_ROOT)),
+                "dataset": (
+                    str(corpus_path.relative_to(REPO_ROOT))
+                    if corpus_path.is_relative_to(REPO_ROOT)
+                    else str(corpus_path)
+                ),
         "held_out": True,
         "model": next((item["model"] for item in results if item["model"]), None),
         "protocol": {
@@ -611,7 +692,12 @@ async def main() -> int:
         "replayed_from": str(args.replay) if args.replay else None,
         "totals": totals,
         "results": results,
-    }, indent=2, ensure_ascii=False) + "\n")
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n"
+    )
     print(json.dumps({"report": str(report_path), **totals}))
     return 0 if totals["evaluation_case_failures"] == 0 else 1
 

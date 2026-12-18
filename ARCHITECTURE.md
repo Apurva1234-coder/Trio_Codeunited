@@ -66,6 +66,12 @@ The extraction cache includes model, harness, schema, and registry versions. Reg
 For team products, the reviewed registry can derive separate recurring-billing and storage-entitlement decisions from monthly paid storage language. A payment integration is not inferred solely from recurring billing; a specific online payment choice is needed before the payment integration component is proposed.
 
 The frontend uses ELK layered layout to display the persisted model through Architecture, Dependencies, Blockers, and Traceability views. Category icons are bundled from Lucide; unknown categories use a local fallback. The graph does not select implementation technologies. Custom proposals with dependencies on registered components that are inactive in the current project still require a clearer review path; this remains tracked work.
+
+## Multilingual questionnaire translation
+
+The questionnaire and canonical project state remain English-centric. A replaceable translation adapter translates client-facing question snapshots and written client responses. Language-independent question IDs and option values remain unchanged, so structured selections do not pass through translation. Original written answers are preserved with a language code and optional English translation; translation failure leaves the response saved as pending and does not resolve decisions. Developer corrections are separately attributed and return affected requirements to review.
+
+Dynamic translations use a project-scoped PostgreSQL cache keyed by source text, language direction, model/checkpoint version, preprocessing version, and terminology configuration. Cache records retain hit counts and inference latency. The optional IndicTrans2 adapter loads local checkpoint paths lazily, uses CPU inference, and has no runtime download or Gemini fallback. Partial failures leave only affected question text in English. The service is disabled by default until gated model files and the optional CPU runtime are provisioned. See [IndicTrans2 setup and benchmark notes](docs/translation/INDICTRANS2.md).
 - `QuestionnaireDraft` and `ClarificationQuestion`: stable question IDs, canonical answer options, requirement links, review edits, ordering, and a project revision reference.
 - `User`, `AuthSession`, and `ProjectMembership`: Argon2-backed accounts, hashed opaque bearer-session tokens, expiry/revocation, and server-checked project roles.
 - `QuestionnaireShare`, `QuestionnaireResponse`, and `QuestionnaireAnswer`: revocable token hashes, immutable questionnaire snapshots, idempotency keys, submitted canonical values, and new source evidence.
@@ -101,7 +107,7 @@ Workflow extraction uses the same candidate-validation boundary. A candidate mus
 
 Client source text is untrusted data and is wrapped separately from system instructions. The browser never receives Gemini credentials. Unsupported quotations are reported for review, not converted into genuine missing decisions. Basic negation, exclusion, uncertainty, and contradiction rules catch simple cases only; they do not establish full semantic entailment.
 
-Authentication and project-level authorization are implemented for project APIs. Public links are high-entropy opaque tokens stored as hashes, expire, can be revoked, and are invalidated when their questionnaire/scope snapshot becomes stale. Current rate limits are process-local for account login; distributed public-endpoint rate limiting and deployment hardening remain open before public hosting.
+Authentication and project-level authorization are implemented for project APIs. Public links are high-entropy opaque tokens stored as hashes, expire, can be revoked, and are invalidated when their questionnaire/scope snapshot becomes stale. Login and public translation requests have bounded process-local rate limits; a distributed gateway limit and deployment hardening remain open before public hosting.
 
 ## Planned boundaries
 

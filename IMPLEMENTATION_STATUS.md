@@ -15,6 +15,18 @@ Last updated: 2026-12-18
 
 See [Requirement Discovery V3 evaluation notes](docs/evaluation/REQUIREMENT_DISCOVERY_V3.md) for the live scenario and its limitations.
 
+## Intelligence validation and multilingual clarification — current implementation slice
+
+- Added a separate 15-project held-out corpus and ran it through Gemini-only, registry-only, and hybrid persisted application workflows. Thirteen cases completed; `trainer_session_calendar` and `podcast_clip_editor` failed structured-output validation. Final persisted-output term-overlap proxies are documented in [the review](docs/evaluation/V3_HELD_OUT_REVIEW.md); they are not semantic accuracy measurements, and human review remains pending.
+- The observed schema failures now receive one bounded retry under the existing provider retry budget. A mocked regression test verifies this behavior. The held-out corpus was not rerun or tuned after the fix.
+- Added language contracts for English, Hindi, Marathi, Bengali, Tamil, and Telugu. The public questionnaire accepts a developer-selected initial language and a client can switch languages without losing locally saved answers or canonical answer option IDs.
+- Added a replaceable translation provider contract, identity provider, explicitly unavailable provider, and lazy CPU-first IndicTrans2 adapter. Runtime model download and Gemini fallback are disabled. The translation layer does not control project state.
+- Added project-scoped PostgreSQL translation cache entries with model/preprocessing/terminology-aware keys, retention and size pruning, inference-latency recording, and persistent hit counters. Protected brand terms, URLs, email addresses, phone numbers, money and dates are restored only when the model preserves their placeholders.
+- Structured option IDs are reconciled without translation. Localized option labels are saved as the client’s original displayed answer for provenance; written answers retain original text/language and an English translation. A failed translation stores the answer as pending and does not resolve its linked decision. Developers can correct a translation; corrections are separately attributed and send affected requirements back for review.
+- Added developer response review and initial client-language selection, localized questionnaire interface files, partial translation fallback, translation cache/API regression coverage, and an optional CPU model benchmark script.
+- **Real IndicTrans2 inference was not run.** The selected official distilled checkpoints require gated Hugging Face access that has not been accepted in this environment; their weights are not cached, and the optional runtime packages are absent. Checkpoint download size, actual model RSS, cold startup, inference latency and translation quality therefore remain unmeasured. The app safely falls back to English and does not fabricate translation.
+- See [the bounded held-out report](docs/evaluation/V3_HELD_OUT_REVIEW.md) and [IndicTrans2 setup/benchmark notes](docs/translation/INDICTRANS2.md).
+
 ## Evaluation correction and reliability follow-up (2026-12-18)
 
 - Rebuilt the benchmark approaches so Gemini-only disables registry augmentation/components, registry-only makes no model call, and hybrid combines both. All approaches now execute through isolated persisted application workflows; scoring inspects persisted requirements, components, final questions, graph edges and readiness.

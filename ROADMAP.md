@@ -65,8 +65,21 @@ These items describe current repository state; they are not a claim that they we
 ## Deferred until the text loop is verified
 
 - [ ] PDF, image, audio, and video ingestion
-- [ ] Dynamic translation and additional export formats
 - [ ] Automatic project pricing
+
+## Intelligence validation and multilingual clarification — in progress
+
+- [x] Run a bounded held-out corpus through isolated persisted Gemini-only, registry-only, and hybrid workflows
+- [x] Correct bounded retries for structured-output validation failures
+- [x] Add six-language client questionnaire selection and versioned static interface strings
+- [x] Add project-scoped persistent dynamic-translation cache and original/translated answer provenance
+- [x] Keep structured answers on canonical option IDs without reverse translation
+- [x] Preserve written answers as pending when translation is unavailable
+- [ ] Obtain gated IndicTrans2 checkpoint access and run actual CPU model inference benchmarks
+- [ ] Complete qualified-speaker translation review and multilingual browser acceptance tests
+- [ ] Document a measured hosting plan after model resource benchmarks
+
+Held-out V3 results are documented in [V3_HELD_OUT_REVIEW.md](docs/evaluation/V3_HELD_OUT_REVIEW.md). The evaluation used lexical overlap proxies; human semantic review is still needed. Model setup and the current gated-weight blocker are documented in [INDICTRANS2.md](docs/translation/INDICTRANS2.md).
 
 ## Requirement Intelligence Engine V2 — in progress
 

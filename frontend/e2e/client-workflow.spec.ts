@@ -88,6 +88,58 @@ test("client can answer questions and explicitly approve the reviewed brief", as
   await expect(page.getByRole("heading", { name: "Scope approval recorded" })).toBeVisible();
 });
 
+test("client switches language without losing answers and submits canonical option identity", async ({ page }) => {
+  const languages = new Set<string>();
+  const submittedPayload: { language_code?: string; answers?: { value: string; display_text: string }[] } = {};
+  await page.route("**/api/v1/public/questionnaires/language-token**", async (route) => {
+    if (route.request().method() === "GET") {
+      const language = new URL(route.request().url()).searchParams.get("language_code") ?? "en";
+      languages.add(language);
+      const hindi = language === "hi";
+      await route.fulfill({ json: {
+        project_name: "Sticker creator",
+        introduction: "Please answer the questions below.",
+        questionnaire_revision: 3,
+        language_code: language,
+        translation_status: "translated",
+        questions: [{
+          id: "platform-choice", text: hindi ? "ऐप किन फ़ोन पर चलेगा?" : "Which phones should the app support?",
+          question_type: "single_choice",
+          options: [
+            { value: "android", label: hindi ? "एंड्रॉइड फ़ोन" : "Android phones" },
+            { value: "ios", label: hindi ? "आईफ़ोन" : "iPhones" },
+          ],
+          help_text: "Choose the first supported platform.", required: false,
+          translation_status: "translated",
+        }],
+      } });
+      return;
+    }
+    Object.assign(submittedPayload, route.request().postDataJSON());
+    await route.fulfill({ json: { submitted: true, response_id: "response-language", project_revision: 4, updated_requirement_count: 1 } });
+  });
+
+  await page.goto("/client/language-token");
+  await expect(page.getByText("Which phones should the app support?")).toBeVisible();
+  await page.getByLabel("Android phones").check();
+  await page.getByLabel("Your name (optional)").fill("Asha");
+  await page.getByLabel("Choose language").selectOption("hi");
+  await expect(page.getByText("ऐप किन फ़ोन पर चलेगा?")).toBeVisible();
+  await expect(page.getByLabel("एंड्रॉइड फ़ोन")).toBeChecked();
+  await page.reload();
+  await expect(page.getByLabel("Choose language")).toHaveValue("hi");
+  await expect(page.getByLabel("एंड्रॉइड फ़ोन")).toBeChecked();
+  await expect(page.getByLabel("आपका नाम (वैकल्पिक)")).toHaveValue("Asha");
+  await page.getByRole("button", { name: "उत्तर भेजें" }).click();
+  await expect(page.getByRole("heading", { name: "धन्यवाद, आपके उत्तर सहेज लिए गए हैं" })).toBeVisible();
+  expect([...languages]).toEqual(expect.arrayContaining(["en", "hi"]));
+  expect(submittedPayload?.language_code).toBe("hi");
+  expect((submittedPayload?.answers as { value: string; display_text: string }[])[0]).toMatchObject({
+    value: "android",
+    display_text: "एंड्रॉइड फ़ोन",
+  });
+});
+
 test("developer can edit and approve an evidence-backed workflow", async ({ page }) => {
   const projectId = "workflow-project";
   const workflowId = "workflow-1";

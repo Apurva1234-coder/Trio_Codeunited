@@ -1,7 +1,10 @@
 import logging
+from collections import defaultdict, deque
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
+from threading import Lock
 from time import monotonic
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -44,6 +47,7 @@ from app.models import (
     ProjectGoal,
     ProjectMembership,
     ProjectWorkflow,
+    QuestionnaireAnswer,
     QuestionnaireDraft,
     QuestionnaireResponse,
     QuestionnaireShare,
@@ -75,6 +79,7 @@ from app.schemas import (
     PublicApprovalSubmit,
     PublicQuestionnaireRead,
     QuestionnaireDraftRead,
+    QuestionnaireResponseRead,
     QuestionnaireShareRead,
     QuestionnaireSubmit,
     QuestionnaireSubmitRead,
@@ -84,6 +89,7 @@ from app.schemas import (
     SessionRead,
     ShareCreate,
     SourceRead,
+    TranslationCorrection,
     UserCreate,
     UserRead,
     WorkflowUpdate,
@@ -112,11 +118,41 @@ from app.services.workflows import (
     verify_workflow_candidates,
     workflow_read,
 )
+from app.translation.languages import normalize_language_code
+from app.translation.provider import TranslationError, configured_provider
+from app.translation.service import translate_project_texts
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("briefready")
 settings = get_settings()
 _login_attempts: dict[str, list[float]] = {}
+_translation_request_attempts: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_translation_request_lock = Lock()
+
+
+def _enforce_translation_request_limit(request: Request, operation: str) -> None:
+    client_ip = request.client.host if request.client else "unknown"
+    limit = 10 if operation == "answer" else 30
+    now = monotonic()
+    key = (client_ip, operation)
+    with _translation_request_lock:
+        attempts = _translation_request_attempts[key]
+        while attempts and now - attempts[0] >= 60:
+            attempts.popleft()
+        if len(attempts) >= limit:
+            raise HTTPException(
+                429,
+                "Too many translation requests. Please wait a minute and try again.",
+                headers={"Retry-After": "60"},
+            )
+        attempts.append(now)
+        if len(_translation_request_attempts) > 5000:
+            expired_keys = [
+                item_key for item_key, values in _translation_request_attempts.items()
+                if not values or now - values[-1] >= 60
+            ]
+            for item_key in expired_keys:
+                _translation_request_attempts.pop(item_key, None)
 
 app = FastAPI(title="BriefReady API", version="0.2.0")
 app.add_middleware(
@@ -151,9 +187,8 @@ def brief_from_result(
     )
     output = [requirement_read(row) for row in ordered_requirements]
     questions = [
-        question_read(q, requirements) for q in (
-            questionnaire if questionnaire is not None else result.get("questions", [])
-        )
+        question_read(q, requirements)
+        for q in (questionnaire if questionnaire is not None else result.get("questions", []))
     ]
     unresolved = sum(1 for r in output if r.status != "confirmed")
     return BriefRead(
@@ -194,7 +229,9 @@ def _canonical_data(rows: list[Requirement]) -> list[dict]:
     return data
 
 
-def _active_questionnaire(db: Session, project_id: str) -> tuple[QuestionnaireDraft | None, list[dict]]:
+def _active_questionnaire(
+    db: Session, project_id: str
+) -> tuple[QuestionnaireDraft | None, list[dict]]:
     draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
     if draft is None:
         return None, []
@@ -206,15 +243,19 @@ def _active_questionnaire(db: Session, project_id: str) -> tuple[QuestionnaireDr
     return draft, [draft_question_read(row) for row in rows]
 
 
-def _questions_for_open_requirements(questions: list[dict], requirements: list[Requirement]) -> list[dict]:
+def _questions_for_open_requirements(
+    questions: list[dict], requirements: list[Requirement]
+) -> list[dict]:
     open_ids = {
-        row.id for row in requirements
+        row.id
+        for row in requirements
         if row.status in {"unclear", "missing"}
         and row.applicability == "applicable"
         and row.disposition not in {"excluded", "conflicting"}
     }
     return [
-        question for question in questions
+        question
+        for question in questions
         if open_ids.intersection(question.get("related_requirement_ids", []))
     ]
 
@@ -229,7 +270,11 @@ def _load_live_questionnaire_share(db: Session, token: str):
     )
     if not share:
         raise HTTPException(404, "This questionnaire link is invalid or expired.")
-    expires_at = share.expires_at.replace(tzinfo=UTC) if share.expires_at.tzinfo is None else share.expires_at
+    expires_at = (
+        share.expires_at.replace(tzinfo=UTC)
+        if share.expires_at.tzinfo is None
+        else share.expires_at
+    )
     if share.revoked_at or expires_at <= datetime.now(UTC):
         raise HTTPException(410, "This questionnaire link is no longer active.")
     project = db.get(Project, share.project_id)
@@ -248,15 +293,23 @@ def _load_live_approval_link(db: Session, token: str):
     )
     if not link:
         raise HTTPException(404, "This approval link is invalid or expired.")
-    expires_at = link.expires_at.replace(tzinfo=UTC) if link.expires_at.tzinfo is None else link.expires_at
+    expires_at = (
+        link.expires_at.replace(tzinfo=UTC) if link.expires_at.tzinfo is None else link.expires_at
+    )
     if link.revoked_at or expires_at <= datetime.now(UTC):
         raise HTTPException(410, "This approval link is no longer active.")
     project = db.get(Project, link.project_id)
     if not project:
         raise HTTPException(404, "This project is no longer available.")
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project.id))
-    if project.scope_revision != link.scope_revision or (draft.revision if draft else None) != link.brief_draft_revision:
-        raise HTTPException(409, "The project scope changed after this link was created. Ask the project owner for an updated brief.")
+    if (
+        project.scope_revision != link.scope_revision
+        or (draft.revision if draft else None) != link.brief_draft_revision
+    ):
+        raise HTTPException(
+            409,
+            "The project scope changed after this link was created. Ask the project owner for an updated brief.",
+        )
     return link, project, draft
 
 
@@ -276,9 +329,7 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
     db.flush()
     if is_first_account and settings.app_env.casefold() == "development":
         legacy_projects = db.scalars(
-            select(Project).where(
-                ~exists().where(ProjectMembership.project_id == Project.id)
-            )
+            select(Project).where(~exists().where(ProjectMembership.project_id == Project.id))
         ).all()
         for project in legacy_projects:
             db.add(ProjectMembership(project_id=project.id, user_id=user.id, role="owner"))
@@ -295,7 +346,9 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
 def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
     now = monotonic()
     client_key = request.client.host if request.client else "unknown"
-    recent = [timestamp for timestamp in _login_attempts.get(client_key, []) if now - timestamp < 600]
+    recent = [
+        timestamp for timestamp in _login_attempts.get(client_key, []) if now - timestamp < 600
+    ]
     if len(recent) >= 10:
         raise HTTPException(429, "Too many sign-in attempts. Wait a few minutes and try again.")
     recent.append(now)
@@ -364,7 +417,9 @@ def list_projects(user: User = Depends(get_current_user), db: Session = Depends(
     return [
         project_read(project)
         for project in db.scalars(
-            select(Project).join(ProjectMembership).where(ProjectMembership.user_id == user.id)
+            select(Project)
+            .join(ProjectMembership)
+            .where(ProjectMembership.user_id == user.id)
             .order_by(Project.updated_at.desc())
         ).all()
     ]
@@ -413,23 +468,33 @@ def get_questionnaire_draft(
     }
 
 
-@app.post("/api/v1/projects/{project_id}/questionnaire-links", response_model=QuestionnaireShareRead, status_code=201)
+@app.post(
+    "/api/v1/projects/{project_id}/questionnaire-links",
+    response_model=QuestionnaireShareRead,
+    status_code=201,
+)
 def create_questionnaire_link(
     project_id: str,
     body: ShareCreate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    try:
+        preferred_language = normalize_language_code(body.preferred_language)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     require_project_membership(db, project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
     if not project or not draft:
         raise HTTPException(404, "Create a question draft before sharing a questionnaire.")
     published_questions = db.scalars(
-        select(ClarificationQuestion).where(
+        select(ClarificationQuestion)
+        .where(
             ClarificationQuestion.draft_id == draft.id,
             ClarificationQuestion.active.is_(True),
-        ).order_by(ClarificationQuestion.position)
+        )
+        .order_by(ClarificationQuestion.position)
     ).all()
     if not published_questions:
         raise HTTPException(422, "There are no active questions to share.")
@@ -448,22 +513,30 @@ def create_questionnaire_link(
         token_hash=_token_digest(token),
         questionnaire_revision=draft.revision,
         project_revision=project.state_revision + 1,
-        question_snapshot=[{
+        question_snapshot=[
+            {
             "id": question.id,
             "text": question.text,
             "question_type": question.question_type,
             "options": question.options or [],
             "help_text": question.help_text,
             "related_requirement_ids": question.related_requirement_ids or [],
-        } for question in published_questions],
+            }
+            for question in published_questions
+        ],
+        initial_language=preferred_language,
         expires_at=expires_at,
         created_by=user.id,
     )
     db.add(share)
     db.flush()
     record_project_change(
-        db, project, origin="developer", operation_type="questionnaire_link_created",
-        affected_ids=[share.id], summary="Created a secure client questionnaire link.",
+        db,
+        project,
+        origin="developer",
+        operation_type="questionnaire_link_created",
+        affected_ids=[share.id],
+        summary="Created a secure client questionnaire link.",
     )
     share.project_revision = project.state_revision
     db.commit()
@@ -496,16 +569,81 @@ def revoke_questionnaire_link(
 
 
 @app.get("/api/v1/public/questionnaires/{token}", response_model=PublicQuestionnaireRead)
-def read_public_questionnaire(token: str, db: Session = Depends(get_db)):
+def read_public_questionnaire(
+    token: str,
+    request: Request,
+    language_code: str | None = None,
+    db: Session = Depends(get_db),
+):
     share, project, draft = _load_live_questionnaire_share(db, token)
-    questions = share.question_snapshot or []
-    if db.scalar(select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)):
+    if db.scalar(
+        select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)
+    ):
         raise HTTPException(410, "This questionnaire has already been submitted.")
+    try:
+        requested_language = normalize_language_code(language_code or share.initial_language)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    questions = deepcopy(share.question_snapshot or [])
+    translation_status = "not_needed" if requested_language == "en" else "translated"
+    question_translation_failures: set[int] = set()
+    if requested_language != "en":
+        _enforce_translation_request_limit(request, "questionnaire")
+        translation_texts: list[str] = []
+        translation_positions: list[tuple[int, str, int | None]] = []
+        for question_index, question in enumerate(questions):
+            translation_positions.append((question_index, "text", None))
+            translation_texts.append(question["text"])
+            if question.get("help_text"):
+                translation_positions.append((question_index, "help_text", None))
+                translation_texts.append(question["help_text"])
+            for option_index, option in enumerate(question.get("options") or []):
+                translation_positions.append((question_index, "option", option_index))
+                translation_texts.append(option.get("label", ""))
+        try:
+            provider = configured_provider(settings)
+            translated = translate_project_texts(
+                db,
+                project,
+                translation_texts,
+                "en",
+                requested_language,
+                provider,
+                allow_partial=True,
+                max_text_characters=settings.translation_max_text_characters,
+            )
+            for (question_index, field, option_index), text in zip(
+                translation_positions, translated, strict=True
+            ):
+                if text is None:
+                    question_translation_failures.add(question_index)
+                    continue
+                if field == "option":
+                    questions[question_index]["options"][option_index]["label"] = text
+                else:
+                    questions[question_index][field] = text
+            db.commit()
+        except TranslationError:
+            db.rollback()
+            translation_status = "unavailable"
+            questions = deepcopy(share.question_snapshot or [])
+            question_translation_failures = set(range(len(questions)))
+    if question_translation_failures and requested_language != "en":
+        translation_status = (
+            "unavailable" if len(question_translation_failures) == len(questions) else "partial"
+        )
+    for question_index, question in enumerate(questions):
+        question["required"] = False
+        question["translation_status"] = (
+            "unavailable" if question_index in question_translation_failures else translation_status
+        )
     return PublicQuestionnaireRead(
         project_name=project.name,
         introduction="Please answer the questions below. If you are unsure, choose the option that says so or leave a note.",
         questionnaire_revision=draft.revision,
-        questions=[{**question, "required": False} for question in questions],
+        language_code=requested_language,
+        translation_status=translation_status,
+        questions=questions,
     )
 
 
@@ -513,6 +651,7 @@ def read_public_questionnaire(token: str, db: Session = Depends(get_db)):
 def submit_public_questionnaire(
     token: str,
     body: QuestionnaireSubmit,
+    request: Request,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     db: Session = Depends(get_db),
 ):
@@ -530,10 +669,14 @@ def submit_public_questionnaire(
     )
     if prior:
         return QuestionnaireSubmitRead(
-            submitted=True, response_id=prior.id, project_revision=prior.project_revision,
+            submitted=True,
+            response_id=prior.id,
+            project_revision=prior.project_revision,
             updated_requirement_count=prior.updated_requirement_count,
         )
-    if db.scalar(select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)):
+    if db.scalar(
+        select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)
+    ):
         raise HTTPException(409, "A response has already been submitted for this questionnaire.")
     project = db.scalar(select(Project).where(Project.id == share.project_id).with_for_update())
     if not project:
@@ -546,11 +689,17 @@ def submit_public_questionnaire(
     )
     if prior:
         return QuestionnaireSubmitRead(
-            submitted=True, response_id=prior.id, project_revision=prior.project_revision,
+            submitted=True,
+            response_id=prior.id,
+            project_revision=prior.project_revision,
             updated_requirement_count=prior.updated_requirement_count,
         )
     share, project, draft = _load_live_questionnaire_share(db, token)
-    expires_at = share.expires_at.replace(tzinfo=UTC) if share.expires_at.tzinfo is None else share.expires_at
+    expires_at = (
+        share.expires_at.replace(tzinfo=UTC)
+        if share.expires_at.tzinfo is None
+        else share.expires_at
+    )
     if expires_at <= datetime.now(UTC):
         raise HTTPException(410, "This questionnaire link is no longer active.")
     snapshot_ids = [item.get("id") for item in (share.question_snapshot or [])]
@@ -563,8 +712,68 @@ def submit_public_questionnaire(
     ).all()
     question_map = {question.id: question for question in active_questions}
     try:
+        language_code = normalize_language_code(body.language_code)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    translations_by_question: dict[str, dict] = {}
+    translatable: list[tuple[str, str]] = []
+    for answer in body.answers:
+        question = question_map.get(answer.question_id)
+        if not question:
+            continue
+        if question.options:
+            if answer.note.strip():
+                translatable.append((question.id, answer.note.strip()))
+        elif isinstance(answer.value, str) and answer.value.strip():
+            translatable.append((question.id, answer.value.strip()))
+        elif answer.note.strip():
+            translatable.append((question.id, answer.note.strip()))
+    if language_code != "en" and translatable:
+        _enforce_translation_request_limit(request, "answer")
+        try:
+            provider = configured_provider(settings)
+            translated = translate_project_texts(
+                db,
+                project,
+                [text for _, text in translatable],
+                language_code,
+                "en",
+                provider,
+                allow_partial=True,
+                max_text_characters=settings.translation_max_text_characters,
+            )
+            translations_by_question = {
+                question_id: {
+                    "text": text,
+                    "status": "translated" if text is not None else "pending",
+                    "model_version": provider.model_version,
+                }
+                for (question_id, _), text in zip(translatable, translated, strict=True)
+            }
+        except TranslationError as exc:
+            logger.warning(
+                "Questionnaire answer translation unavailable for project %s (%s)",
+                project.id,
+                type(exc).__name__,
+            )
+            translations_by_question = {
+                question_id: {"status": "pending", "model_version": None}
+                for question_id, _ in translatable
+            }
+    for answer in body.answers:
+        translations_by_question.setdefault(answer.question_id, {"status": "not_needed"})
+    try:
         response, updated_count, questions_changed = apply_questionnaire_response(
-            db, project, share, draft, question_map, body.answers, idempotency_key, body.client_name
+            db,
+            project,
+            share,
+            draft,
+            question_map,
+            body.answers,
+            idempotency_key,
+            body.client_name,
+            language_code,
+            translations_by_question,
         )
     except ValueError as exc:
         db.rollback()
@@ -572,7 +781,10 @@ def submit_public_questionnaire(
         raise HTTPException(status_code, str(exc)) from exc
     share.revoked_at = datetime.now(UTC)
     record_project_change(
-        db, project, origin="client", operation_type="client_answers_reconciled",
+        db,
+        project,
+        origin="client",
+        operation_type="client_answers_reconciled",
         affected_ids=[response.id, *[answer.question_id for answer in response.answers]],
         summary="Received client clarification answers and updated linked requirements.",
     )
@@ -584,11 +796,16 @@ def submit_public_questionnaire(
     graph_changed, graph_ids = resolve_project_architecture(db, project)
     if graph_changed:
         record_project_change(
-            db, project, origin="system", operation_type="architecture_recalculated",
-            affected_ids=graph_ids, summary="Recalculated project components and dependencies after client answers.",
+            db,
+            project,
+            origin="system",
+            operation_type="architecture_recalculated",
+            affected_ids=graph_ids,
+            summary="Recalculated project components and dependencies after client answers.",
         )
     requirements = db.scalars(
-        select(Requirement).where(Requirement.project_id == project.id)
+        select(Requirement)
+        .where(Requirement.project_id == project.id)
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
     _, stored_questions = _active_questionnaire(db, project.id)
@@ -598,7 +815,9 @@ def submit_public_questionnaire(
         AnalysisCandidate(),
         _canonical_data(requirements),
         blocker_counts=blocker_counts_by_requirement(project_graph(db, project.id)["blockers"]),
-        question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+        question_templates=[
+            item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
+        ],
         limit=128,
     )
     next_questions = select_question_batch(generated_questions, active_questions, limit=5)
@@ -608,12 +827,18 @@ def submit_public_questionnaire(
         )
         if draft_changed:
             record_project_change(
-                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
-                affected_ids=draft_ids, summary="Prepared the next focused client clarification questions.",
+                db,
+                project,
+                origin="system",
+                operation_type="questionnaire_draft_reconciled",
+                affected_ids=draft_ids,
+                summary="Prepared the next focused client clarification questions.",
             )
             draft.project_revision = project.state_revision
     if questions_changed or next_questions or questions_pruned:
-        draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project.id))
+        draft = db.scalar(
+            select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project.id)
+        )
         if draft:
             draft.project_revision = project.state_revision
     db.commit()
@@ -622,6 +847,130 @@ def submit_public_questionnaire(
         response_id=response.id,
         project_revision=project.state_revision,
         updated_requirement_count=updated_count,
+    )
+
+
+@app.get(
+    "/api/v1/projects/{project_id}/questionnaire-responses",
+    response_model=list[QuestionnaireResponseRead],
+)
+def get_questionnaire_responses(
+    project_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_project_membership(db, project_id, user)
+    response_rows = db.scalars(
+        select(QuestionnaireResponse)
+        .join(QuestionnaireShare, QuestionnaireResponse.share_id == QuestionnaireShare.id)
+        .where(QuestionnaireShare.project_id == project_id)
+        .order_by(QuestionnaireResponse.submitted_at.desc())
+    ).all()
+    output = []
+    for response in response_rows:
+        share = db.get(QuestionnaireShare, response.share_id)
+        question_texts = {
+            item.get("id"): item.get("text", "Question no longer available")
+            for item in (share.question_snapshot if share else [])
+        }
+        output.append(
+            QuestionnaireResponseRead(
+                id=response.id,
+                client_name=response.client_name,
+                submitted_at=response.submitted_at,
+                answers=[
+                    {
+                        "id": answer.id,
+                        "question_id": answer.question_id,
+                        "question_text": question_texts.get(
+                            answer.question_id, "Question no longer available"
+                        ),
+                        "answer_value": answer.answer_value,
+                        "answer_text": answer.answer_text,
+                        "language_code": answer.language_code,
+                        "translated_text": answer.translated_text,
+                        "corrected_translation": answer.corrected_translation,
+                        "translation_status": answer.translation_status,
+                        "translation_model": answer.translation_model,
+                        "source_id": answer.source_id,
+                    }
+                    for answer in response.answers
+                ],
+            )
+        )
+    return output
+
+
+@app.patch(
+    "/api/v1/projects/{project_id}/questionnaire-answers/{answer_id}/translation",
+    response_model=QuestionnaireResponseRead,
+)
+def correct_questionnaire_translation(
+    project_id: str,
+    answer_id: str,
+    body: TranslationCorrection,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    answer = db.scalar(
+        select(QuestionnaireAnswer)
+        .join(QuestionnaireResponse, QuestionnaireAnswer.response_id == QuestionnaireResponse.id)
+        .join(QuestionnaireShare, QuestionnaireResponse.share_id == QuestionnaireShare.id)
+        .where(QuestionnaireAnswer.id == answer_id, QuestionnaireShare.project_id == project_id)
+    )
+    if not project or not answer:
+        raise HTTPException(404, "Translated client answer not found.")
+    if answer.language_code == "en":
+        raise HTTPException(422, "English responses do not have a translation to correct.")
+    corrected = body.translated_text.strip()
+    if not corrected:
+        raise HTTPException(422, "The corrected translation cannot be empty.")
+    answer.corrected_translation = corrected
+    answer.translation_status = "corrected"
+    answer.translation_corrected_by = user.id
+    answer.translation_corrected_at = datetime.now(UTC)
+    response_id = answer.response_id
+    question = db.get(ClarificationQuestion, answer.question_id)
+    draft = db.get(QuestionnaireDraft, question.draft_id) if question else None
+    if question and draft:
+        question.active = True
+        draft.revision += 1
+    for requirement_id in db.scalars(
+        select(ClarificationQuestion.related_requirement_ids).where(
+            ClarificationQuestion.id == answer.question_id
+        )
+    ).all():
+        for related_id in requirement_id or []:
+            requirement = db.scalar(
+                select(Requirement)
+                .where(
+                    Requirement.id == related_id,
+                    Requirement.project_id == project_id,
+                )
+                .with_for_update()
+            )
+            if requirement:
+                if requirement.status == "confirmed" and "status" not in (
+                    requirement.manual_fields or []
+                ):
+                    requirement.status = "unclear"
+                requirement.review_state = "required"
+                requirement.uncertainty_reason = "A developer corrected the translated client answer; review this decision against the original response."
+    record_project_change(
+        db,
+        project,
+        origin="developer",
+        operation_type="client_translation_corrected",
+        affected_ids=[answer.id, answer.question_id],
+        summary="Corrected the English translation of a client response; linked decisions need review.",
+    )
+    if draft:
+        draft.project_revision = project.state_revision
+    db.commit()
+    return next(
+        item for item in get_questionnaire_responses(project_id, user, db) if item.id == response_id
     )
 
 
@@ -636,7 +985,9 @@ def get_project_readiness(
     return project_readiness(db, project)
 
 
-@app.post("/api/v1/projects/{project_id}/approval-links", response_model=ApprovalLinkRead, status_code=201)
+@app.post(
+    "/api/v1/projects/{project_id}/approval-links", response_model=ApprovalLinkRead, status_code=201
+)
 def create_approval_link(
     project_id: str,
     body: ShareCreate,
@@ -646,7 +997,8 @@ def create_approval_link(
     require_project_membership(db, project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     analysis = db.scalar(
-        select(AnalysisRun).where(AnalysisRun.project_id == project_id)
+        select(AnalysisRun)
+        .where(AnalysisRun.project_id == project_id)
         .order_by(AnalysisRun.created_at.desc())
     )
     if not project or not analysis:
@@ -675,8 +1027,12 @@ def create_approval_link(
     db.add(link)
     db.flush()
     record_project_change(
-        db, project, origin="developer", operation_type="approval_link_created",
-        affected_ids=[link.id], summary="Created a client scope review link.",
+        db,
+        project,
+        origin="developer",
+        operation_type="approval_link_created",
+        affected_ids=[link.id],
+        summary="Created a client scope review link.",
     )
     link.project_revision = project.state_revision
     db.commit()
@@ -691,11 +1047,13 @@ def create_approval_link(
 def get_public_approval(token: str, db: Session = Depends(get_db)):
     link, project, draft = _load_live_approval_link(db, token)
     analysis = db.scalar(
-        select(AnalysisRun).where(AnalysisRun.project_id == project.id)
+        select(AnalysisRun)
+        .where(AnalysisRun.project_id == project.id)
         .order_by(AnalysisRun.created_at.desc())
     )
     requirements = db.scalars(
-        select(Requirement).where(Requirement.project_id == project.id)
+        select(Requirement)
+        .where(Requirement.project_id == project.id)
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
     graph = project_graph(db, project.id)
@@ -715,7 +1073,8 @@ def get_public_approval(token: str, db: Session = Depends(get_db)):
                 "review_state": row.review_state,
                 "evidence": [
                     {"quote": item.get("quote", "")}
-                    for item in (row.evidence or []) if item.get("verified") and item.get("quote")
+                    for item in (row.evidence or [])
+                    if item.get("verified") and item.get("quote")
                 ],
             }
             for row in requirements
@@ -723,11 +1082,14 @@ def get_public_approval(token: str, db: Session = Depends(get_db)):
         deliverables=(analysis.result or {}).get("deliverables", []) if analysis else [],
         proposed_components=[
             {"label": node["label"], "description": node["description"], "status": node["status"]}
-            for node in graph["nodes"] if node["type"] == "component"
+            for node in graph["nodes"]
+            if node["type"] == "component"
         ],
         unresolved_decisions=[
-            row.title for row in requirements
-            if row.disposition != "excluded" and (row.status != "confirmed" or row.review_state != "clear")
+            row.title
+            for row in requirements
+            if row.disposition != "excluded"
+            and (row.status != "confirmed" or row.review_state != "clear")
         ],
     )
 
@@ -748,14 +1110,23 @@ def submit_public_approval(
         raise HTTPException(404, "This approval link is invalid or expired.")
     existing = db.scalar(select(ProjectApproval).where(ProjectApproval.link_id == link.id))
     if existing:
-        if existing.idempotency_key == idempotency_key and existing.decision == body.decision and existing.client_name == body.client_name.strip() and existing.comment == body.comment.strip():
+        if (
+            existing.idempotency_key == idempotency_key
+            and existing.decision == body.decision
+            and existing.client_name == body.client_name.strip()
+            and existing.comment == body.comment.strip()
+        ):
             return {"recorded": True, "approval_id": existing.id, "decision": existing.decision}
         raise HTTPException(409, "A decision has already been recorded for this approval link.")
     link, project, _draft = _load_live_approval_link(db, token)
     project = db.scalar(select(Project).where(Project.id == project.id).with_for_update())
     existing = db.scalar(select(ProjectApproval).where(ProjectApproval.link_id == link.id))
     if existing:
-        if existing.idempotency_key == idempotency_key and existing.decision == body.decision and existing.comment == body.comment:
+        if (
+            existing.idempotency_key == idempotency_key
+            and existing.decision == body.decision
+            and existing.comment == body.comment
+        ):
             return {"recorded": True, "approval_id": existing.id, "decision": existing.decision}
         raise HTTPException(409, "A decision has already been recorded for this approval link.")
     # Revalidate after acquiring the project lock so stale links cannot approve a changed scope.
@@ -774,9 +1145,16 @@ def submit_public_approval(
     link.revoked_at = datetime.now(UTC)
     db.flush()
     record_project_change(
-        db, project, origin="client", operation_type="client_scope_approved" if body.decision == "approved" else "client_scope_changes_requested",
+        db,
+        project,
+        origin="client",
+        operation_type="client_scope_approved"
+        if body.decision == "approved"
+        else "client_scope_changes_requested",
         affected_ids=[approval.id, link.id],
-        summary="Client recorded a scope approval decision." if body.decision == "approved" else "Client requested changes to the reviewed scope.",
+        summary="Client recorded a scope approval decision."
+        if body.decision == "approved"
+        else "Client requested changes to the reviewed scope.",
     )
     db.commit()
     return {"recorded": True, "approval_id": approval.id, "decision": approval.decision}
@@ -819,7 +1197,9 @@ def update_question(
     require_project_membership(db, draft.project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == draft.project_id).with_for_update())
     row = db.scalar(
-        select(ClarificationQuestion).where(ClarificationQuestion.id == question_id).with_for_update()
+        select(ClarificationQuestion)
+        .where(ClarificationQuestion.id == question_id)
+        .with_for_update()
     )
     if not project or not row or not row.active:
         raise HTTPException(404, "Question not found.")
@@ -827,13 +1207,19 @@ def update_question(
     if not updates:
         draft, questions = _active_questionnaire(db, project.id)
         return {
-            "project_id": project.id, "project_revision": draft.project_revision,
-            "revision": draft.revision, "questions": questions,
+            "project_id": project.id,
+            "project_revision": draft.project_revision,
+            "revision": draft.revision,
+            "questions": questions,
         }
     if "options" in updates:
         options = updates["options"] or []
         values = [item.get("value") for item in options if isinstance(item, dict)]
-        if len(values) != len(options) or any(not isinstance(value, str) or not value for value in values) or len(values) != len(set(values)):
+        if (
+            len(values) != len(options)
+            or any(not isinstance(value, str) or not value for value in values)
+            or len(values) != len(set(values))
+        ):
             raise HTTPException(422, "Question options need unique, non-empty canonical values.")
     target_type = updates.get("question_type", row.question_type)
     target_options = updates.get("options", row.options or [])
@@ -847,7 +1233,9 @@ def update_question(
     if "position" in updates:
         active_rows = db.scalars(
             select(ClarificationQuestion)
-            .where(ClarificationQuestion.draft_id == draft.id, ClarificationQuestion.active.is_(True))
+            .where(
+                ClarificationQuestion.draft_id == draft.id, ClarificationQuestion.active.is_(True)
+            )
             .order_by(ClarificationQuestion.position)
         ).all()
         ordered = [question for question in active_rows if question.id != row.id]
@@ -859,22 +1247,30 @@ def update_question(
                 question.manual_fields = sorted(set(question.manual_fields or []) | {"position"})
     draft.revision += 1
     record_project_change(
-        db, project, origin="developer", operation_type="question_updated",
-        affected_ids=[row.id], summary="Edited a client clarification question.",
+        db,
+        project,
+        origin="developer",
+        operation_type="question_updated",
+        affected_ids=[row.id],
+        summary="Edited a client clarification question.",
     )
     draft.project_revision = project.state_revision
     db.commit()
     draft, questions = _active_questionnaire(db, project.id)
     return {
-        "project_id": project.id, "project_revision": draft.project_revision,
-        "revision": draft.revision, "questions": questions,
+        "project_id": project.id,
+        "project_revision": draft.project_revision,
+        "revision": draft.revision,
+        "questions": questions,
     }
 
 
 @app.patch("/api/v1/architecture/components/{component_id}", response_model=ProjectGraphRead)
 def update_architecture_component(
-    component_id: str, body: ArchitectureComponentUpdate,
-    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    component_id: str,
+    body: ArchitectureComponentUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     project_id = db.scalar(
         select(ArchitectureComponent.project_id).where(ArchitectureComponent.id == component_id)
@@ -920,28 +1316,42 @@ def update_architecture_component(
     graph_changed, graph_ids = resolve_project_architecture(db, project)
     if graph_changed:
         record_project_change(
-            db, project, origin="system", operation_type="architecture_recalculated",
-            affected_ids=graph_ids, summary="Recalculated dependencies and readiness after component review.",
+            db,
+            project,
+            origin="system",
+            operation_type="architecture_recalculated",
+            affected_ids=graph_ids,
+            summary="Recalculated dependencies and readiness after component review.",
         )
     draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
     if draft:
         requirements = db.scalars(
-            select(Requirement).where(Requirement.project_id == project_id)
+            select(Requirement)
+            .where(Requirement.project_id == project_id)
             .order_by(Requirement.created_at, Requirement.id)
         ).all()
         _, current_questions = _active_questionnaire(db, project_id)
         candidates = build_questions(
-            AnalysisCandidate(), _canonical_data(requirements),
+            AnalysisCandidate(),
+            _canonical_data(requirements),
             blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
-            question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+            question_templates=[
+                item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
+            ],
             limit=128,
         )
         selected_questions = select_question_batch(candidates, current_questions, limit=5)
-        draft, changed, question_ids = reconcile_questionnaire_draft(db, project, selected_questions)
+        draft, changed, question_ids = reconcile_questionnaire_draft(
+            db, project, selected_questions
+        )
         if changed:
             record_project_change(
-                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
-                affected_ids=question_ids, summary="Updated clarification priorities after component review.",
+                db,
+                project,
+                origin="system",
+                operation_type="questionnaire_draft_reconciled",
+                affected_ids=question_ids,
+                summary="Updated clarification priorities after component review.",
             )
             draft.project_revision = project.state_revision
     db.commit()
@@ -1005,8 +1415,7 @@ async def analyze_project(
         digest,
         settings.gemini_default_model,
         registry_version=(
-            f"{CAPABILITY_REGISTRY.registry_version}:"
-            f"{COMPONENT_REGISTRY.registry_version}"
+            f"{CAPABILITY_REGISTRY.registry_version}:{COMPONENT_REGISTRY.registry_version}"
         ),
     )
     cached = db.scalar(
@@ -1088,9 +1497,7 @@ async def analyze_project(
         )
         candidate = registry_result.candidate
         verified_goals, goal_review = verify_goal_candidates(candidate, source.id, source_text)
-        goal_rows, goal_ids, changed_goal_ids = reconcile_project_goals(
-            db, project, verified_goals
-        )
+        goal_rows, goal_ids, changed_goal_ids = reconcile_project_goals(db, project, verified_goals)
         accepted, review_items = verify_requirements(
             candidate, source.id, source_text, goal_ids=goal_ids
         )
@@ -1119,14 +1526,17 @@ async def analyze_project(
         workflow_decision_ids = reconcile_workflow_decisions(db, project)
         expansion = expand_capability_requirements(db, project_id)
         requirement_rows = db.scalars(
-            select(Requirement).where(Requirement.project_id == project_id)
+            select(Requirement)
+            .where(Requirement.project_id == project_id)
             .order_by(Requirement.created_at, Requirement.id)
         ).all()
         if expansion.truncated:
-            review_items.append({
+            review_items.append(
+                {
                 "title": "Requirement discovery limit",
                 "reason": "The capability expansion safety limit was reached. Review the discovered requirements before proceeding.",
-            })
+                }
+            )
         current_requirements = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
         ).all()
@@ -1153,15 +1563,21 @@ async def analyze_project(
                 ),
             )
         graph_changed, graph_ids = resolve_project_architecture(
-            db, project, domain_key=candidate.project_type,
+            db,
+            project,
+            domain_key=candidate.project_type,
             domain_keys=registry_result.domain_keys,
             component_candidates=component_candidates,
             semantic_capabilities=semantic_capabilities,
         )
         if graph_changed:
             record_project_change(
-                db, project, origin="system", operation_type="architecture_recalculated",
-                affected_ids=graph_ids, summary="Recalculated capabilities, proposed components, and dependencies.",
+                db,
+                project,
+                origin="system",
+                operation_type="architecture_recalculated",
+                affected_ids=graph_ids,
+                summary="Recalculated capabilities, proposed components, and dependencies.",
             )
         canonical = _canonical_data(requirement_rows)
         blocker_counts = blocker_counts_by_requirement(project_graph(db, project_id)["blockers"])
@@ -1169,7 +1585,9 @@ async def analyze_project(
             candidate,
             canonical,
             candidate_to_requirement,
-            question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+            question_templates=[
+                item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
+            ],
             blocker_counts=blocker_counts,
             limit=128,
         )
@@ -1180,8 +1598,12 @@ async def analyze_project(
         )
         if questionnaire_changed:
             record_project_change(
-                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
-                affected_ids=question_ids, summary="Prepared the current client clarification questions.",
+                db,
+                project,
+                origin="system",
+                operation_type="questionnaire_draft_reconciled",
+                affected_ids=question_ids,
+                summary="Prepared the current client clarification questions.",
             )
             questionnaire.project_revision = project.state_revision
         _, persisted_questions = _active_questionnaire(db, project_id)
@@ -1236,8 +1658,11 @@ async def analyze_project(
         cache_hit=cache_hit,
         model_id=model_id,
         brief=brief_from_result(
-            analysis_result, requirement_rows, draft,
-            project_revision=project.state_revision, questionnaire=persisted_questions,
+            analysis_result,
+            requirement_rows,
+            draft,
+            project_revision=project.state_revision,
+            questionnaire=persisted_questions,
             goals=goal_rows,
             workflows=workflow_rows,
         ),
@@ -1264,17 +1689,22 @@ def get_brief(
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
     goals = db.scalars(
-        select(ProjectGoal).where(ProjectGoal.project_id == project_id)
+        select(ProjectGoal)
+        .where(ProjectGoal.project_id == project_id)
         .order_by(ProjectGoal.goal_type, ProjectGoal.created_at, ProjectGoal.id)
     ).all()
     workflows = db.scalars(
-        select(ProjectWorkflow).where(ProjectWorkflow.project_id == project_id)
+        select(ProjectWorkflow)
+        .where(ProjectWorkflow.project_id == project_id)
         .order_by(ProjectWorkflow.actor, ProjectWorkflow.goal, ProjectWorkflow.id)
     ).all()
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
     _, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
-        result, requirements, draft, project_revision=project.state_revision,
+        result,
+        requirements,
+        draft,
+        project_revision=project.state_revision,
         questionnaire=questionnaire if questionnaire else None,
         goals=goals,
         workflows=workflows,
@@ -1283,7 +1713,10 @@ def get_brief(
 
 @app.patch("/api/v1/projects/{project_id}/brief", response_model=BriefRead)
 def update_brief(
-    project_id: str, body: BriefUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    project_id: str,
+    body: BriefUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     require_project_membership(db, project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
@@ -1316,12 +1749,16 @@ def update_brief(
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
     goals = db.scalars(select(ProjectGoal).where(ProjectGoal.project_id == project_id)).all()
     workflows = db.scalars(
-        select(ProjectWorkflow).where(ProjectWorkflow.project_id == project_id)
+        select(ProjectWorkflow)
+        .where(ProjectWorkflow.project_id == project_id)
         .order_by(ProjectWorkflow.actor, ProjectWorkflow.goal, ProjectWorkflow.id)
     ).all()
     _, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
-        analysis.result, requirements, draft, project_revision=project.state_revision,
+        analysis.result,
+        requirements,
+        draft,
+        project_revision=project.state_revision,
         questionnaire=questionnaire if questionnaire else None,
         goals=goals,
         workflows=workflows,
@@ -1387,7 +1824,10 @@ def update_requirement(
         if retired_question_ids:
             question_draft.revision += 1
             record_project_change(
-                db, project, origin="system", operation_type="question_closed",
+                db,
+                project,
+                origin="system",
+                operation_type="question_closed",
                 affected_ids=retired_question_ids,
                 summary="Closed questions answered by a reviewed project requirement.",
             )
@@ -1395,7 +1835,8 @@ def update_requirement(
     if question_draft:
         _, stored_questions = _active_questionnaire(db, project_id)
         current_requirements = db.scalars(
-            select(Requirement).where(Requirement.project_id == project_id)
+            select(Requirement)
+            .where(Requirement.project_id == project_id)
             .order_by(Requirement.created_at, Requirement.id)
         ).all()
         active_questions = _questions_for_open_requirements(stored_questions, current_requirements)
@@ -1404,7 +1845,9 @@ def update_requirement(
             AnalysisCandidate(),
             _canonical_data(current_requirements),
             blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
-            question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+            question_templates=[
+                item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
+            ],
             limit=128,
         )
         next_questions = select_question_batch(generated, active_questions, limit=5)
@@ -1414,15 +1857,22 @@ def update_requirement(
             )
             if draft_changed:
                 record_project_change(
-                    db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                    db,
+                    project,
+                    origin="system",
+                    operation_type="questionnaire_draft_reconciled",
                     affected_ids=question_ids,
                     summary="Updated clarification questions after a developer requirement review.",
                 )
                 draft.project_revision = project.state_revision
     if graph_changed:
         record_project_change(
-            db, project, origin="system", operation_type="architecture_recalculated",
-            affected_ids=graph_ids, summary="Recalculated capabilities, proposed components, and dependencies.",
+            db,
+            project,
+            origin="system",
+            operation_type="architecture_recalculated",
+            affected_ids=graph_ids,
+            summary="Recalculated capabilities, proposed components, and dependencies.",
         )
     db.commit()
     db.refresh(row)
@@ -1444,10 +1894,12 @@ def update_workflow(
     require_project_membership(db, project_id, user, write=True)
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     workflow = db.scalar(
-        select(ProjectWorkflow).where(
+        select(ProjectWorkflow)
+        .where(
             ProjectWorkflow.id == workflow_id,
             ProjectWorkflow.project_id == project_id,
-        ).with_for_update()
+        )
+        .with_for_update()
     )
     if not project or not workflow:
         raise HTTPException(404, "Workflow not found.")
@@ -1479,16 +1931,23 @@ def update_workflow(
         )
     expansion = expand_capability_requirements(db, project_id)
     if expansion.truncated:
-        logger.warning("Capability expansion limit reached for project %s after workflow review", project_id)
+        logger.warning(
+            "Capability expansion limit reached for project %s after workflow review", project_id
+        )
     graph_changed, graph_ids = resolve_project_architecture(db, project)
     if graph_changed:
         record_project_change(
-            db, project, origin="system", operation_type="architecture_recalculated",
-            affected_ids=graph_ids, summary="Recalculated project architecture after workflow review.",
+            db,
+            project,
+            origin="system",
+            operation_type="architecture_recalculated",
+            affected_ids=graph_ids,
+            summary="Recalculated project architecture after workflow review.",
         )
 
     requirements = db.scalars(
-        select(Requirement).where(Requirement.project_id == project_id)
+        select(Requirement)
+        .where(Requirement.project_id == project_id)
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
     question_draft, stored_questions = _active_questionnaire(db, project_id)
@@ -1498,7 +1957,9 @@ def update_workflow(
         AnalysisCandidate(),
         _canonical_data(requirements),
         blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
-        question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+        question_templates=[
+            item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
+        ],
         limit=128,
     )
     additional_questions = select_question_batch(generated_questions, active_questions, limit=5)
@@ -1508,7 +1969,10 @@ def update_workflow(
         )
         if questionnaire_changed:
             record_project_change(
-                db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                db,
+                project,
+                origin="system",
+                operation_type="questionnaire_draft_reconciled",
                 affected_ids=question_ids,
                 summary="Refreshed clarification questions after workflow review.",
             )
