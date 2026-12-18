@@ -1,3 +1,5 @@
+import pytest
+
 from app.engines import (
     build_questions,
     infer_disposition,
@@ -131,6 +133,35 @@ def test_question_generation_can_return_full_queue_for_followup_refill():
     questions = build_questions(AnalysisCandidate(), requirements, limit=128)
     assert len(questions) == 8
     assert len(build_questions(AnalysisCandidate(), requirements)) == 5
+
+
+def test_model_question_options_get_stable_values_from_labels():
+    candidate = AnalysisCandidate.model_validate({
+        "questions": [{
+            "text": "Which mobile platforms should the app support?",
+            "related_titles": ["Supported mobile platforms"],
+            "question_type": "multiple_choice",
+            "options": [
+                {"label": "iOS only"},
+                {"label": "Android only"},
+                {"label": "Both iOS and Android"},
+            ],
+        }],
+    })
+
+    assert [option["value"] for option in candidate.questions[0].options] == [
+        "ios_only", "android_only", "both_ios_and_android"
+    ]
+
+
+def test_duplicate_model_question_option_values_are_rejected():
+    with pytest.raises(ValueError, match="must be unique"):
+        AnalysisCandidate.model_validate({
+            "questions": [{
+                "text": "Choose a platform.",
+                "options": [{"label": "Web"}, {"label": "Web!"}],
+            }],
+        })
 
 
 def test_cache_key_is_version_and_project_scoped():

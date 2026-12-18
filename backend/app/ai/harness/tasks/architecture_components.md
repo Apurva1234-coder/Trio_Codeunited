@@ -1,4 +1,4 @@
-## Logical component discovery — harness version 0.7.0
+## Logical component discovery — harness version 0.7.1
 
 **Responsibility:** Suggest project-specific logical architecture components that are not represented by the validated component registry.
 
@@ -14,7 +14,7 @@ Rules:
 - Describe logical responsibilities. Never choose languages, frameworks, cloud providers, database products, vendors, or deployment services unless the client explicitly required one; even then, represent that as a constraint, not an architecture choice.
 - Every component must link to one or more extracted requirement titles and at least one exact quotation from the original source.
 - Required-decision titles must refer only to decisions present in the extracted requirement set. Do not invent new missing decisions in this operation.
-- Dependencies must reference a registered component identifier or another component candidate key. Choose `depends_on` only for a true prerequisite. Use `optional_depends_on`, `conditional_on`, or `integrates_with` for other relationships and explain the condition or relationship.
+- Dependencies must reference the exact `key` string of a registered component or another component in this same response. Copy the identifier exactly; never infer, abbreviate, pluralize, or invent a dependency key. Before returning, verify that every dependency key equals one of the supplied registered identifiers or candidate keys. Choose `depends_on` only for a true prerequisite. Use `optional_depends_on`, `conditional_on`, or `integrates_with` for other relationships and explain the condition or relationship.
 - Do not output self-dependencies, speculative dependencies, cycles, or dependencies based only on typical industry architecture.
 - If the architecture is adequately represented by known components, return an empty custom component list.
 - Review unfamiliar user workflows, specialized data processing, hardware, and external-system responsibilities for components that the registry does not represent. Do not omit a genuinely project-specific responsibility merely because it is uncommon.

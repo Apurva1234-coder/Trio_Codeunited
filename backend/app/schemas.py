@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from enum import StrEnum
 from typing import Literal
@@ -179,6 +180,24 @@ class QuestionCandidate(BaseModel):
     question_type: Literal["single_choice", "multiple_choice", "short_text", "long_text", "number", "date", "budget", "yes_no"] = "short_text"
     options: list[dict] = Field(default_factory=list)
     help_text: str = Field(default="", max_length=500)
+
+    @field_validator("options")
+    @classmethod
+    def require_stable_option_values(cls, values: list[dict]) -> list[dict]:
+        normalized = []
+        seen: set[str] = set()
+        for index, item in enumerate(values):
+            label = str(item.get("label") or item.get("text") or item.get("value") or "").strip()
+            value = str(item.get("value") or "").strip()
+            if not label:
+                raise ValueError("Question options need a human-readable label.")
+            if not value:
+                value = re.sub(r"[^a-z0-9]+", "_", label.casefold()).strip("_") or f"option_{index + 1}"
+            if value in seen:
+                raise ValueError("Question option values must be unique.")
+            seen.add(value)
+            normalized.append({**item, "value": value, "label": label})
+        return normalized
 
 
 class DeliverableCandidate(BaseModel):

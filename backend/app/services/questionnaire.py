@@ -24,8 +24,12 @@ def select_question_batch(
 ) -> list[dict]:
     """Keep manually reviewed questions and refill the remaining slots by current rank."""
     existing = existing or []
+    if limit <= 0:
+        return []
     manual = [item for item in existing if item.get("manually_reviewed")]
     selected = list(manual[:limit])
+    if len(selected) >= limit:
+        return selected
     selected_keys = {
         (tuple(sorted(item.get("related_requirement_ids", []))), item.get("internal_intent", "").strip())
         for item in selected

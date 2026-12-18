@@ -39,3 +39,34 @@ def test_new_ranked_questions_replace_unreviewed_draft_items_but_keep_manual_edi
         "manual client decision",
         "critical payment decision",
     ]
+
+
+def test_full_manual_batch_does_not_append_generated_questions():
+    reviewed = [
+        {
+            "text": f"Reviewed decision {index}",
+            "internal_intent": f"decision {index}",
+            "related_requirement_ids": [f"requirement-{index}"],
+            "manually_reviewed": True,
+        }
+        for index in range(5)
+    ]
+    generated = [
+        {
+            "text": "A newly discovered question",
+            "internal_intent": "new decision",
+            "related_requirement_ids": ["new-requirement"],
+            "priority": "critical",
+        }
+    ]
+
+    selected = select_question_batch(generated, reviewed, limit=5)
+
+    assert selected == reviewed
+    assert len(selected) == 5
+
+
+def test_nonpositive_question_batch_limit_returns_no_questions():
+    generated = [{"text": "Do not select this", "internal_intent": "x"}]
+
+    assert select_question_batch(generated, limit=0) == []
