@@ -1,0 +1,270 @@
+import re
+import unicodedata
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from app.main_engine.engines import infer_disposition, requirement_identity
+from app.main_engine.registries.schemas import (
+    CapabilityRegistry,
+    ComponentRegistry,
+    DomainRegistry,
+    QuestionTemplateRegistry,
+    RegistryBundle,
+)
+from app.schemas import AnalysisCandidate
+
+DATA_DIR = Path(__file__).parent / "data"
+
+
+@dataclass(frozen=True)
+class RegistryAugmentation:
+    candidate: AnalysisCandidate
+    domain_key: str
+    capability_keys: tuple[str, ...]
+    review_items: tuple[dict[str, str], ...]
+
+
+@dataclass(frozen=True)
+class LoadedRegistries:
+    domains: DomainRegistry
+    capabilities: CapabilityRegistry
+    components: ComponentRegistry
+    questions: QuestionTemplateRegistry
+
+
+@lru_cache(maxsize=1)
+def load_registries() -> LoadedRegistries:
+    domains = DomainRegistry.model_validate_json((DATA_DIR / "domains.json").read_text())
+    capabilities = CapabilityRegistry.model_validate_json(
+        (DATA_DIR / "capabilities.json").read_text()
+    )
+    components = ComponentRegistry.model_validate_json((DATA_DIR / "components.json").read_text())
+    questions = QuestionTemplateRegistry.model_validate_json(
+        (DATA_DIR / "question_templates.json").read_text()
+    )
+    RegistryBundle(domains=domains, capabilities=capabilities)
+    component_keys = {item.key for item in components.components}
+    capability_keys = {item.key for item in capabilities.capabilities}
+    domain_keys = {item.key for item in domains.domains}
+    for component in components.components:
+        if set(component.trigger_domains) - domain_keys:
+            raise ValueError(f"Component {component.key} refers to an unknown domain.")
+        if set(component.trigger_capabilities) - capability_keys:
+            raise ValueError(f"Component {component.key} refers to an unknown capability.")
+        if set(component.depends_on) - component_keys:
+            raise ValueError(f"Component {component.key} refers to an unknown component.")
+    return LoadedRegistries(domains, capabilities, components, questions)
+
+
+REGISTRIES = load_registries()
+DOMAIN_REGISTRY = REGISTRIES.domains
+CAPABILITY_REGISTRY = REGISTRIES.capabilities
+COMPONENT_REGISTRY = REGISTRIES.components
+QUESTION_TEMPLATE_REGISTRY = REGISTRIES.questions
+
+
+def _normalize(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value.casefold())
+    without_marks = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", without_marks).strip()
+
+
+def _contains_phrase(text: str, phrase: str) -> bool:
+    normalized_text = f" {_normalize(text)} "
+    normalized_phrase = _normalize(phrase)
+    return bool(normalized_phrase) and f" {normalized_phrase} " in normalized_text
+
+
+def canonical_domain_key(project_type: str) -> str:
+    normalized = _normalize(project_type)
+    for domain in DOMAIN_REGISTRY.domains:
+        if normalized == _normalize(domain.key) or normalized == _normalize(domain.label):
+            return domain.key
+        if any(normalized == _normalize(alias) for alias in domain.aliases):
+            return domain.key
+    return DOMAIN_REGISTRY.fallback_domain
+
+
+def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
+    """Map evidence-backed, non-excluded requirements to known capabilities."""
+    detected: set[str] = set()
+    for requirement in requirements:
+        if requirement.get("status") == "missing":
+            continue
+        if requirement.get("disposition") in {"excluded", "conflicting"}:
+            continue
+        text = " ".join(
+            str(requirement.get(field, ""))
+            for field in ("title", "description", "category")
+        )
+        evidence = requirement.get("evidence", [])
+        if isinstance(evidence, list):
+            text += " " + " ".join(
+                str(item.get("quote", "")) for item in evidence if isinstance(item, dict)
+            )
+        for capability in CAPABILITY_REGISTRY.capabilities:
+            if any(_contains_phrase(text, alias) for alias in [capability.label, *capability.aliases]):
+                detected.add(capability.key)
+    return detected
+
+
+def _candidate_mentions_slot(candidate_item, slot) -> bool:
+    text = f"{candidate_item.title} {candidate_item.description} {candidate_item.category}"
+    return candidate_item.category.casefold() == slot.category.casefold() or any(
+        _contains_phrase(text, alias) for alias in (slot.title, *slot.aliases)
+    )
+
+
+def _slot_for_candidate(candidate_item, domain):
+    matches = [slot for slot in domain.slots if _candidate_mentions_slot(candidate_item, slot)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _source_mentions_slot(source_text: str, slot) -> bool:
+    return any(_contains_phrase(source_text, alias) for alias in (slot.title, *slot.aliases))
+
+
+def augment_analysis_candidate(
+    candidate: AnalysisCandidate,
+    source_text: str,
+    existing_requirement_details: dict[str, dict[str, str]] | None = None,
+) -> RegistryAugmentation:
+    """Canonicalize the domain and add only applicable, still-unresolved template slots.
+
+    Registry-generated requirements are missing decisions, never confirmed facts. A mention in
+    the source that was not captured as a requirement becomes a review item instead of being
+    incorrectly labelled missing.
+    """
+    domain_key = canonical_domain_key(candidate.project_type)
+    domain = next(item for item in DOMAIN_REGISTRY.domains if item.key == domain_key)
+    verified_objective = (
+        candidate.objective
+        if candidate.objective.strip() and candidate.objective.strip() in source_text
+        else ""
+    )
+
+    evidence_backed: list[dict] = []
+    for item in candidate.requirements:
+        if item.status.value == "missing":
+            continue
+        if any(evidence.quote.strip() and evidence.quote.strip() in source_text for evidence in item.evidence):
+            disposition, _ = infer_disposition(item.title, source_text, item.disposition)
+            if disposition not in {"excluded", "conflicting"}:
+                evidence_backed.append(
+                    {
+                        "title": item.title,
+                        "description": item.description,
+                        "category": item.category,
+                        "status": item.status.value,
+                        "disposition": disposition,
+                        "evidence": [{"quote": evidence.quote} for evidence in item.evidence],
+                    }
+                )
+
+    capability_keys = capabilities_for_requirements(evidence_backed)
+    generated_requirements: list[dict] = []
+    generated_questions: list[dict] = []
+    review_items: list[dict[str, str]] = []
+    candidate_data = candidate.model_dump(mode="json")
+    title_aliases: dict[str, str] = {}
+    for source_item, output_item in zip(candidate.requirements, candidate_data["requirements"]):
+        source_identity = requirement_identity(source_item.title)
+        existing = (existing_requirement_details or {}).get(source_identity)
+        if existing:
+            output_item["category"] = existing["category"]
+            title_aliases[_normalize(source_item.title)] = source_item.title
+            continue
+        slot = _slot_for_candidate(source_item, domain)
+        if slot:
+            title_aliases[_normalize(source_item.title)] = slot.title
+            output_item["title"] = slot.title
+            output_item["category"] = slot.category
+    for question in candidate_data["questions"]:
+        question["related_titles"] = [
+            title_aliases.get(_normalize(title), title)
+            for title in question.get("related_titles", [])
+        ]
+
+    for slot in domain.slots:
+        if slot.requires_any_capability and not capability_keys.intersection(
+            slot.requires_any_capability
+        ):
+            continue
+        if any(_candidate_mentions_slot(item, slot) for item in candidate.requirements):
+            continue
+        if slot.key == "business_objective" and candidate.objective.strip():
+            objective = candidate.objective.strip()
+            if objective in source_text:
+                generated_requirements.append(
+                    {
+                        "title": slot.title,
+                        "description": objective,
+                        "category": slot.category,
+                        "status": "confirmed",
+                        "importance": slot.importance,
+                        "decision_owner": "client",
+                        "evidence": [{"quote": objective}],
+                        "uncertainty_reason": None,
+                        "disposition": "included",
+                    }
+                )
+            else:
+                review_items.append(
+                    {
+                        "title": slot.title,
+                        "reason": (
+                            "The extracted project objective could not be matched to an exact "
+                            "source quotation. Review it before treating it as confirmed."
+                        ),
+                    }
+                )
+            continue
+        if _source_mentions_slot(source_text, slot):
+            review_items.append(
+                {
+                    "title": slot.title,
+                    "reason": (
+                        "The source may contain information about this decision that was not "
+                        "captured as a requirement. Review the original request."
+                    ),
+                }
+            )
+            continue
+
+        generated_requirements.append(
+            {
+                "title": slot.title,
+                "description": slot.description,
+                "category": slot.category,
+                "status": "missing",
+                "importance": slot.importance,
+                "decision_owner": "client",
+                "evidence": [],
+                "uncertainty_reason": "This applicable decision was not specified in the source.",
+                "disposition": "included",
+            }
+        )
+        generated_questions.append(
+            {
+                "text": slot.question,
+                "why_it_matters": slot.why_it_matters,
+                "priority": slot.importance,
+                "related_titles": [slot.title],
+            }
+        )
+
+    candidate_data["project_type"] = domain_key
+    candidate_data["objective"] = verified_objective
+    candidate_data["requirements"].extend(generated_requirements)
+    candidate_data["questions"].extend(generated_questions)
+
+    # Keep generated identities deterministic and tied to the registry slot's canonical title.
+    # Requirement reconciliation preserves this identity when users later edit display text.
+    normalized_candidate = AnalysisCandidate.model_validate(candidate_data)
+    return RegistryAugmentation(
+        candidate=normalized_candidate,
+        domain_key=domain_key,
+        capability_keys=tuple(sorted(capability_keys)),
+        review_items=tuple(review_items),
+    )
