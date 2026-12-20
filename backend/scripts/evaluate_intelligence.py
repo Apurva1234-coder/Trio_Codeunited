@@ -297,10 +297,14 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         )
         for item in state["dependency_pairs"]
     }
-    expected_edges = {
-        (item["prerequisite_key"], item["dependent_key"])
-        for item in case.get("expected_dependency_pairs", [])
-    }
+    expected_edges = set()
+    for item in case.get("expected_dependency_pairs", []):
+        if isinstance(item, dict):
+            expected_edges.add((item["prerequisite_key"], item["dependent_key"]))
+        elif isinstance(item, (list, tuple)) and len(item) == 2:
+            expected_edges.add((str(item[0]), str(item[1])))
+        else:
+            raise ValueError("Expected dependency pairs must contain two canonical component keys.")
     correct_edges = actual_edges.intersection(expected_edges)
     dependency_precision = metric(len(correct_edges), len(actual_edges))
     dependency_recall = metric(len(correct_edges), len(expected_edges))

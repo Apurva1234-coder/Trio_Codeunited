@@ -62,6 +62,28 @@ A live run calls the configured Lite model for the initial candidate and may cal
 
 Replay: [`run-20261220T113206Z.json`](results/run-20261220T113206Z.json), using the saved 12-case candidate set above through the current persistence pipeline. All 12 cases completed (36 approach runs), with **0 provider calls**; the report separates prior candidate-generation token totals from current replay usage. Answer adaptation submitted in the Registry-only and Hybrid runs wherever the annotated decision and option were present. This replay had no V4 supplemental Gemini pass and provides no semantic-quality measurement. Its persisted-output term-overlap fields remain lexical proxies.
 
+## V4 held-out live run (2026-12-20)
+
+The V4 held-out corpus contains 15 synthetic projects across event management, restaurant reservations, education, inventory approvals, fitness scheduling, subscriptions, portfolios, collaboration, creative media, aquarium monitoring, agriculture, conditional delivery, marketplace exclusions, conflicting cancellation rules, and hardware-integrated lab software. The corpus is [`v4_held_out_projects.json`](v4_held_out_projects.json).
+
+The latest successful run is [`run-20261220T115532Z.json`](results/run-20261220T115532Z.json). It completed all 15 cases and persisted 45 complete-pipeline approach runs. The Lite model was `gemini-3.5-flash-lite`. It used 23 provider requests (15 initial and 8 bounded hybrid gap investigations), 72,007 input tokens, 31,323 output tokens, and 7.24 seconds mean latency. The runner reported no case failures.
+
+| Approach | Requirement coverage proxy | Component coverage proxy | Final-question coverage proxy | Dependency observations |
+|---|---:|---:|---:|---|
+| Gemini-only | 0.822 | 0.117 | 0.378 | One annotated pair evaluated; recall proxy 0.000 |
+| Registry-only | 0.017 | 0.000 | 0.000 | One annotated pair evaluated; recall proxy 0.000 |
+| Hybrid | 0.822 | 0.156 | 0.378 | One annotated pair evaluated; recall proxy 0.000; four cases had persisted edges scored for precision |
+
+These are **term-level coverage proxies**, not semantic precision or accuracy. Component coverage is sparse and the dependency annotations cover only one directed pair, so these values do not establish broad architecture quality. Question term coverage can miss equivalent wording and does not measure usefulness. The questionnaire jargon field is also a simple lexical check, not a human language-quality assessment. A qualified human review has not yet been completed.
+
+Answer adaptation was not configured in these 15 corpus annotations, so this run does not claim held-out answer-loop coverage. The separately tested persisted questionnaire path in `test_evaluation_runner.py` verifies an Android platform answer resolves a missing decision and reduces its linked blockers. Earlier 12-case evaluation/replay reports record a sticker answer path, but that does not substitute for answer-adaptation scenarios across this V4 corpus.
+
+Earlier V4 runs are retained in the results directory rather than discarded: `run-20261220T113850Z.json` had one evaluator failure because a compact dependency pair was parsed as an object; `run-20261220T114237Z.json` had one hybrid case failure because initial and supplemental capability candidates with the same identity were not merged. The scorer now accepts compact and explicit pair annotations, and candidate reconciliation merges same-key or same-registry capability candidates while preserving initial identity and unioning support, activity, decision, and evidence references. Both later live runs had zero case failures.
+
+The latest registry change stopped adding budget, timeline, scope-boundary, completion-expectation, and target-user questions as default first-batch intake for projects with concrete goals, workflows, or requirements. An explicitly identified unresolved slot is retained. In this run the first project’s question batch is about handling a full workshop session, rather than the previous generic date/scope/budget prompts. This addresses generic prompt injection, but it does **not** verify the separate lifecycle issue of an already answered question being repeated in a particular existing project; that behavior still needs a focused persisted-state regression.
+
+Token use is an observed sample, not a cost estimate. Cache effectiveness was not measured because approaches ran in isolated projects with immutable analysis caches. Provider latency is not a multi-user load test.
+
 ## Next evaluation work
 
 - Human-score a representative subset with [`HUMAN_REVIEW_TEMPLATE.csv`](HUMAN_REVIEW_TEMPLATE.csv).
@@ -70,3 +92,4 @@ Replay: [`run-20261220T113206Z.json`](results/run-20261220T113206Z.json), using 
 - Improve hybrid discovery for decisions already explicit or implied by the source, without adding unnecessary questions.
 - Measure application cache hits through repeat API analysis.
 - Keep tuning cases separate from held-out evaluation cases and report live provider failures without replacing them with mocked success.
+- Investigate repeated-question behavior using an actual answer followed by reanalysis on the same persisted project.

@@ -349,11 +349,57 @@ def merge_supplemental_candidate(
 ) -> AnalysisCandidate:
     """Add novel candidate identities while preserving all initial analysis values."""
     merged = initial.model_dump(mode="json")
+    capability_candidates = list(merged["capabilities"])
+    for item in supplemental.capabilities:
+        value = item.model_dump(mode="json")
+        match_index = next(
+            (
+                index
+                for index, existing in enumerate(capability_candidates)
+                if existing["key"] == value["key"]
+                or (
+                    existing.get("registry_key")
+                    and existing.get("registry_key") == value.get("registry_key")
+                )
+            ),
+            None,
+        )
+        if match_index is None:
+            capability_candidates.append(value)
+            continue
+
+        existing = capability_candidates[match_index]
+        for field in ("supporting_requirement_titles", "related_user_activities", "unresolved_decisions"):
+            combined = list(existing.get(field, []))
+            identities = {requirement_identity(str(entry)) for entry in combined}
+            for entry in value.get(field, []):
+                identity = requirement_identity(str(entry))
+                if identity and identity not in identities:
+                    combined.append(entry)
+                    identities.add(identity)
+            existing[field] = combined
+        evidence = list(existing.get("evidence", []))
+        evidence_keys = {(entry.get("quote", ""), entry.get("source_id")) for entry in evidence}
+        for entry in value.get("evidence", []):
+            key = (entry.get("quote", ""), entry.get("source_id"))
+            if key not in evidence_keys:
+                evidence.append(entry)
+                evidence_keys.add(key)
+        existing["evidence"] = evidence
+        if not existing.get("registry_key"):
+            existing["registry_key"] = value.get("registry_key")
+        if not existing.get("description"):
+            existing["description"] = value.get("description", "")
+        existing["origin"] = (
+            "explicit"
+            if "explicit" in {existing.get("origin"), value.get("origin")}
+            else "inferred"
+        )
+    merged["capabilities"] = capability_candidates
     identity_fields = {
         "requirements": lambda item: requirement_identity(item["title"]),
         "goals": lambda item: item["key"],
         "workflows": lambda item: item["key"],
-        "capabilities": lambda item: item.get("registry_key") or item["key"],
         "architecture_components": lambda item: item["key"],
         "deliverables": lambda item: requirement_identity(item["title"]),
         "questions": lambda item: requirement_identity(

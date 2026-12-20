@@ -741,6 +741,51 @@ def test_supplemental_merge_does_not_overwrite_first_pass_or_duplicate_candidate
     assert merged.requirements[1].title == "Correction approval"
 
 
+def test_supplemental_capability_collision_merges_support_without_duplicate_key():
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Track water readings",
+            "status": "confirmed",
+            "evidence": [{"quote": "track water readings"}],
+        }],
+        "capabilities": [{
+            "key": "water_monitoring",
+            "label": "Water monitoring",
+            "description": "Track readings for each aquarium.",
+            "supporting_requirement_titles": ["Track water readings"],
+            "evidence": [{"quote": "track water readings"}],
+            "origin": "explicit",
+        }],
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "capabilities": [{
+            "key": "water_monitoring",
+            "label": "Aquarium parameter monitoring",
+            "description": "Monitor values and compare them with owner-set ranges.",
+            "supporting_requirement_titles": ["Compare readings with set ranges"],
+            "related_user_activities": ["Review out-of-range readings"],
+            "unresolved_decisions": ["How should out-of-range readings be shown?"],
+            "evidence": [{"quote": "show whether readings are moving outside the ranges they set"}],
+            "origin": "inferred",
+        }],
+    })
+
+    merged = merge_supplemental_candidate(initial, supplemental)
+
+    assert len(merged.capabilities) == 1
+    capability = merged.capabilities[0]
+    assert capability.description == "Track readings for each aquarium."
+    assert capability.origin == "explicit"
+    assert capability.supporting_requirement_titles == [
+        "Track water readings", "Compare readings with set ranges"
+    ]
+    assert capability.unresolved_decisions == ["How should out-of-range readings be shown?"]
+    assert {item.quote for item in capability.evidence} == {
+        "track water readings",
+        "show whether readings are moving outside the ranges they set",
+    }
+
+
 def test_targeted_gap_pass_adds_only_new_candidates_and_preserves_first_pass(monkeypatch):
     from app.main import _run_targeted_gap_investigation
 

@@ -135,6 +135,43 @@ def test_mobile_sticker_request_gets_relevant_missing_decisions_not_assumed_comp
     )
 
 
+def test_domain_augmentation_does_not_add_unprompted_generic_intake_decisions():
+    source = (
+        "Build a website where neighbors can reserve places in weekend workshops. "
+        "Organizers need to see who is coming."
+    )
+    candidate = _candidate("website", [
+        _requirement("Workshop reservations", "reserve places in weekend workshops", "booking"),
+        _requirement("Attendee list", "see who is coming", "attendees"),
+    ])
+
+    result = augment_analysis_candidate(candidate, source)
+
+    titles = {item.title for item in result.candidate.requirements}
+    assert not titles.intersection({
+        "Budget", "Timeline", "Scope boundaries", "Completion expectations", "Target users"
+    })
+    assert not any(
+        any(term in question.text.casefold() for term in ("budget range", "date or event", "included or left out"))
+        for question in result.candidate.questions
+    )
+
+
+def test_explicitly_identified_timeline_decision_is_preserved():
+    source = "Build a website for my bakery."
+    candidate = _candidate("website", [{
+        "title": "Timeline",
+        "description": "The requested launch date is not known yet.",
+        "category": "timeline",
+        "status": "missing",
+    }])
+
+    result = augment_analysis_candidate(candidate, source)
+
+    timeline = next(item for item in result.candidate.requirements if item.title == "Timeline")
+    assert timeline.status.value == "missing"
+
+
 def test_explicitly_excluded_capability_does_not_activate_dependent_questions():
     source = "We do not want online payments for this store."
     candidate = _candidate(

@@ -16,6 +16,17 @@ from app.schemas import AnalysisCandidate
 
 DATA_DIR = Path(__file__).parent / "data"
 
+# Commercial and project-wide context is useful when it is in scope, but adding
+# these questions to every domain turns the first client questionnaire into a
+# generic intake form. Source signals or explicit candidate decisions activate
+# them instead.
+OPTIONAL_CONTEXT_SLOT_KEYS = {
+    "budget",
+    "timeline",
+    "scope_boundaries",
+    "acceptance_criteria",
+}
+
 
 @dataclass(frozen=True)
 class RegistryAugmentation:
@@ -410,6 +421,18 @@ def augment_analysis_candidate(
         ):
             continue
         if any(_candidate_mentions_slot(item, slot) for item in candidate.requirements):
+            continue
+        if slot.key in OPTIONAL_CONTEXT_SLOT_KEYS and not _source_mentions_slot(source_text, slot):
+            continue
+        if slot.key == "business_objective" and (
+            candidate.goals
+            or candidate.workflows
+            or candidate.requirements
+        ):
+            continue
+        if slot.key == "target_users" and (
+            candidate.goals or candidate.workflows or candidate.requirements
+        ):
             continue
         if slot.key == "business_objective" and candidate.objective.strip():
             objective = candidate.objective.strip()

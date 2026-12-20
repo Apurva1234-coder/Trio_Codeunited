@@ -233,3 +233,42 @@ def test_evaluation_reports_active_persisted_capability_coverage_separately():
         "team_workspace_membership",
         "rejected_billing",
     ]
+
+
+def test_dependency_evaluation_accepts_compact_and_explicit_pair_annotations():
+    state = {
+        "requirements": [],
+        "components": [
+            {"id": "a", "key": "subscription_entitlement", "label": "Entitlement", "description": "", "category": ""},
+            {"id": "b", "key": "recurring_billing", "label": "Billing", "description": "", "category": ""},
+        ],
+        "capabilities": [],
+        "questions": [],
+        "dependency_pairs": [{
+            "prerequisite_key": "subscription_entitlement",
+            "dependent_key": "recurring_billing",
+        }],
+        "requirement_identity_by_id": {},
+    }
+    case = {
+        "id": "subscription-dependency",
+        "source": "Teams pay monthly for storage.",
+        "expected_dependency_pairs": [
+            ["subscription_entitlement", "recurring_billing"],
+            {
+                "prerequisite_key": "subscription_entitlement",
+                "dependent_key": "recurring_billing",
+            },
+        ],
+    }
+
+    score = _score_final(case, "Hybrid", state, {"nodes": []}, {
+        "requirement_completeness": 0,
+        "architecture_readiness": None,
+        "workflow_coverage": None,
+        "critical_blockers": [],
+        "development_ready": False,
+    })
+
+    assert score["dependency_precision_proxy"] == 1.0
+    assert score["dependency_recall_proxy"] == 1.0
