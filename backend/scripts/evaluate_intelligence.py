@@ -1,9 +1,10 @@
 """Evaluate registry-only, Gemini-only, and hybrid runs through persisted app state.
 
 Run with ``uv run python scripts/evaluate_intelligence.py --live --limit 12``.
-Each Gemini result is reused across approaches; all three approaches then run through
-the normal analysis API and an isolated SQLite database. This is a comparative
-evaluation harness, not a substitute for human semantic review.
+The initial Gemini result is reused for Gemini-only and hybrid approaches. Only the
+hybrid live approach can request the bounded supplemental gap pass; baselines and
+replays disable it. All approaches run through the normal analysis API and an isolated
+SQLite database. This is a comparative harness, not a substitute for human review.
 """
 
 import argparse
@@ -27,11 +28,12 @@ REPO_ROOT = BACKEND_ROOT.parent
 sys.path.insert(0, str(BACKEND_ROOT))
 
 from app import main as api
-from app.ai.provider import analyze_with_gemini
+from app.ai.provider import ProviderFailure, analyze_with_gemini_detailed
 from app.authentication import get_current_user
 from app.database import Base, get_db
 from app.engines import requirement_identity
 from app.models import (
+    AnalysisRun,
     ArchitectureComponent,
     ClarificationQuestion,
     Project,
@@ -119,6 +121,11 @@ def _registry_only_candidate(case: dict) -> AnalysisCandidate:
 
 def _collect_state(factory, project_id: str) -> dict:
     with factory() as db:
+        latest_analysis = db.scalar(
+            select(AnalysisRun)
+            .where(AnalysisRun.project_id == project_id)
+            .order_by(AnalysisRun.created_at.desc(), AnalysisRun.id.desc())
+        )
         requirements = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
         ).all()
@@ -222,6 +229,16 @@ def _collect_state(factory, project_id: str) -> dict:
             ],
             "requirement_identity_by_id": {
                 row.id: row.identity_key or requirement_identity(row.title) for row in requirements
+            },
+            "analysis_usage": {
+                "input_tokens": latest_analysis.prompt_tokens if latest_analysis else 0,
+                "output_tokens": latest_analysis.output_tokens if latest_analysis else 0,
+                "latency_ms": latest_analysis.latency_ms if latest_analysis else 0,
+                "gap_investigation": (
+                    (latest_analysis.result or {}).get("gap_investigation", {})
+                    if latest_analysis
+                    else {}
+                ),
             },
         }
 
@@ -355,6 +372,7 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         },
         "forbidden_assumptions_detected": unsupported,
         "graph_component_node_count": sum(node["type"] == "component" for node in graph["nodes"]),
+        "supplemental_usage": state.get("analysis_usage", {}),
     }
 
 
@@ -493,7 +511,13 @@ def _run_answer_adaptation(
     }
 
 
-def _run_persisted_approach(case: dict, approach: str, candidate: AnalysisCandidate) -> dict:
+def _run_persisted_approach(
+    case: dict,
+    approach: str,
+    candidate: AnalysisCandidate,
+    *,
+    include_supplemental_gap_pass: bool = True,
+) -> dict:
     from app.registries.service import load_registries
     from app.services.architecture import resolve_project_architecture as actual_resolver
 
@@ -526,6 +550,19 @@ def _run_persisted_approach(case: dict, approach: str, candidate: AnalysisCandid
         return candidate, "evaluation-candidate", 0, 0, 0
 
     replacements = [patch.object(api, "analyze_with_gemini", canned_analysis)]
+    if approach != "Hybrid" or not include_supplemental_gap_pass:
+        async def no_supplemental_gap_pass(source_text, initial_candidate, project_context):
+            return (
+                initial_candidate,
+                {"status": "disabled_for_comparison", "target_count": 0, "provider_requests": 0},
+                0,
+                0,
+                0,
+            )
+
+        replacements.append(
+            patch.object(api, "_run_targeted_gap_investigation", no_supplemental_gap_pass)
+        )
     if approach == "Gemini-only":
         domain = canonical_domain_key(candidate.project_type)
         augmentation = RegistryAugmentation(
@@ -637,7 +674,8 @@ async def main() -> int:
                     input_tokens,
                     output_tokens,
                     latency_ms,
-                ) = await analyze_with_gemini(case["source"])
+                    provider_requests,
+                ) = await analyze_with_gemini_detailed(case["source"])
                 record.update(
                     {
                     "model": model_id,
@@ -646,6 +684,7 @@ async def main() -> int:
                         else round((perf_counter() - started) * 1000),
                     "input_tokens": input_tokens,
                     "output_tokens": output_tokens,
+                        "provider_requests": provider_requests,
                     }
                 )
             else:
@@ -677,9 +716,18 @@ async def main() -> int:
                 )
             record["gemini_candidate"] = candidate_summary(candidate)
             for approach in APPROACHES:
-                record["approaches"].append(_run_persisted_approach(case, approach, candidate))
+                record["approaches"].append(
+                    _run_persisted_approach(
+                        case,
+                        approach,
+                        candidate,
+                        include_supplemental_gap_pass=args.live,
+                    )
+                )
         except Exception as exc:  # noqa: BLE001 - retain a complete per-case failure record
             record["error"] = f"{type(exc).__name__}: {exc}"
+            if isinstance(exc, ProviderFailure):
+                record["provider_requests"] = exc.attempts
         results.append(record)
         print(
             json.dumps(
@@ -689,16 +737,52 @@ async def main() -> int:
         )
 
     successful = [item for item in results if item["error"] is None]
+    supplemental_usage = [
+        approach.get("supplemental_usage", {})
+        for item in successful
+        for approach in item["approaches"]
+    ]
+    supplemental_requests = sum(
+        usage.get("gap_investigation", {}).get("provider_requests", 0)
+        for usage in supplemental_usage
+    ) if args.live else 0
+    supplemental_input_tokens = sum(
+        usage.get("input_tokens", 0) for usage in supplemental_usage
+    ) if args.live else 0
+    supplemental_output_tokens = sum(
+        usage.get("output_tokens", 0) for usage in supplemental_usage
+    ) if args.live else 0
+    supplemental_latency = sum(
+        usage.get("latency_ms", 0) for usage in supplemental_usage
+    ) if args.live else 0
+    initial_requests = sum(item.get("provider_requests", 0) for item in results) if args.live else 0
+    recorded_replay_input = sum(item.get("input_tokens", 0) or 0 for item in successful)
+    recorded_replay_output = sum(item.get("output_tokens", 0) or 0 for item in successful)
     totals = {
-        "provider_calls": len([item for item in results if item["model"]]) if args.live else 0,
+        "provider_calls": initial_requests + supplemental_requests,
+        "initial_analysis_provider_requests": initial_requests,
+        "supplemental_provider_requests": supplemental_requests,
         "evaluation_case_failures": sum(item["error"] is not None for item in results),
         "mean_latency_ms": round(
-            sum(item["latency_ms"] or 0 for item in successful) / len(successful)
+            (
+                sum(item["latency_ms"] or 0 for item in successful)
+                + supplemental_latency
+            ) / len(successful)
         )
-        if successful
+        if successful and args.live
         else None,
-        "input_tokens": sum(item["input_tokens"] or 0 for item in successful),
-        "output_tokens": sum(item["output_tokens"] or 0 for item in successful),
+        "input_tokens": (
+            sum(item["input_tokens"] or 0 for item in successful) + supplemental_input_tokens
+            if args.live
+            else 0
+        ),
+        "output_tokens": (
+            sum(item["output_tokens"] or 0 for item in successful) + supplemental_output_tokens
+            if args.live
+            else 0
+        ),
+        "replayed_candidate_input_tokens": recorded_replay_input if args.replay else 0,
+        "replayed_candidate_output_tokens": recorded_replay_output if args.replay else 0,
         "approach_runs": sum(len(item["approaches"]) for item in successful),
         "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
         "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction.",
@@ -717,9 +801,9 @@ async def main() -> int:
         "held_out": True,
         "model": next((item["model"] for item in results if item["model"]), None),
         "protocol": {
-            "Gemini-only": "Raw Gemini candidate; registry requirement augmentation and registry components disabled; validated and persisted through the application workflow.",
-            "Registry-only": "No model response; domain templates and deterministic source matching feed the same persistence, architecture, readiness, and questionnaire pipeline.",
-            "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture, persisted through the same workflow.",
+            "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+            "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+            "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
             "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates.",
         },
         "replayed_from": str(args.replay) if args.replay else None,

@@ -84,6 +84,65 @@ def test_evaluation_approaches_persist_independent_component_sets():
     ]
 
 
+def test_registry_and_gemini_baselines_do_not_run_hybrid_gap_investigation(monkeypatch):
+    from app import main as api
+
+    calls = []
+
+    async def record_gap_call(*args):
+        calls.append(args)
+        return args[1], {"status": "completed", "provider_requests": 1}, 7, 5, 11
+
+    monkeypatch.setattr(api, "_run_targeted_gap_investigation", record_gap_call)
+    case = {
+        "id": "baseline_isolation",
+        "category": "billing",
+        "domain": "saas",
+        "source": "Teams pay monthly for shared storage.",
+        "expected_requirement_terms": [],
+        "expected_component_terms": [],
+        "expected_question_terms": [],
+        "expected_dependency_pairs": [],
+        "forbidden_assumptions": [],
+    }
+    candidate = AnalysisCandidate.model_validate({
+        "project_type": "saas",
+        "requirements": [{
+            "title": "Pay monthly for shared storage",
+            "status": "confirmed",
+            "evidence": [{"quote": "pay monthly for shared storage"}],
+        }],
+        "capabilities": [{
+            "key": "recurring_billing",
+            "registry_key": "recurring_billing",
+            "label": "Recurring billing",
+            "description": "Charge every month.",
+            "supporting_requirement_titles": ["Pay monthly for shared storage"],
+            "evidence": [{"quote": "pay monthly for shared storage"}],
+        }],
+    })
+
+    gemini = _run_persisted_approach(case, "Gemini-only", candidate)
+    registry = _run_persisted_approach(case, "Registry-only", candidate)
+    replay_hybrid = _run_persisted_approach(
+        case, "Hybrid", candidate, include_supplemental_gap_pass=False
+    )
+    live_hybrid = _run_persisted_approach(
+        case, "Hybrid", candidate, include_supplemental_gap_pass=True
+    )
+
+    assert len(calls) == 1
+    assert gemini["approach"] == "Gemini-only"
+    assert registry["approach"] == "Registry-only"
+    assert replay_hybrid["approach"] == "Hybrid"
+    assert live_hybrid["approach"] == "Hybrid"
+    assert live_hybrid["supplemental_usage"]["gap_investigation"]["provider_requests"] == 1
+    assert live_hybrid["supplemental_usage"]["input_tokens"] == 7
+    assert replay_hybrid["supplemental_usage"]["gap_investigation"]["status"] == (
+        "disabled_for_comparison"
+    )
+
+
 def test_evaluation_candidate_replay_preserves_complete_validated_payload():
     candidate = _candidate()
 

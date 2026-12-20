@@ -9,13 +9,13 @@ Model: `gemini-3.5-flash-lite`
 
 The live run made 12 provider calls, all successful, with a mean model latency of 5.75 seconds. Provider usage was 17,859 input tokens and 20,783 output tokens. Each candidate was then evaluated through three isolated project records and the normal analysis, persistence, architecture, readiness, and questionnaire endpoints (36 approach runs total).
 
-The three approaches are now independent:
+The saved reports above predate the V4 targeted gap-investigation operation. Since that operation was added, the current evaluation runner has explicitly isolated its approaches:
 
-- **Gemini-only:** raw model candidate, registry requirement augmentation disabled, registry architecture components disabled.
-- **Registry-only:** no provider response; deterministic domain/source rules feed the same application workflow.
-- **Hybrid:** raw model candidate plus registry augmentation and components.
+- **Gemini-only:** raw model candidate, registry requirement augmentation and registry architecture components disabled; the hybrid targeted gap pass is also disabled.
+- **Registry-only:** no provider response; deterministic domain/source rules feed the same application workflow, with no targeted model pass.
+- **Hybrid:** raw model candidate plus registry augmentation and components. A live run may perform one bounded targeted pass. Replay disables that pass so it never requires a provider.
 
-Scoring reads final persisted state. The earlier report did not satisfy this: the Gemini-only path could include registry components, and question scoring used model candidates instead of the final questionnaire. The new replay format also preserves complete validated candidate payloads (including evidence and options) so it can be replayed without a provider call.
+Scoring reads final persisted state. The earlier report did not satisfy this: the Gemini-only path could include registry components, and question scoring used model candidates instead of the final questionnaire. The current runner also disables the V4 second pass for both baselines, preserving a genuinely separate candidate path. It records initial provider retry attempts and hybrid supplemental requests, token usage and latency. The replay format preserves complete validated candidate payloads (including evidence and options) so they can be replayed without a provider call.
 
 ## Current results and limits
 
@@ -56,7 +56,11 @@ uv run python scripts/evaluate_intelligence.py --live --limit 12
 uv run python scripts/evaluate_intelligence.py --replay ../docs/evaluation/results/run-20261218T060400Z.json --limit 12
 ```
 
-A live run calls the configured Lite model once per case. Replay makes no provider calls and sends saved candidates through the current persistence pipeline. Replay output records `provider_calls: 0`; usage fields refer to the original live run and are not new usage.
+A live run calls the configured Lite model for the initial candidate and may call it once more for the hybrid targeted-gap pass. The report counts provider attempts including bounded retries for both operations. Replay makes no provider calls and sends saved candidates through the current persistence pipeline. Replay output records zero current `provider_calls`; original candidate token counts are reported separately as replayed usage.
+
+## Current pipeline replay (2026-12-20)
+
+Replay: [`run-20261220T113206Z.json`](results/run-20261220T113206Z.json), using the saved 12-case candidate set above through the current persistence pipeline. All 12 cases completed (36 approach runs), with **0 provider calls**; the report separates prior candidate-generation token totals from current replay usage. Answer adaptation submitted in the Registry-only and Hybrid runs wherever the annotated decision and option were present. This replay had no V4 supplemental Gemini pass and provides no semantic-quality measurement. Its persisted-output term-overlap fields remain lexical proxies.
 
 ## Next evaluation work
 

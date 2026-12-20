@@ -104,7 +104,8 @@ def test_structured_output_validation_gets_one_bounded_retry(monkeypatch):
         return None
 
     monkeypatch.setattr(ai_provider.asyncio, "sleep", no_wait)
-    result = asyncio.run(ai_provider.analyze_with_gemini("A synthetic request"))
+    result = asyncio.run(ai_provider.analyze_with_gemini_detailed("A synthetic request"))
     assert len(calls) == 2
     assert result[0].overview == "A useful product."
     assert result[1:4] == ("test-lite", 2, 3)
+    assert result[5] == 2
