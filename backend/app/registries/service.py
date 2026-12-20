@@ -168,7 +168,7 @@ def _candidate_mentions_slot(candidate_item, slot) -> bool:
     # Match the semantic title, not incidental words in a description. For example,
     # "customers can book appointments" must not be mistaken for the Target users slot
     # just because the description contains the word "customers".
-    title = f"{candidate_item.title} {candidate_item.category}"
+    title = candidate_item.title
     aliases = (slot.title, slot.key.replace("_", " "), *slot.aliases)
     return any(_contains_phrase(title, alias) for alias in aliases)
 

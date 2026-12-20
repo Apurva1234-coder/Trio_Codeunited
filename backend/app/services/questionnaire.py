@@ -40,6 +40,16 @@ def select_question_batch(
         key = (tuple(related), item.get("internal_intent", "").strip())
         if key in selected_keys or covered.intersection(related):
             continue
+        # Recalculation has no new semantic wording. Keep the existing contextual
+        # question for the same decision while applying the newly computed rank.
+        previous = next((old for old in existing if
+            sorted(set(old.get("related_requirement_ids", []))) == related
+            and not old.get("manually_reviewed")
+        ), None)
+        if previous and item.get("text", "").startswith("What should be included in "):
+            item = {**item, **{field: previous[field] for field in (
+                "text", "why_it_matters", "internal_intent", "question_type", "options", "help_text"
+            ) if field in previous}}
         selected.append(item)
         selected_keys.add(key)
         covered.update(related)

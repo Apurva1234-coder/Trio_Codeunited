@@ -34,6 +34,7 @@ def analysis_response_schema() -> dict:
     required = set(schema.get("required", []))
     required.add("architecture_components")
     required.add("capabilities")
+    required.update({"requirements", "goals", "workflows", "questions"})
     schema["required"] = sorted(required)
 
     def remove_array_limits(value) -> None:
@@ -46,6 +47,12 @@ def analysis_response_schema() -> dict:
                 remove_array_limits(child)
 
     remove_array_limits(schema)
+    # Analysis-local references are identifiers, not space for narrative text.
+    # Unbounded nullable references produced long placeholder prose in live runs.
+    reference = schema["$defs"]["RequirementCandidate"]["properties"]["parent_goal_key"]
+    for variant in reference.get("anyOf", []):
+        if variant.get("type") == "string":
+            variant["maxLength"] = 80
     return schema
 
 

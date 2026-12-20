@@ -2,12 +2,12 @@ import re
 import unicodedata
 from hashlib import sha256
 
+from app.ai.prompts import HARNESS_VERSION
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-HARNESS_VERSION = "0.12.0"
 SCHEMA_VERSION = "0.11.0"
 UNCERTAINTY_PATTERN = re.compile(
-    r"\b(?:not sure|unsure|undecided|unclear|not decided|not specified|not clear|maybe|might|possibly|whether)\b",
+    r"\b(?:not sure|unsure|undecided|unclear|not decided|not chosen|not agreed|not specified|not clear|no (?:decided|agreed|defined|clear|chosen|established) (?:policy|rule|method)|maybe|might|possibly|whether)\b",
     re.IGNORECASE,
 )
 NEGATION_PATTERN = re.compile(
@@ -200,7 +200,7 @@ def verify_requirements(
             if item.importance in {"low", "medium", "high", "critical"}
             else "medium",
             "decision_owner": item.decision_owner
-            if item.decision_owner in {"client", "developer", "shared"}
+            if item.decision_owner in {"client", "developer", "joint", "external_stakeholder"}
             else "client",
             "evidence": evidence,
             "uncertainty_reason": semantic_note or item.uncertainty_reason,
@@ -334,6 +334,10 @@ def build_questions(
             item.priority if item.priority in {"low", "medium", "high", "critical"} else "medium"
         )
         template = templates.get(related[0]["identity_key"]) if len(related) == 1 else None
+        # Keep vetted finite-choice values stable. For written answers, retain
+        # contextual wording instead of replacing it with generic intake text.
+        if template and not template.get("options") and template.get("question_type", "short_text") in {"short_text", "long_text"}:
+            template = None
         questions.append(make_question(
             template["text"] if template else item.text,
             template["why_it_matters"] if template else item.why_it_matters,
@@ -381,7 +385,21 @@ def build_questions(
             help_text=template.get("help_text", ""),
         ))
     priority_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-    return sorted(questions, key=lambda item: (priority_rank[item["priority"]], item["text"].casefold()))[:limit]
+
+    def question_rank(item: dict) -> tuple:
+        related = [id_to_requirement[value] for value in item["related_requirement_ids"]]
+        conflicts = any(row.get("disposition") == "conflicting" for row in related)
+        uncertainty = any(row.get("status") == "unclear" for row in related)
+        impact = max(((blocker_counts or {}).get(row.get("id"), 0) for row in related), default=0)
+        # At equal importance, a contextual decision with an articulated
+        # consequence precedes an empty intake slot. Commercial constraints stay
+        # eligible and can still be promoted explicitly by the developer.
+        contextual = any(row.get("kind") == "decision" and row.get("uncertainty_reason")
+                         for row in related)
+        return (not conflicts, priority_rank[item["priority"]], -impact,
+                not uncertainty, not contextual, item["text"].casefold())
+
+    return sorted(questions, key=question_rank)[:limit]
 
 
 def requirement_read(row) -> RequirementRead:

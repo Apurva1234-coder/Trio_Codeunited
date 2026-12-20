@@ -320,7 +320,7 @@ async def _run_targeted_gap_investigation(
         "supplemental_count": 0,
         "provider_requests": 0,
     }
-    if len(targets) < 2:
+    if not targets:
         return candidate, metadata, 0, 0, 0
     try:
         supplemental, _, input_tokens, output_tokens, latency_ms, provider_requests = (
@@ -345,7 +345,13 @@ async def _run_targeted_gap_investigation(
         "questions",
     )
     before = sum(len(getattr(candidate, field)) for field in fields)
-    merged = merge_supplemental_candidate(candidate, supplemental)
+    try:
+        merged = merge_supplemental_candidate(candidate, supplemental)
+    except ValueError as exc:
+        logger.warning("Targeted candidates could not be consolidated (%s)", type(exc).__name__)
+        metadata.update(status="failed", provider_requests=provider_requests,
+                        error_type=type(exc).__name__, latency_ms=latency_ms)
+        return candidate, metadata, input_tokens, output_tokens, latency_ms
     after = sum(len(getattr(merged, field)) for field in fields)
     metadata.update(
         status="completed",
@@ -985,7 +991,7 @@ def submit_public_questionnaire(
     next_questions = select_question_batch(generated_questions, active_questions, limit=5)
     if next_questions or questions_pruned:
         draft, draft_changed, draft_ids = reconcile_questionnaire_draft(
-            db, project, [*active_questions, *next_questions]
+            db, project, next_questions
         )
         if draft_changed:
             record_project_change(
@@ -1690,7 +1696,7 @@ async def analyze_project(
         )
         cached_gap_info = envelope.get("gap_investigation", {})
         context_sensitive = (
-            int(cached_gap_info.get("target_count", 0)) >= 2
+            int(cached_gap_info.get("target_count", 0)) >= 1
             and cached_gap_info.get("status") not in {"failed", "skipped_state_changed"}
         )
         if (
@@ -2234,7 +2240,7 @@ def update_requirement(
         next_questions = select_question_batch(generated, active_questions, limit=5)
         if next_questions or questions_pruned:
             draft, draft_changed, question_ids = reconcile_questionnaire_draft(
-                db, project, [*active_questions, *next_questions]
+                db, project, next_questions
             )
             if draft_changed:
                 record_project_change(
@@ -2354,7 +2360,7 @@ def update_workflow(
     additional_questions = select_question_batch(generated_questions, active_questions, limit=5)
     if additional_questions or questions_pruned:
         question_draft, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
-            db, project, [*active_questions, *additional_questions]
+            db, project, additional_questions
         )
         if questionnaire_changed:
             record_project_change(

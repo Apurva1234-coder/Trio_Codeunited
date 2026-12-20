@@ -349,3 +349,16 @@ def test_capability_aliases_normalize_without_accepting_excluded_or_missing_item
     ]
 
     assert capabilities_for_requirements(requirements) == {"accounts"}
+
+
+def test_shared_scope_category_does_not_merge_independent_exclusions_into_one_slot():
+    source = 'No forms, customer accounts, online ordering or payments.'
+    candidate = _candidate('website', [
+        _requirement('No customer accounts', 'customer accounts', 'scope', 'excluded'),
+        _requirement('No online ordering', 'online ordering', 'scope', 'excluded'),
+    ])
+    result = augment_analysis_candidate(candidate, source)
+    titles = {item.title for item in result.candidate.requirements}
+    assert 'No customer accounts' in titles
+    assert 'No online ordering' in titles
+    assert 'Scope boundaries' not in titles

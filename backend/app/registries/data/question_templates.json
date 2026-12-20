@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.3.4",
+  "registry_version": "1.4.0",
   "templates": [
     {
       "requirement_identity": "supported mobile platform",
@@ -480,6 +480,62 @@
         {"value": "send_invoice", "label": "Send an invoice for each billing period"},
         {"value": "manual_collection", "label": "Collect payment another way outside the app"},
         {"value": "undecided", "label": "I'm not sure yet"}
+      ]
+    },
+    {
+      "requirement_identity": "brand direction",
+      "internal_intent": "Determine whether design follows existing materials, needs identity work, or remains simple.",
+      "text": "Should the design follow existing brand materials, include a new visual identity, or keep things simple?",
+      "why_it_matters": "This separates use of supplied assets from additional identity-design work.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "existing_materials",
+          "label": "Use our existing logo, colours or other brand materials"
+        },
+        {
+          "value": "new_identity",
+          "label": "We need a new visual identity"
+        },
+        {
+          "value": "simple_design",
+          "label": "A simple design is enough"
+        },
+        {
+          "value": "undecided",
+          "label": "Not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "brand asset usage",
+      "internal_intent": "Identify supplied visual assets and constraints on their use.",
+      "text": "Which brand files can you provide, and are there rules for how they should appear?",
+      "why_it_matters": "The developer needs the usable files and any restrictions before applying the existing identity.",
+      "priority": "high",
+      "question_type": "long_text"
+    },
+    {
+      "requirement_identity": "identity design deliverable",
+      "internal_intent": "Clarify responsibility and scope for new visual identity work.",
+      "text": "Should creating the new visual identity be included in this project, or will someone else provide it?",
+      "why_it_matters": "This determines whether identity design is an additional deliverable.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "included",
+          "label": "Include identity design in this project"
+        },
+        {
+          "value": "provided_separately",
+          "label": "Someone else will supply it"
+        },
+        {
+          "value": "undecided",
+          "label": "Not sure yet"
+        }
       ]
     }
   ]

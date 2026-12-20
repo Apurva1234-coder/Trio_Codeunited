@@ -640,6 +640,7 @@ async def main() -> int:
         help="Replay saved Gemini candidates through the current persistence pipeline without provider calls.",
     )
     parser.add_argument("--limit", type=int, default=12)
+    parser.add_argument("--development", action="store_true", help="Mark cases used during prompt development; these are not held-out results.")
     parser.add_argument(
         "--corpus",
         type=Path,
@@ -802,7 +803,8 @@ async def main() -> int:
                     if corpus_path.is_relative_to(REPO_ROOT)
                     else str(corpus_path)
                 ),
-        "held_out": True,
+        "held_out": not args.development,
+        "harness_version": api.HARNESS_VERSION,
         "model": next((item["model"] for item in results if item["model"]), None),
         "protocol": {
             "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",

@@ -370,7 +370,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
                             "status": "confirmed",
                             "evidence": [{"quote": "pay online"}],
                         },
-                        {"title": "Launch date", "status": "missing"},
+                        {"title": "Launch date", "status": "missing", "importance": "critical"},
                     ],
                     "deliverables": [
                         {"title": "Online store", "evidence": [{"quote": "online store"}]},
@@ -2266,3 +2266,128 @@ def test_cross_source_conflict_requires_review_until_a_person_resolves_it(monkey
         ).json()
         assert resolved["review_state"] == "clear"
         assert resolved["disposition"] == "included"
+
+
+def test_equivalent_questions_for_one_decision_are_not_published_twice(monkeypatch):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({
+            "requirements": [{"title": "Invitation responsibility", "kind": "decision", "status": "missing", "decision_owner": "client"}],
+            "questions": [
+                {"text": "Who should be allowed to invite colleagues?", "related_titles": ["Invitation responsibility"]},
+                {"text": "Which people may add someone to the workspace?", "related_titles": ["Invitation responsibility"]},
+            ],
+        }), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Invitation deduplication"}).json()
+        result = client.post(f"/api/v1/projects/{project['id']}/analyses", json={"source_text": "Researchers collect shared notes and invite colleagues."})
+        assert result.status_code == 200
+        questions = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft").json()["questions"]
+        assert len(questions) == 1
+
+
+def test_answered_platform_stays_resolved_after_cached_and_new_source_analysis(monkeypatch):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({"project_type": "mobile app", "requirements": [{
+            "title": "Sticker creation", "status": "confirmed", "evidence": [{"quote": "create stickers"}],
+        }]}), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Resolved platform lifecycle"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        source = "People create stickers in a mobile app."
+        assert client.post(base + "/analyses", json={"source_text": source}).status_code == 200
+        draft = client.get(base + "/questionnaire-draft").json()
+        question = next(q for q in draft["questions"] if "Android" in q["text"])
+        requirement_id = question["related_requirement_ids"][0]
+        link = client.post(base + "/questionnaire-links", json={"expires_in_days": 1})
+        assert link.status_code == 201
+        token = link.json()["url"].rstrip("/").split("/")[-1]
+        submitted = client.post(f"/api/v1/public/questionnaires/{token}/responses", headers={"Idempotency-Key": "platform-lifecycle"}, json={"answers": [{"question_id": question["id"], "value": "android"}]})
+        assert submitted.status_code == 200
+        for text in (source, "People create stickers in a mobile app. Add more editing tools."):
+            analyzed = client.post(base + "/analyses", json={"source_text": text})
+            assert analyzed.status_code == 200
+            requirement = next(r for r in analyzed.json()["brief"]["requirements"] if r["id"] == requirement_id)
+            assert requirement["status"] == "confirmed"
+            assert requirement["canonical_value"] == "android"
+            questions = client.get(base + "/questionnaire-draft").json()["questions"]
+            assert not any(requirement_id in q["related_requirement_ids"] for q in questions)
+
+
+def test_answer_refill_keeps_questionnaire_bounded_and_avoids_duplicate_rows(monkeypatch):
+    titles = ["Invitation permission", "Export formats", "Cancellation policy", "Retention duration", "Brand assets", "Content owner", "Approval responsibility", "Recovery behavior"]
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({
+            "requirements": [{"title": title, "kind": "decision", "status": "missing"} for title in titles],
+            "questions": [{"text": f"What should we establish about {title.lower()}?", "related_titles": [title]} for title in titles],
+        }), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Bounded question refill"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        result = client.post(base + "/analyses", json={"source_text": "We need to clarify several independent product decisions."})
+        assert result.status_code == 200
+        initial = client.get(base + "/questionnaire-draft").json()["questions"]
+        assert len(initial) == 5
+        req_id = initial[0]["related_requirement_ids"][0]
+        backlog = next(r for r in result.json()["brief"]["requirements"] if r["title"] == "Recovery behavior")
+        promoted = client.patch(f"/api/v1/requirements/{backlog["id"]}", json={"importance": "critical"})
+        assert promoted.status_code == 200
+        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) == 5
+        changed = client.patch(f"/api/v1/requirements/{req_id}", json={"disposition": "excluded"})
+        assert changed.status_code == 200
+        refreshed = client.get(base + "/questionnaire-draft").json()["questions"]
+        assert len(refreshed) == 5
+        assert not any(req_id in q["related_requirement_ids"] for q in refreshed)
+        assert len({tuple(q["related_requirement_ids"]) for q in refreshed}) == 5
+
+
+@pytest.mark.parametrize(('answer', 'expected_title', 'forbidden_title'), [
+    ('existing_materials', 'Brand asset usage', 'Identity design deliverable'),
+    ('new_identity', 'Identity design deliverable', 'Brand asset usage'),
+    ('simple_design', None, 'Brand asset usage'),
+    ('undecided', None, 'Brand asset usage'),
+])
+def test_design_direction_answers_activate_only_the_relevant_followup(monkeypatch, answer, expected_title, forbidden_title):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({'requirements': [{
+            'title': 'Brand direction', 'kind': 'decision', 'status': 'missing',
+            'description': 'Clarify whether the public website follows existing materials or needs separate identity work.',
+            'category': 'brand', 'importance': 'high',
+        }]}), 'test-model', 0, 0, 0
+
+    monkeypatch.setattr('app.main.analyze_with_gemini', fake_analysis)
+    with TestClient(app) as client:
+        project = client.post('/api/v1/projects', json={'name': 'Design direction branches'}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        analyzed = client.post(base + '/analyses', json={'source_text': 'We need a public website for our small business.'})
+        assert analyzed.status_code == 200
+        draft = client.get(base + '/questionnaire-draft').json()
+        question = next(q for q in draft['questions'] if q['question_type'] == 'single_choice')
+        req_id = question['related_requirement_ids'][0]
+        link = client.post(base + '/questionnaire-links', json={'expires_in_days': 1})
+        assert link.status_code == 201
+        token = link.json()['url'].rstrip('/').split('/')[-1]
+        submitted = client.post(f'/api/v1/public/questionnaires/{token}/responses', headers={'Idempotency-Key': 'brand-' + answer}, json={'answers': [{'question_id': question['id'], 'value': answer}]})
+        assert submitted.status_code == 200
+        brief = client.get(base + '/brief').json()
+        active = [r for r in brief['requirements'] if r['applicability'] == 'applicable']
+        assert forbidden_title not in {r['title'] for r in active}
+        if expected_title:
+            assert expected_title in {r['title'] for r in active}
+        questions = client.get(base + '/questionnaire-draft').json()['questions']
+        assert len(questions) <= 5
+        if answer == 'undecided':
+            assert next(r for r in active if r['id'] == req_id)['status'] == 'unclear'
+        else:
+            assert not any(req_id in q['related_requirement_ids'] for q in questions)
+        # Reanalysis of the original incomplete source must preserve the choice.
+        repeated = client.post(base + '/analyses', json={'source_text': 'We need a public website for our small business.'})
+        assert repeated.status_code == 200
+        resolved = next(r for r in repeated.json()['brief']['requirements'] if r['id'] == req_id)
+        assert resolved['canonical_value'] == answer
+        assert resolved['status'] == ('unclear' if answer == 'undecided' else 'confirmed')

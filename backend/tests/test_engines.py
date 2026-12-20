@@ -222,3 +222,46 @@ def test_negation_uncertainty_and_same_source_conflicts_are_not_positive_confirm
     )
     assert disposition == "conflicting"
     assert reason
+
+
+def test_unknown_policy_is_not_an_explicit_scope_exclusion():
+    from app.engines import infer_disposition
+
+    disposition, reason = infer_disposition('Late returns policy', 'We have no decided policy for late returns.', 'included')
+    assert disposition == 'uncertain'
+    assert reason
+
+
+def test_cache_key_tracks_the_active_prompt_harness_version():
+    from unittest.mock import patch
+
+    from app import engines
+    from app.ai.prompts import HARNESS_VERSION
+    from app.engines import make_cache_key
+
+    assert engines.HARNESS_VERSION == HARNESS_VERSION
+    with patch('app.engines.HARNESS_VERSION', 'previous-version'):
+        previous = make_cache_key('project', 'source', 'model')
+    with patch('app.engines.HARNESS_VERSION', HARNESS_VERSION):
+        current = make_cache_key('project', 'source', 'model')
+    assert previous != current
+
+
+def test_contextual_uncertainty_precedes_empty_intake_at_equal_importance():
+    rows = [
+        {'id': 'budget', 'identity_key': 'budget', 'title': 'Budget', 'description': '', 'status': 'missing', 'disposition': 'included', 'importance': 'high', 'kind': 'decision'},
+        {'id': 'rejection', 'identity_key': 'rejection outcome', 'title': 'Rejection outcome', 'description': '', 'status': 'missing', 'disposition': 'included', 'importance': 'high', 'kind': 'decision', 'uncertainty_reason': 'The recorded stock quantity must remain consistent when an adjustment is rejected.'},
+    ]
+    questions = build_questions(AnalysisCandidate(), rows)
+    assert questions[0]['related_requirement_ids'] == ['rejection']
+    assert any(q['related_requirement_ids'] == ['budget'] for q in questions)
+
+
+def test_provider_contract_requests_core_discovery_arrays_and_bounded_goal_references():
+    from app.ai.provider import analysis_response_schema
+
+    schema = analysis_response_schema()
+    assert {'requirements', 'goals', 'workflows', 'questions'}.issubset(schema['required'])
+    reference = schema['$defs']['RequirementCandidate']['properties']['parent_goal_key']
+    strings = [part for part in reference['anyOf'] if part.get('type') == 'string']
+    assert strings[0]['maxLength'] == 80

@@ -70,3 +70,24 @@ def test_nonpositive_question_batch_limit_returns_no_questions():
     generated = [{"text": "Do not select this", "internal_intent": "x"}]
 
     assert select_question_batch(generated, limit=0) == []
+
+
+def test_refresh_preserves_contextual_wording_for_same_unresolved_decision():
+    existing = [{
+        'text': 'Who may invite a researcher into this study?',
+        'why_it_matters': 'This determines who controls access to private study notes.',
+        'internal_intent': 'Study invitation responsibility',
+        'related_requirement_ids': ['invitation'],
+        'priority': 'medium',
+        'question_type': 'short_text',
+    }]
+    regenerated = [{
+        'text': 'What should be included in invitation responsibility?',
+        'internal_intent': 'invitation responsibility',
+        'related_requirement_ids': ['invitation'],
+        'priority': 'high',
+    }]
+    selected = select_question_batch(regenerated, existing)
+    assert selected[0]['text'] == existing[0]['text']
+    assert selected[0]['internal_intent'] == existing[0]['internal_intent']
+    assert selected[0]['priority'] == 'high'

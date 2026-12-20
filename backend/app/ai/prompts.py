@@ -1,6 +1,6 @@
 from pathlib import Path
 
-HARNESS_VERSION = "0.12.0"
+HARNESS_VERSION = "0.13.1"
 PROMPT_DIR = Path(__file__).parent / "harness"
 
 
@@ -46,5 +46,6 @@ def gap_investigation_instructions() -> str:
             (PROMPT_DIR / "core/constraints.md").read_text(encoding="utf-8"),
             (PROMPT_DIR / "core/security.md").read_text(encoding="utf-8"),
             (PROMPT_DIR / "tasks/gap_investigation.md").read_text(encoding="utf-8"),
+            (PROMPT_DIR / "tasks/semantic_discovery.md").read_text(encoding="utf-8"),
         ]
     )

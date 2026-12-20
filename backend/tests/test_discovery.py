@@ -1259,3 +1259,89 @@ def test_conditional_decisions_do_not_become_questions_or_readiness_items():
         assert readiness["architecture_readiness"] is None
         assert readiness["development_ready"] is False
     engine.dispose()
+
+
+def test_unfamiliar_capability_gets_depth_targets_without_registry_definition():
+    candidate = AnalysisCandidate.model_validate({
+        'requirements': [{'title': 'Analyze sediment layers', 'status': 'confirmed', 'evidence': [{'quote': 'analyze sediment layers'}]}],
+        'capabilities': [{'key': 'sediment_analysis', 'label': 'Sediment analysis', 'description': 'Interpret measured sediment layers.', 'supporting_requirement_titles': ['Analyze sediment layers'], 'evidence': [{'quote': 'analyze sediment layers'}]}],
+    })
+    targets = candidate_gap_targets(candidate, 'Scientists analyze sediment layers.')
+    assert {item['dimension'] for item in targets} == {'business_rules', 'acceptance_criteria'}
+
+
+def test_sparse_supported_extraction_gets_breadth_check_without_inventing_requirements():
+    candidate = AnalysisCandidate.model_validate({'requirements': [{
+        'title': 'Public exhibition information', 'status': 'confirmed',
+        'evidence': [{'quote': 'publish exhibition information'}],
+    }]})
+    targets = candidate_gap_targets(candidate, 'The museum wants to publish exhibition information.')
+    assert [item['dimension'] for item in targets] == ['contextual_breadth']
+    assert len(candidate.requirements) == 1
+
+
+def test_unverified_first_pass_has_explicit_bounded_evidence_recovery_target():
+    candidate = AnalysisCandidate.model_validate({'requirements': [{
+        'title': 'Bakery website', 'status': 'confirmed', 'evidence': [],
+    }]})
+    targets = candidate_gap_targets(candidate, 'A bakery needs a website to show its cakes.')
+    assert [t['dimension'] for t in targets] == ['source_validation']
+
+
+def test_supplemental_quote_can_repair_absent_evidence_without_overwriting_description():
+    initial = AnalysisCandidate.model_validate({'requirements': [{
+        'title': 'Show cakes', 'description': 'The bakery showcases its cakes.', 'status': 'confirmed',
+    }]})
+    extra = AnalysisCandidate.model_validate({'requirements': [{
+        'title': 'Show cakes', 'description': 'A replacement description.', 'status': 'confirmed',
+        'evidence': [{'quote': 'show its cakes'}],
+    }]})
+    merged = merge_supplemental_candidate(initial, extra)
+    assert len(merged.requirements) == 1
+    assert merged.requirements[0].description == initial.requirements[0].description
+    assert merged.requirements[0].evidence[0].quote == 'show its cakes'
+
+
+def test_failed_supplemental_merge_preserves_first_pass_and_usage(monkeypatch):
+    import asyncio
+
+    from app.main import _run_targeted_gap_investigation
+
+    candidate = AnalysisCandidate.model_validate({'requirements': [{
+        'title': 'Publish exhibition information', 'status': 'confirmed',
+        'evidence': [{'quote': 'publish exhibition information'}],
+    }]})
+
+    async def supplemental(*_args):
+        return AnalysisCandidate(), 'test-model', 10, 5, 20, 1
+
+    def invalid_merge(*_args):
+        raise ValueError('Consolidated candidate exceeds the schema limits.')
+
+    monkeypatch.setattr('app.main.investigate_gaps_with_gemini', supplemental)
+    monkeypatch.setattr('app.main.merge_supplemental_candidate', invalid_merge)
+    result, metadata, inputs, outputs, latency = asyncio.run(_run_targeted_gap_investigation(
+        'The museum wants to publish exhibition information.', candidate, {},
+    ))
+    assert result is candidate
+    assert metadata['status'] == 'failed'
+    assert metadata['provider_requests'] == 1
+    assert (inputs, outputs, latency) == (10, 5, 20)
+
+
+def test_existing_unresolved_record_does_not_suppress_depth_investigation():
+    candidate = AnalysisCandidate.model_validate({
+        'requirements': [
+            {'title': 'Shared research notes', 'status': 'confirmed', 'evidence': [{'quote': 'share research notes'}]},
+            {'title': 'Invitation responsibility', 'kind': 'decision', 'status': 'missing'},
+        ],
+        'capabilities': [{
+            'key': 'research_collaboration', 'label': 'Research collaboration',
+            'description': 'Researchers share their work.',
+            'supporting_requirement_titles': ['Shared research notes'],
+            'unresolved_decisions': ['Invitation responsibility'],
+            'evidence': [{'quote': 'share research notes'}],
+        }],
+    })
+    targets = candidate_gap_targets(candidate, 'Researchers share research notes.')
+    assert any(t['missing_decision_identity'] == 'Invitation responsibility' for t in targets)
