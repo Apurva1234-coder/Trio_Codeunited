@@ -11,9 +11,21 @@ from sqlalchemy.orm import Session
 from app.engines import requirement_identity
 from app.models import Requirement
 from app.registries.service import CAPABILITY_REGISTRY
+from app.schemas import AnalysisCandidate
 
 MAX_EXPANSION_PASSES = 8
 MAX_GENERATED_REQUIREMENTS = 64
+MAX_GAP_INVESTIGATION_TARGETS = 12
+HIGH_IMPACT_DIMENSIONS = {
+    "exceptions",
+    "state_transitions",
+    "business_rules",
+    "permissions",
+    "integrations",
+    "dependencies",
+    "acceptance_criteria",
+    "recovery",
+}
 
 
 @dataclass(frozen=True)
@@ -21,6 +33,77 @@ class ExpansionResult:
     changed_ids: tuple[str, ...]
     active_capabilities: tuple[str, ...]
     truncated: bool = False
+
+
+def candidate_gap_targets(candidate: AnalysisCandidate) -> list[dict]:
+    """Return bounded backend-derived investigation targets, not generated requirements."""
+    requirements = {
+        requirement_identity(item.title): item for item in candidate.requirements
+    }
+    definitions = {item.key: item for item in CAPABILITY_REGISTRY.capabilities}
+    targets: dict[tuple[str, str], dict] = {}
+    for capability in candidate.capabilities:
+        registry_key = capability.registry_key or capability.key
+        definition = definitions.get(registry_key)
+        if not definition:
+            continue
+        linked = [
+            requirements[requirement_identity(title)]
+            for title in capability.supporting_requirement_titles
+            if requirement_identity(title) in requirements
+        ]
+        if linked and all(item.disposition == "excluded" for item in linked):
+            continue
+        for dimension, identities in definition.dimension_decisions.items():
+            if dimension not in HIGH_IMPACT_DIMENSIONS:
+                continue
+            for identity in identities:
+                if requirement_identity(identity) in requirements:
+                    continue
+                key = (capability.key, identity)
+                targets[key] = {
+                    "target_id": f"{capability.key}:{identity.replace(' ', '_')}",
+                    "capability_key": registry_key,
+                    "capability_label": capability.label,
+                    "dimension": dimension,
+                    "missing_decision_identity": identity,
+                    "reason": (
+                        f"The {capability.label} capability is in scope, but its "
+                        f"{identity} decision is not represented in the extraction."
+                    ),
+                    "supporting_requirement_titles": capability.supporting_requirement_titles,
+                }
+    return sorted(targets.values(), key=lambda item: item["target_id"])[:MAX_GAP_INVESTIGATION_TARGETS]
+
+
+def merge_supplemental_candidate(
+    initial: AnalysisCandidate, supplemental: AnalysisCandidate
+) -> AnalysisCandidate:
+    """Add novel candidate identities while preserving all initial analysis values."""
+    merged = initial.model_dump(mode="json")
+    identity_fields = {
+        "requirements": lambda item: requirement_identity(item["title"]),
+        "goals": lambda item: item["key"],
+        "workflows": lambda item: item["key"],
+        "capabilities": lambda item: item.get("registry_key") or item["key"],
+        "architecture_components": lambda item: item["key"],
+        "deliverables": lambda item: requirement_identity(item["title"]),
+        "questions": lambda item: requirement_identity(
+            item.get("internal_intent") or item.get("text", "")
+        ),
+    }
+    for field, identity_of in identity_fields.items():
+        existing = {identity_of(item) for item in merged[field]}
+        additions = []
+        for item in getattr(supplemental, field):
+            value = item.model_dump(mode="json")
+            identity = identity_of(value)
+            if not identity or identity in existing:
+                continue
+            existing.add(identity)
+            additions.append(value)
+        merged[field].extend(additions)
+    return AnalysisCandidate.model_validate(merged)
 
 
 def _row_value(row: Requirement | None):

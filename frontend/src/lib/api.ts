@@ -36,8 +36,8 @@ export type Requirement = {
   conflicts: string[];
 };
 export type Goal = { id: string; identity_key: string; goal_type: "business" | "user"; description: string; status: Status; evidence: Evidence[]; uncertainty_reason: string | null; origin: string; review_state: string };
-export type Workflow = { id: string; identity_key: string; actor: string; goal: string; trigger: string; preconditions: string[]; steps: string[]; expected_outcome: string; alternatives: string[]; failure_scenarios: string[]; related_goal_ids: string[]; related_requirement_ids: string[]; evidence: Evidence[]; origin: string; review_state: string; uncertainty_reason: string | null };
-export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "review_state">>;
+export type Workflow = { id: string; identity_key: string; actor: string; goal: string; trigger: string; preconditions: string[]; required_information: string[]; steps: string[]; expected_outcome: string; alternatives: string[]; failure_scenarios: string[]; business_rules: string[]; state_transitions: string[]; recovery_paths: string[]; acceptance_criteria: string[]; related_goal_ids: string[]; related_requirement_ids: string[]; evidence: Evidence[]; origin: string; review_state: string; uncertainty_reason: string | null };
+export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "required_information" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "business_rules" | "state_transitions" | "recovery_paths" | "acceptance_criteria" | "review_state">>;
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
   nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
@@ -58,6 +58,37 @@ export type Brief = {
   edited_text?: string | null;
   draft_revision?: number | null;
   review_items: { title: string; reason: string }[];
+  discovery_coverage: {
+    records: {
+      id: string;
+      capability_id: string;
+      capability_key: string;
+      capability_label: string;
+      dimension: string;
+      dimension_label: string;
+      applicability: string;
+      state: string;
+      requirement_ids: string[];
+      rationale: string;
+      impact: string;
+      review_state: string;
+    }[];
+    gaps: {
+      id: string;
+      capability_id: string;
+      capability_key: string;
+      capability_label: string;
+      dimension: string;
+      dimension_label: string;
+      state: string;
+      reason: string;
+      requirement_ids: string[];
+      owner: "client" | "developer";
+      recommended_action: "ask_client" | "developer_review" | "review_capability";
+      impact: string;
+    }[];
+    summary: Record<string, number>;
+  };
 };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";

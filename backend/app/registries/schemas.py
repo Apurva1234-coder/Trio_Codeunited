@@ -2,6 +2,28 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+ANALYSIS_DIMENSIONS = {
+    "purpose",
+    "actor_responsibility",
+    "trigger",
+    "preconditions",
+    "inputs",
+    "main_behavior",
+    "alternatives",
+    "exceptions",
+    "state_transitions",
+    "business_rules",
+    "data_lifecycle",
+    "permissions",
+    "integrations",
+    "operational_constraints",
+    "quality_expectations",
+    "acceptance_criteria",
+    "dependencies",
+    "completion",
+    "recovery",
+}
+
 
 class RegistryModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -60,6 +82,8 @@ class CapabilityDefinition(RegistryModel):
     proposed_components: list[str] = Field(default_factory=list)
     workflow_templates: list[str] = Field(default_factory=list)
     quality_checks: list[str] = Field(default_factory=list)
+    analysis_dimensions: list[str] = Field(default_factory=list)
+    dimension_decisions: dict[str, list[str]] = Field(default_factory=dict)
 
     @field_validator("aliases")
     @classmethod
@@ -70,6 +94,20 @@ class CapabilityDefinition(RegistryModel):
         if len({value.casefold() for value in cleaned}) != len(cleaned):
             raise ValueError("Capability aliases must be unique within a definition.")
         return cleaned
+
+    @model_validator(mode="after")
+    def validate_analysis_dimensions(self):
+        dimensions = set(self.analysis_dimensions)
+        if len(dimensions) != len(self.analysis_dimensions):
+            raise ValueError("Analysis dimensions must be unique within a capability.")
+        unknown = dimensions - ANALYSIS_DIMENSIONS
+        if unknown:
+            raise ValueError(f"Unknown analysis dimensions: {', '.join(sorted(unknown))}.")
+        if set(self.dimension_decisions) - dimensions:
+            raise ValueError("Decision mappings must refer to declared analysis dimensions.")
+        if any(not identity.strip() for values in self.dimension_decisions.values() for identity in values):
+            raise ValueError("Dimension decision identities cannot be blank.")
+        return self
 
 
 class CapabilityRegistry(RegistryModel):

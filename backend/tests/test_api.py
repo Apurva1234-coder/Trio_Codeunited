@@ -320,6 +320,8 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert data["cache_hit"] is False
         assert data["brief"]["requirements"][0]["status"] == "confirmed"
         assert data["brief"]["requirements"][0]["evidence"][0]["quote"] == "pay online"
+        assert data["brief"]["discovery_coverage"]["records"]
+        assert "open_gaps" in data["brief"]["discovery_coverage"]["summary"]
         assert data["brief"]["deliverables"] == ["Online store"]
         assert any(
             question["text"] == "Is there a date or event you need the first version ready for?"

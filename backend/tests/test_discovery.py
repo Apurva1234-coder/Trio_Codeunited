@@ -1,3 +1,4 @@
+import asyncio
 from types import SimpleNamespace
 
 from sqlalchemy import create_engine, select
@@ -12,7 +13,9 @@ from app.schemas import AnalysisCandidate
 from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.discovery import (
     _condition_value,
+    candidate_gap_targets,
     expand_capability_requirements,
+    merge_supplemental_candidate,
 )
 from app.services.readiness import project_readiness
 
@@ -247,6 +250,158 @@ def test_activation_operators_use_three_valued_results():
         ActivationCondition(decision_identity="unknown decision", operator="known"),
         decisions,
     ) is False
+
+
+def test_gap_targets_are_derived_from_capability_patterns_and_exclusions():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Pay monthly for additional storage",
+                "status": "confirmed",
+                "evidence": [{"quote": "pay monthly for additional storage"}],
+            },
+            {
+                "title": "Refund handling",
+                "status": "missing",
+                "kind": "decision",
+            },
+        ],
+        "capabilities": [
+            {
+                "key": "recurring_billing",
+                "label": "Recurring billing",
+                "description": "Charge for storage every billing cycle.",
+                "registry_key": "recurring_billing",
+                "supporting_requirement_titles": ["Pay monthly for additional storage"],
+                "evidence": [{"quote": "pay monthly for additional storage"}],
+            }
+        ],
+    })
+
+    targets = candidate_gap_targets(candidate)
+
+    assert targets
+    assert all(target["capability_key"] == "recurring_billing" for target in targets)
+    assert all(target["reason"].startswith("The Recurring billing capability") for target in targets)
+
+
+def test_supplemental_merge_does_not_overwrite_first_pass_or_duplicate_candidates():
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Inventory updates", "status": "confirmed", "description": "Manual corrections."}
+        ]
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Inventory updates", "status": "unclear", "description": "Different wording."},
+            {
+                "title": "Correction approval",
+                "status": "missing",
+                "kind": "decision",
+                "description": "Determine who can approve stock corrections.",
+            },
+        ]
+    })
+
+    merged = merge_supplemental_candidate(initial, supplemental)
+
+    assert len(merged.requirements) == 2
+    assert merged.requirements[0].description == "Manual corrections."
+    assert merged.requirements[1].title == "Correction approval"
+
+
+def test_targeted_gap_pass_adds_only_new_candidates_and_preserves_first_pass(monkeypatch):
+    from app.main import _run_targeted_gap_investigation
+
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Online payment",
+                "status": "confirmed",
+                "description": "Customers pay online.",
+                "evidence": [{"quote": "pay online"}],
+            }
+        ],
+        "capabilities": [
+            {
+                "key": "online_payments",
+                "registry_key": "online_payments",
+                "label": "Online payments",
+                "description": "Customers pay online.",
+                "supporting_requirement_titles": ["Online payment"],
+                "evidence": [{"quote": "pay online"}],
+            }
+        ],
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Online payment",
+                "status": "unclear",
+                "description": "Incorrectly rewritten candidate.",
+                "evidence": [{"quote": "pay online"}],
+            },
+            {
+                "title": "Payment failure handling",
+                "status": "missing",
+                "kind": "decision",
+                "description": "Determine what customers see if payment fails.",
+            },
+        ]
+    })
+
+    async def fake_investigation(*_args):
+        return supplemental, "test-model", 10, 5, 9, 1
+
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_investigation)
+    merged, metadata, input_tokens, output_tokens, latency = asyncio.run(
+        _run_targeted_gap_investigation("Customers can pay online.", initial, {})
+    )
+
+    assert metadata["status"] == "completed"
+    assert metadata["provider_requests"] == 1
+    assert metadata["supplemental_count"] == 1
+    assert merged.requirements[0].description == "Customers pay online."
+    assert merged.requirements[1].title == "Payment failure handling"
+    assert (input_tokens, output_tokens, latency) == (10, 5, 9)
+
+
+def test_targeted_gap_failure_preserves_first_pass_and_reports_incomplete(monkeypatch):
+    from app.ai.provider import ProviderFailure
+    from app.main import _run_targeted_gap_investigation
+
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Online payment",
+                "status": "confirmed",
+                "evidence": [{"quote": "pay online"}],
+            }
+        ],
+        "capabilities": [
+            {
+                "key": "online_payments",
+                "registry_key": "online_payments",
+                "label": "Online payments",
+                "description": "Customers pay online.",
+                "supporting_requirement_titles": ["Online payment"],
+                "evidence": [{"quote": "pay online"}],
+            }
+        ],
+    })
+
+    async def failed_investigation(*_args):
+        raise ProviderFailure("temporary", attempts=2)
+
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", failed_investigation)
+    result, metadata, *_ = asyncio.run(
+        _run_targeted_gap_investigation("Customers can pay online.", candidate, {})
+    )
+
+    assert result == candidate
+    assert metadata["status"] == "failed"
+    assert metadata["error_type"] == "ProviderFailure"
+    assert metadata["provider_requests"] == 2
 
 
 def test_inapplicable_or_conditional_parent_does_not_reuse_stale_canonical_value():

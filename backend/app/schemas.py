@@ -194,10 +194,15 @@ class WorkflowCandidate(BaseModel):
     goal: str = Field(min_length=3, max_length=500)
     trigger: str = Field(default="", max_length=500)
     preconditions: list[str] = Field(default_factory=list, max_length=12)
+    required_information: list[str] = Field(default_factory=list, max_length=16)
     steps: list[str] = Field(min_length=1, max_length=16)
     expected_outcome: str = Field(default="", max_length=500)
     alternatives: list[str] = Field(default_factory=list, max_length=12)
     failure_scenarios: list[str] = Field(default_factory=list, max_length=12)
+    business_rules: list[str] = Field(default_factory=list, max_length=16)
+    state_transitions: list[str] = Field(default_factory=list, max_length=16)
+    recovery_paths: list[str] = Field(default_factory=list, max_length=12)
+    acceptance_criteria: list[str] = Field(default_factory=list, max_length=12)
     related_goal_keys: list[str] = Field(default_factory=list, max_length=12)
     related_requirement_titles: list[str] = Field(default_factory=list, max_length=16)
     evidence: list[EvidenceCandidate] = Field(default_factory=list)
@@ -440,10 +445,15 @@ class WorkflowRead(BaseModel):
     goal: str
     trigger: str
     preconditions: list[str]
+    required_information: list[str] = Field(default_factory=list)
     steps: list[str]
     expected_outcome: str
     alternatives: list[str]
     failure_scenarios: list[str]
+    business_rules: list[str] = Field(default_factory=list)
+    state_transitions: list[str] = Field(default_factory=list)
+    recovery_paths: list[str] = Field(default_factory=list)
+    acceptance_criteria: list[str] = Field(default_factory=list)
     related_goal_ids: list[str]
     related_requirement_ids: list[str]
     evidence: list[EvidenceRead]
@@ -457,10 +467,15 @@ class WorkflowUpdate(BaseModel):
     goal: str | None = Field(default=None, min_length=3, max_length=500)
     trigger: str | None = Field(default=None, max_length=500)
     preconditions: list[str] | None = Field(default=None, max_length=12)
+    required_information: list[str] | None = Field(default=None, max_length=16)
     steps: list[str] | None = Field(default=None, min_length=1, max_length=16)
     expected_outcome: str | None = Field(default=None, max_length=500)
     alternatives: list[str] | None = Field(default=None, max_length=12)
     failure_scenarios: list[str] | None = Field(default=None, max_length=12)
+    business_rules: list[str] | None = Field(default=None, max_length=16)
+    state_transitions: list[str] | None = Field(default=None, max_length=16)
+    recovery_paths: list[str] | None = Field(default=None, max_length=12)
+    acceptance_criteria: list[str] | None = Field(default=None, max_length=12)
     review_state: Literal["required", "accepted", "rejected"] | None = None
 
 
@@ -536,6 +551,48 @@ class BriefRead(BaseModel):
     draft_revision: int | None = None
     review_items: list[ReviewItem] = Field(default_factory=list)
     project_revision: int | None = None
+    discovery_coverage: "DiscoveryCoverageRead" = Field(
+        default_factory=lambda: DiscoveryCoverageRead()
+    )
+
+
+class DiscoveryCoverageRecord(BaseModel):
+    id: str
+    capability_id: str
+    capability_key: str
+    capability_label: str
+    dimension: str
+    dimension_label: str
+    applicability: Literal["applicable", "conditional", "not_applicable", "undecided"]
+    state: Literal[
+        "understood", "partially_understood", "unclear", "unexplored",
+        "conditional", "not_applicable", "awaiting_review",
+    ]
+    requirement_ids: list[str] = Field(default_factory=list)
+    rationale: str
+    impact: Literal["low", "medium", "high", "critical"]
+    review_state: str
+
+
+class DiscoveryGapRead(BaseModel):
+    id: str
+    capability_id: str
+    capability_key: str
+    capability_label: str
+    dimension: str
+    dimension_label: str
+    state: str
+    reason: str
+    requirement_ids: list[str] = Field(default_factory=list)
+    owner: Literal["client", "developer"]
+    recommended_action: Literal["ask_client", "developer_review", "review_capability"]
+    impact: Literal["low", "medium", "high", "critical"]
+
+
+class DiscoveryCoverageRead(BaseModel):
+    records: list[DiscoveryCoverageRecord] = Field(default_factory=list)
+    gaps: list[DiscoveryGapRead] = Field(default_factory=list)
+    summary: dict[str, int] = Field(default_factory=dict)
 
 
 class AnalysisResponse(BaseModel):

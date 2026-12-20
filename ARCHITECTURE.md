@@ -63,6 +63,14 @@ Requirements have an explicit `kind` (`requirement` or `decision`). A broad prod
 
 The extraction cache includes model, harness, schema, and registry versions. Registry-derived decisions and architecture are reconciled after cache retrieval so a registry change can update derived state without treating old cached candidates as authoritative project state.
 
+### Deep discovery coverage and targeted investigation
+
+Capability definitions may declare analysis dimensions and map dimensions to canonical decisions. `assess_project_coverage` derives coverage from persisted requirements and linked workflow detail; an entity title alone is not treated as evidence of complete understanding. Stable gap records are read models with rationale and recommended ownership/action, not new requirements or facts. Inactive and rejected capabilities are excluded from current-scope gaps; unreviewed proposals require developer review.
+
+Initial semantic extraction can trigger one bounded supplemental Gemini operation when the backend identifies at least two high-impact missing decisions from an active registered capability. The prompt contains the original source as untrusted data, the validated candidate, minimized project context, and specific backend gaps. The supplemental response is candidate data only: merging adds novel identities and does not rewrite first-pass records. Provider failures and project revision races preserve the first pass and mark discovery incomplete. Deterministic expansion, evidence validation, and reconciliation remain authoritative.
+
+Workflow records now preserve required information, business rules, state transitions, recovery paths, and acceptance criteria in addition to the main journey. These details are reviewable and manually owned fields survive reanalysis. Coverage and gap reads are computed from canonical state and included in the brief API; the workspace treats gaps as review prompts rather than automatically required features. The additive migration is `7a3c9f1d2b60`.
+
 For team products, the reviewed registry can derive separate recurring-billing and storage-entitlement decisions from monthly paid storage language. A payment integration is not inferred solely from recurring billing; a specific online payment choice is needed before the payment integration component is proposed.
 
 The frontend uses ELK layered layout to display the persisted model through Architecture, Dependencies, Blockers, and Traceability views. Category icons are bundled from Lucide; unknown categories use a local fallback. The graph does not select implementation technologies. Custom proposals with dependencies on registered components that are inactive in the current project still require a clearer review path; this remains tracked work.

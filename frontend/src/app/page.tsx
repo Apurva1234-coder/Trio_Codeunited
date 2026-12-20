@@ -596,6 +596,7 @@ export default function Home() {
                 </div>
                 <aside className="brief-side"><div className="side-card"><div className="side-card-title"><span className="side-icon"><BookOpenText size={15} /></span><strong>Deliverables checklist</strong></div><p>Items mentioned in the request.</p>{brief.deliverables.length ? <ul className="checklist">{brief.deliverables.map((item, index) => <li key={`${item}-${index}`}><span className="check-box" />{item}</li>)}</ul> : <div className="empty-inline">No deliverables identified. Add them after clarifying scope.</div>}<button className="text-action" onClick={() => copy(brief.deliverables.map((d) => `- [ ] ${d}`).join("\n") || "No deliverables identified yet.", "Deliverables checklist")}>Copy checklist <ArrowRight size={14} /></button></div>
                   <div className="side-card"><div className="side-card-title"><span className="side-icon"><Check size={15} /></span><strong>Client scope review</strong></div><p>After reviewing the updated brief, send a link for the client to approve this version or request changes.</p><button className="secondary-button" onClick={makeApprovalLink} disabled={!activeProject}>Create review link</button>{approvalLink && <div className="share-result"><input aria-label="Client approval link" readOnly value={approvalLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(approvalLink, "Client approval link")}>Copy</button><button onClick={revokeClientApprovalLink}>Revoke</button></div>}</div>
+                  {brief.discovery_coverage && brief.discovery_coverage.summary.assessed_dimensions > 0 && <div className="side-card discovery-coverage-card"><div className="side-card-title"><span className="side-icon"><GitBranch size={15} /></span><strong>Discovery coverage</strong></div><p>Coverage is assessed only for capabilities identified in this project. Open gaps are areas to review, not automatically required features.</p><div className="coverage-summary"><span><b>{brief.discovery_coverage.summary.understood ?? 0}</b> understood</span><span><b>{brief.discovery_coverage.summary.open_gaps ?? 0}</b> open areas</span></div>{brief.discovery_coverage.gaps.length > 0 && <details className="coverage-gap-list"><summary>Inspect coverage gaps</summary>{brief.discovery_coverage.gaps.slice(0, 8).map((gap) => <article key={gap.id}><strong>{gap.dimension_label}</strong><span>{gap.capability_label} · {gap.owner === "client" ? "client clarification may help" : "developer review"}</span><p>{gap.reason}</p></article>)}{brief.discovery_coverage.gaps.length > 8 && <small>{brief.discovery_coverage.gaps.length - 8} more areas remain in the full assessment.</small>}</details>}</div>}
                   <div className="side-card source-card"><div className="side-card-title"><span className="side-icon side-icon-green"><ShieldCheck size={15} /></span><strong>Evidence first</strong></div><p>Confirmed claims include exact quotations from the source. Review unclear items before sharing.</p><button className="text-action" onClick={() => setTab("requirements")}>Review evidence <ArrowRight size={14} /></button></div></aside>
               </div>}
               {tab === "requirements" && <div className="requirement-panel"><div className="panel-heading"><div><h2>Requirement review</h2><p>Select a finding to inspect its source evidence. You can edit the title or status.</p></div><label className="filter-select"><span className="sr-only">Filter requirements by status</span><select value={filter} onChange={(e) => setFilter(e.target.value as Status | "all")}><option value="all">All statuses</option><option value="confirmed">Confirmed</option><option value="unclear">Unclear</option><option value="missing">Missing</option></select><ChevronDown size={14} /></label></div>
@@ -627,10 +628,23 @@ function WorkflowCard({
   onViewSource: (sourceId: string, start: number, end: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const requiredInformation = workflow.required_information ?? [];
+  const businessRules = workflow.business_rules ?? [];
+  const stateTransitions = workflow.state_transitions ?? [];
+  const recoveryPaths = workflow.recovery_paths ?? [];
+  const acceptanceCriteria = workflow.acceptance_criteria ?? [];
   const [steps, setSteps] = useState(workflow.steps.join("\n"));
   const [failures, setFailures] = useState(workflow.failure_scenarios.join("\n"));
+  const [details, setDetails] = useState({
+    required_information: requiredInformation.join("\n"),
+    business_rules: businessRules.join("\n"),
+    state_transitions: stateTransitions.join("\n"),
+    recovery_paths: recoveryPaths.join("\n"),
+    acceptance_criteria: acceptanceCriteria.join("\n"),
+  });
   const stepItems = steps.split("\n").map((item) => item.trim()).filter(Boolean);
   const failureItems = failures.split("\n").map((item) => item.trim()).filter(Boolean);
+  const detailItems = Object.fromEntries(Object.entries(details).map(([key, value]) => [key, value.split("\n").map((item) => item.trim()).filter(Boolean)]));
   const relatedGoals = goals.filter((goal) => workflow.related_goal_ids.includes(goal.id));
   return (
     <article className="question-card workflow-card">
@@ -654,9 +668,14 @@ function WorkflowCard({
             <label>Possible user-facing problems, one per line
               <textarea aria-label="Workflow failure scenarios" rows={3} value={failures} onChange={(event) => setFailures(event.target.value)} />
             </label>
+            <details className="workflow-detail-editor"><summary>Other behavior details</summary>
+              {Object.entries(details).map(([key, value]) => <label key={key}>{key.replaceAll("_", " ")}, one per line
+                <textarea aria-label={key.replaceAll("_", " ")} rows={2} value={value} onChange={(event) => setDetails((current) => ({ ...current, [key]: event.target.value }))} />
+              </label>)}
+            </details>
             <div>
-              <button disabled={!stepItems.length} onClick={async () => { if (await onSave(workflow.id, { steps: stepItems, failure_scenarios: failureItems })) setEditing(false); }}>Save workflow</button>
-              <button onClick={() => { setSteps(workflow.steps.join("\n")); setFailures(workflow.failure_scenarios.join("\n")); setEditing(false); }}>Cancel</button>
+              <button disabled={!stepItems.length} onClick={async () => { if (await onSave(workflow.id, { steps: stepItems, failure_scenarios: failureItems, ...detailItems })) setEditing(false); }}>Save workflow</button>
+              <button onClick={() => { setSteps(workflow.steps.join("\n")); setFailures(workflow.failure_scenarios.join("\n")); setDetails({ required_information: requiredInformation.join("\n"), business_rules: businessRules.join("\n"), state_transitions: stateTransitions.join("\n"), recovery_paths: recoveryPaths.join("\n"), acceptance_criteria: acceptanceCriteria.join("\n") }); setEditing(false); }}>Cancel</button>
             </div>
           </div>
         ) : (
@@ -665,6 +684,7 @@ function WorkflowCard({
             {workflow.expected_outcome && <p><strong>Expected outcome:</strong> {workflow.expected_outcome}</p>}
             {workflow.alternatives.length > 0 && <p><strong>Other paths:</strong> {workflow.alternatives.join("; ")}</p>}
             {workflow.failure_scenarios.length > 0 && <p><strong>Possible problems to review:</strong> {workflow.failure_scenarios.join("; ")}</p>}
+            {(requiredInformation.length + businessRules.length + stateTransitions.length + recoveryPaths.length + acceptanceCriteria.length) > 0 && <details className="workflow-detail-view"><summary>Detailed behavior and decisions</summary>{requiredInformation.length > 0 && <p><strong>Information needed:</strong> {requiredInformation.join("; ")}</p>}{businessRules.length > 0 && <p><strong>Business rules:</strong> {businessRules.join("; ")}</p>}{stateTransitions.length > 0 && <p><strong>State changes:</strong> {stateTransitions.join("; ")}</p>}{recoveryPaths.length > 0 && <p><strong>Recovery:</strong> {recoveryPaths.join("; ")}</p>}{acceptanceCriteria.length > 0 && <p><strong>Acceptance criteria:</strong> {acceptanceCriteria.join("; ")}</p>}</details>}
             {workflow.uncertainty_reason && <p className="uncertainty-note">{workflow.uncertainty_reason}</p>}
           </>
         )}

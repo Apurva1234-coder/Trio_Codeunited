@@ -164,6 +164,13 @@ h1 span { color: #787e87; font-weight: 500; }
 .side-icon-green { background: #eaf5ee; color: #4f8d68; }
 .side-card-title strong { font-size: 10px; }
 .side-card > p { font-size: 9px; color: #90959e; line-height: 1.6; margin: 8px 0 12px; }
+.coverage-summary { display: flex; gap: 14px; color: #777d85; font-size: 9px; }
+.coverage-summary b { color: #252b33; font-size: 12px; margin-right: 3px; }
+.coverage-gap-list { border-top: 1px solid #ecece8; margin-top: 12px; padding-top: 9px; }
+.coverage-gap-list summary { cursor: pointer; color: #405f82; font-size: 9px; font-weight: 650; }
+.coverage-gap-list article { border-bottom: 1px solid #f0f0ed; display: grid; gap: 4px; padding: 9px 0; }
+.coverage-gap-list article strong { color: #343a43; font-size: 9px; }
+.coverage-gap-list article span, .coverage-gap-list article p, .coverage-gap-list > small { color: #858b94; font-size: 8px; line-height: 1.5; margin: 0; }
 .checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
 .checklist li { display: flex; align-items: flex-start; gap: 8px; font-size: 9px; color: #616771; line-height: 1.45; }
 .check-box { width: 12px; height: 12px; border: 1px solid #d6d8d5; border-radius: 3px; flex: 0 0 auto; margin-top: 1px; }

@@ -1,3 +1,4 @@
+import json
 import logging
 from collections import defaultdict, deque
 from copy import deepcopy
@@ -13,7 +14,12 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.ai.prompts import HARNESS_VERSION
-from app.ai.provider import ProviderFailure, ProviderNotConfigured, analyze_with_gemini
+from app.ai.provider import (
+    ProviderFailure,
+    ProviderNotConfigured,
+    analyze_with_gemini,
+    investigate_gaps_with_gemini,
+)
 from app.authentication import (
     get_current_user,
     hash_password,
@@ -43,6 +49,7 @@ from app.models import (
     Project,
     ProjectApproval,
     ProjectApprovalLink,
+    ProjectCapability,
     ProjectChange,
     ProjectGoal,
     ProjectMembership,
@@ -100,7 +107,12 @@ from app.services.architecture import (
     verify_architecture_candidates,
 )
 from app.services.capabilities import verify_capability_candidates
-from app.services.discovery import expand_capability_requirements
+from app.services.coverage import assess_project_coverage
+from app.services.discovery import (
+    candidate_gap_targets,
+    expand_capability_requirements,
+    merge_supplemental_candidate,
+)
 from app.services.goals import goal_read, reconcile_project_goals, verify_goal_candidates
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
@@ -181,6 +193,7 @@ def brief_from_result(
     questionnaire: list[dict] | None = None,
     goals: list[ProjectGoal] | None = None,
     workflows: list[ProjectWorkflow] | None = None,
+    discovery_coverage: dict | None = None,
 ) -> BriefRead:
     ordered_requirements = sorted(
         requirements, key=lambda row: (row.status != "confirmed", row.title.casefold())
@@ -204,6 +217,7 @@ def brief_from_result(
         draft_revision=draft.revision if draft else None,
         review_items=result.get("review_items", []),
         project_revision=project_revision,
+        discovery_coverage=discovery_coverage or result.get("discovery_coverage", {}),
         completion_note=(
             "Open decisions are marked To be confirmed. No unsupported details have been added."
             if unresolved
@@ -217,6 +231,127 @@ def _cached_candidate(cache: AnalysisCache) -> tuple[AnalysisCandidate, dict]:
     candidate_data = envelope.get("candidate", envelope)
     candidate = AnalysisCandidate.model_validate(candidate_data)
     return candidate, envelope
+
+
+def _semantic_project_context(db: Session, project_id: str) -> dict:
+    requirements = db.scalars(
+        select(Requirement)
+        .where(Requirement.project_id == project_id)
+        .order_by(Requirement.importance.desc(), Requirement.updated_at.desc())
+        .limit(48)
+    ).all()
+    goals = db.scalars(
+        select(ProjectGoal)
+        .where(ProjectGoal.project_id == project_id)
+        .order_by(ProjectGoal.updated_at.desc())
+        .limit(16)
+    ).all()
+    workflows = db.scalars(
+        select(ProjectWorkflow)
+        .where(ProjectWorkflow.project_id == project_id)
+        .order_by(ProjectWorkflow.updated_at.desc())
+        .limit(16)
+    ).all()
+    capabilities = db.scalars(
+        select(ProjectCapability)
+        .where(ProjectCapability.project_id == project_id, ProjectCapability.active.is_(True))
+        .order_by(ProjectCapability.updated_at.desc())
+        .limit(24)
+    ).all()
+    return {
+        "existing_requirements": [
+            {
+                "id": row.id,
+                "identity": row.identity_key,
+                "title": row.title,
+                "kind": row.kind,
+                "status": row.status,
+                "applicability": row.applicability,
+                "value": row.canonical_value,
+                "disposition": row.disposition,
+                "review_state": row.review_state,
+                "manual_fields": row.manual_fields or [],
+                "evidence_excerpts": [
+                    str(item.get("quote", ""))[:240]
+                    for item in (row.evidence or [])[:2]
+                    if isinstance(item, dict) and item.get("verified")
+                ],
+            }
+            for row in requirements
+        ],
+        "existing_goals": [
+            {"id": row.id, "description": row.description, "status": row.status}
+            for row in goals
+        ],
+        "existing_workflows": [
+            {
+                "id": row.id,
+                "actor": row.actor,
+                "goal": row.goal,
+                "steps": (row.steps or [])[:10],
+                "review_state": row.review_state,
+                "manual_fields": row.manual_fields or [],
+            }
+            for row in workflows
+            if row.review_state != "rejected"
+        ],
+        "active_capabilities": [
+            {
+                "key": row.capability_key,
+                "label": row.label,
+                "review_state": row.review_state,
+                "requirement_ids": row.requirement_ids or [],
+            }
+            for row in capabilities
+            if row.review_state != "rejected"
+        ],
+    }
+
+
+async def _run_targeted_gap_investigation(
+    source_text: str, candidate: AnalysisCandidate, project_context: dict
+) -> tuple[AnalysisCandidate, dict, int, int, int]:
+    targets = candidate_gap_targets(candidate)
+    metadata = {
+        "status": "not_needed",
+        "target_count": len(targets),
+        "supplemental_count": 0,
+        "provider_requests": 0,
+    }
+    if len(targets) < 2:
+        return candidate, metadata, 0, 0, 0
+    try:
+        supplemental, _, input_tokens, output_tokens, latency_ms, provider_requests = (
+            await investigate_gaps_with_gemini(source_text, candidate, targets, project_context)
+        )
+    except (ProviderFailure, ProviderNotConfigured) as exc:
+        logger.warning("Targeted gap investigation failed (%s)", type(exc).__name__)
+        metadata.update(
+            status="failed",
+            provider_requests=getattr(exc, "attempts", 0),
+            error_type=type(exc).__name__,
+        )
+        return candidate, metadata, 0, 0, 0
+
+    fields = (
+        "requirements",
+        "goals",
+        "workflows",
+        "capabilities",
+        "architecture_components",
+        "deliverables",
+        "questions",
+    )
+    before = sum(len(getattr(candidate, field)) for field in fields)
+    merged = merge_supplemental_candidate(candidate, supplemental)
+    after = sum(len(getattr(merged, field)) for field in fields)
+    metadata.update(
+        status="completed",
+        provider_requests=provider_requests,
+        supplemental_count=after - before,
+        latency_ms=latency_ms,
+    )
+    return merged, metadata, input_tokens, output_tokens, latency_ms
 
 
 def _canonical_data(rows: list[Requirement]) -> list[dict]:
@@ -1423,12 +1558,59 @@ async def analyze_project(
             AnalysisCache.project_id == project_id, AnalysisCache.cache_key == cache_key
         )
     )
+    project_context = _semantic_project_context(db, project_id)
+    context_fingerprint = sha256(
+        json.dumps(project_context, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    base_candidate: AnalysisCandidate
+    cache_refresh = False
     if cached:
         candidate, envelope = _cached_candidate(cached)
         model_id = envelope.get("model_id", settings.gemini_default_model)
-        input_tokens = envelope.get("prompt_tokens")
-        output_tokens = envelope.get("output_tokens")
-        latency_ms = envelope.get("latency_ms", 0)
+        base_candidate = AnalysisCandidate.model_validate(
+            envelope.get("base_candidate", candidate.model_dump(mode="json"))
+        )
+        base_usage = envelope.get(
+            "initial_usage",
+            {
+                "prompt_tokens": envelope.get("prompt_tokens") or 0,
+                "output_tokens": envelope.get("output_tokens") or 0,
+                "latency_ms": envelope.get("latency_ms") or 0,
+            },
+        )
+        cached_gap_info = envelope.get("gap_investigation", {})
+        context_sensitive = int(cached_gap_info.get("target_count", 0)) >= 2
+        if (
+            envelope.get("context_fingerprint") != context_fingerprint
+            and context_sensitive
+        ):
+            candidate, gap_investigation, gap_input, gap_output, gap_latency = (
+                await _run_targeted_gap_investigation(
+                    source_text, base_candidate, project_context
+                )
+            )
+            input_tokens = base_usage["prompt_tokens"] + gap_input
+            output_tokens = base_usage["output_tokens"] + gap_output
+            latency_ms = base_usage["latency_ms"] + gap_latency
+            envelope = {
+                **envelope,
+                "candidate": candidate.model_dump(mode="json"),
+                "base_candidate": base_candidate.model_dump(mode="json"),
+                "initial_usage": base_usage,
+                "prompt_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "latency_ms": latency_ms,
+                "gap_investigation": gap_investigation,
+                "context_fingerprint": context_fingerprint,
+            }
+            cache_refresh = True
+        else:
+            input_tokens = envelope.get("prompt_tokens") or 0
+            output_tokens = envelope.get("output_tokens") or 0
+            latency_ms = envelope.get("latency_ms", 0)
+            gap_investigation = cached_gap_info or {
+                "status": "not_recorded", "target_count": 0
+            }
         cache_hit = True
     else:
         try:
@@ -1448,13 +1630,29 @@ async def analyze_project(
             raise HTTPException(
                 502, "Gemini could not complete this analysis. Try again shortly."
             ) from exc
+        base_candidate = candidate
+        initial_usage = {
+            "prompt_tokens": input_tokens or 0,
+            "output_tokens": output_tokens or 0,
+            "latency_ms": latency_ms or 0,
+        }
+        candidate, gap_investigation, gap_input, gap_output, gap_latency = (
+            await _run_targeted_gap_investigation(source_text, base_candidate, project_context)
+        )
+        input_tokens = initial_usage["prompt_tokens"] + gap_input
+        output_tokens = initial_usage["output_tokens"] + gap_output
+        latency_ms = initial_usage["latency_ms"] + gap_latency
         cache_hit = False
         envelope = {
             "candidate": candidate.model_dump(mode="json"),
+            "base_candidate": base_candidate.model_dump(mode="json"),
+            "initial_usage": initial_usage,
             "model_id": model_id,
             "prompt_tokens": input_tokens,
             "output_tokens": output_tokens,
             "latency_ms": latency_ms,
+            "gap_investigation": gap_investigation,
+            "context_fingerprint": context_fingerprint,
         }
 
     db.rollback()
@@ -1463,13 +1661,37 @@ async def analyze_project(
         if project is None:
             raise HTTPException(404, "Project not found.")
 
+        current_context = _semantic_project_context(db, project_id)
+        current_context_fingerprint = sha256(
+            json.dumps(current_context, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        if (
+            current_context_fingerprint != context_fingerprint
+            and gap_investigation.get("status") == "completed"
+        ):
+            candidate = base_candidate
+            gap_investigation = {
+                **gap_investigation,
+                "status": "skipped_state_changed",
+                "supplemental_count": 0,
+            }
+            input_tokens = envelope.get("initial_usage", {}).get("prompt_tokens", input_tokens)
+            output_tokens = envelope.get("initial_usage", {}).get("output_tokens", output_tokens)
+            latency_ms = envelope.get("initial_usage", {}).get("latency_ms", latency_ms)
+            envelope = {
+                **envelope,
+                "candidate": candidate.model_dump(mode="json"),
+                "gap_investigation": gap_investigation,
+            }
+            cache_refresh = True
+
         # A concurrent request may have populated the immutable cache while Gemini was running.
         concurrent_cache = db.scalar(
             select(AnalysisCache).where(
                 AnalysisCache.project_id == project_id, AnalysisCache.cache_key == cache_key
             )
         )
-        if concurrent_cache:
+        if concurrent_cache and not cache_refresh:
             cached_candidate, cached_envelope = _cached_candidate(concurrent_cache)
             candidate = cached_candidate
             envelope = cached_envelope
@@ -1478,6 +1700,8 @@ async def analyze_project(
             output_tokens = envelope.get("output_tokens")
             latency_ms = envelope.get("latency_ms", latency_ms)
             cache_hit = True
+        elif concurrent_cache:
+            concurrent_cache.result = envelope
         else:
             db.add(AnalysisCache(project_id=project_id, cache_key=cache_key, result=envelope))
 
@@ -1522,6 +1746,17 @@ async def analyze_project(
         review_items.extend(workflow_review)
         review_items.extend(component_review)
         review_items.extend(capability_review)
+        if gap_investigation.get("status") in {"failed", "skipped_state_changed"}:
+            review_items.append(
+                {
+                    "title": "Targeted discovery incomplete",
+                    "reason": (
+                        "The first-pass analysis was preserved, but a bounded follow-up "
+                        "investigation did not produce a current result. Review applicable "
+                        "gaps manually or rerun analysis."
+                    ),
+                }
+            )
         db.flush()
         workflow_decision_ids = reconcile_workflow_decisions(db, project)
         expansion = expand_capability_requirements(db, project_id)
@@ -1607,6 +1842,7 @@ async def analyze_project(
             )
             questionnaire.project_revision = project.state_revision
         _, persisted_questions = _active_questionnaire(db, project_id)
+        discovery_coverage = assess_project_coverage(db, project_id)
         analysis_result = {
             "overview": candidate.overview,
             "objective": candidate.objective,
@@ -1626,6 +1862,8 @@ async def analyze_project(
             "deliverables": verified_deliverables(candidate, source_text),
             "questions": persisted_questions,
             "review_items": review_items,
+            "discovery_coverage": discovery_coverage,
+            "gap_investigation": gap_investigation,
         }
         analysis = AnalysisRun(
             project_id=project_id,
@@ -1665,6 +1903,7 @@ async def analyze_project(
             questionnaire=persisted_questions,
             goals=goal_rows,
             workflows=workflow_rows,
+            discovery_coverage=discovery_coverage,
         ),
     )
 
@@ -1708,6 +1947,7 @@ def get_brief(
         questionnaire=questionnaire if questionnaire else None,
         goals=goals,
         workflows=workflows,
+        discovery_coverage=assess_project_coverage(db, project_id),
     )
 
 
@@ -1762,6 +2002,7 @@ def update_brief(
         questionnaire=questionnaire if questionnaire else None,
         goals=goals,
         workflows=workflows,
+        discovery_coverage=assess_project_coverage(db, project_id),
     )
 
 

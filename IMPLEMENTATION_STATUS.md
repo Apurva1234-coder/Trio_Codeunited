@@ -2,6 +2,17 @@
 
 Last updated: 2026-12-18
 
+## Requirement Intelligence V4 — deep discovery slice (2026-12-20)
+
+- Added versioned analysis-dimension metadata to capability definitions. Coverage is assessed from current canonical decisions, linked requirements, and workflow details; inferred or missing information is not counted as understood. Stable gap identities include explicit rationale, impact, owner, and a suggested next action. Rejected/inactive capabilities are shown as not applicable and do not create open questions.
+- Added a bounded, backend-guided semantic gap investigation. It is considered only when an active known capability has at least two unresolved high-impact decision targets. One supplemental provider request may add new candidates; it cannot replace or revise first-pass identities. Provider failure or concurrent project-state changes preserve the validated first pass and flag the analysis as incomplete. Project context is minimized and project scoped.
+- Expanded workflow analysis and persistence with required information, business rules, state transitions, recovery paths, and acceptance criteria. These fields remain developer-reviewable and preserve manual edits through reanalysis. Workflow edits continue to recalculate linked decisions, architecture, and questions.
+- Exposed discovery coverage in the brief API and workspace with progressive disclosure. Older or partial brief payloads remain renderable without the optional coverage data.
+- Added additive migration `7a3c9f1d2b60`; its PostgreSQL columns use JSONB to match the model. A fresh PostgreSQL 17 database upgraded/downgraded and `alembic check` reported no drift.
+- Verification for this slice: backend suite `110 passed, 1 skipped`; focused regression suite `73 passed`; PostgreSQL concurrency/rollback integration `1 passed`; Ruff and frontend lint/typecheck/production build passed; Playwright `6 passed`. Browser checks caught missing-coverage and legacy-workflow-field compatibility errors; both were fixed and the complete browser suite passed on rerun.
+- Evaluation limitation: this checkout has no configured Gemini credential, so no V4 live semantic comparison or token/latency measurements were made. Existing V3 held-out results remain the baseline and are lexical proxies only. The targeted second-pass path is covered with mocked provider success/failure regression tests, not represented as live model quality evidence.
+- Not complete: V4 held-out semantic evaluation, human review, a live second-pass Gemini run, and proof that the new coverage improves requirements/question quality on unseen projects. Continue reporting this milestone as in progress until those checks are available.
+
 ## Requirement discovery and decision intelligence V3 — current implementation slice (2026-12-18)
 
 - Added an explicit `Requirement.kind` contract so user-requested behavior and choices needed to implement that behavior remain distinguishable. The additive migration also extends project capabilities with a display label, semantic description, source evidence, and review state.

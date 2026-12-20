@@ -79,10 +79,17 @@ def verify_workflow_candidates(
             "goal": workflow.goal.strip(),
             "trigger": workflow.trigger.strip(),
             "preconditions": [item.strip() for item in workflow.preconditions if item.strip()],
+            "required_information": [
+                item.strip() for item in workflow.required_information if item.strip()
+            ],
             "steps": [item.strip() for item in workflow.steps if item.strip()],
             "expected_outcome": workflow.expected_outcome.strip(),
             "alternatives": [item.strip() for item in workflow.alternatives if item.strip()],
             "failure_scenarios": [item.strip() for item in workflow.failure_scenarios if item.strip()],
+            "business_rules": [item.strip() for item in workflow.business_rules if item.strip()],
+            "state_transitions": [item.strip() for item in workflow.state_transitions if item.strip()],
+            "recovery_paths": [item.strip() for item in workflow.recovery_paths if item.strip()],
+            "acceptance_criteria": [item.strip() for item in workflow.acceptance_criteria if item.strip()],
             "related_goal_ids": related_goal_ids,
             "related_requirement_ids": related_ids,
             "evidence": evidence,
@@ -104,8 +111,9 @@ def reconcile_project_workflows(
     by_identity = {row.identity_key: row for row in rows}
     changed: set[str] = set()
     mutable_fields = (
-        "actor", "goal", "trigger", "preconditions", "steps", "expected_outcome",
-        "alternatives", "failure_scenarios", "related_goal_ids", "related_requirement_ids",
+        "actor", "goal", "trigger", "preconditions", "required_information", "steps",
+        "expected_outcome", "alternatives", "failure_scenarios", "business_rules",
+        "state_transitions", "recovery_paths", "acceptance_criteria", "related_goal_ids", "related_requirement_ids",
         "uncertainty_reason", "review_state",
     )
     for candidate in candidates:
@@ -248,10 +256,15 @@ def workflow_read(row: ProjectWorkflow) -> dict:
         "goal": row.goal,
         "trigger": row.trigger,
         "preconditions": row.preconditions or [],
+        "required_information": row.required_information or [],
         "steps": row.steps or [],
         "expected_outcome": row.expected_outcome,
         "alternatives": row.alternatives or [],
         "failure_scenarios": row.failure_scenarios or [],
+        "business_rules": row.business_rules or [],
+        "state_transitions": row.state_transitions or [],
+        "recovery_paths": row.recovery_paths or [],
+        "acceptance_criteria": row.acceptance_criteria or [],
         "related_goal_ids": row.related_goal_ids or [],
         "related_requirement_ids": row.related_requirement_ids or [],
         "evidence": row.evidence or [],
