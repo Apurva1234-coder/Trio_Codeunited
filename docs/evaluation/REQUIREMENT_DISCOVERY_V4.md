@@ -14,7 +14,7 @@ Workflow analysis and persisted workflow records now include required informatio
 
 ## Verification performed
 
-- Final backend suite for the current worktree: **126 passed, 1 skipped** (the skipped test is opt-in PostgreSQL integration in the default SQLite run).
+- Final backend suite for the current worktree: **127 passed, 1 skipped** (the skipped test is opt-in PostgreSQL integration in the default SQLite run).
 - PostgreSQL 17 concurrency/rollback integration: **1 passed** using a temporary dedicated `*_test` database.
 - Fresh PostgreSQL 17 migration upgrade, downgrade of the new migration, re-upgrade, and schema check: passed; `alembic check`: **no new operations detected**.
 - Ruff, frontend lint, TypeScript check, and production build: passed.
@@ -25,6 +25,8 @@ Provider success and failure for the targeted second pass are tested with mocked
 Regression coverage includes omitted registered capability candidates, as well as rejection of unverified evidence and excluded requirements as gap-investigation support.
 
 The investigation can also target high-impact dimensions that have no canonical decision mapping when the active capability is source-backed. Matching reviewed workflow fields suppress those targets. Regression tests verify that supported open dimensions are passed as diagnostic prompts, existing workflow details remove covered dimensions, and unsupported capability evidence is skipped.
+
+Before a candidate can seed investigation, the canonical disposition resolver also checks source text for explicit negation or conflicting inclusion/exclusion. An exact quote alone is not sufficient to activate a capability target.
 
 ## Semantic evaluation status
 

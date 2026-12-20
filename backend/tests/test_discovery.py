@@ -680,6 +680,42 @@ def test_gap_investigation_skips_semantic_capability_without_source_backed_suppo
     ) == []
 
 
+def test_negated_source_quote_does_not_seed_registered_or_semantic_capability_targets():
+    source = "I do not want image editing in this version."
+    requirement_only = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Image editing",
+                "status": "confirmed",
+                "disposition": "included",
+                "evidence": [{"quote": "image editing"}],
+            }
+        ]
+    })
+    explicit_capability = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Project scope",
+                "status": "confirmed",
+                "evidence": [{"quote": "I do not want image editing in this version."}],
+            }
+        ],
+        "capabilities": [
+            {
+                "key": "image_editing",
+                "registry_key": "image_editing",
+                "label": "Image editing",
+                "description": "Users edit images.",
+                "supporting_requirement_titles": ["Project scope"],
+                "evidence": [{"quote": "I do not want image editing in this version."}],
+            }
+        ],
+    })
+
+    assert candidate_gap_targets(requirement_only, source) == []
+    assert candidate_gap_targets(explicit_capability, source) == []
+
+
 def test_supplemental_merge_does_not_overwrite_first_pass_or_duplicate_candidates():
     initial = AnalysisCandidate.model_validate({
         "requirements": [

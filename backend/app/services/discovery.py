@@ -9,7 +9,7 @@ from uuid import NAMESPACE_URL, uuid5
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.engines import requirement_identity
+from app.engines import infer_disposition, requirement_identity
 from app.models import ProjectCapability, Requirement
 from app.registries.service import CAPABILITY_REGISTRY, capability_keys_for_requirement
 from app.schemas import AnalysisCandidate
@@ -188,6 +188,10 @@ def candidate_gap_targets(
             if not verified_quotes:
                 continue
             requirement_data = requirement.model_dump(mode="json")
+            inferred_disposition, _ = infer_disposition(
+                requirement.title, source_text, requirement.disposition
+            )
+            requirement_data["disposition"] = inferred_disposition
             requirement_data["evidence"] = [
                 {"quote": quote} for quote in verified_quotes
             ]
@@ -216,10 +220,14 @@ def candidate_gap_targets(
             if requirement_identity(title) in requirements
         ]
         if source_text is not None:
+            capability_disposition, _ = infer_disposition(
+                capability.label, source_text, "included"
+            )
             source_backed_requirements = [
                 item
                 for item in linked
-                if item.status == "confirmed"
+                if infer_disposition(item.title, source_text, item.disposition)[0] == "included"
+                and item.status == "confirmed"
                 and getattr(item, "applicability", "applicable") == "applicable"
                 and item.disposition == "included"
                 and any(
@@ -233,10 +241,11 @@ def candidate_gap_targets(
                 for evidence in getattr(capability, "evidence", [])
                 if evidence.quote.strip() and evidence.quote.strip() in source_text
             ]
-            if not (
+            source_supported = bool(
                 getattr(capability, "source_backed", False)
                 or (source_backed_requirements and capability_quotes)
-            ):
+            )
+            if capability_disposition != "included" or not source_supported:
                 continue
         if not linked:
             continue
