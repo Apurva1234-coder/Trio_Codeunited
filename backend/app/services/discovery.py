@@ -942,6 +942,39 @@ def add_source_backed_responsibility_facts(
     if not source_text:
         return candidate
     data = candidate.model_dump(mode="json")
+    supplied_content_quote = next((
+        sentence.strip()
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text)
+        if re.search(r"\b(?:provide|supply)\w*\b", sentence, re.IGNORECASE)
+        and re.search(r"\b(?:content|text|copy|photo|image|logo|asset)s?\b", sentence, re.IGNORECASE)
+    ), None)
+    if supplied_content_quote:
+        for requirement in data["requirements"]:
+            if (
+                requirement.get("status") == "missing"
+                and "content responsibility" in requirement_identity(requirement.get("title", ""))
+            ):
+                old_title = requirement["title"]
+                requirement["title"] = "Content maintenance after delivery"
+                requirement["description"] = (
+                    "Who will maintain or update the supplied content after the project is delivered?"
+                )
+                requirement["category"] = "responsibilities"
+                requirement["kind"] = "decision"
+                for question in data["questions"]:
+                    if any(
+                        requirement_identity(title) == requirement_identity(old_title)
+                        for title in question.get("related_titles", [])
+                    ):
+                        question["related_titles"] = [
+                            requirement["title"] if requirement_identity(title) == requirement_identity(old_title) else title
+                            for title in question.get("related_titles", [])
+                        ]
+                        question["text"] = "Who will maintain or update the supplied content after the project is delivered?"
+                        question["why_it_matters"] = (
+                            "Ongoing updates determine whether the client or freelancer needs to maintain the content."
+                        )
+                        question["internal_intent"] = "Content maintenance after delivery"
     responsibility = re.compile(
         r"(?P<actor>i(?:['’]ll| will)|we(?:['’]ll| will)|my manager|the manager|manager|"
         r"the client|client|staff|owner)\s+"
@@ -982,22 +1015,33 @@ def add_source_backed_responsibility_facts(
                 "maintain": "maintains", "manage": "manages", "edit": "edits",
                 "replace": "replaces",
             }[verb]
-            title = f"{actor} {action} {resource}"
-            identity = requirement_identity(title)
-            if any(requirement_identity(item.get("title", "")) == identity for item in data["requirements"]):
-                continue
-            data["requirements"].append({
-                "title": title,
-                "description": f"{actor} is responsible for {gerunds[verb]} {resource}.",
-                "category": "responsibility",
-                "kind": "requirement",
-                "status": "confirmed",
-                "applicability": "applicable",
-                "importance": "medium",
-                "decision_owner": "client",
-                "disposition": "included",
-                "evidence": [{"quote": sentence.strip()}],
-            })
+            resources = [resource]
+            remainder = clause[match.end():]
+            for listed in re.split(r",|\band\b", remainder, flags=re.IGNORECASE):
+                listed = listed.strip(" .:-")
+                if listed and re.search(
+                    r"\b(photo|image|picture|content|text|copy|logo|mascot|asset|file|material)s?\b",
+                    listed,
+                    re.IGNORECASE,
+                ):
+                    resources.append(listed)
+            for resource_item in dict.fromkeys(resources):
+                title = f"{actor} {action} {resource_item}"
+                identity = requirement_identity(title)
+                if any(requirement_identity(item.get("title", "")) == identity for item in data["requirements"]):
+                    continue
+                data["requirements"].append({
+                    "title": title,
+                    "description": f"{actor} is responsible for {gerunds[verb]} {resource_item}.",
+                    "category": "responsibility",
+                    "kind": "requirement",
+                    "status": "confirmed",
+                    "applicability": "applicable",
+                    "importance": "medium",
+                    "decision_owner": "client",
+                    "disposition": "included",
+                    "evidence": [{"quote": sentence.strip()}],
+                })
     return AnalysisCandidate.model_validate(data)
 
 

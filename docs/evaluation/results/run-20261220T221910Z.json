@@ -1,0 +1,4407 @@
+{
+  "run_at_utc": "2026-12-20T22:19:10.587720+00:00",
+  "dataset": "/tmp/briefready-final-first-three.json",
+  "held_out": false,
+  "harness_version": "0.17.0",
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 7,
+    "initial_analysis_provider_requests": 3,
+    "supplemental_provider_requests": 4,
+    "evaluation_case_failures": 0,
+    "mean_latency_ms": 18229,
+    "input_tokens": 34627,
+    "output_tokens": 14234,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 9,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "client_portfolio_website",
+      "category": "professional portfolio website",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7725,
+      "input_tokens": 4506,
+      "output_tokens": 3447,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Showcase completed interior design projects to visitors through a portfolio website.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                  "start_offset": 0,
+                  "end_offset": 79,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Allow visitors to contact the interior designer directly via WhatsApp.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 14,
+          "persisted_requirements": [
+            {
+              "identity": "about page",
+              "title": "About page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide all the photograph",
+              "title": "Client provides all the photographs",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide logo",
+              "title": "Client provides logo",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide written content",
+              "title": "Client provides written content",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client supplied content and branding",
+              "title": "Client-supplied content and branding",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "contact form exclusion",
+              "title": "Contact form exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I don't need a contact form, accounts or online payments.",
+                  "start_offset": 245,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "contact page",
+              "title": "Contact page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "home page",
+              "title": "Home page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "online payment exclusion",
+              "title": "Online payments exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I don't need a contact form, accounts or online payments.",
+                  "start_offset": 245,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "portfolio page",
+              "title": "Portfolio page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "user account exclusion",
+              "title": "User accounts exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I don't need a contact form, accounts or online payments.",
+                  "start_offset": 245,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "whatsapp contact integration",
+              "title": "WhatsApp contact integration",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "content maintenance responsibility",
+              "title": "Content maintenance responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "hosting and domain setup",
+              "title": "Hosting and domain setup",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "visitor contact the interior designer via whatsapp after viewing the portfolio",
+              "actor": "Visitor",
+              "goal": "Contact the interior designer via WhatsApp after viewing the portfolio",
+              "trigger": "Visitor decides to reach out to the designer",
+              "preconditions": [
+                "Visitor has access to WhatsApp"
+              ],
+              "required_information": [],
+              "steps": [
+                "Visitor navigates to the website",
+                "Visitor clicks on the WhatsApp contact option",
+                "Visitor sends a message to the designer via WhatsApp"
+              ],
+              "expected_outcome": "A WhatsApp conversation is initiated with the interior designer.",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "612adeb9-583b-4275-b9ea-296a83cf35aa"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "69842536-4430-4e42-b510-c91e847ac1d8",
+              "key": "custom_capability_project_content_display",
+              "label": "Project Showcase",
+              "description": "Display completed interior design photographs, logo, and written content across structured pages.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                  "start_offset": 0,
+                  "end_offset": 79,
+                  "verified": true
+                },
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "cd078b23-2c96-4b36-b7b9-37869293f7d5"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "19a0ec69-d511-4502-bf14-86baec4f6bab",
+              "key": "custom_capability_project_external_messaging",
+              "label": "WhatsApp contact integration",
+              "description": "Visitors should contact the designer through WhatsApp.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "612adeb9-583b-4275-b9ea-296a83cf35aa"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "f3d2c224-1ecf-4246-9b7c-6be8ce8af322",
+              "key": "project_content_display",
+              "label": "Project Showcase",
+              "description": "Display completed interior design photographs, logo, and written content across structured pages.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "cd078b23-2c96-4b36-b7b9-37869293f7d5"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                  "start_offset": 0,
+                  "end_offset": 79,
+                  "verified": true
+                },
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "480fd59e-2a9e-4669-ba21-aa469876b752",
+              "key": "project_external_messaging",
+              "label": "WhatsApp contact integration",
+              "description": "Visitors should contact the designer through WhatsApp.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "612adeb9-583b-4275-b9ea-296a83cf35aa"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b910db6c-7446-44f9-90ac-c0127cf229a0",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_content_display",
+            "custom_capability_project_external_messaging"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "Who will be responsible for updating project photographs and written content on the website after it launches?",
+              "priority": "medium",
+              "internal_intent": "Clarify ongoing maintenance workflows and tooling needs.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "designer_cms",
+                  "label": "I want to log in and update content myself via a CMS"
+                },
+                {
+                  "value": "developer_updates",
+                  "label": "I want the developer to make updates when requested"
+                },
+                {
+                  "value": "rarely_changed",
+                  "label": "The content will rarely change after launch"
+                }
+              ],
+              "related_requirement_identities": [
+                "content maintenance responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 85.7,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.429,
+          "persisted_requirement_count": 10,
+          "persisted_requirements": [
+            {
+              "identity": "client provide all the photograph",
+              "title": "Client provides all the photographs",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6a73c4cc-fbcf-4317-8d26-146ec5e16285",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide logo",
+              "title": "Client provides logo",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6a73c4cc-fbcf-4317-8d26-146ec5e16285",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide written content",
+              "title": "Client provides written content",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6a73c4cc-fbcf-4317-8d26-146ec5e16285",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6a73c4cc-fbcf-4317-8d26-146ec5e16285",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "budget",
+              "title": "Budget",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "content maintenance after delivery",
+              "title": "Content maintenance after delivery",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "timeline",
+              "title": "Timeline",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "63000dac-f154-46fe-9488-0a04230bd0be",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.5,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.5,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 6,
+          "persisted_questions": [
+            {
+              "text": "Is there a date or event you need the first version ready for?",
+              "priority": "high",
+              "internal_intent": "Capture the requested completion date as a client constraint.",
+              "question_type": "date",
+              "options": [],
+              "related_requirement_identities": [
+                "timeline"
+              ]
+            },
+            {
+              "text": "What is the main result you want this website to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "Who is the website for, and what should visitors be able to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Who will maintain or update the supplied content after the project is delivered?",
+              "priority": "medium",
+              "internal_intent": "Content maintenance after delivery",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content maintenance after delivery"
+              ]
+            },
+            {
+              "text": "Do you have a budget range or spending limit for this project?",
+              "priority": "medium",
+              "internal_intent": "Capture the client's budget range as a commercial constraint.",
+              "question_type": "budget",
+              "options": [],
+              "related_requirement_identities": [
+                "budget"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 6,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 36.4,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Showcase completed interior design projects to visitors through a portfolio website.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                  "start_offset": 0,
+                  "end_offset": 79,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Allow visitors to contact the interior designer directly via WhatsApp.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 17,
+          "persisted_requirements": [
+            {
+              "identity": "about page",
+              "title": "About page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide all the photograph",
+              "title": "Client provides all the photographs",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide logo",
+              "title": "Client provides logo",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "client provide written content",
+              "title": "Client provides written content",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "contact form exclusion",
+              "title": "Contact form exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I don't need a contact form, accounts or online payments.",
+                  "start_offset": 245,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "contact page",
+              "title": "Contact page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "home page",
+              "title": "Home page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "online payment exclusion",
+              "title": "Online payments exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I don't need a contact form, accounts or online payments.",
+                  "start_offset": 245,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "portfolio page",
+              "title": "Portfolio page",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                  "start_offset": 80,
+                  "end_offset": 137,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "user account exclusion",
+              "title": "User accounts exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I don't need a contact form, accounts or online payments.",
+                  "start_offset": 245,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "whatsapp contact integration",
+              "title": "WhatsApp contact integration",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "budget",
+              "title": "Budget",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "content maintenance after delivery",
+              "title": "Content maintenance after delivery",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "hosting and domain setup",
+              "title": "Hosting and domain setup",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "conflicting",
+              "review_state": "required",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "timeline",
+              "title": "Timeline",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "visitor contact the interior designer via whatsapp after viewing the portfolio",
+              "actor": "Visitor",
+              "goal": "Contact the interior designer via WhatsApp after viewing the portfolio",
+              "trigger": "Visitor decides to reach out to the designer",
+              "preconditions": [
+                "Visitor has access to WhatsApp"
+              ],
+              "required_information": [],
+              "steps": [
+                "Visitor navigates to the website",
+                "Visitor clicks on the WhatsApp contact option",
+                "Visitor sends a message to the designer via WhatsApp"
+              ],
+              "expected_outcome": "A WhatsApp conversation is initiated with the interior designer.",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "f9c212b1-51c1-4f56-8872-8c91810fc0d4"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "64d17055-91ad-450f-8792-9bdb8bfc8865",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            },
+            {
+              "id": "bbf03084-372f-4aba-8d10-f2ec1d203c97",
+              "key": "custom_capability_project_external_messaging",
+              "label": "WhatsApp contact integration",
+              "description": "Visitors should contact the designer through WhatsApp.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "f9c212b1-51c1-4f56-8872-8c91810fc0d4"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.5,
+          "persisted_capabilities": [
+            {
+              "id": "f2d21624-bb79-4049-bccc-e667843d9fa9",
+              "key": "project_content_display",
+              "label": "Project Showcase",
+              "description": "Display completed interior design photographs, logo, and written content across structured pages.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "48120bc8-0d15-4b60-8d1a-e3eb6f84ecf5"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                  "start_offset": 0,
+                  "end_offset": 79,
+                  "verified": true
+                },
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "I will provide all the photographs, written content and logo.",
+                  "start_offset": 138,
+                  "end_offset": 199,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "1b41a593-5022-4d2b-8c54-f34cb61830ff",
+              "key": "project_external_messaging",
+              "label": "WhatsApp contact integration",
+              "description": "Visitors should contact the designer through WhatsApp.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "f9c212b1-51c1-4f56-8872-8c91810fc0d4"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b35c2042-7f42-461d-baa5-b51adf4d406c",
+                  "quote": "Visitors should contact me through WhatsApp.",
+                  "start_offset": 200,
+                  "end_offset": 244,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_external_messaging",
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.5,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "Who will be responsible for updating project photographs and written content on the website after it launches?",
+              "priority": "high",
+              "internal_intent": "Clarify ongoing maintenance workflows and tooling needs.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "designer_cms",
+                  "label": "I want to log in and update content myself via a CMS"
+                },
+                {
+                  "value": "developer_updates",
+                  "label": "I want the developer to make updates when requested"
+                },
+                {
+                  "value": "rarely_changed",
+                  "label": "The content will rarely change after launch"
+                }
+              ],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Is there a date or event you need the first version ready for?",
+              "priority": "high",
+              "internal_intent": "Capture the requested completion date as a client constraint.",
+              "question_type": "date",
+              "options": [],
+              "related_requirement_identities": [
+                "timeline"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "Who will maintain or update the supplied content after the project is delivered?",
+              "priority": "medium",
+              "internal_intent": "Content maintenance after delivery",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content maintenance after delivery"
+              ]
+            },
+            {
+              "text": "Do you have a budget range or spending limit for this project?",
+              "priority": "medium",
+              "internal_intent": "Capture the client's budget range as a commercial constraint.",
+              "question_type": "budget",
+              "options": [],
+              "related_requirement_identities": [
+                "budget"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 60.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 7071,
+            "output_tokens": 78,
+            "latency_ms": 13512,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 8,
+              "supplemental_count": -1,
+              "provider_requests": 2,
+              "latency_ms": 13512
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "website",
+        "domain_candidates": [
+          {
+            "domain_id": "portfolio",
+            "supporting_evidence": [
+              {
+                "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "showcase_projects",
+            "description": "Showcase completed interior design projects to visitors through a portfolio website.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "contact_designer",
+            "description": "Allow visitors to contact the interior designer directly via WhatsApp.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Visitors should contact me through WhatsApp.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "visitor_contacts_designer",
+            "actor": "Visitor",
+            "goal": "Contact the interior designer via WhatsApp after viewing the portfolio",
+            "trigger": "Visitor decides to reach out to the designer",
+            "preconditions": [
+              "Visitor has access to WhatsApp"
+            ],
+            "required_information": [],
+            "steps": [
+              "Visitor navigates to the website",
+              "Visitor clicks on the WhatsApp contact option",
+              "Visitor sends a message to the designer via WhatsApp"
+            ],
+            "expected_outcome": "A WhatsApp conversation is initiated with the interior designer.",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "contact_designer"
+            ],
+            "related_requirement_titles": [
+              "WhatsApp contact integration"
+            ],
+            "evidence": [
+              {
+                "quote": "Visitors should contact me through WhatsApp.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "An interior design portfolio website featuring Home, About, Portfolio, and Contact sections, using client-supplied media and WhatsApp for communication.",
+        "objective": "Build a static portfolio website to showcase completed design projects and direct client inquiries to WhatsApp.",
+        "requirements": [
+          {
+            "title": "Home page",
+            "description": "Include a Home page as part of the website structure.",
+            "category": "Structure",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "showcase_projects"
+          },
+          {
+            "title": "About page",
+            "description": "Include an About page as part of the website structure.",
+            "category": "Structure",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "showcase_projects"
+          },
+          {
+            "title": "Portfolio page",
+            "description": "Include a Portfolio page to showcase completed projects.",
+            "category": "Structure",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "showcase_projects"
+          },
+          {
+            "title": "Contact page",
+            "description": "Include a Contact page as part of the website structure.",
+            "category": "Structure",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "contact_designer"
+          },
+          {
+            "title": "Client-supplied content and branding",
+            "description": "Client will provide all photographs, written content, and logo.",
+            "category": "Content",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I will provide all the photographs, written content and logo.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "showcase_projects"
+          },
+          {
+            "title": "WhatsApp contact integration",
+            "description": "Visitors should contact the designer through WhatsApp.",
+            "category": "Integration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Visitors should contact me through WhatsApp.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "contact_designer"
+          },
+          {
+            "title": "Contact form exclusion",
+            "description": "No contact form is needed on the website.",
+            "category": "Features",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I don't need a contact form, accounts or online payments.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "excluded",
+            "parent_goal_key": null
+          },
+          {
+            "title": "User accounts exclusion",
+            "description": "No user accounts are needed on the website.",
+            "category": "Features",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I don't need a contact form, accounts or online payments.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "excluded",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Online payments exclusion",
+            "description": "No online payments are needed on the website.",
+            "category": "Features",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I don't need a contact form, accounts or online payments.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "excluded",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Content maintenance responsibility",
+            "description": "Determine who updates project photographs and written content over time after launch.",
+            "category": "Content maintenance",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing who updates the portfolio content determines whether an easy-to-use content management system (CMS) is required or if static code updates are sufficient.",
+            "disposition": "uncertain",
+            "parent_goal_key": "showcase_projects"
+          },
+          {
+            "title": "Hosting and domain setup",
+            "description": "Determine who provides or manages the web hosting and domain name registration.",
+            "category": "Infrastructure",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Deployment location and domain configuration affect technical setup and launch deliverables.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "web_frontend",
+            "label": "Website Interface",
+            "description": "The pages (Home, About, Portfolio, Contact) and interactive experience used by visitors in a web browser.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Home page",
+              "About page",
+              "Portfolio page",
+              "Contact page",
+              "WhatsApp contact integration"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              },
+              {
+                "quote": "Visitors should contact me through WhatsApp.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "content_display",
+            "label": "Project Showcase",
+            "description": "Display completed interior design photographs, logo, and written content across structured pages.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Home page",
+              "About page",
+              "Portfolio page",
+              "Client-supplied content and branding"
+            ],
+            "related_user_activities": [
+              "Viewing portfolio projects",
+              "Reading about the designer"
+            ],
+            "unresolved_decisions": [
+              "Content maintenance responsibility"
+            ],
+            "evidence": [
+              {
+                "quote": "I am an interior designer and need a website to showcase my completed projects.",
+                "source_id": null
+              },
+              {
+                "quote": "I will provide all the photographs, written content and logo.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "external_messaging",
+            "label": "WhatsApp Contact",
+            "description": "Direct visitors to communicate with the designer via WhatsApp.",
+            "registry_key": "external_integrations",
+            "supporting_requirement_titles": [
+              "WhatsApp contact integration"
+            ],
+            "related_user_activities": [
+              "Contacting the designer via WhatsApp"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Visitors should contact me through WhatsApp.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Home page",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "About page",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Portfolio page",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Contact page",
+            "evidence": [
+              {
+                "quote": "I want separate Home, About, Portfolio and Contact pages.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Who will be responsible for updating project photographs and written content on the website after it launches?",
+            "why_it_matters": "Determines whether a content management system (CMS) needs to be built for self-service updates or if updates will be handled via code.",
+            "priority": "medium",
+            "related_titles": [
+              "Content maintenance responsibility"
+            ],
+            "internal_intent": "Clarify ongoing maintenance workflows and tooling needs.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "value": "designer_cms",
+                "label": "I want to log in and update content myself via a CMS"
+              },
+              {
+                "value": "developer_updates",
+                "label": "I want the developer to make updates when requested"
+              },
+              {
+                "value": "rarely_changed",
+                "label": "The content will rarely change after launch"
+              }
+            ],
+            "help_text": "Choose how you plan to manage future changes to your portfolio."
+          },
+          {
+            "text": "Do you already have a domain name and web hosting provider set up, or do you need assistance purchasing and configuring them?",
+            "why_it_matters": "Affects deployment planning and launch requirements.",
+            "priority": "medium",
+            "related_titles": [
+              "Hosting and domain setup"
+            ],
+            "internal_intent": "Understand infrastructure ownership.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "value": "have_both",
+                "label": "I already have a domain and hosting"
+              },
+              {
+                "value": "need_help",
+                "label": "I need help setting up domain and hosting"
+              }
+            ],
+            "help_text": "Let us know if your hosting and domain are already prepared."
+          }
+        ]
+      }
+    },
+    {
+      "id": "client_rehearsal_studio",
+      "category": "rehearsal room scheduling",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7608,
+      "input_tokens": 4501,
+      "output_tokens": 3476,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Transition the receptionist away from paper management to streamline studio room bookings for musicians.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "My receptionist currently manages everything on paper.",
+                  "start_offset": 248,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Musicians want to book a rehearsal room for a particular time.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 11,
+          "persisted_requirements": [
+            {
+              "identity": "handling extra time request",
+              "title": "Handling extra time requests",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "Sometimes bands need extra time",
+                  "start_offset": 158,
+                  "end_offset": 189,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "handling last minute cancellation",
+              "title": "Handling last-minute cancellations",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "and sometimes bookings get cancelled at the last minute.",
+                  "start_offset": 191,
+                  "end_offset": 247,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "receptionist paper proces replacement",
+              "title": "Receptionist paper process replacement",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "My receptionist currently manages everything on paper.",
+                  "start_offset": 248,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "room booking capability",
+              "title": "Room booking capability",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "room differentiation by equipment and rate",
+              "title": "Room differentiation by equipment and rates",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "Each room has different equipment and hourly rates.",
+                  "start_offset": 106,
+                  "end_offset": 157,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "three studio room",
+              "title": "Three studio rooms",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "I run a rehearsal studio with three rooms.",
+                  "start_offset": 0,
+                  "end_offset": 42,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "booking creation interface",
+              "title": "Booking creation interface",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking party size",
+              "title": "Booking party size",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "cancellation policy and fee handling",
+              "title": "Cancellation policy and fee handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "extra time extension workflow",
+              "title": "Extra time extension workflow",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "handling extra time request information requirement",
+              "title": "Handling Extra Time Requests information requirements",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "musician book a rehearsal studio room for a specific time slot",
+              "actor": "Musician",
+              "goal": "Book a rehearsal studio room for a specific time slot",
+              "trigger": "Musician decides to book a rehearsal room",
+              "preconditions": [
+                "Room availability exists",
+                "Studio rooms are open for booking"
+              ],
+              "required_information": [
+                "Desired room",
+                "Specific time",
+                "Band requirements"
+              ],
+              "steps": [
+                "Musician selects a room based on equipment and hourly rates",
+                "Musician chooses a particular time for the booking",
+                "Booking is recorded"
+              ],
+              "expected_outcome": "A rehearsal room is successfully booked for the requested time.",
+              "alternatives": [
+                "Booking handled via receptionist on paper"
+              ],
+              "failure_scenarios": [
+                "Last-minute cancellation",
+                "Need for extra time during or after a session"
+              ],
+              "business_rules": [
+                "Each room has different equipment and hourly rates",
+                "There are three rooms in total"
+              ],
+              "state_transitions": [
+                "Room status changes from available to booked"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Musician can select a room and reserve a particular time"
+              ],
+              "related_requirement_ids": [
+                "0165637b-9192-4e5a-a513-5829ae0f6502",
+                "fc884ae8-c3c4-41f8-af1e-c98d0c32e88b"
+              ],
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+                  "start_offset": 43,
+                  "end_offset": 157,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "f54534e2-4ca5-4df5-a929-2f9d6f6a6399",
+              "key": "custom_capability_project_appointment_booking",
+              "label": "Room booking capability",
+              "description": "Musicians should be able to book a room for a particular time.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "fc884ae8-c3c4-41f8-af1e-c98d0c32e88b"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "7efcea81-c73e-4024-93d6-c23a603cb895",
+              "key": "project_appointment_booking",
+              "label": "Room booking capability",
+              "description": "Musicians should be able to book a room for a particular time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "fc884ae8-c3c4-41f8-af1e-c98d0c32e88b"
+              ],
+              "evidence": [
+                {
+                  "source_id": "2de63ddd-1595-473e-be7a-77b9c3dd14b8",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_appointment_booking"
+          ],
+          "final_question_coverage_proxy": 0.5,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "How many people should each booking allow for?",
+              "priority": "high",
+              "internal_intent": "Clarify the party size or group size for a booking.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking party size"
+              ]
+            },
+            {
+              "text": "Should musicians be able to book rooms directly through a self-service online portal, or should bookings be entered into the system exclusively by the receptionist?",
+              "priority": "high",
+              "internal_intent": "Clarify user roles and access boundaries for booking creation.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Self-service portal for musicians",
+                  "value": "self_service"
+                },
+                {
+                  "label": "Internal tool managed by the receptionist",
+                  "value": "receptionist_managed"
+                },
+                {
+                  "label": "Both",
+                  "value": "both"
+                }
+              ],
+              "related_requirement_identities": [
+                "booking creation interface"
+              ]
+            },
+            {
+              "text": "How should last-minute cancellations and any associated policies or fees be handled in the system?",
+              "priority": "medium",
+              "internal_intent": "Understand workflow rules for cancelled slots.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "cancellation policy and fee handling"
+              ]
+            },
+            {
+              "text": "How should requests for extra time be processed when a band needs to extend their rehearsal session?",
+              "priority": "medium",
+              "internal_intent": "Clarify rules and interactions for extending active or upcoming bookings.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "extra time extension workflow"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 55.2,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 4,
+          "persisted_requirements": [
+            {
+              "identity": "budget",
+              "title": "Budget",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "timeline",
+              "title": "Timeline",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.333,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "Is there a date or event you need the first version ready for?",
+              "priority": "high",
+              "internal_intent": "Capture the requested completion date as a client constraint.",
+              "question_type": "date",
+              "options": [],
+              "related_requirement_identities": [
+                "timeline"
+              ]
+            },
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Do you have a budget range or spending limit for this project?",
+              "priority": "medium",
+              "internal_intent": "Capture the client's budget range as a commercial constraint.",
+              "question_type": "budget",
+              "options": [],
+              "related_requirement_identities": [
+                "budget"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Transition the receptionist away from paper management to streamline studio room bookings for musicians.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "My receptionist currently manages everything on paper.",
+                  "start_offset": 248,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Musicians want to book a rehearsal room for a particular time.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 14,
+          "persisted_requirements": [
+            {
+              "identity": "handling extra time request",
+              "title": "Handling extra time requests",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "Sometimes bands need extra time",
+                  "start_offset": 158,
+                  "end_offset": 189,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "handling last minute cancellation",
+              "title": "Handling last-minute cancellations",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "and sometimes bookings get cancelled at the last minute.",
+                  "start_offset": 191,
+                  "end_offset": 247,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "receptionist paper proces replacement",
+              "title": "Receptionist paper process replacement",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "My receptionist currently manages everything on paper.",
+                  "start_offset": 248,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "room booking capability",
+              "title": "Room booking capability",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "room differentiation by equipment and rate",
+              "title": "Room differentiation by equipment and rates",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "Each room has different equipment and hourly rates.",
+                  "start_offset": 106,
+                  "end_offset": 157,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "three studio room",
+              "title": "Three studio rooms",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "I run a rehearsal studio with three rooms.",
+                  "start_offset": 0,
+                  "end_offset": 42,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "booking confirmation proces",
+              "title": "Booking confirmation process",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking creation interface",
+              "title": "Booking creation interface",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking party size",
+              "title": "Booking party size",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "budget",
+              "title": "Budget",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "cancellation policy and fee handling",
+              "title": "Cancellation policy and fee handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "extra time extension workflow",
+              "title": "Extra time extension workflow",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "handling extra time request information requirement",
+              "title": "Handling Extra Time Requests information requirements",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "timeline",
+              "title": "Timeline",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "musician book a rehearsal studio room for a specific time slot",
+              "actor": "Musician",
+              "goal": "Book a rehearsal studio room for a specific time slot",
+              "trigger": "Musician decides to book a rehearsal room",
+              "preconditions": [
+                "Room availability exists",
+                "Studio rooms are open for booking"
+              ],
+              "required_information": [
+                "Desired room",
+                "Specific time",
+                "Band requirements"
+              ],
+              "steps": [
+                "Musician selects a room based on equipment and hourly rates",
+                "Musician chooses a particular time for the booking",
+                "Booking is recorded"
+              ],
+              "expected_outcome": "A rehearsal room is successfully booked for the requested time.",
+              "alternatives": [
+                "Booking handled via receptionist on paper"
+              ],
+              "failure_scenarios": [
+                "Last-minute cancellation",
+                "Need for extra time during or after a session"
+              ],
+              "business_rules": [
+                "Each room has different equipment and hourly rates",
+                "There are three rooms in total"
+              ],
+              "state_transitions": [
+                "Room status changes from available to booked"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Musician can select a room and reserve a particular time"
+              ],
+              "related_requirement_ids": [
+                "39902f60-caac-4305-ad54-d770ca0e2b2e",
+                "61052d1c-21bb-4645-99fb-112b0fd8a44c"
+              ],
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+                  "start_offset": 43,
+                  "end_offset": 157,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "81861a8e-c88e-4cca-aa2a-35fc4d44ea7d",
+              "key": "custom_capability_project_appointment_booking",
+              "label": "Room booking capability",
+              "description": "Musicians should be able to book a room for a particular time.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "61052d1c-21bb-4645-99fb-112b0fd8a44c"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "758206d7-33af-4fc4-93e1-c2f04c392309",
+              "key": "project_appointment_booking",
+              "label": "Room booking capability",
+              "description": "Musicians should be able to book a room for a particular time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "61052d1c-21bb-4645-99fb-112b0fd8a44c"
+              ],
+              "evidence": [
+                {
+                  "source_id": "f387d3f0-eb67-408a-bab4-5bdc747fca8a",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_appointment_booking"
+          ],
+          "final_question_coverage_proxy": 0.833,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 7,
+          "persisted_questions": [
+            {
+              "text": "How many people should each booking allow for?",
+              "priority": "high",
+              "internal_intent": "Clarify the party size or group size for a booking.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking party size"
+              ]
+            },
+            {
+              "text": "Is there a date or event you need the first version ready for?",
+              "priority": "high",
+              "internal_intent": "Capture the requested completion date as a client constraint.",
+              "question_type": "date",
+              "options": [],
+              "related_requirement_identities": [
+                "timeline"
+              ]
+            },
+            {
+              "text": "Should musicians be able to book rooms directly through a self-service online portal, or should bookings be entered into the system exclusively by the receptionist?",
+              "priority": "high",
+              "internal_intent": "Clarify user roles and access boundaries for booking creation.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Self-service portal for musicians",
+                  "value": "self_service"
+                },
+                {
+                  "label": "Internal tool managed by the receptionist",
+                  "value": "receptionist_managed"
+                },
+                {
+                  "label": "Both",
+                  "value": "both"
+                }
+              ],
+              "related_requirement_identities": [
+                "booking creation interface"
+              ]
+            },
+            {
+              "text": "How should last-minute cancellations and any associated policies or fees be handled in the system?",
+              "priority": "medium",
+              "internal_intent": "Understand workflow rules for cancelled slots.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "cancellation policy and fee handling"
+              ]
+            },
+            {
+              "text": "How should requests for extra time be processed when a band needs to extend their rehearsal session?",
+              "priority": "medium",
+              "internal_intent": "Clarify rules and interactions for extending active or upcoming bookings.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "extra time extension workflow"
+              ]
+            },
+            {
+              "text": "Should a room booking be confirmed automatically upon request, or does it require manual approval or review by the receptionist?",
+              "priority": "medium",
+              "internal_intent": "Establish booking state transitions and whether manual staff gatekeeping is required.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Automatically confirmed",
+                  "value": "automatic"
+                },
+                {
+                  "label": "Requires receptionist approval",
+                  "value": "manual_approval"
+                }
+              ],
+              "related_requirement_identities": [
+                "booking confirmation proces"
+              ]
+            },
+            {
+              "text": "Do you have a budget range or spending limit for this project?",
+              "priority": "medium",
+              "internal_intent": "Capture the client's budget range as a commercial constraint.",
+              "question_type": "budget",
+              "options": [],
+              "related_requirement_identities": [
+                "budget"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 7,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 44.4,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 7577,
+            "output_tokens": 3956,
+            "latency_ms": 11656,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 12,
+              "supplemental_count": 4,
+              "provider_requests": 1,
+              "latency_ms": 11656
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "rehearsal_studio_booking_system",
+        "domain_candidates": [
+          {
+            "domain_id": "booking",
+            "supporting_evidence": [
+              {
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "domain_id": "reservation_management",
+            "supporting_evidence": [
+              {
+                "quote": "My receptionist currently manages everything on paper.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "streamline_room_bookings",
+            "description": "Transition the receptionist away from paper management to streamline studio room bookings for musicians.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "My receptionist currently manages everything on paper.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "book_rehearsal_room",
+            "description": "Musicians want to book a rehearsal room for a particular time.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "book_rehearsal_room_workflow",
+            "actor": "Musician",
+            "goal": "Book a rehearsal studio room for a specific time slot",
+            "trigger": "Musician decides to book a rehearsal room",
+            "preconditions": [
+              "Room availability exists",
+              "Studio rooms are open for booking"
+            ],
+            "required_information": [
+              "Desired room",
+              "Specific time",
+              "Band requirements"
+            ],
+            "steps": [
+              "Musician selects a room based on equipment and hourly rates",
+              "Musician chooses a particular time for the booking",
+              "Booking is recorded"
+            ],
+            "expected_outcome": "A rehearsal room is successfully booked for the requested time.",
+            "alternatives": [
+              "Booking handled via receptionist on paper"
+            ],
+            "failure_scenarios": [
+              "Last-minute cancellation",
+              "Need for extra time during or after a session"
+            ],
+            "business_rules": [
+              "Each room has different equipment and hourly rates",
+              "There are three rooms in total"
+            ],
+            "state_transitions": [
+              "Room status changes from available to booked"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Musician can select a room and reserve a particular time"
+            ],
+            "related_goal_keys": [
+              "book_rehearsal_room"
+            ],
+            "related_requirement_titles": [
+              "Room booking capability",
+              "Room differentiation by equipment and rates"
+            ],
+            "evidence": [
+              {
+                "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "Specific steps for the digital booking flow are not yet specified by the client."
+          }
+        ],
+        "overview": "A rehearsal studio with three rooms currently managed entirely on paper by a receptionist needs a digital solution for musicians to book rooms, handle varying equipment and rates, and manage extensions or last-minute cancellations.",
+        "objective": "Replace manual paper-based room bookings with a digital system that supports three distinct rooms with different equipment and hourly rates, while accommodating extensions and cancellations.",
+        "requirements": [
+          {
+            "title": "Room booking capability",
+            "description": "Musicians should be able to book a room for a particular time.",
+            "category": "Booking",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "book_rehearsal_room"
+          },
+          {
+            "title": "Three studio rooms",
+            "description": "The studio consists of three distinct rooms.",
+            "category": "Studio Setup",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": 3,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I run a rehearsal studio with three rooms.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Room differentiation by equipment and rates",
+            "description": "Each room has different equipment and hourly rates.",
+            "category": "Pricing and Equipment",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Each room has different equipment and hourly rates.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Handling extra time requests",
+            "description": "Bands sometimes need extra time beyond their initial booking.",
+            "category": "Booking Management",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Sometimes bands need extra time",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Handling last-minute cancellations",
+            "description": "Bookings sometimes get cancelled at the last minute.",
+            "category": "Booking Management",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "and sometimes bookings get cancelled at the last minute.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Receptionist paper process replacement",
+            "description": "Transition away from the receptionist managing everything on paper.",
+            "category": "Operations",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "My receptionist currently manages everything on paper.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "streamline_room_bookings"
+          },
+          {
+            "title": "Booking creation interface",
+            "description": "Determine whether musicians book directly online or if bookings are processed by the receptionist through an internal tool.",
+            "category": "Booking",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source states musicians should be able to book and that the receptionist currently manages everything on paper, but does not clarify if the new software is a self-service portal for musicians or an internal tool for the receptionist.",
+            "disposition": "uncertain",
+            "parent_goal_key": "book_rehearsal_room"
+          },
+          {
+            "title": "Cancellation policy and fee handling",
+            "description": "Define the rules, notice periods, and any fees associated with last-minute cancellations.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Last-minute cancellations are mentioned as an occurrence, but the operational rules or penalties for handling them are not defined.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Extra time extension workflow",
+            "description": "Determine how bands request extra time and how availability conflicts are checked when extra time is needed.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The requirement states that bands sometimes need extra time, but the mechanism for extending a live or ongoing session is undecided.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "booking_management",
+            "label": "Appointment Management",
+            "description": "Keeps track of bookable times, room equipment differences, hourly rates, and confirmed appointments for the three studio rooms.",
+            "category": "application_service",
+            "supporting_requirement_titles": [
+              "Room booking capability",
+              "Three studio rooms",
+              "Room differentiation by equipment and rates",
+              "Handling extra time requests",
+              "Handling last-minute cancellations"
+            ],
+            "required_decision_titles": [
+              "Booking creation interface",
+              "Cancellation policy and fee handling",
+              "Extra time extension workflow"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "web_frontend",
+            "label": "Website interface",
+            "description": "The interface used to view room availability, rates, equipment, and manage bookings.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Room booking capability",
+              "Room differentiation by equipment and rates"
+            ],
+            "required_decision_titles": [
+              "Booking creation interface"
+            ],
+            "dependencies": [
+              {
+                "component_key": "booking_management",
+                "relationship_type": "depends_on",
+                "explanation": "The interface relies on the booking service to display rooms, rates, and process reservations."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "appointment_booking",
+            "label": "Appointment booking",
+            "description": "Let people find and reserve an available appointment time for a rehearsal room.",
+            "registry_key": "appointment_booking",
+            "supporting_requirement_titles": [
+              "Room booking capability"
+            ],
+            "related_user_activities": [
+              "Selecting a room",
+              "Choosing a particular time"
+            ],
+            "unresolved_decisions": [
+              "Booking creation interface",
+              "Extra time extension workflow"
+            ],
+            "evidence": [
+              {
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Digital room booking system to replace paper management",
+            "evidence": [
+              {
+                "quote": "My receptionist currently manages everything on paper.",
+                "source_id": null
+              },
+              {
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Should musicians be able to book rooms directly through a self-service online portal, or should bookings be entered into the system exclusively by the receptionist?",
+            "why_it_matters": "Determines whether a public web frontend with account/booking features is required or if the software will be an internal tool for the receptionist.",
+            "priority": "high",
+            "related_titles": [
+              "Booking creation interface"
+            ],
+            "internal_intent": "Clarify user roles and access boundaries for booking creation.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Self-service portal for musicians",
+                "value": "self_service"
+              },
+              {
+                "label": "Internal tool managed by the receptionist",
+                "value": "receptionist_managed"
+              },
+              {
+                "label": "Both",
+                "value": "both"
+              }
+            ],
+            "help_text": "Choose who will directly interact with the system to create bookings."
+          },
+          {
+            "text": "How should last-minute cancellations and any associated policies or fees be handled in the system?",
+            "why_it_matters": "Defines business logic for handling freed-up time slots and whether cancellation penalties need to be tracked.",
+            "priority": "medium",
+            "related_titles": [
+              "Cancellation policy and fee handling"
+            ],
+            "internal_intent": "Understand workflow rules for cancelled slots.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Describe any rules, time limits, or fees for last-minute cancellations."
+          },
+          {
+            "text": "How should requests for extra time be processed when a band needs to extend their rehearsal session?",
+            "why_it_matters": "Informs how schedule conflicts and slot extensions are validated in real time.",
+            "priority": "medium",
+            "related_titles": [
+              "Extra time extension workflow"
+            ],
+            "internal_intent": "Clarify rules and interactions for extending active or upcoming bookings.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Explain how extensions are requested and approved."
+          }
+        ]
+      }
+    },
+    {
+      "id": "client_equipment_lending",
+      "category": "college equipment lending",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 10154,
+      "input_tokens": 4490,
+      "output_tokens": 2847,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Streamline the equipment lending process for college department cameras, tripods, and microphones.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Our college department lends cameras, tripods and microphones to students.",
+                  "start_offset": 0,
+                  "end_offset": 74,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Students request equipment such as cameras, tripods, and microphones for college department use.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                  "start_offset": 75,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 7,
+          "persisted_requirements": [
+            {
+              "identity": "damaged or late return tracking",
+              "title": "Damaged or Late Return Tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Equipment sometimes returns damaged or late.",
+                  "start_offset": 164,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "equipment lending offering",
+              "title": "Equipment Lending Offering",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Our college department lends cameras, tripods and microphones to students.",
+                  "start_offset": 0,
+                  "end_offset": 74,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "existing equipment spreadsheet integration",
+              "title": "Existing Equipment Spreadsheet Integration",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "faculty approval rule",
+              "title": "Faculty Approval Rule",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                  "start_offset": 75,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "existing spreadsheet usage",
+              "title": "Existing Spreadsheet Usage",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "faculty approval rule information requirement",
+              "title": "Faculty Approval Rule information requirements",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "return penalty or notification handling",
+              "title": "Return Penalty or Notification Handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "student and faculty member request and approve equipment lending before collection",
+              "actor": "Student and Faculty Member",
+              "goal": "Request and approve equipment lending before collection",
+              "trigger": "Student submits an equipment request",
+              "preconditions": [
+                "Equipment exists in inventory",
+                "Student is eligible to borrow equipment"
+              ],
+              "required_information": [
+                "Equipment type (cameras, tripods, microphones)",
+                "Student identity",
+                "Faculty approval status"
+              ],
+              "steps": [
+                "Student requests equipment",
+                "Faculty member reviews the request",
+                "Faculty member approves or rejects the request",
+                "Student collects the equipment if approved"
+              ],
+              "expected_outcome": "Equipment is approved for collection or denied",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Equipment returns damaged",
+                "Equipment returns late"
+              ],
+              "business_rules": [
+                "A faculty member must approve the request before collection"
+              ],
+              "state_transitions": [
+                "Requested -> Approved -> Collected -> Returned"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "1e7fe4a9-e0e6-4248-90cc-518d457569e0",
+                "8e3fca40-56ef-4c54-9c0d-31fac2254070"
+              ],
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                  "start_offset": 75,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 3,
+          "persisted_components": [
+            {
+              "id": "a9ea64b6-0b74-4c4f-88fa-bd37dacb0e28",
+              "key": "custom_inventory_data_store",
+              "label": "Equipment Inventory Data Store",
+              "description": "Stores and manages the list of department equipment currently tracked in the spreadsheet.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "0f8d0e40-9932-43af-bea8-943ae215e89c"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "e36fbedb-74a5-4da4-89a9-0338e60eda17",
+              "key": "custom_lending_workflow_service",
+              "label": "Lending and Approval Workflow Service",
+              "description": "Manages student equipment requests, faculty approvals, and tracking of returns, damages, and lateness.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                  "start_offset": 75,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "1e7fe4a9-e0e6-4248-90cc-518d457569e0",
+                "6d3b26ab-08a8-4383-8fcd-3ed5d9baa7d6"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "0f9e207f-4216-4b44-acb1-62292e18de90",
+              "key": "custom_capability_project_inventory_tracking",
+              "label": "Inventory Tracking",
+              "description": "Maintain and access equipment inventory records sourced from the department spreadsheet.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "0f8d0e40-9932-43af-bea8-943ae215e89c"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "dab77db2-574c-4321-a34b-50be65bbf8d4",
+              "key": "project_equipment_lending_management",
+              "label": "Equipment Lending Management",
+              "description": "Manage requests, faculty approvals, and tracking for departmental cameras, tripods, and microphones.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "1e7fe4a9-e0e6-4248-90cc-518d457569e0",
+                "6d3b26ab-08a8-4383-8fcd-3ed5d9baa7d6",
+                "8e3fca40-56ef-4c54-9c0d-31fac2254070"
+              ],
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                  "start_offset": 0,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "c5f4bcb4-6c55-4164-9363-bb2cf7bc4ef8",
+              "key": "project_inventory_tracking",
+              "label": "Inventory Tracking",
+              "description": "Maintain and access equipment inventory records sourced from the department spreadsheet.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "0f8d0e40-9932-43af-bea8-943ae215e89c"
+              ],
+              "evidence": [
+                {
+                  "source_id": "03d72d9c-7e18-4642-a472-f9be11cefbbe",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_inventory_tracking",
+            "custom_inventory_data_store",
+            "custom_lending_workflow_service"
+          ],
+          "final_question_coverage_proxy": 0.5,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "Should the existing equipment spreadsheet be imported once into a new database, or should the system maintain a live integration with the spreadsheet?",
+              "priority": "critical",
+              "internal_intent": "Clarify data storage architecture for the existing equipment inventory.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "One-time import into a new database",
+                  "value": "import"
+                },
+                {
+                  "label": "Maintain live integration with the spreadsheet",
+                  "value": "live_integration"
+                },
+                {
+                  "label": "Undecided",
+                  "value": "undecided"
+                }
+              ],
+              "related_requirement_identities": [
+                "existing spreadsheet usage"
+              ]
+            },
+            {
+              "text": "How should late or damaged equipment returns be recorded and handled in the system?",
+              "priority": "high",
+              "internal_intent": "Determine the business rules and workflow exceptions for damaged or late equipment.",
+              "question_type": "long_text",
+              "options": [],
+              "related_requirement_identities": [
+                "return penalty or notification handling"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.027,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_inventory_data_store",
+              "prerequisite_label": "Equipment Inventory Data Store",
+              "dependent_key": "custom_lending_workflow_service",
+              "dependent_label": "Lending and Approval Workflow Service",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 55.6,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 3,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 3,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 4,
+          "persisted_requirements": [
+            {
+              "identity": "budget",
+              "title": "Budget",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "timeline",
+              "title": "Timeline",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.333,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "Is there a date or event you need the first version ready for?",
+              "priority": "high",
+              "internal_intent": "Capture the requested completion date as a client constraint.",
+              "question_type": "date",
+              "options": [],
+              "related_requirement_identities": [
+                "timeline"
+              ]
+            },
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Do you have a budget range or spending limit for this project?",
+              "priority": "medium",
+              "internal_intent": "Capture the client's budget range as a commercial constraint.",
+              "question_type": "budget",
+              "options": [],
+              "related_requirement_identities": [
+                "budget"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Streamline the equipment lending process for college department cameras, tripods, and microphones.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Our college department lends cameras, tripods and microphones to students.",
+                  "start_offset": 0,
+                  "end_offset": 74,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Students request equipment such as cameras, tripods, and microphones for college department use.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                  "start_offset": 75,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 10,
+          "persisted_requirements": [
+            {
+              "identity": "damaged or late return tracking",
+              "title": "Damaged or Late Return Tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Equipment sometimes returns damaged or late.",
+                  "start_offset": 164,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "equipment lending offering",
+              "title": "Equipment Lending Offering",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Our college department lends cameras, tripods and microphones to students.",
+                  "start_offset": 0,
+                  "end_offset": 74,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "existing equipment spreadsheet integration",
+              "title": "Existing Equipment Spreadsheet Integration",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "faculty approval rule",
+              "title": "Faculty Approval Rule",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                  "start_offset": 75,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "budget",
+              "title": "Budget",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "equipment inventory maintenance responsibility",
+              "title": "Equipment Inventory Maintenance Responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "existing spreadsheet usage",
+              "title": "Existing Spreadsheet Usage",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "faculty approval rule information requirement",
+              "title": "Faculty Approval Rule information requirements",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "return penalty or notification handling",
+              "title": "Return Penalty or Notification Handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "timeline",
+              "title": "Timeline",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "student and faculty member request and approve equipment lending before collection",
+              "actor": "Student and Faculty Member",
+              "goal": "Request and approve equipment lending before collection",
+              "trigger": "Student submits an equipment request",
+              "preconditions": [
+                "Equipment exists in inventory",
+                "Student is eligible to borrow equipment"
+              ],
+              "required_information": [
+                "Equipment type (cameras, tripods, microphones)",
+                "Student identity",
+                "Faculty approval status"
+              ],
+              "steps": [
+                "Student requests equipment",
+                "Faculty member reviews the request",
+                "Faculty member approves or rejects the request",
+                "Student collects the equipment if approved"
+              ],
+              "expected_outcome": "Equipment is approved for collection or denied",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Equipment returns damaged",
+                "Equipment returns late"
+              ],
+              "business_rules": [
+                "A faculty member must approve the request before collection"
+              ],
+              "state_transitions": [
+                "Requested -> Approved -> Collected -> Returned"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "bb20d4c9-268c-4e12-a7af-b63dfa666941",
+                "d1dd1345-6037-43f4-b6f6-8be304abf719"
+              ],
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                  "start_offset": 75,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 3,
+          "persisted_components": [
+            {
+              "id": "3b94646b-1de0-4c86-8eff-5573da99de5b",
+              "key": "custom_inventory_data_store",
+              "label": "Equipment Inventory Data Store",
+              "description": "Stores and manages the list of department equipment currently tracked in the spreadsheet.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "e515487d-8bca-4266-b930-e82fd80e1573"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "286d0f13-e843-4c4b-ba6f-cac01329e505",
+              "key": "custom_lending_workflow_service",
+              "label": "Lending and Approval Workflow Service",
+              "description": "Manages student equipment requests, faculty approvals, and tracking of returns, damages, and lateness.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                  "start_offset": 75,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "3e2569cc-fd99-4659-9f68-65fd57054c4a",
+                "d1dd1345-6037-43f4-b6f6-8be304abf719"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "d8fefed8-6680-4093-8d10-abb6d5656e0d",
+              "key": "custom_capability_project_inventory_tracking",
+              "label": "Inventory Tracking",
+              "description": "Maintain and access equipment inventory records sourced from the department spreadsheet.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "e515487d-8bca-4266-b930-e82fd80e1573"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "a8d828d1-811d-4dcc-8f11-f7be62607db0",
+              "key": "project_equipment_lending_management",
+              "label": "Equipment Lending Management",
+              "description": "Manage requests, faculty approvals, and tracking for departmental cameras, tripods, and microphones.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "3e2569cc-fd99-4659-9f68-65fd57054c4a",
+                "bb20d4c9-268c-4e12-a7af-b63dfa666941",
+                "d1dd1345-6037-43f4-b6f6-8be304abf719"
+              ],
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                  "start_offset": 0,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "0eff2688-af42-4b14-aac2-809eb56f2129",
+              "key": "project_inventory_tracking",
+              "label": "Inventory Tracking",
+              "description": "Maintain and access equipment inventory records sourced from the department spreadsheet.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "e515487d-8bca-4266-b930-e82fd80e1573"
+              ],
+              "evidence": [
+                {
+                  "source_id": "8afa59e5-3a1c-4a2c-9d25-f887db399747",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_inventory_tracking",
+            "custom_inventory_data_store",
+            "custom_lending_workflow_service"
+          ],
+          "final_question_coverage_proxy": 0.833,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "Should the existing equipment spreadsheet be imported once into a new database, or should the system maintain a live integration with the spreadsheet?",
+              "priority": "critical",
+              "internal_intent": "Clarify data storage architecture for the existing equipment inventory.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "One-time import into a new database",
+                  "value": "import"
+                },
+                {
+                  "label": "Maintain live integration with the spreadsheet",
+                  "value": "live_integration"
+                },
+                {
+                  "label": "Undecided",
+                  "value": "undecided"
+                }
+              ],
+              "related_requirement_identities": [
+                "existing spreadsheet usage"
+              ]
+            },
+            {
+              "text": "How should late or damaged equipment returns be recorded and handled in the system?",
+              "priority": "high",
+              "internal_intent": "Determine the business rules and workflow exceptions for damaged or late equipment.",
+              "question_type": "long_text",
+              "options": [],
+              "related_requirement_identities": [
+                "return penalty or notification handling"
+              ]
+            },
+            {
+              "text": "Is there a date or event you need the first version ready for?",
+              "priority": "high",
+              "internal_intent": "Capture the requested completion date as a client constraint.",
+              "question_type": "date",
+              "options": [],
+              "related_requirement_identities": [
+                "timeline"
+              ]
+            },
+            {
+              "text": "Who is responsible for updating and maintaining the equipment records in the department inventory?",
+              "priority": "medium",
+              "internal_intent": "Clarify inventory maintenance roles and permissions.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "equipment inventory maintenance responsibility"
+              ]
+            },
+            {
+              "text": "Do you have a budget range or spending limit for this project?",
+              "priority": "medium",
+              "internal_intent": "Capture the client's budget range as a commercial constraint.",
+              "question_type": "budget",
+              "options": [],
+              "related_requirement_identities": [
+                "budget"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.013,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_inventory_data_store",
+              "prerequisite_label": "Equipment Inventory Data Store",
+              "dependent_key": "custom_lending_workflow_service",
+              "dependent_label": "Lending and Approval Workflow Service",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 40.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 3,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 3,
+          "supplemental_usage": {
+            "input_tokens": 6482,
+            "output_tokens": 430,
+            "latency_ms": 4031,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 7,
+              "supplemental_count": 4,
+              "provider_requests": 1,
+              "latency_ms": 4031
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "web_application",
+        "domain_candidates": [],
+        "goals": [
+          {
+            "key": "streamline_equipment_lending",
+            "description": "Streamline the equipment lending process for college department cameras, tripods, and microphones.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Our college department lends cameras, tripods and microphones to students.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "request_department_equipment",
+            "description": "Students request equipment such as cameras, tripods, and microphones for college department use.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "equipment_request_and_approval",
+            "actor": "Student and Faculty Member",
+            "goal": "Request and approve equipment lending before collection",
+            "trigger": "Student submits an equipment request",
+            "preconditions": [
+              "Equipment exists in inventory",
+              "Student is eligible to borrow equipment"
+            ],
+            "required_information": [
+              "Equipment type (cameras, tripods, microphones)",
+              "Student identity",
+              "Faculty approval status"
+            ],
+            "steps": [
+              "Student requests equipment",
+              "Faculty member reviews the request",
+              "Faculty member approves or rejects the request",
+              "Student collects the equipment if approved"
+            ],
+            "expected_outcome": "Equipment is approved for collection or denied",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Equipment returns damaged",
+              "Equipment returns late"
+            ],
+            "business_rules": [
+              "A faculty member must approve the request before collection"
+            ],
+            "state_transitions": [
+              "Requested -> Approved -> Collected -> Returned"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "request_department_equipment"
+            ],
+            "related_requirement_titles": [
+              "Equipment Lending Offering",
+              "Faculty Approval Rule"
+            ],
+            "evidence": [
+              {
+                "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A system for managing departmental equipment loans (cameras, tripods, microphones) for students, incorporating faculty approvals and tracking late or damaged returns, while utilizing an existing spreadsheet.",
+        "objective": "Digitize or structure the college equipment lending process including student requests, faculty approvals, and tracking damages or late returns.",
+        "requirements": [
+          {
+            "title": "Equipment Lending Offering",
+            "description": "The system supports lending cameras, tripods, and microphones to students.",
+            "category": "Scope",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": [
+              "cameras",
+              "tripods",
+              "microphones"
+            ],
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Our college department lends cameras, tripods and microphones to students.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "streamline_equipment_lending"
+          },
+          {
+            "title": "Faculty Approval Rule",
+            "description": "A faculty member must approve the student equipment request before collection.",
+            "category": "Workflow",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "request_department_equipment"
+          },
+          {
+            "title": "Existing Equipment Spreadsheet Integration",
+            "description": "The department already has a spreadsheet containing all equipment.",
+            "category": "Data",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": "spreadsheet",
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "We already have a spreadsheet containing all our equipment.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Damaged or Late Return Tracking",
+            "description": "Equipment sometimes returns damaged or late, which needs to be accounted for in the lending flow.",
+            "category": "Workflow",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Equipment sometimes returns damaged or late.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "streamline_equipment_lending"
+          },
+          {
+            "title": "Existing Spreadsheet Usage",
+            "description": "Determine whether the existing equipment spreadsheet should be migrated into a database or continuously synchronized as an active data source.",
+            "category": "Data",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing whether the spreadsheet is a one-time import or a continuing live source changes the data architecture and maintenance requirements.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Return Penalty or Notification Handling",
+            "description": "Determine how late or damaged equipment returns are recorded, flagged, and handled operationally.",
+            "category": "Workflow",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Without knowing the operational consequences of damaged or late returns, required tracking or automated notifications cannot be specified accurately.",
+            "disposition": "uncertain",
+            "parent_goal_key": "streamline_equipment_lending"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "inventory_data_store",
+            "label": "Equipment Inventory Data Store",
+            "description": "Stores and manages the list of department equipment currently tracked in the spreadsheet.",
+            "category": "data",
+            "supporting_requirement_titles": [
+              "Existing Equipment Spreadsheet Integration"
+            ],
+            "required_decision_titles": [
+              "Existing Spreadsheet Usage"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "We already have a spreadsheet containing all our equipment.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "lending_workflow_service",
+            "label": "Lending and Approval Workflow Service",
+            "description": "Manages student equipment requests, faculty approvals, and tracking of returns, damages, and lateness.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Faculty Approval Rule",
+              "Damaged or Late Return Tracking"
+            ],
+            "required_decision_titles": [
+              "Return Penalty or Notification Handling"
+            ],
+            "dependencies": [
+              {
+                "component_key": "inventory_data_store",
+                "relationship_type": "depends_on",
+                "explanation": "The lending workflow requires access to the equipment inventory items to process requests."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "equipment_lending_management",
+            "label": "Equipment Lending Management",
+            "description": "Manage requests, faculty approvals, and tracking for departmental cameras, tripods, and microphones.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Equipment Lending Offering",
+              "Faculty Approval Rule",
+              "Damaged or Late Return Tracking"
+            ],
+            "related_user_activities": [
+              "Request equipment",
+              "Approve equipment request",
+              "Record equipment return status"
+            ],
+            "unresolved_decisions": [
+              "Return Penalty or Notification Handling"
+            ],
+            "evidence": [
+              {
+                "quote": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "inventory_tracking",
+            "label": "Inventory Tracking",
+            "description": "Maintain and access equipment inventory records sourced from the department spreadsheet.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Existing Equipment Spreadsheet Integration"
+            ],
+            "related_user_activities": [
+              "View equipment list"
+            ],
+            "unresolved_decisions": [
+              "Existing Spreadsheet Usage"
+            ],
+            "evidence": [
+              {
+                "quote": "We already have a spreadsheet containing all our equipment.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Equipment Lending and Approval Workflow System",
+            "evidence": [
+              {
+                "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Should the existing equipment spreadsheet be imported once into a new database, or should the system maintain a live integration with the spreadsheet?",
+            "why_it_matters": "Determines whether equipment data needs a dedicated database schema with management features or if spreadsheet sync logic is required.",
+            "priority": "high",
+            "related_titles": [
+              "Existing Spreadsheet Usage"
+            ],
+            "internal_intent": "Clarify data storage architecture for the existing equipment inventory.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "One-time import into a new database",
+                "value": "import"
+              },
+              {
+                "label": "Maintain live integration with the spreadsheet",
+                "value": "live_integration"
+              },
+              {
+                "label": "Undecided",
+                "value": "undecided"
+              }
+            ],
+            "help_text": "Select how you plan to manage updates to the inventory list moving forward."
+          },
+          {
+            "text": "How should late or damaged equipment returns be recorded and handled in the system?",
+            "why_it_matters": "Clarifies whether penalties, automated notifications, or manual review logs are needed when items return compromised.",
+            "priority": "medium",
+            "related_titles": [
+              "Return Penalty or Notification Handling"
+            ],
+            "internal_intent": "Determine the business rules and workflow exceptions for damaged or late equipment.",
+            "question_type": "long_text",
+            "options": [],
+            "help_text": "Describe what happens operationally when a student returns equipment late or damaged."
+          }
+        ]
+      }
+    }
+  ]
+}

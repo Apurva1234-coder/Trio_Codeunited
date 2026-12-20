@@ -929,6 +929,34 @@ def test_source_backed_responsibility_facts_keep_client_and_manager_roles_distin
     assert facts["Manager updates cake photos"].evidence[0].quote == source
 
 
+def test_source_backed_responsibility_expands_material_lists_and_reframes_answered_supply_question():
+    source = "I will provide all the photographs, written content and logo."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Content responsibility",
+            "description": "Who supplies and maintains website text and images.",
+            "kind": "decision",
+            "status": "missing",
+            "evidence": [],
+        }],
+        "questions": [{
+            "text": "Will you provide the website text and photos, or would you like help preparing them?",
+            "related_titles": ["Content responsibility"],
+        }],
+    })
+
+    revised = add_source_backed_responsibility_facts(candidate, source)
+
+    facts = {item.title for item in revised.requirements}
+    assert "Client provides all the photographs" in facts
+    assert "Client provides written content" in facts
+    assert "Client provides logo" in facts
+    maintenance = next(item for item in revised.requirements if item.title == "Content maintenance after delivery")
+    assert maintenance.status.value == "missing"
+    assert revised.questions[0].related_titles == ["Content maintenance after delivery"]
+    assert "maintain or update" in revised.questions[0].text.casefold()
+
+
 def test_generated_quality_question_batch_is_contextualized_after_registry_slots():
     candidate = AnalysisCandidate.model_validate({"requirements": []})
     requirements = [
@@ -1977,7 +2005,7 @@ def test_existing_unresolved_record_does_not_suppress_depth_investigation():
     targets = candidate_gap_targets(candidate, 'Researchers share research notes.')
     assert any(t['missing_decision_identity'] == 'Invitation responsibility' for t in targets)
 
-def test_conservation_studio_treatment_and_release_get_separate_questions():
+def test_multi_target_question_is_narrowed_to_the_decision_named_in_its_wording():
     titles = ["Treatment consent", "Archive release permission"]
     rows = [
         {"id": title, "title": title, "identity_key": title.casefold(),
@@ -1989,7 +2017,7 @@ def test_conservation_studio_treatment_and_release_get_separate_questions():
         "text": "Who may release a restoration record?", "related_titles": titles,
     }]})
     questions = build_questions(candidate, rows)
-    assert sorted(q["related_requirement_ids"] for q in questions) == sorted([t] for t in titles)
+    assert [q["related_requirement_ids"] for q in questions] == [["Archive release permission"]]
 
 
 def test_legacy_museum_loan_question_rejects_two_targets_before_writing():

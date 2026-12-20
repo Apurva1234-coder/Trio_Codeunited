@@ -396,6 +396,7 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
             {
                 "identity": item["identity"],
                 "title": item["title"],
+                "description": item.get("description", ""),
                 "status": item["status"],
                 "applicability": item["applicability"],
                 "disposition": item["disposition"],
@@ -683,6 +684,7 @@ def _run_persisted_approach(
                 readiness = client.get(f"/api/v1/projects/{project_id}/readiness").json()
                 state = _collect_state(factory, project_id)
                 scored = _score_final(case, approach, state, graph, readiness)
+                scored["persisted_brief"] = analyzed.json().get("brief", {})
                 scored["answer_adaptation"] = _run_answer_adaptation(
                     client, factory, project_id, case, state, graph, readiness
                 )

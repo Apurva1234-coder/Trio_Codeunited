@@ -19,10 +19,9 @@ DATA_DIR = Path(__file__).parent / "data"
 # Commercial and project-wide context is useful when it is in scope, but adding
 # these questions to every domain turns the first client questionnaire into a
 # generic intake form. Source signals or explicit candidate decisions activate
-# them instead.
+# them instead. Budget and delivery timing are standard project constraints and
+# are added for every project when the client has not already supplied them.
 OPTIONAL_CONTEXT_SLOT_KEYS = {
-    "budget",
-    "timeline",
     "scope_boundaries",
     "acceptance_criteria",
 }
@@ -134,6 +133,20 @@ def canonical_domain_key(project_type: str) -> str:
         if any(_contains_phrase(normalized, _normalize(phrase)) for phrase in phrases):
             return domain.key
     return DOMAIN_REGISTRY.fallback_domain
+
+
+def evidence_backed_domain_key(project_type: str, source_text: str) -> str:
+    """Use a recognized product format only when the client actually named it."""
+    key = canonical_domain_key(project_type)
+    if key == DOMAIN_REGISTRY.fallback_domain:
+        return key
+    domain = next(item for item in DOMAIN_REGISTRY.domains if item.key == key)
+    signals = [domain.label, domain.key, *domain.aliases]
+    if not any(_contains_phrase(source_text, signal) for signal in signals):
+        return DOMAIN_REGISTRY.fallback_domain
+    if infer_disposition(domain.label, source_text, "included")[0] == "excluded":
+        return DOMAIN_REGISTRY.fallback_domain
+    return key
 
 
 def _recognized_domain_key(domain_name: str) -> str | None:
@@ -260,7 +273,17 @@ def augment_analysis_candidate(
     the source that was not captured as a requirement becomes a review item instead of being
     incorrectly labelled missing.
     """
-    domain_key = canonical_domain_key(candidate.project_type)
+    proposed_domain_key = canonical_domain_key(candidate.project_type)
+    domain_key = evidence_backed_domain_key(candidate.project_type, source_text)
+    if domain_key == DOMAIN_REGISTRY.fallback_domain and any(
+        requirement_identity(slot.title) in (existing_requirement_details or {})
+        for domain in DOMAIN_REGISTRY.domains
+        if domain.key == proposed_domain_key
+        for slot in domain.slots
+    ):
+        # A new message may answer a platform decision without repeating the
+        # already established product format. Keep the prior format in context.
+        domain_key = proposed_domain_key
     candidate_data = candidate.model_dump(mode="json")
     domain_keys = [domain_key]
     verified_domain_candidates = []
@@ -367,7 +390,7 @@ def augment_analysis_candidate(
             if slot.decision_value_aliases:
                 values, quotes, ambiguous_choice = _decision_value_evidence(source_text, slot)
                 disposition, uncertainty = infer_disposition(
-                    slot.title, source_text, source_item.disposition
+                    source_item.title, source_text, source_item.disposition
                 )
                 if disposition in {"excluded", "conflicting"}:
                     output_item["status"] = "confirmed" if disposition == "excluded" else "unclear"

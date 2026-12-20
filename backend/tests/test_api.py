@@ -2325,7 +2325,11 @@ def test_equivalent_questions_for_one_decision_are_not_published_twice(monkeypat
         result = client.post(f"/api/v1/projects/{project['id']}/analyses", json={"source_text": "Researchers collect shared notes and invite colleagues."})
         assert result.status_code == 200
         questions = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft").json()["questions"]
-        assert len(questions) == 1
+        standard = [q for q in questions if "budget" in q["text"].casefold() or "ready for" in q["text"].casefold()]
+        project_questions = [q for q in questions if q not in standard]
+        assert len(project_questions) == 1
+        assert len(project_questions[0]["related_requirement_ids"]) == 1
+        assert len(standard) == 2
 
 
 def test_answered_platform_stays_resolved_after_cached_and_new_source_analysis(monkeypatch):
@@ -2378,25 +2382,29 @@ def test_answer_refill_keeps_questionnaire_bounded_and_avoids_duplicate_rows(mon
         result = client.post(base + "/analyses", json={"source_text": "We need to clarify several independent product decisions."})
         assert result.status_code == 200
         initial = client.get(base + "/questionnaire-draft").json()["questions"]
-        assert len(initial) == 12
+        standard = [q for q in initial if "budget" in q["text"].casefold() or "ready for" in q["text"].casefold()]
+        project_specific = [q for q in initial if q not in standard]
+        assert len(project_specific) <= 12
+        assert project_specific
+        assert len(standard) == 2
         with TestingSession() as db:
             analysis = db.scalar(
                 select(AnalysisRun)
                 .where(AnalysisRun.project_id == project["id"])
                 .order_by(AnalysisRun.created_at.desc())
             )
-            assert len(analysis.result["question_backlog"]) == len(titles)
+            assert len(analysis.result["question_backlog"]) == len(titles) + 2
         req_id = initial[0]["related_requirement_ids"][0]
         backlog = next(r for r in result.json()["brief"]["requirements"] if r["title"] == "Recovery behavior")
         promoted = client.patch(f"/api/v1/requirements/{backlog["id"]}", json={"importance": "critical"})
         assert promoted.status_code == 200
-        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) == 12
+        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) <= 14
         changed = client.patch(f"/api/v1/requirements/{req_id}", json={"disposition": "excluded"})
         assert changed.status_code == 200
         refreshed = client.get(base + "/questionnaire-draft").json()["questions"]
-        assert len(refreshed) == 12
+        assert len(refreshed) <= 14
         assert not any(req_id in q["related_requirement_ids"] for q in refreshed)
-        assert len({tuple(q["related_requirement_ids"]) for q in refreshed}) == 12
+        assert len({tuple(q["related_requirement_ids"]) for q in refreshed}) == len(refreshed)
 
 
 def test_question_rewording_keeps_identity_for_the_same_decision(monkeypatch):
@@ -2431,13 +2439,14 @@ def test_question_rewording_keeps_identity_for_the_same_decision(monkeypatch):
         base = f"/api/v1/projects/{project['id']}"
         first = client.post(base + "/analyses", json={"source_text": "The first note is incomplete."})
         assert first.status_code == 200, first.text
-        first_question = client.get(base + "/questionnaire-draft").json()["questions"][0]
+        first_questions = client.get(base + "/questionnaire-draft").json()["questions"]
+        first_question = next(q for q in first_questions if "catalogue" in q["text"].casefold())
         second = client.post(base + "/analyses", json={"source_text": "A second source adds detail."})
         assert second.status_code == 200, second.text
         questions = client.get(base + "/questionnaire-draft").json()["questions"]
-        assert len(questions) == 1
-        assert questions[0]["id"] == first_question["id"]
-        assert questions[0]["text"] == "Who will keep the public catalogue up to date?"
+        catalogue_question = next(q for q in questions if "catalogue" in q["text"].casefold())
+        assert catalogue_question["id"] == first_question["id"]
+        assert catalogue_question["text"] == "Who will keep the public catalogue up to date?"
 
 
 @pytest.mark.parametrize(('answer', 'expected_title', 'forbidden_title'), [

@@ -34,7 +34,7 @@
     {
       "key": "mobile_application",
       "label": "Mobile application",
-      "aliases": ["mobile", "mobile app", "mobile application", "ios app", "android app"],
+      "aliases": ["mobile", "mobile app", "mobile application", "ios app", "android app", "on their phones", "on phones", "on a phone"],
       "slots": [
         {"key": "business_objective", "title": "Business objective", "description": "What outcome the project should achieve.", "category": "objective", "importance": "high", "aliases": ["objective", "goal", "purpose", "business outcome"], "question": "What is the main result you want this app to achieve?", "why_it_matters": "A shared goal helps the team make consistent scope and design decisions."},
         {"key": "target_users", "title": "Target users", "description": "Who the product is intended to help.", "category": "users", "importance": "medium", "aliases": ["target users", "audience", "customers", "user group"], "question": "Who will use this app, and what are they trying to do?", "why_it_matters": "The intended users shape the workflows and language the product needs."},

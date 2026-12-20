@@ -55,26 +55,44 @@ def make_cache_key(
 
 
 def _title_mentioned(title: str, clause: str) -> bool:
-    title_tokens = [t for t in requirement_identity(title).split() if len(t) > 2]
+    qualifiers = {"no", "not", "online", "customer", "customers", "user", "users", "existing", "current"}
+    title_tokens = [
+        token for token in requirement_identity(title).split()
+        if len(token) > 2 and token not in qualifiers
+    ]
     clause_tokens = {requirement_identity(t) for t in re.findall(r"[\w'-]+", clause)}
     if not title_tokens:
         return False
-    matches = sum(token in clause_tokens for token in title_tokens)
-    return matches >= max(1, (len(title_tokens) + 1) // 2)
+    return all(token in clause_tokens for token in title_tokens)
 
 
 def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str, str | None]:
     mentions: list[str] = []
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text):
-        for clause in CONTRAST_PATTERN.split(sentence):
-            if not _title_mentioned(title, clause):
-                continue
-            if UNCERTAINTY_PATTERN.search(clause):
-                mentions.append("uncertain")
-            elif NEGATION_PATTERN.search(clause):
-                mentions.append("excluded")
-            else:
-                mentions.append("included")
+        # Commas often separate items governed by one verb: "I don't need a
+        # form, accounts or payments." Keep that negation in scope across the
+        # coordinated list while allowing contrast words to reset its scope.
+        for clause in re.split(
+            r"\b(?:but|however|whereas|although|while)\b", sentence, flags=re.IGNORECASE
+        ):
+            inherited_negation = False
+            for part in re.split(r",\s*", clause):
+                if NEGATION_PATTERN.search(part):
+                    inherited_negation = True
+                elif re.search(
+                    r"\b(?:want|need|require|include|use|offer|provide|must|should)\b",
+                    part,
+                    re.IGNORECASE,
+                ):
+                    inherited_negation = False
+                if not _title_mentioned(title, part):
+                    continue
+                if UNCERTAINTY_PATTERN.search(part):
+                    mentions.append("uncertain")
+                elif inherited_negation:
+                    mentions.append("excluded")
+                else:
+                    mentions.append("included")
 
     distinct = set(mentions)
     if "included" in distinct and "excluded" in distinct:
@@ -87,6 +105,10 @@ def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str,
     if distinct == {"excluded"}:
         return "excluded", "The client explicitly excludes this feature from scope."
     if distinct == {"included"}:
+        return "included", None
+    if proposed == "conflicting":
+        # Conflict is a claim about source evidence, so do not retain it when no
+        # source clause actually connects this decision to both states.
         return "included", None
     if proposed in {"excluded", "uncertain", "conflicting"}:
         return proposed, None
@@ -442,8 +464,33 @@ def build_questions(
             if requirement and requirement["identity_key"] in unresolved:
                 related.append(requirement)
         related = list({row.get("id") or row["identity_key"]: row for row in related}.values())
+        if len(related) > 1:
+            # Model outputs sometimes attach one sentence to every nearby
+            # requirement. Keep it only when its wording clearly names one
+            # decision; otherwise the per-decision fallback can produce separate
+            # questions without allowing one answer to update several decisions.
+            words = set(requirement_identity(item.text).split()) - {
+                "what", "should", "how", "who", "when", "where", "may", "can", "the", "a", "an",
+                "for", "from", "with", "this", "that", "does", "your", "their", "project",
+            }
+            scored = []
+            for requirement in related:
+                title_words = set(requirement_identity(requirement["title"]).split()) - {
+                    "what", "should", "how", "who", "when", "where", "may", "can", "the", "a", "an",
+                    "for", "from", "with", "this", "that", "does", "your", "their", "project",
+                }
+                scored.append((len(words & title_words), requirement))
+            best = max((score for score, _ in scored), default=0)
+            winners = [requirement for score, requirement in scored if score == best and score > 0]
+            related = winners if len(winners) == 1 else []
         if len(related) != 1:
-            # The per-decision fallback below handles ambiguous model links.
+            continue
+        generic_openers = (
+            "what should be included in",
+            "what information should",
+            "what details should",
+        )
+        if any(item.text.casefold().strip().startswith(opener) for opener in generic_openers):
             continue
         decision_key = related[0]["identity_key"]
         if not item.text.strip() or decision_key in seen:
@@ -488,16 +535,19 @@ def build_questions(
             exception_question = f"What should happen if {exception_text.removeprefix('Determine what should happen if ').rstrip('.')}?"
         else:
             exception_question = f"What should happen in {title.lower()}?"
-        text = template.get(
-            "text",
-            title if semantic_decision and title.rstrip().endswith("?") else (
-                exception_question if workflow_exception else (
-                    f"Where, if anywhere, would you like the existing {title.removesuffix(' intended use').casefold()} to be used?"
-                    if title.casefold().endswith(" intended use")
-                    else f"What should be included in {title.lower()}?"
-                )
-            ),
-        )
+        if template.get("text"):
+            text = template["text"]
+        elif semantic_decision and title.rstrip().endswith("?"):
+            text = title
+        elif workflow_exception:
+            text = exception_question
+        elif title.casefold().endswith(" intended use"):
+            text = f"Where, if anywhere, would you like the existing {title.removesuffix(' intended use').casefold()} to be used?"
+        else:
+            # A missing decision remains in the analysis and can be asked in a
+            # later batch, but a mechanically formed title is not a client-ready
+            # question.
+            continue
         why = template.get("why_it_matters") or (
             "This keeps an available resource from becoming an assumed design requirement."
             if title.casefold().endswith(" intended use") else

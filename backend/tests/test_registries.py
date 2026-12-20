@@ -10,6 +10,7 @@ from app.registries import (
     augment_analysis_candidate,
     canonical_domain_key,
     capabilities_for_requirements,
+    evidence_backed_domain_key,
 )
 from app.registries.schemas import CapabilityRegistry, ComponentRegistry, RegistryBundle
 from app.schemas import AnalysisCandidate
@@ -111,8 +112,22 @@ def test_domain_aliases_are_normalized_and_unknown_types_fall_back_to_general():
     assert canonical_domain_key("a niche new product type") == "general"
 
 
+def test_model_product_format_is_ignored_unless_the_client_named_it():
+    assert evidence_backed_domain_key("website", "We need one place to track this process.") == "general"
+    assert evidence_backed_domain_key("website", "I need a website for the studio.") == "website"
+
+
+def test_prior_product_format_is_preserved_when_a_followup_only_answers_its_platform():
+    result = augment_analysis_candidate(
+        _candidate("mobile app", [{"title": "Target platform", "status": "confirmed", "evidence": [{"quote": "Android only"}]}]),
+        "The client says Android only.",
+        existing_requirement_details={"supported mobile platform": {"title": "Supported mobile platforms", "category": "platform"}},
+    )
+    assert result.domain_key == "mobile_application"
+
+
 def test_registry_requirement_renaming_updates_capability_links():
-    source = "My manager will update cake photos."
+    source = "My manager will update cake photos on the bakery website."
     candidate = AnalysisCandidate.model_validate({
         "project_type": "bakery website",
         "requirements": [{
@@ -138,7 +153,7 @@ def test_registry_requirement_renaming_updates_capability_links():
 
 
 def test_mobile_sticker_request_gets_relevant_missing_decisions_not_assumed_components():
-    source = "People can create stickers and share them on WhatsApp."
+    source = "People can create stickers in a mobile app and share them on WhatsApp."
     candidate = _candidate(
         "mobile app",
         [
@@ -163,7 +178,7 @@ def test_mobile_sticker_request_gets_relevant_missing_decisions_not_assumed_comp
     )
 
 
-def test_domain_augmentation_does_not_add_unprompted_generic_intake_decisions():
+def test_domain_augmentation_adds_standard_budget_and_timing_constraints():
     source = (
         "Build a website where neighbors can reserve places in weekend workshops. "
         "Organizers need to see who is coming."
@@ -176,13 +191,10 @@ def test_domain_augmentation_does_not_add_unprompted_generic_intake_decisions():
     result = augment_analysis_candidate(candidate, source)
 
     titles = {item.title for item in result.candidate.requirements}
-    assert not titles.intersection({
-        "Budget", "Timeline", "Scope boundaries", "Completion expectations", "Target users"
-    })
-    assert not any(
-        any(term in question.text.casefold() for term in ("budget range", "date or event", "included or left out"))
-        for question in result.candidate.questions
-    )
+    assert {"Budget", "Timeline"}.issubset(titles)
+    assert not titles.intersection({"Scope boundaries", "Completion expectations", "Target users"})
+    assert any("budget range" in question.text.casefold() for question in result.candidate.questions)
+    assert any("date or event" in question.text.casefold() for question in result.candidate.questions)
 
 
 def test_explicitly_identified_timeline_decision_is_preserved():
@@ -201,7 +213,7 @@ def test_explicitly_identified_timeline_decision_is_preserved():
 
 
 def test_explicitly_excluded_capability_does_not_activate_dependent_questions():
-    source = "We do not want online payments for this store."
+    source = "We do not want online payments for this online store."
     candidate = _candidate(
         "ecommerce",
         [
@@ -317,7 +329,7 @@ def test_broad_mobile_product_category_never_confirms_supported_platforms():
 
 
 def test_platform_choice_with_or_remains_unresolved():
-    source = "The app should work on Android or iPhone."
+    source = "The mobile app should work on Android or iPhone."
     result = augment_analysis_candidate(_candidate("mobile app"), source)
     platform = next(
         item for item in result.candidate.requirements

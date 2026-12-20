@@ -9,6 +9,7 @@ from app.registries.service import (
     augment_analysis_candidate,
     canonical_domain_key,
     capabilities_for_requirements,
+    evidence_backed_domain_key,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "augment_analysis_candidate",
     "canonical_domain_key",
     "capabilities_for_requirements",
+    "evidence_backed_domain_key",
 ]

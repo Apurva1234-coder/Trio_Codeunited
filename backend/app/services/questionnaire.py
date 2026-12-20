@@ -25,18 +25,31 @@ def select_question_batch(
     generated: list[dict], existing: list[dict] | None = None,
     limit: int = CLIENT_QUESTION_BATCH_SIZE,
 ) -> list[dict]:
-    """Publish a broad, ranked batch while retaining every unresolved decision in state."""
+    """Publish project discovery plus standard budget/timing questions.
+
+    The project-specific limit does not hide standard commercial constraints.
+    Unselected decisions remain in the generated backlog for later batches.
+    """
     existing = existing or []
     if limit <= 0:
         return []
+
+    def standard_constraint(item: dict) -> bool:
+        intent = item.get("internal_intent", "").casefold()
+        text = item.get("text", "").casefold()
+        return "budget" in intent or "timeline" in intent or "deadline" in intent or (
+            "budget" in text or "project ready" in text or "project to be ready" in text
+        )
+
     manual = [item for item in existing if item.get("manually_reviewed")]
-    selected = list(manual[:limit])
-    if len(selected) >= limit:
-        return selected
+    selected_project = [item for item in manual if not standard_constraint(item)][:limit]
+    selected_standard = [item for item in manual if standard_constraint(item)][:2]
     selected_keys = {
         (tuple(sorted(item.get("related_requirement_ids", []))), item.get("internal_intent", "").strip())
-        for item in selected
+        for item in selected_project + selected_standard
     }
+    project_count = len(selected_project)
+    standard_count = len(selected_standard)
     for item in generated:
         related = sorted(set(item.get("related_requirement_ids", [])))
         key = (tuple(related), item.get("internal_intent", "").strip())
@@ -55,11 +68,18 @@ def select_question_batch(
             item = {**item, **{field: previous[field] for field in (
                 "text", "why_it_matters", "internal_intent", "question_type", "options", "help_text"
             ) if field in previous}}
-        selected.append(item)
+        if standard_constraint(item):
+            if standard_count >= 2:
+                continue
+            selected_standard.append(item)
+            standard_count += 1
+        else:
+            if project_count >= limit:
+                continue
+            selected_project.append(item)
+            project_count += 1
         selected_keys.add(key)
-        if len(selected) >= limit:
-            break
-    return selected
+    return selected_project + selected_standard
 
 
 def _signature(row: ClarificationQuestion) -> str:

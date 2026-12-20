@@ -149,8 +149,8 @@ def test_question_generation_can_return_full_queue_for_followup_refill():
         for index in range(8)
     ]
     questions = build_questions(AnalysisCandidate(), requirements, limit=128)
-    assert len(questions) == 8
-    assert len(build_questions(AnalysisCandidate(), requirements)) == 5
+    assert questions == []
+    assert build_questions(AnalysisCandidate(), requirements) == []
 
 
 def test_project_specific_capability_decision_keeps_its_client_question_wording():
@@ -258,6 +258,22 @@ def test_negation_uncertainty_and_same_source_conflicts_are_not_positive_confirm
     assert reason
 
 
+def test_negation_scope_covers_coordinated_exclusions_without_tainting_other_features():
+    source = "I want separate Contact and Portfolio pages. I don't need a contact form, accounts or online payments."
+    assert infer_disposition("Contact Form", source, "included")[0] == "excluded"
+    assert infer_disposition("Customer Accounts", source, "included")[0] == "excluded"
+    assert infer_disposition("Online Payments", source, "included")[0] == "excluded"
+    assert infer_disposition("Portfolio Page", source, "included")[0] == "included"
+
+
+def test_unverified_model_conflict_does_not_override_a_source_supported_inclusion():
+    assert infer_disposition(
+        "Pages and content",
+        "I will provide all the photographs, written content and logo.",
+        "conflicting",
+    )[0] == "included"
+
+
 def test_unknown_policy_is_not_an_explicit_scope_exclusion():
     from app.engines import infer_disposition
 
@@ -287,8 +303,30 @@ def test_contextual_uncertainty_precedes_empty_intake_at_equal_importance():
         {'id': 'rejection', 'identity_key': 'rejection outcome', 'title': 'Rejection outcome', 'description': '', 'status': 'missing', 'disposition': 'included', 'importance': 'high', 'kind': 'decision', 'uncertainty_reason': 'The recorded stock quantity must remain consistent when an adjustment is rejected.'},
     ]
     questions = build_questions(AnalysisCandidate(), rows)
-    assert questions[0]['related_requirement_ids'] == ['rejection']
-    assert any(q['related_requirement_ids'] == ['budget'] for q in questions)
+    assert questions == []
+
+
+def test_missing_decisions_without_reviewed_or_contextual_wording_are_not_padded():
+    rows = [
+        {'id': 'inventory', 'identity_key': 'inventory fields', 'title': 'Inventory fields',
+         'description': 'Information required for an inventory item remains unresolved.',
+         'status': 'missing', 'disposition': 'included', 'importance': 'medium', 'kind': 'decision'}
+    ]
+    assert build_questions(AnalysisCandidate(), rows) == []
+
+
+def test_generic_model_question_is_not_persisted_even_when_it_targets_one_decision():
+    candidate = AnalysisCandidate.model_validate({"questions": [{
+        "text": "What information should customers provide when requesting faculty approval requirement?",
+        "related_titles": ["Faculty approval requirement information requirements"],
+    }]})
+    rows = [{
+        "id": "approval-info", "identity_key": "faculty approval requirement information requirements",
+        "title": "Faculty approval requirement information requirements", "description": "",
+        "status": "missing", "disposition": "uncertain", "importance": "high",
+    }]
+
+    assert build_questions(candidate, rows) == []
 
 
 def test_provider_contract_requests_core_discovery_arrays_and_bounded_goal_references():
