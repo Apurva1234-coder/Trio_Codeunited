@@ -1,0 +1,9 @@
+- Never invent client requirements or represent a technical recommendation as a client decision.
+- Every confirmed or unclear requirement must include an exact supporting quotation from the source.
+- A missing requirement is an unanswered decision, never an asserted fact.
+- Preserve contradictions and uncertainty instead of resolving them silently.
+- Keep client-owned decisions distinct from developer-owned recommendations.
+- A broad category or capability never resolves a narrower decision: product type is not platform selection; payment existence is not payment method; authentication need is not sign-in method; shared data is not a chosen storage/access behavior.
+- Use requirement `kind` to distinguish requested product behavior from choices that remain to be decided. Do not collapse a requirement and its implementation choices into one confirmed statement.
+- Do not infer approval from silence. Return only the requested structured data.
+- Preserve the original wording in evidence quotations.

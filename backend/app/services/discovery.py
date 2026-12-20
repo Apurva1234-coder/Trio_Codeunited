@@ -1,0 +1,303 @@
+"""Deterministic, bounded expansion of capability-specific decisions."""
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from uuid import NAMESPACE_URL, uuid5
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.engines import requirement_identity
+from app.models import Requirement
+from app.registries.service import CAPABILITY_REGISTRY
+
+MAX_EXPANSION_PASSES = 8
+MAX_GENERATED_REQUIREMENTS = 64
+
+
+@dataclass(frozen=True)
+class ExpansionResult:
+    changed_ids: tuple[str, ...]
+    active_capabilities: tuple[str, ...]
+    truncated: bool = False
+
+
+def _row_value(row: Requirement | None):
+    if row is None:
+        return None
+    if row.disposition == "excluded":
+        return {"__state__": "excluded"}
+    if row.applicability == "not_applicable":
+        return {"__state__": "inactive"}
+    if row.applicability == "conditional":
+        return {"__state__": "unknown"}
+    if row.status in {"missing", "unclear"} or row.disposition in {"conflicting", "uncertain"}:
+        return {"__state__": "unknown"}
+    if row.canonical_value is not None:
+        return row.canonical_value
+    if row.status == "confirmed" and row.disposition not in {"conflicting", "uncertain"}:
+        return {"__state__": "known"}
+    return None
+
+
+def _condition_value(condition, decisions: dict[str, Requirement]) -> bool | None:
+    row = decisions.get(requirement_identity(condition.decision_identity))
+    actual = _row_value(row)
+    op = condition.operator
+    if op == "known":
+        return actual is not None and actual not in (
+            {"__state__": "unknown"}, {"__state__": "inactive"}
+        )
+    if op == "unknown":
+        return actual is None or actual == {"__state__": "unknown"}
+    if op == "exists":
+        if actual is None or actual in ({"__state__": "unknown"}, {"__state__": "inactive"}):
+            return None
+        return bool(actual) if isinstance(actual, (str, list, dict)) else True
+    if op == "excluded":
+        return actual == {"__state__": "excluded"}
+    if op == "included":
+        if actual in ({"__state__": "excluded"}, {"__state__": "inactive"}):
+            return False
+        return None if actual is None or actual == {"__state__": "unknown"} else True
+    if actual in ({"__state__": "inactive"}, {"__state__": "excluded"}):
+        return False
+    if actual is None or actual == {"__state__": "unknown"}:
+        return None
+    if actual == {"__state__": "known"}:
+        return None
+    expected = condition.value
+    if op == "equals":
+        return actual == expected
+    if op == "not_equals":
+        return actual != expected
+    actual_values = actual if isinstance(actual, list) else [actual]
+    if op == "contains":
+        return isinstance(actual, (str, list)) and expected in actual
+    if op == "any_of":
+        expected_values = expected if isinstance(expected, list) else [expected]
+        return any(value in expected_values for value in actual_values)
+    if op == "all_of":
+        expected_values = expected if isinstance(expected, list) else [expected]
+        return all(value in actual_values for value in expected_values)
+    return None
+
+
+def _evaluate(capability, decisions: dict[str, Requirement]) -> bool | None:
+    values = [_condition_value(item, decisions) for item in capability.activation_conditions]
+    if not values:
+        supported, uncertain = _requirements_supporting(capability, decisions)
+        if supported:
+            return True
+        return None if uncertain else False
+    if capability.activation_mode == "all":
+        if False in values:
+            return False
+        return True if all(value is True for value in values) else None
+    if True in values:
+        return True
+    return False if all(value is False for value in values) else None
+
+
+def _normalize(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value.casefold())
+    without_marks = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return re.sub(r"[^a-z0-9]+", " ", without_marks).strip()
+
+
+def _contains_phrase(text: str, phrase: str) -> bool:
+    normalized_text = f" {_normalize(text)} "
+    normalized_phrase = _normalize(phrase)
+    return bool(normalized_phrase) and f" {normalized_phrase} " in normalized_text
+
+
+def _requirements_supporting(capability, decisions: dict[str, Requirement]):
+    supported = []
+    uncertain = []
+    aliases = [capability.label, *capability.aliases]
+    for row in decisions.values():
+        if (
+            row.applicability == "not_applicable"
+            or row.disposition == "excluded"
+            or not row.evidence
+        ):
+            continue
+        text = " ".join(
+            [row.title, row.description, row.category]
+            + [str(item.get("quote", "")) for item in row.evidence if isinstance(item, dict)]
+        )
+        if not any(_contains_phrase(text, alias) for alias in aliases):
+            continue
+        if row.applicability == "applicable" and row.status == "confirmed" and row.disposition not in {"excluded", "conflicting", "uncertain"}:
+            supported.append(row)
+        elif row.applicability == "conditional" or row.status == "unclear" or row.disposition in {"conflicting", "uncertain"}:
+            uncertain.append(row)
+    return supported, uncertain
+
+
+def expand_capability_requirements(
+    db: Session,
+    project_id: str,
+    *,
+    max_passes: int = MAX_EXPANSION_PASSES,
+    max_generated: int = MAX_GENERATED_REQUIREMENTS,
+) -> ExpansionResult:
+    """Create stable derived decisions and update only their applicability state.
+
+    Parent decisions remain authoritative. Unknown conditions create conditional rows that are
+    retained for traceability but are omitted from client questions and readiness calculations.
+    A false condition deactivates a derived slot without deleting its history or evidence.
+    """
+    rows = db.scalars(
+        select(Requirement).where(Requirement.project_id == project_id).order_by(Requirement.id)
+    ).all()
+    by_identity = {
+        requirement_identity(row.identity_key or row.title): row for row in rows
+    }
+    changed: set[str] = set()
+    generated = 0
+    active: set[str] = set()
+    truncated = False
+    for _ in range(max_passes):
+        pass_changed = False
+        active.clear()
+        grouped: dict[str, list[tuple[object, object, bool | None, list[Requirement | None]]]] = {}
+        for capability in CAPABILITY_REGISTRY.capabilities:
+            parent_rows = [
+                by_identity.get(requirement_identity(condition.decision_identity))
+                for condition in capability.activation_conditions
+            ]
+            in_scope = not capability.activation_conditions or any(parent_rows)
+            if not in_scope:
+                # If the module used to support a persisted slot, recalculate it as inactive
+                # instead of leaving stale active derivation behind after its parent disappears.
+                in_scope = any(
+                    requirement_identity(row.identity_key or row.title)
+                    == requirement_identity(slot.identity)
+                    and capability.key in (row.parent_capability_keys or [])
+                    for row in rows
+                    for slot in capability.generated_requirement_slots
+                )
+            if not in_scope:
+                continue
+            result = _evaluate(capability, by_identity) if any(parent_rows) or not capability.activation_conditions else False
+            if result is True:
+                active.add(capability.key)
+            if not capability.activation_conditions:
+                supported, uncertain = _requirements_supporting(capability, by_identity)
+                parent_rows = [*supported, *uncertain]
+            for slot in capability.generated_requirement_slots:
+                grouped.setdefault(requirement_identity(slot.identity), []).append(
+                    (capability, slot, result, parent_rows)
+                )
+
+        for identity, sources in grouped.items():
+            row = by_identity.get(identity)
+            active_sources = [item for item in sources if item[2] is True]
+            conditional_sources = [item for item in sources if item[2] is None]
+            relevant_sources = [*active_sources, *conditional_sources]
+            if not relevant_sources and row is None:
+                continue
+            if row is not None and not (
+                row.origin == "rule_derived" or row.parent_capability_keys or row.activation_reason
+            ):
+                # A directly stated requirement sharing a registry identity remains authoritative.
+                continue
+            if row is None and generated >= max_generated:
+                truncated = True
+                continue
+
+            applicability = (
+                "applicable" if active_sources else "conditional" if conditional_sources
+                else "not_applicable"
+            )
+            active_keys = sorted(item[0].key for item in active_sources)
+            historical_keys = sorted(
+                set(row.parent_capability_keys if row else [])
+                | {item[0].key for item in relevant_sources}
+            )
+            parent_ids = sorted({
+                parent.id
+                for item in relevant_sources
+                for parent in item[3]
+                if parent is not None
+            })
+            active_labels = sorted(item[0].label for item in active_sources)
+            conditional_labels = sorted(item[0].label for item in conditional_sources)
+            explanation = (
+                "Currently supported by capability rules: " + ", ".join(active_labels) + "."
+                if active_sources
+                else "Conditionally relevant to capability rules: " + ", ".join(conditional_labels) + "."
+                if conditional_sources
+                else "No supporting capability rule is currently active."
+            )
+            if row is None:
+                slot = sources[0][1]
+                row = Requirement(
+                    id=str(uuid5(NAMESPACE_URL, f"briefready:{project_id}:derived:{identity}")),
+                    project_id=project_id,
+                    identity_key=identity,
+                    title=slot.title,
+                    description=slot.description,
+                    category=slot.category,
+                    status="missing",
+                    kind=getattr(slot, "kind", "decision"),
+                    applicability=applicability,
+                    importance=slot.importance,
+                    decision_owner=slot.decision_owner,
+                    evidence=[],
+                    uncertainty_reason=(
+                        "This decision becomes relevant only if a related capability is selected."
+                        if applicability == "conditional"
+                        else "This applicable decision has not been specified yet."
+                    ),
+                    activation_reason=explanation,
+                    parent_requirement_ids=parent_ids,
+                    parent_capability_keys=historical_keys,
+                    active_parent_capability_keys=active_keys,
+                    origin="rule_derived",
+                    manual_fields=[],
+                    disposition="included",
+                    review_state="clear",
+                )
+                db.add(row)
+                db.flush()
+                rows.append(row)
+                by_identity[identity] = row
+                generated += 1
+                changed.add(row.id)
+                pass_changed = True
+                continue
+
+            fields = {
+                "applicability": applicability,
+                "activation_reason": explanation,
+                "parent_requirement_ids": parent_ids,
+                "parent_capability_keys": historical_keys,
+                "active_parent_capability_keys": active_keys,
+            }
+            for field, value in fields.items():
+                if getattr(row, field) != value:
+                    setattr(row, field, value)
+                    changed.add(row.id)
+                    pass_changed = True
+            if not row.manual_fields and row.origin == "rule_derived":
+                expected_reason = (
+                    "This decision becomes relevant only if a related capability is selected."
+                    if applicability == "conditional"
+                    else "This applicable decision has not been specified yet."
+                    if applicability == "applicable" and row.status == "missing"
+                    else "No currently active capability requires this decision."
+                    if applicability == "not_applicable"
+                    else None
+                )
+                if row.uncertainty_reason != expected_reason:
+                    row.uncertainty_reason = expected_reason
+                    changed.add(row.id)
+                    pass_changed = True
+        if not pass_changed:
+            break
+    else:
+        truncated = True
+    return ExpansionResult(tuple(sorted(changed)), tuple(sorted(active)), truncated)

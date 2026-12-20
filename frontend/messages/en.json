@@ -1,0 +1,18 @@
+{
+  "loading": "Loading questions…",
+  "kicker": "CLIENT CLARIFICATION",
+  "introduction": "Please answer the questions below. If you are unsure, choose the option that says so or leave a note.",
+  "progress": "Your answers help shape the project scope",
+  "yourAnswer": "Your answer",
+  "yourName": "Your name (optional)",
+  "addNote": "Add a detail or choose “Other” to explain",
+  "submit": "Submit answers",
+  "submitting": "Submitting answers…",
+  "submittedTitle": "Thank you, your answers are saved",
+  "submittedDescription": "The project team can now review your answers and update the project brief.",
+  "privacy": "Your answers will only be shared with the project team.",
+  "linkUnavailable": "This link is unavailable",
+  "translationUnavailable": "Some questions may be shown in English because translation is unavailable. Your answers will still be saved.",
+  "translationLoading": "Loading this language…",
+  "savePending": "Your written answer is saved for the project team to review. It was not used to resolve a project decision because translation was unavailable."
+}

@@ -1,0 +1,231 @@
+export type Status = "confirmed" | "unclear" | "missing";
+export type Project = { id: string; name: string; created_at: string; state_revision: number };
+export type ProjectChange = {
+  id: string;
+  revision: number;
+  origin: string;
+  operation_type: string;
+  actor_id: string | null;
+  affected_ids: string[];
+  summary: string;
+  created_at: string;
+};
+export type Source = { id: string; source_type: string; original_text: string; content_hash: string; created_at: string };
+export type Evidence = { source_id: string; quote: string; start_offset: number; end_offset: number; verified: boolean };
+export type Requirement = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  status: Status;
+  kind: "requirement" | "decision";
+  applicability: "applicable" | "conditional" | "not_applicable" | "undecided";
+  activation_reason: string;
+  parent_requirement_ids: string[];
+  parent_capability_keys: string[];
+  active_parent_capability_keys: string[];
+  canonical_value: string | string[] | number | boolean | null;
+  parent_goal_id: string | null;
+  importance: string;
+  decision_owner: string;
+  evidence: Evidence[];
+  uncertainty_reason: string | null;
+  origin: string;
+  disposition: "included" | "excluded" | "uncertain" | "conflicting";
+  review_state: "clear" | "required";
+  conflicts: string[];
+};
+export type Goal = { id: string; identity_key: string; goal_type: "business" | "user"; description: string; status: Status; evidence: Evidence[]; uncertainty_reason: string | null; origin: string; review_state: string };
+export type Workflow = { id: string; identity_key: string; actor: string; goal: string; trigger: string; preconditions: string[]; steps: string[]; expected_outcome: string; alternatives: string[]; failure_scenarios: string[]; related_goal_ids: string[]; related_requirement_ids: string[]; evidence: Evidence[]; origin: string; review_state: string; uncertainty_reason: string | null };
+export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "review_state">>;
+export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
+export type ProjectGraph = {
+  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
+  edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string }[];
+  blockers: { component_id: string; requirement_id: string | null; root_component_id?: string | null; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
+};
+export type Brief = {
+  overview: string;
+  objective: string;
+  project_type: string;
+  goals: Goal[];
+  workflows: Workflow[];
+  deliverables: string[];
+  requirements: Requirement[];
+  open_questions: Question[];
+  completion_note: string;
+  project_revision?: number | null;
+  edited_text?: string | null;
+  draft_revision?: number | null;
+  review_items: { title: string; reason: string }[];
+};
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const TOKEN_KEY = "briefready_access_token";
+
+function responseError(detail: unknown, status: number): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (!item || typeof item !== "object") return "";
+        const error = item as { loc?: unknown[]; msg?: unknown };
+        const field = error.loc?.filter((part) => typeof part === "string").at(-1);
+        const message = typeof error.msg === "string" ? error.msg : "";
+        return [field, message].filter(Boolean).join(": ");
+      })
+      .filter(Boolean);
+    if (messages.length) return messages.join("; ");
+  }
+  return `Request failed (${status}).`;
+}
+
+export type Account = { id: string; email: string };
+export type AuthSession = { access_token: string; token_type: "bearer"; expires_in: number; user: Account };
+export type QuestionnaireLanguage = "en" | "hi" | "mr" | "bn" | "ta" | "te";
+export type PublicQuestion = { id: string; text: string; question_type: string; options: { value: string; label: string }[]; help_text: string; required: boolean; translation_status: string };
+export type PublicQuestionnaire = { project_name: string; introduction: string; questionnaire_revision: number; language_code: QuestionnaireLanguage; translation_status: string; questions: PublicQuestion[] };
+export type QuestionnaireResponse = { id: string; client_name: string; submitted_at: string; answers: { id: string; question_id: string; question_text: string; answer_value: unknown; answer_text: string; language_code: string; translated_text: string | null; corrected_translation: string | null; translation_status: string; translation_model: string | null; source_id: string }[] };
+export type Readiness = { project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; workflow_coverage: number | null; workflow_count: number; reviewed_workflow_count: number; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string | null; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
+export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
+
+export function storedAccessToken() {
+  return typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function storeAccessToken(token: string | null) {
+  if (typeof window === "undefined") return;
+  if (token) window.localStorage.setItem(TOKEN_KEY, token);
+  else window.localStorage.removeItem(TOKEN_KEY);
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    const token = storedAccessToken();
+    response = await fetch(`${API}${path}`, { ...init, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers } });
+  } catch {
+    throw new Error("The BriefReady API is unreachable. Start the backend at http://localhost:8000.");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(responseError(data.detail, response.status));
+  }
+  return data as T;
+}
+
+export function registerAccount(email: string, password: string) {
+  return request<AuthSession>("/api/v1/auth/register", { method: "POST", body: JSON.stringify({ email, password }) });
+}
+
+export function loginAccount(email: string, password: string) {
+  return request<AuthSession>("/api/v1/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
+}
+
+export function getCurrentAccount() {
+  return request<Account>("/api/v1/auth/me");
+}
+
+export function logoutAccount() {
+  return request<void>("/api/v1/auth/logout", { method: "POST" });
+}
+
+export function listProjects() {
+  return request<Project[]>("/api/v1/projects");
+}
+
+export function getProjectBrief(projectId: string) {
+  return request<Brief>(`/api/v1/projects/${projectId}/brief`);
+}
+
+export function createProject(name: string) {
+  return request<Project>("/api/v1/projects", { method: "POST", body: JSON.stringify({ name }) });
+}
+
+export function analyzeProject(projectId: string, sourceText: string) {
+  return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief }>(
+    `/api/v1/projects/${projectId}/analyses`,
+    { method: "POST", body: JSON.stringify({ source_text: sourceText, source_type: "text" }) },
+  );
+}
+
+export function getProjectSources(projectId: string) {
+  return request<Source[]>(`/api/v1/projects/${projectId}/sources`);
+}
+
+export function getProjectChanges(projectId: string) {
+  return request<ProjectChange[]>(`/api/v1/projects/${projectId}/changes`);
+}
+
+export function getProjectArchitecture(projectId: string) {
+  return request<ProjectGraph>(`/api/v1/projects/${projectId}/architecture`);
+}
+
+export function updateArchitectureComponent(id: string, patch: { status?: "proposed" | "approved" | "rejected"; label?: string; description?: string; acknowledge_issue_keys?: string[] }) {
+  return request<ProjectGraph>(`/api/v1/architecture/components/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
+
+export function updateQuestion(id: string, patch: Partial<Pick<Question, "text" | "why_it_matters" | "priority" | "active">> & { position?: number }) {
+  return request<{ project_id: string; project_revision: number; revision: number; questions: Question[] }>(
+    `/api/v1/questions/${id}`, { method: "PATCH", body: JSON.stringify(patch) },
+  );
+}
+
+export function updateRequirement(id: string, patch: { title?: string; status?: Status }) {
+  return request<Requirement>(`/api/v1/requirements/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
+
+export function updateWorkflow(id: string, patch: WorkflowPatch) {
+  return request<Workflow>(`/api/v1/workflows/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
+
+export function updateBrief(projectId: string, editedText: string) {
+  return request<Brief>(`/api/v1/projects/${projectId}/brief`, {
+    method: "PATCH",
+    body: JSON.stringify({ edited_text: editedText }),
+  });
+}
+
+export function getProjectReadiness(projectId: string) {
+  return request<Readiness>(`/api/v1/projects/${projectId}/readiness`);
+}
+
+export function createQuestionnaireLink(projectId: string, preferredLanguage: QuestionnaireLanguage = "en") {
+  return request<{ id: string; url: string; expires_at: string }>(`/api/v1/projects/${projectId}/questionnaire-links`, { method: "POST", body: JSON.stringify({ expires_in_days: 14, preferred_language: preferredLanguage }) });
+}
+
+export function createApprovalLink(projectId: string) {
+  return request<{ id: string; url: string; expires_at: string }>(`/api/v1/projects/${projectId}/approval-links`, { method: "POST", body: JSON.stringify({ expires_in_days: 14 }) });
+}
+
+export function revokeQuestionnaireLink(projectId: string, shareId: string) {
+  return request<void>(`/api/v1/projects/${projectId}/questionnaire-links/${shareId}`, { method: "DELETE" });
+}
+
+export function revokeApprovalLink(projectId: string, linkId: string) {
+  return request<void>(`/api/v1/projects/${projectId}/approval-links/${linkId}`, { method: "DELETE" });
+}
+
+export function getPublicQuestionnaire(token: string, language: QuestionnaireLanguage = "en") {
+  return request<PublicQuestionnaire>(`/api/v1/public/questionnaires/${encodeURIComponent(token)}?language_code=${encodeURIComponent(language)}`);
+}
+
+export function submitPublicQuestionnaire(token: string, answers: { question_id: string; value: string | string[] | number | null; note: string; display_text?: string | null }[], client_name: string, language: QuestionnaireLanguage, idempotencyKey: string) {
+  return request<{ submitted: boolean; response_id: string; project_revision: number; updated_requirement_count: number }>(`/api/v1/public/questionnaires/${encodeURIComponent(token)}/responses`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ answers, client_name, language_code: language }) });
+}
+
+export function getQuestionnaireResponses(projectId: string) {
+  return request<QuestionnaireResponse[]>(`/api/v1/projects/${projectId}/questionnaire-responses`);
+}
+
+export function correctQuestionnaireTranslation(projectId: string, answerId: string, translatedText: string) {
+  return request<QuestionnaireResponse>(`/api/v1/projects/${projectId}/questionnaire-answers/${answerId}/translation`, { method: "PATCH", body: JSON.stringify({ translated_text: translatedText }) });
+}
+
+export function getPublicApproval(token: string) {
+  return request<PublicApproval>(`/api/v1/public/approvals/${encodeURIComponent(token)}`);
+}
+
+export function submitPublicApproval(token: string, body: { client_name: string; decision: "approved" | "changes_requested"; comment: string }, idempotencyKey: string) {
+  return request<{ recorded: boolean; approval_id: string; decision: string }>(`/api/v1/public/approvals/${encodeURIComponent(token)}`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify(body) });
+}
