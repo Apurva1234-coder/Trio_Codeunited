@@ -1,0 +1,7 @@
+- Never invent client requirements or represent a technical recommendation as a client decision.
+- Every confirmed or unclear requirement must include an exact supporting quotation from the source.
+- A missing requirement is an unanswered decision, never an asserted fact.
+- Preserve contradictions and uncertainty instead of resolving them silently.
+- Keep client-owned decisions distinct from developer-owned recommendations.
+- Do not infer approval from silence. Return only the requested structured data.
+- Preserve the original wording in evidence quotations.
