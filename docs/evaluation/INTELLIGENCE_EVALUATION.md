@@ -93,3 +93,7 @@ Token use is an observed sample, not a cost estimate. Cache effectiveness was no
 - Measure application cache hits through repeat API analysis.
 - Keep tuning cases separate from held-out evaluation cases and report live provider failures without replacing them with mocked success.
 - Investigate repeated-question behavior using an actual answer followed by reanalysis on the same persisted project.
+
+## Contextual discovery output review (2026-12-20)
+
+The follow-on [contextual review](CONTEXTUAL_DISCOVERY_REVIEW.md) compares actual final requirements and questions for five contrasting development briefs, retains two prompt-only trials and failed integrations, and examines five additional controls. It records both useful rejection-rule discovery and remaining sparse extraction, duplicate decisions and question-ownership failures. These examples were used during development and are not presented as independent held-out semantic accuracy. The evaluation runner now supports `--development` so future reports can declare this explicitly.

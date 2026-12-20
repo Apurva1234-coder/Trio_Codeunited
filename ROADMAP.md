@@ -152,3 +152,9 @@ Current implementation and verification details are recorded in [IMPLEMENTATION_
 Current implementation notes and evaluation limits: [Requirement Discovery V4](docs/evaluation/REQUIREMENT_DISCOVERY_V4.md).
 
 Multilingual, multimodal, and pricing work remain deferred until the text workflow’s semantic and persistence quality is evaluated more broadly.
+
+## Contextual discovery checkpoint (2026-12-20)
+
+Implemented context-sensitive harness instructions, bounded breadth/depth targeting, safer question refresh and reviewed conditional design follow-ups. Evaluated actual persisted outputs for five development briefs plus five contrasting controls. [Results and failures](docs/evaluation/CONTEXTUAL_DISCOVERY_REVIEW.md) distinguish observed improvement from semantic-quality claims.
+
+Next bounded work is independent output review and refinement of cross-title duplicate decisions and respondent ownership. Do not start a new intelligence architecture: current results still vary for bakery/booking requests, and similar subscription billing questions can remain. Multilingual and multimodal expansion should not be used as substitutes for this quality check.
