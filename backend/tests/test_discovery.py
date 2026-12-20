@@ -502,6 +502,7 @@ def test_gap_targets_are_derived_from_capability_patterns_and_exclusions():
     assert targets
     assert all(target["capability_key"] == "recurring_billing" for target in targets)
     assert all(target["reason"].startswith("The Recurring billing capability") for target in targets)
+    assert any(target["missing_decision_identity"] for target in targets)
 
 
 def test_project_specific_capabilities_can_target_their_own_missing_decisions():
@@ -559,7 +560,7 @@ def test_gap_targets_include_reviewed_registry_pattern_when_candidate_omits_capa
 
 
 def test_gap_targets_do_not_derive_registry_pattern_from_unverified_or_excluded_claims():
-    source = "I do not want online payments. The checkout should be straightforward."
+    source = "I do not want online payments."
     candidate = AnalysisCandidate.model_validate({
         "requirements": [
             {
@@ -576,12 +577,107 @@ def test_gap_targets_do_not_derive_registry_pattern_from_unverified_or_excluded_
             {
                 "title": "Online payments",
                 "status": "confirmed",
-                "evidence": [{"quote": "The checkout should be straightforward."}],
+                "evidence": [{"quote": "This quote is not in the source either."}],
             },
         ]
     })
 
     assert candidate_gap_targets(candidate, source) == []
+
+
+def test_unmapped_high_impact_coverage_gaps_are_investigated_without_becoming_requirements():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Edit images",
+                "status": "confirmed",
+                "evidence": [{"quote": "edit images"}],
+            }
+        ],
+        "capabilities": [
+            {
+                "key": "image_editing",
+                "registry_key": "image_editing",
+                "label": "Image editing",
+                "description": "Users edit images.",
+                "supporting_requirement_titles": ["Edit images"],
+                "evidence": [{"quote": "edit images"}],
+            }
+        ],
+    })
+
+    targets = candidate_gap_targets(candidate, "Users should edit images.")
+
+    assert {item["dimension"] for item in targets} == {
+        "exceptions", "state_transitions", "acceptance_criteria"
+    }
+    assert all(item["missing_decision_identity"] is None for item in targets)
+    assert all("do not create a feature or question" in item["reason"] for item in targets)
+
+
+def test_workflow_details_remove_covered_dimensions_from_gap_investigation():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Edit images",
+                "status": "confirmed",
+                "evidence": [{"quote": "edit images"}],
+            }
+        ],
+        "workflows": [
+            {
+                "key": "edit_image",
+                "actor": "User",
+                "goal": "Edit an image",
+                "steps": ["Select an image", "Edit the image", "Save the result"],
+                "related_requirement_titles": ["Edit images"],
+                "failure_scenarios": ["The image format is unsupported."],
+                "acceptance_criteria": ["The edited image can be saved."],
+                "evidence": [{"quote": "edit images"}],
+            }
+        ],
+        "capabilities": [
+            {
+                "key": "image_editing",
+                "registry_key": "image_editing",
+                "label": "Image editing",
+                "description": "Users edit images.",
+                "supporting_requirement_titles": ["Edit images"],
+                "evidence": [{"quote": "edit images"}],
+            }
+        ],
+    })
+
+    targets = candidate_gap_targets(candidate, "Users should edit images.")
+
+    assert {item["dimension"] for item in targets} == {"state_transitions"}
+
+
+def test_gap_investigation_skips_semantic_capability_without_source_backed_support():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Edit images",
+                "status": "confirmed",
+                "evidence": [{"quote": "Users should edit images."}],
+            }
+        ],
+        "capabilities": [
+            {
+                "key": "image_editing",
+                "registry_key": "image_editing",
+                "label": "Image editing",
+                "description": "Users edit images.",
+                "supporting_requirement_titles": ["Edit images"],
+                "evidence": [{"quote": "The user should have an easy experience."}],
+            }
+        ],
+    })
+
+    assert candidate_gap_targets(
+        candidate,
+        "The user should have an easy experience.",
+    ) == []
 
 
 def test_supplemental_merge_does_not_overwrite_first_pass_or_duplicate_candidates():

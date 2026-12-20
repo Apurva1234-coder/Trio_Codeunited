@@ -27,6 +27,13 @@ HIGH_IMPACT_DIMENSIONS = {
     "acceptance_criteria",
     "recovery",
 }
+WORKFLOW_COVERAGE_FIELDS = {
+    "exceptions": "failure_scenarios",
+    "state_transitions": "state_transitions",
+    "business_rules": "business_rules",
+    "acceptance_criteria": "acceptance_criteria",
+    "recovery": "recovery_paths",
+}
 
 
 @dataclass(frozen=True)
@@ -43,6 +50,7 @@ class _GapCapability:
     label: str
     supporting_requirement_titles: list[str]
     unresolved_decisions: list[str]
+    source_backed: bool = False
 
 
 def reconcile_project_capability_decisions(db: Session, project_id: str) -> tuple[str, ...]:
@@ -195,6 +203,7 @@ def candidate_gap_targets(
                     label=definition.label,
                     supporting_requirement_titles=supporting_titles,
                     unresolved_decisions=[],
+                    source_backed=True,
                 )
             )
 
@@ -206,6 +215,29 @@ def candidate_gap_targets(
             for title in capability.supporting_requirement_titles
             if requirement_identity(title) in requirements
         ]
+        if source_text is not None:
+            source_backed_requirements = [
+                item
+                for item in linked
+                if item.status == "confirmed"
+                and getattr(item, "applicability", "applicable") == "applicable"
+                and item.disposition == "included"
+                and any(
+                    evidence.quote.strip() in source_text
+                    for evidence in item.evidence
+                    if evidence.quote.strip()
+                )
+            ]
+            capability_quotes = [
+                evidence.quote.strip()
+                for evidence in getattr(capability, "evidence", [])
+                if evidence.quote.strip() and evidence.quote.strip() in source_text
+            ]
+            if not (
+                getattr(capability, "source_backed", False)
+                or (source_backed_requirements and capability_quotes)
+            ):
+                continue
         if not linked:
             continue
         if linked and all(item.disposition == "excluded" for item in linked):
@@ -220,6 +252,43 @@ def candidate_gap_targets(
             if definition
             else []
         )
+        # Coverage dimensions without a canonical decision mapping are diagnostic,
+        # not requirements. Still give one bounded second pass a chance to decide
+        # whether a high-impact gap is relevant when the source-backed capability
+        # and its workflow leave that dimension unexplored.
+        uncovered_dimensions = []
+        if definition:
+            mapped_dimensions = set(definition.dimension_decisions)
+            related_requirement_ids = {
+                requirement_identity(item.title) for item in linked
+            }
+            covered_workflow_dimensions = {
+                dimension
+                for dimension, field in WORKFLOW_COVERAGE_FIELDS.items()
+                if any(
+                    related_requirement_ids.intersection(
+                        requirement_identity(title)
+                        for title in workflow.related_requirement_titles
+                    )
+                    and getattr(workflow, field)
+                    and (
+                        source_text is None
+                        or any(
+                            evidence.quote.strip() in source_text
+                            for evidence in workflow.evidence
+                            if evidence.quote.strip()
+                        )
+                    )
+                    for workflow in candidate.workflows
+                )
+            }
+            uncovered_dimensions = [
+                dimension
+                for dimension in definition.analysis_dimensions
+                if dimension in HIGH_IMPACT_DIMENSIONS
+                and dimension not in mapped_dimensions
+                and dimension not in covered_workflow_dimensions
+            ]
         proposed_decisions = [
             ("project_specific_decision", identity)
             for identity in capability.unresolved_decisions
@@ -240,7 +309,30 @@ def candidate_gap_targets(
                 ),
                 "supporting_requirement_titles": capability.supporting_requirement_titles,
             }
-    return sorted(targets.values(), key=lambda item: item["target_id"])[:MAX_GAP_INVESTIGATION_TARGETS]
+        for dimension in uncovered_dimensions:
+            key = (capability.key, f"coverage:{dimension}")
+            targets[key] = {
+                "target_id": f"{capability.key}:coverage:{dimension}",
+                "capability_key": registry_key,
+                "capability_label": capability.label,
+                "dimension": dimension,
+                "missing_decision_identity": None,
+                "reason": (
+                    f"The {capability.label} capability has an uncovered "
+                    f"{dimension.replace('_', ' ')} area that may be important. Investigate "
+                    "only if project context "
+                    "shows that this area matters; do not create a feature or question "
+                    "merely because the dimension is listed."
+                ),
+                "supporting_requirement_titles": capability.supporting_requirement_titles,
+            }
+    return sorted(
+        targets.values(),
+        key=lambda item: (
+            item["missing_decision_identity"] is None,
+            item["target_id"],
+        ),
+    )[:MAX_GAP_INVESTIGATION_TARGETS]
 
 
 def merge_supplemental_candidate(
