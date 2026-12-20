@@ -12,8 +12,7 @@ Workflow analysis and persisted workflow records now include required informatio
 
 ## Verification performed
 
-- SQLite backend suite: **110 passed, 1 skipped** (the existing opt-in PostgreSQL test was skipped in this run).
-- Focused coverage, workflow, discovery, API, and registry suite: **73 passed**.
+- Final backend suite after adding project-specific capability gap-target coverage: **111 passed, 1 skipped**.
 - PostgreSQL 17 concurrency/rollback integration: **1 passed** using a temporary dedicated `*_test` database.
 - Fresh PostgreSQL 17 migration upgrade and downgrade/upgrade: passed; `alembic check`: **no new operations detected**.
 - Ruff, frontend lint, TypeScript check, and production build: passed.

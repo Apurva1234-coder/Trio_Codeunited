@@ -285,6 +285,40 @@ def test_gap_targets_are_derived_from_capability_patterns_and_exclusions():
     assert all(target["reason"].startswith("The Recurring billing capability") for target in targets)
 
 
+def test_project_specific_capabilities_can_target_their_own_missing_decisions():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Track water readings",
+                "status": "confirmed",
+                "evidence": [{"quote": "track water readings"}],
+            }
+        ],
+        "capabilities": [
+            {
+                "key": "aquarium_compatibility",
+                "label": "Fish compatibility guidance",
+                "description": "Help aquarium owners assess species compatibility.",
+                "supporting_requirement_titles": ["Track water readings"],
+                "unresolved_decisions": [
+                    "compatibility information source",
+                    "unsafe combination warning behavior",
+                ],
+                "evidence": [{"quote": "track water readings"}],
+            }
+        ],
+    })
+
+    targets = candidate_gap_targets(candidate)
+
+    assert len(targets) == 2
+    assert all(target["dimension"] == "project_specific_decision" for target in targets)
+    assert {target["missing_decision_identity"] for target in targets} == {
+        "compatibility information source",
+        "unsafe combination warning behavior",
+    }
+
+
 def test_supplemental_merge_does_not_overwrite_first_pass_or_duplicate_candidates():
     initial = AnalysisCandidate.model_validate({
         "requirements": [

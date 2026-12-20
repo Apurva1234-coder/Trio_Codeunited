@@ -45,34 +45,45 @@ def candidate_gap_targets(candidate: AnalysisCandidate) -> list[dict]:
     for capability in candidate.capabilities:
         registry_key = capability.registry_key or capability.key
         definition = definitions.get(registry_key)
-        if not definition:
-            continue
         linked = [
             requirements[requirement_identity(title)]
             for title in capability.supporting_requirement_titles
             if requirement_identity(title) in requirements
         ]
+        if not linked:
+            continue
         if linked and all(item.disposition == "excluded" for item in linked):
             continue
-        for dimension, identities in definition.dimension_decisions.items():
-            if dimension not in HIGH_IMPACT_DIMENSIONS:
+        patterned_decisions = (
+            [
+                (dimension, identity)
+                for dimension, identities in definition.dimension_decisions.items()
+                if dimension in HIGH_IMPACT_DIMENSIONS
+                for identity in identities
+            ]
+            if definition
+            else []
+        )
+        proposed_decisions = [
+            ("project_specific_decision", identity)
+            for identity in capability.unresolved_decisions
+        ]
+        for dimension, identity in (*patterned_decisions, *proposed_decisions):
+            if requirement_identity(identity) in requirements:
                 continue
-            for identity in identities:
-                if requirement_identity(identity) in requirements:
-                    continue
-                key = (capability.key, identity)
-                targets[key] = {
-                    "target_id": f"{capability.key}:{identity.replace(' ', '_')}",
-                    "capability_key": registry_key,
-                    "capability_label": capability.label,
-                    "dimension": dimension,
-                    "missing_decision_identity": identity,
-                    "reason": (
-                        f"The {capability.label} capability is in scope, but its "
-                        f"{identity} decision is not represented in the extraction."
-                    ),
-                    "supporting_requirement_titles": capability.supporting_requirement_titles,
-                }
+            key = (capability.key, requirement_identity(identity))
+            targets[key] = {
+                "target_id": f"{capability.key}:{requirement_identity(identity).replace(' ', '_')}",
+                "capability_key": registry_key,
+                "capability_label": capability.label,
+                "dimension": dimension,
+                "missing_decision_identity": identity,
+                "reason": (
+                    f"The {capability.label} capability is supported by project requirements, "
+                    f"but its {identity} decision is not represented in the extraction."
+                ),
+                "supporting_requirement_titles": capability.supporting_requirement_titles,
+            }
     return sorted(targets.values(), key=lambda item: item["target_id"])[:MAX_GAP_INVESTIGATION_TARGETS]
 
 
