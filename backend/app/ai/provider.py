@@ -18,9 +18,10 @@ class ProviderNotConfigured(Exception):
 
 
 class ProviderFailure(Exception):
-    def __init__(self, message: str, attempts: int = 0):
+    def __init__(self, message: str, attempts: int = 0, public_detail: str | None = None):
         super().__init__(message)
         self.attempts = attempts
+        self.public_detail = public_detail
 
 
 def analysis_response_schema() -> dict:
@@ -113,10 +114,22 @@ async def _generate_candidate(
             if attempt >= settings.ai_max_retries:
                 break
             await asyncio.sleep(min((2**attempt) + random.uniform(0, 0.4), 4))
+    public_detail = None
+    if isinstance(last_error, errors.APIError) and last_error.code == 403:
+        public_detail = (
+            "Gemini access is denied for the Google project behind this API key. "
+            "Check the project's Gemini API eligibility and billing settings."
+        )
+    elif isinstance(last_error, errors.APIError) and last_error.code == 429:
+        public_detail = (
+            "Gemini quota is exhausted for this API key's project. Wait for its quota "
+            "to reset or use a key from another Gemini-enabled project."
+        )
     raise ProviderFailure(
         "Gemini analysis failed validation: "
         f"{type(last_error).__name__ if last_error else 'unknown error'}",
         attempts=attempt + 1,
+        public_detail=public_detail,
     )
 
 

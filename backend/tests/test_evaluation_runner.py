@@ -272,3 +272,18 @@ def test_dependency_evaluation_accepts_compact_and_explicit_pair_annotations():
 
     assert score["dependency_precision_proxy"] == 1.0
     assert score["dependency_recall_proxy"] == 1.0
+
+
+def test_excluded_press_wire_distribution_is_flagged_if_it_becomes_a_component():
+    case = {"source": "Draft press releases privately. No wire distribution.",
+            "forbidden_assumptions": ["wire distribution"]}
+    state = {"requirements": [], "components": [], "questions": [], "dependency_pairs": [],
+             "requirement_identity_by_id": {}}
+    readiness = {"requirement_completeness": 0, "architecture_readiness": None,
+                 "workflow_coverage": None, "critical_blockers": [], "development_ready": False}
+    assert not _score_final(case, "Hybrid", state, {"nodes": []}, readiness)["forbidden_assumptions_detected"]
+    state["components"].append({"id": "a", "key": "wire", "label": "Wire distribution",
+                                "description": "Publish releases", "category": "integration"})
+    assert _score_final(case, "Hybrid", state, {"nodes": []}, readiness)["forbidden_assumptions_detected"] == [
+        "wire distribution"
+    ]

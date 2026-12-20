@@ -2240,11 +2240,14 @@ def test_analysis_provider_failure_does_not_change_existing_requirements(monkeyp
         async def failure(_source_text):
             from app.ai.provider import ProviderFailure
 
-            raise ProviderFailure("temporary failure")
+            raise ProviderFailure(
+                "provider returned 403", public_detail="Gemini access needs attention."
+            )
 
         monkeypatch.setattr("app.main.analyze_with_gemini", failure)
         failed = client.post(path, json={"source_text": "A new source says the app needs reports."})
         assert failed.status_code == 502
+        assert failed.json()["detail"] == "Gemini access needs attention."
         after = client.get(f"/api/v1/projects/{project['id']}/brief").json()["requirements"]
         assert after == before
 

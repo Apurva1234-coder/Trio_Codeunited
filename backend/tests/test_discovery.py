@@ -958,9 +958,7 @@ def test_generated_quality_question_batch_is_contextualized_after_registry_slots
     )
 
     assert "Browse Cakes" in contextualized[0]["text"]
-    assert contextualized[0]["related_requirement_ids"] == [
-        "simple", "browse", "order", "pickup"
-    ]
+    assert contextualized[0]["related_requirement_ids"] == ["simple"]
     assert contextualized[0]["question_type"] == "single_choice"
     assert contextualized[0]["options"][-1] == {
         "label": "I’m not sure yet", "value": "undecided"
@@ -1978,3 +1976,45 @@ def test_existing_unresolved_record_does_not_suppress_depth_investigation():
     })
     targets = candidate_gap_targets(candidate, 'Researchers share research notes.')
     assert any(t['missing_decision_identity'] == 'Invitation responsibility' for t in targets)
+
+def test_conservation_studio_treatment_and_release_get_separate_questions():
+    titles = ["Treatment consent", "Archive release permission"]
+    rows = [
+        {"id": title, "title": title, "identity_key": title.casefold(),
+         "status": "missing", "importance": "high", "decision_owner": "client",
+         "disposition": "uncertain"}
+        for title in titles
+    ]
+    candidate = AnalysisCandidate.model_validate({"questions": [{
+        "text": "Who may release a restoration record?", "related_titles": titles,
+    }]})
+    questions = build_questions(candidate, rows)
+    assert sorted(q["related_requirement_ids"] for q in questions) == sorted([t] for t in titles)
+
+
+def test_legacy_museum_loan_question_rejects_two_targets_before_writing():
+    import pytest
+
+    from app.services.public_questionnaire import apply_questionnaire_response
+
+    question = SimpleNamespace(related_requirement_ids=["loan-duration", "insurance-owner"])
+    with pytest.raises(ValueError, match="one decision target"):
+        apply_questionnaire_response(
+            None, None, None, None, {"loan": question},
+            [SimpleNamespace(question_id="loan")], "submission", "Museum registrar",
+        )
+
+
+def test_freelance_transcriber_keeps_speaker_consent_separate_from_release_consent():
+    titles = ["Speaker consent", "Release consent"]
+    candidate = AnalysisCandidate.model_validate({"questions": [
+        {"text": wording, "related_titles": [title]}
+        for title, wording in [(titles[0], "Who grants consent?"),
+                               (titles[0], "Whose permission is required?"),
+                               (titles[1], "Who grants consent?")]
+    ]})
+    rows = [{"id": title, "title": title, "identity_key": title.lower(),
+             "status": "missing", "disposition": "uncertain", "importance": "high"}
+            for title in titles]
+    questions = build_questions(candidate, rows)
+    assert sorted(q["related_requirement_ids"] for q in questions) == sorted([t] for t in titles)

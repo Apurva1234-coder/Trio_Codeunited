@@ -982,3 +982,19 @@ def test_analysis_schema_rejects_duplicate_custom_component_keys():
 
 def test_gemini_schema_requires_explicit_architecture_discovery_result():
     assert "architecture_components" in analysis_response_schema()["required"]
+
+
+def test_seed_bank_proposal_cannot_mix_permitted_catalogue_and_excluded_sales():
+    candidate = AnalysisCandidate.model_validate({"architecture_components": [{
+        "key": "seed_store", "label": "Seed storefront",
+        "description": "Show seed entries and sell samples.",
+        "supporting_requirement_titles": ["Seed catalogue", "Sample sales"],
+        "evidence": [{"quote": "Catalogue seeds. No sample sales."}],
+    }]})
+    accepted, review = verify_architecture_candidates(
+        candidate, "source", "Catalogue seeds. No sample sales.",
+        {"seed catalogue": "catalogue", requirement_identity("Sample sales"): "sales"},
+        excluded_ids=frozenset({"sales"}),
+    )
+    assert not accepted
+    assert "explicitly excluded" in review[0]["reason"]

@@ -116,6 +116,8 @@ def verify_architecture_candidates(
     source_id: str,
     source_text: str,
     candidate_to_requirement: dict[str, str],
+    *,
+    excluded_ids: frozenset[str] = frozenset(),
 ) -> tuple[list[dict], list[dict[str, str]]]:
     """Validate Gemini component proposals against source and canonical project references."""
     registry_keys = {item.key for item in COMPONENT_REGISTRY.components}
@@ -142,6 +144,12 @@ def verify_architecture_candidates(
             review.append({
                 "title": item.label,
                 "reason": "The proposal did not link exclusively to validated project requirements and was not persisted.",
+            })
+            continue
+        if excluded_ids.intersection(support_ids):
+            review.append({
+                "title": item.label,
+                "reason": "The proposal relies on an explicitly excluded requirement.",
             })
             continue
         evidence = []
@@ -215,7 +223,7 @@ def verify_architecture_candidates(
             if requirement.status.value != "confirmed" or requirement.disposition != "included":
                 continue
             requirement_id = candidate_to_requirement.get(requirement_identity(requirement.title))
-            if not requirement_id:
+            if not requirement_id or requirement_id in excluded_ids:
                 continue
             citation = next((
                 evidence for evidence in requirement.evidence
@@ -337,6 +345,7 @@ def resolve_project_architecture(
         select(Requirement).where(Requirement.project_id == project.id)
     ).all()
     canonical_by_id = {row.id: row for row in requirements}
+    excluded_ids = {row.id for row in requirements if row.disposition == "excluded"}
     req_by_identity: dict[str, list[Requirement]] = {}
     for row in requirements:
         identity = row.identity_key or requirement_identity(row.title)
@@ -570,7 +579,10 @@ def resolve_project_architecture(
                 row.category = definition.category
     custom_rows: dict[str, ArchitectureComponent] = {}
     refreshed_custom_ids: set[str] = set()
-    reviewable_component_candidates = list(component_candidates or [])
+    reviewable_component_candidates = [
+        item for item in component_candidates or []
+        if not excluded_ids.intersection(item["requirement_ids"])
+    ]
     existing_candidate_keys = {item.get("key") for item in reviewable_component_candidates}
     for capability in semantic_by_key.values():
         capability_key = capability.get("key", "")
@@ -578,6 +590,8 @@ def resolve_project_architecture(
         requirement_ids = sorted(
             set(capability.get("requirement_ids", [])) & active_requirement_ids
         )
+        if excluded_ids.intersection(capability.get("requirement_ids", [])):
+            continue
         represented_by_proposal = any(
             len(capability_tokens.intersection(
                 set(requirement_identity(" ".join(str(item.get(field, "")) for field in (
@@ -683,6 +697,14 @@ def resolve_project_architecture(
             custom_rows[candidate["key"]] = row
     for key, row in existing_components.items():
         if row.provenance == "ai":
+            support = row.active_requirement_ids or row.requirement_ids or []
+            if excluded_ids.intersection(support):
+                # Keep the original support available for review. Dropping only
+                # the excluded ID would reactivate a mixed proposal next refresh.
+                if row.active:
+                    row.active = False
+                    changed_ids.append(row.id)
+                continue
             active_support = any(
                 requirement_id in canonical_by_id
                 and canonical_by_id[requirement_id].applicability == "applicable"

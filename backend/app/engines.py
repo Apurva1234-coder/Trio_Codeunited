@@ -441,12 +441,14 @@ def build_questions(
             requirement = mapped if mapped and mapped["identity_key"] in unresolved else exact
             if requirement and requirement["identity_key"] in unresolved:
                 related.append(requirement)
-        if not related:
+        related = list({row.get("id") or row["identity_key"]: row for row in related}.values())
+        if len(related) != 1:
+            # The per-decision fallback below handles ambiguous model links.
             continue
-        normalized = re.sub(r"\W+", " ", item.text.casefold()).strip()
-        if not normalized or normalized in seen:
+        decision_key = related[0]["identity_key"]
+        if not item.text.strip() or decision_key in seen:
             continue
-        seen.add(normalized)
+        seen.add(decision_key)
         priority = (
             item.priority if item.priority in {"low", "medium", "high", "critical"} else "medium"
         )

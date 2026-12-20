@@ -376,25 +376,15 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
     dependency_recall = metric(len(correct_edges), len(expected_edges))
 
     forbidden = case.get("forbidden_assumptions", [])
-    source_text = case["source"]
-    output_text = (
-        " ".join(f"{item['title']} {item['description']}" for item in state["requirements"])
-        + " "
-        + " ".join(f"{item['label']} {item['description']}" for item in state["components"])
-        + " "
-        + capability_text
+    included_requirement_text = " ".join(
+        f"{item['title']} {item['description']}" for item in state["requirements"]
+        if item["status"] == "confirmed" and item["disposition"] == "included"
     )
     unsupported = [
-        term
-        for term in forbidden
-        if matches_any(output_text, [term])
-        and not matches_any(source_text, [term])
-        and not any(
-            item.get("disposition") == "excluded"
-            and matches_any(f"{item.get('title', '')} {item.get('description', '')}", [term])
-            and any(evidence.get("quote", "").strip() in source_text for evidence in item.get("evidence", []))
-            for item in state["requirements"]
-        )
+        term for term in forbidden
+        if any(matches_any(output, [term]) for output in (
+            included_requirement_text, component_text, capability_text
+        ))
     ]
     return {
         "approach": approach,
@@ -439,6 +429,9 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
             for item in state["questions"]
         ],
         "questions_with_requirement_traceability": mapped_questions,
+        "multiple_target_question_count": sum(
+            len(set(item["requirement_ids"])) > 1 for item in state["questions"]
+        ),
         "unmapped_question_count": len(state["questions"]) - mapped_questions,
         "client_question_jargon_rate": jargon_rate,
         "persisted_dependency_pairs": state["dependency_pairs"],

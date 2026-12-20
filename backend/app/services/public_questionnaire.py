@@ -267,6 +267,9 @@ def apply_questionnaire_response(
     if any(answer.question_id not in questions for answer in answers):
         raise ValueError("This questionnaire contains a question that is no longer active.")
 
+    if any(len(set(questions[a.question_id].related_requirement_ids or [])) != 1 for a in answers):
+        raise ValueError("This question needs one decision target. Refresh and share the questionnaire again.")
+
     answer_text_by_id = {
         answer.question_id: _display_answer(questions[answer.question_id], answer)
         for answer in answers

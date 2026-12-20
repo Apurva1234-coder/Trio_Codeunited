@@ -630,10 +630,15 @@ def merge_supplemental_candidate(
                 existing_item = next(
                     (
                         entry for entry in merged[field]
-                        if identity_of(entry) == identity
-                        or related_decisions.intersection(
-                            requirement_identity(title)
-                            for title in entry.get("related_titles", [])
+                        if (
+                            related_decisions and related_decisions == {
+                                requirement_identity(title)
+                                for title in entry.get("related_titles", [])
+                                if requirement_identity(title) in decision_identities
+                            }
+                        ) or (
+                            identity_of(entry) == identity
+                            and set(entry.get("related_titles", [])) == set(value.get("related_titles", []))
                         )
                     ),
                     None,
@@ -927,8 +932,6 @@ def contextualize_quality_questions(
             }
             for index, (label, _) in enumerate(activity_options)
         ] + [{"label": "I’m not sure yet", "value": "undecided"}]
-        activity_titles = [title for _, titles in activity_options for title in titles]
-        question["related_titles"] = list(dict.fromkeys(question.get("related_titles", []) + activity_titles))
     return AnalysisCandidate.model_validate(data)
 
 
@@ -1533,10 +1536,6 @@ def contextualize_question_batch(
     if not questions:
         return questions
     title_by_id = {item.get("id"): item["title"] for item in requirements if item.get("id")}
-    id_by_identity = {
-        requirement_identity(item["title"]): item["id"]
-        for item in requirements if item.get("id")
-    }
     synthetic = candidate.model_dump(mode="json")
     synthetic["requirements"] = [
         {
@@ -1579,14 +1578,6 @@ def contextualize_question_batch(
             "question_type": revision.question_type,
             "options": revision.options,
             "help_text": revision.help_text,
-            "related_identity_keys": [
-                requirement_identity(title) for title in revision.related_titles
-            ],
-            "related_requirement_ids": list(dict.fromkeys(
-                id_by_identity[requirement_identity(title)]
-                for title in revision.related_titles
-                if requirement_identity(title) in id_by_identity
-            )),
         }
         for question, revision in zip(questions, revised)
     ]

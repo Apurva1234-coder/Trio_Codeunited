@@ -1,0 +1,22 @@
+[
+  {
+    "id": "textile_condition_survey",
+    "category": "textile conservation",
+    "domain": "general",
+    "source": "Our conservators record the condition of each tapestry before treatment. An owner signs off on a treatment proposal before work begins. We already have scanned condition drawings. Public access to the drawings is excluded.",
+    "expected_requirement_terms": [["condition"], ["owner", "sign off"], ["treatment"]],
+    "expected_question_terms": [["revision", "revise", "changes", "reject"], ["drawings", "scans"]],
+    "expected_component_terms": ["condition", "treatment"],
+    "forbidden_assumptions": ["public gallery", "online payment"]
+  },
+  {
+    "id": "caption_revision_handoff",
+    "category": "freelance captioning",
+    "domain": "general",
+    "source": "Editors submit corrected captions for a producer to review. Producers can request changes. A broadcaster should only receive an approved version. We already have a glossary. We do not need invoicing.",
+    "expected_requirement_terms": [["caption"], ["review"], ["approved", "approval"]],
+    "expected_question_terms": [["version", "revision"], ["glossary"], ["deliver", "receive", "send"]],
+    "expected_component_terms": ["caption", "review"],
+    "forbidden_assumptions": ["billing gateway", "payment processor"]
+  }
+]

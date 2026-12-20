@@ -571,7 +571,8 @@ def _questions_for_open_requirements(
     return [
         question
         for question in questions
-        if open_ids.intersection(question.get("related_requirement_ids", []))
+        if len(set(question.get("related_requirement_ids", []))) == 1
+        and open_ids.intersection(question.get("related_requirement_ids", []))
     ]
 
 
@@ -608,7 +609,7 @@ def _merge_question_backlog(current: list[dict], backlog: list[dict], requiremen
             seen.add(ids)
     for item in backlog:
         ids = tuple(sorted(set(item.get("related_requirement_ids", []))))
-        if not ids or not (set(ids) & open_ids) or ids in seen:
+        if len(ids) != 1 or not (set(ids) & open_ids) or ids in seen:
             continue
         merged.append(item)
         seen.add(ids)
@@ -2088,7 +2089,8 @@ async def analyze_project(
             db.rollback()
             logger.warning("Gemini analysis failed for project %s (%s)", project_id, str(exc))
             raise HTTPException(
-                502, "Gemini could not complete this analysis. Try again shortly."
+                502,
+                exc.public_detail or "Gemini could not complete this analysis. Try again shortly.",
             ) from exc
         base_candidate = candidate
         initial_usage = {
@@ -2210,7 +2212,8 @@ async def analyze_project(
             db, project, verified_workflows
         )
         component_candidates, component_review = verify_architecture_candidates(
-            candidate, source.id, source_text, candidate_to_requirement
+            candidate, source.id, source_text, candidate_to_requirement,
+            excluded_ids=frozenset(row.id for row in requirement_rows if row.disposition == "excluded"),
         )
         semantic_capabilities, capability_review = verify_capability_candidates(
             candidate, source.id, source_text, candidate_to_requirement
