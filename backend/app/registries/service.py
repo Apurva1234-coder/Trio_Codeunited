@@ -124,26 +124,33 @@ def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
     """Map evidence-backed, non-excluded requirements to known capabilities."""
     detected: set[str] = set()
     for requirement in requirements:
-        if (
-            requirement.get("status") != "confirmed"
-            or requirement.get("applicability", "applicable") != "applicable"
-        ):
-            continue
-        if requirement.get("disposition") in {"excluded", "uncertain", "conflicting"}:
-            continue
-        text = " ".join(
-            str(requirement.get(field, ""))
-            for field in ("title", "description", "category")
-        )
-        evidence = requirement.get("evidence", [])
-        if isinstance(evidence, list):
-            text += " " + " ".join(
-                str(item.get("quote", "")) for item in evidence if isinstance(item, dict)
-            )
-        for capability in CAPABILITY_REGISTRY.capabilities:
-            if any(_contains_phrase(text, alias) for alias in [capability.label, *capability.aliases]):
-                detected.add(capability.key)
+        detected.update(capability_keys_for_requirement(requirement))
     return detected
+
+
+def capability_keys_for_requirement(
+    requirement: dict, *, evidence_only: bool = False
+) -> set[str]:
+    """Resolve reviewed capability aliases supported by one eligible requirement."""
+    if (
+        requirement.get("status") != "confirmed"
+        or requirement.get("applicability", "applicable") != "applicable"
+        or requirement.get("disposition") in {"excluded", "uncertain", "conflicting"}
+    ):
+        return set()
+    text = "" if evidence_only else " ".join(
+        str(requirement.get(field, "")) for field in ("title", "description", "category")
+    )
+    evidence = requirement.get("evidence", [])
+    if isinstance(evidence, list):
+        text += " " + " ".join(
+            str(item.get("quote", "")) for item in evidence if isinstance(item, dict)
+        )
+    return {
+        capability.key
+        for capability in CAPABILITY_REGISTRY.capabilities
+        if any(_contains_phrase(text, alias) for alias in [capability.label, *capability.aliases])
+    }
 
 
 def _candidate_mentions_slot(candidate_item, slot) -> bool:

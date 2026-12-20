@@ -313,7 +313,7 @@ def _semantic_project_context(db: Session, project_id: str) -> dict:
 async def _run_targeted_gap_investigation(
     source_text: str, candidate: AnalysisCandidate, project_context: dict
 ) -> tuple[AnalysisCandidate, dict, int, int, int]:
-    targets = candidate_gap_targets(candidate)
+    targets = candidate_gap_targets(candidate, source_text)
     metadata = {
         "status": "not_needed",
         "target_count": len(targets),
@@ -1689,7 +1689,10 @@ async def analyze_project(
             },
         )
         cached_gap_info = envelope.get("gap_investigation", {})
-        context_sensitive = int(cached_gap_info.get("target_count", 0)) >= 2
+        context_sensitive = (
+            int(cached_gap_info.get("target_count", 0)) >= 2
+            and cached_gap_info.get("status") not in {"failed", "skipped_state_changed"}
+        )
         if (
             envelope.get("context_fingerprint") != context_fingerprint
             and context_sensitive

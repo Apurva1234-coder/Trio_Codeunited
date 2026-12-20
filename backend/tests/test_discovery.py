@@ -538,6 +538,52 @@ def test_project_specific_capabilities_can_target_their_own_missing_decisions():
     }
 
 
+def test_gap_targets_include_reviewed_registry_pattern_when_candidate_omits_capability():
+    source = "Customers can pay online."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Online payments",
+                "status": "confirmed",
+                "description": "Customers can pay online.",
+                "evidence": [{"quote": "pay online"}],
+            }
+        ]
+    })
+
+    targets = candidate_gap_targets(candidate, source)
+
+    assert targets
+    assert {item["capability_key"] for item in targets} == {"online_payments"}
+    assert all(item["supporting_requirement_titles"] == ["Online payments"] for item in targets)
+
+
+def test_gap_targets_do_not_derive_registry_pattern_from_unverified_or_excluded_claims():
+    source = "I do not want online payments. The checkout should be straightforward."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Online payments",
+                "status": "confirmed",
+                "disposition": "excluded",
+                "evidence": [{"quote": "online payment integration"}],
+            },
+            {
+                "title": "Pay online",
+                "status": "confirmed",
+                "evidence": [{"quote": "This quote is not in the source."}],
+            },
+            {
+                "title": "Online payments",
+                "status": "confirmed",
+                "evidence": [{"quote": "The checkout should be straightforward."}],
+            },
+        ]
+    })
+
+    assert candidate_gap_targets(candidate, source) == []
+
+
 def test_supplemental_merge_does_not_overwrite_first_pass_or_duplicate_candidates():
     initial = AnalysisCandidate.model_validate({
         "requirements": [

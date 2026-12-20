@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.engines import requirement_identity
 from app.models import ProjectCapability, Requirement
-from app.registries.service import CAPABILITY_REGISTRY
+from app.registries.service import CAPABILITY_REGISTRY, capability_keys_for_requirement
 from app.schemas import AnalysisCandidate
 
 MAX_EXPANSION_PASSES = 8
@@ -34,6 +34,15 @@ class ExpansionResult:
     changed_ids: tuple[str, ...]
     active_capabilities: tuple[str, ...]
     truncated: bool = False
+
+
+@dataclass(frozen=True)
+class _GapCapability:
+    key: str
+    registry_key: str | None
+    label: str
+    supporting_requirement_titles: list[str]
+    unresolved_decisions: list[str]
 
 
 def reconcile_project_capability_decisions(db: Session, project_id: str) -> tuple[str, ...]:
@@ -141,14 +150,55 @@ def reconcile_project_capability_decisions(db: Session, project_id: str) -> tupl
     return tuple(sorted(changed))
 
 
-def candidate_gap_targets(candidate: AnalysisCandidate) -> list[dict]:
+def candidate_gap_targets(
+    candidate: AnalysisCandidate, source_text: str | None = None
+) -> list[dict]:
     """Return bounded backend-derived investigation targets, not generated requirements."""
     requirements = {
         requirement_identity(item.title): item for item in candidate.requirements
     }
     definitions = {item.key: item for item in CAPABILITY_REGISTRY.capabilities}
     targets: dict[tuple[str, str], dict] = {}
-    for capability in candidate.capabilities:
+
+    # The first semantic pass can miss a registered capability even when it captured
+    # a clear, evidence-backed requirement. Reuse the same reviewed alias resolver as
+    # architecture discovery, but only derive these supplemental targets from quotes
+    # that are exact substrings of the original source. This avoids sending speculative
+    # or unsupported registry matches to the targeted model pass.
+    capabilities = list(candidate.capabilities)
+    if source_text is not None:
+        existing_registry_keys = {
+            item.registry_key or item.key for item in candidate.capabilities
+        }
+        derived: dict[str, list[str]] = {}
+        for requirement in candidate.requirements:
+            verified_quotes = [
+                evidence.quote.strip()
+                for evidence in requirement.evidence
+                if evidence.quote.strip() and evidence.quote.strip() in source_text
+            ]
+            if not verified_quotes:
+                continue
+            requirement_data = requirement.model_dump(mode="json")
+            requirement_data["evidence"] = [
+                {"quote": quote} for quote in verified_quotes
+            ]
+            for key in capability_keys_for_requirement(requirement_data, evidence_only=True):
+                if key not in existing_registry_keys:
+                    derived.setdefault(key, []).append(requirement.title)
+        for key, supporting_titles in derived.items():
+            definition = definitions[key]
+            capabilities.append(
+                _GapCapability(
+                    key=key,
+                    registry_key=key,
+                    label=definition.label,
+                    supporting_requirement_titles=supporting_titles,
+                    unresolved_decisions=[],
+                )
+            )
+
+    for capability in capabilities:
         registry_key = capability.registry_key or capability.key
         definition = definitions.get(registry_key)
         linked = [
