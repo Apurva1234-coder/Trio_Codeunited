@@ -1,0 +1,150 @@
+{
+  "run_at_utc": "2026-12-20T16:12:53.169308+00:00",
+  "dataset": "docs/evaluation/held_out_projects.json",
+  "held_out": true,
+  "harness_version": "0.16.0",
+  "model": null,
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": "../docs/evaluation/results/run-20261220T152211Z.json",
+  "totals": {
+    "provider_calls": 0,
+    "initial_analysis_provider_requests": 0,
+    "supplemental_provider_requests": 0,
+    "evaluation_case_failures": 12,
+    "mean_latency_ms": null,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 0,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "mobile_sticker",
+      "category": "mobile content creation",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for mobile_sticker in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "clothing_cod_store",
+      "category": "e-commerce",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for clothing_cod_store in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "internal_inventory_approval",
+      "category": "internal business tool",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for internal_inventory_approval in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "offline_audio_desktop",
+      "category": "offline desktop software",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for offline_audio_desktop in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "farm_sensor_monitoring",
+      "category": "agricultural monitoring",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for farm_sensor_monitoring in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "clinic_appointments",
+      "category": "healthcare scheduling",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for clinic_appointments in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "course_learning_portal",
+      "category": "education platform",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for course_learning_portal in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "podcast_editor",
+      "category": "media processing",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for podcast_editor in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "greenhouse_controller",
+      "category": "hardware-integrated system",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for greenhouse_controller in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "marine_acoustics",
+      "category": "marine acoustics unfamiliar domain",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for marine_acoustics in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "team_subscription_service",
+      "category": "SaaS subscription service",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for team_subscription_service in the replay file.",
+      "approaches": []
+    },
+    {
+      "id": "salon_booking",
+      "category": "appointments and bookings",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ValueError: No saved Gemini candidate exists for salon_booking in the replay file.",
+      "approaches": []
+    }
+  ]
+}

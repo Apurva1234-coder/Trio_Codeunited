@@ -37,11 +37,13 @@ def select_question_batch(
         (tuple(sorted(item.get("related_requirement_ids", []))), item.get("internal_intent", "").strip())
         for item in selected
     }
-    covered = {requirement_id for item in selected for requirement_id in item.get("related_requirement_ids", [])}
     for item in generated:
         related = sorted(set(item.get("related_requirement_ids", [])))
         key = (tuple(related), item.get("internal_intent", "").strip())
-        if key in selected_keys or covered.intersection(related):
+        # A cross-requirement question can share an existing decision with a
+        # narrower question while resolving a distinct dependency. Suppress exact
+        # duplicates; do not discard it merely because one linked decision overlaps.
+        if key in selected_keys:
             continue
         # Recalculation has no new semantic wording. Keep the existing contextual
         # question for the same decision while applying the newly computed rank.
@@ -55,7 +57,6 @@ def select_question_batch(
             ) if field in previous}}
         selected.append(item)
         selected_keys.add(key)
-        covered.update(related)
         if len(selected) >= limit:
             break
     return selected

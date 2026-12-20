@@ -91,3 +91,25 @@ def test_refresh_preserves_contextual_wording_for_same_unresolved_decision():
     assert selected[0]['text'] == existing[0]['text']
     assert selected[0]['internal_intent'] == existing[0]['internal_intent']
     assert selected[0]['priority'] == 'high'
+
+
+def test_distinct_cross_requirement_question_survives_shared_decision_overlap():
+    generated = [
+        {
+            "text": "Should orders be confirmed automatically?",
+            "internal_intent": "Order confirmation method",
+            "related_requirement_ids": ["confirmation"],
+            "priority": "high",
+        },
+        {
+            "text": "Should the selected pickup date be held when the order request is submitted, or only after confirmation?",
+            "internal_intent": "Pickup date reservation timing",
+            "related_requirement_ids": ["confirmation", "pickup-date", "reservation-timing"],
+            "priority": "high",
+        },
+    ]
+
+    selected = select_question_batch(generated)
+
+    assert len(selected) == 2
+    assert "held when the order request" in selected[1]["text"]

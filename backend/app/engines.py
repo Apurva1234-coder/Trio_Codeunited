@@ -120,13 +120,9 @@ def verify_requirements(
     accepted: dict[str, dict] = {}
     rejected: list[dict] = []
     for item in candidate.requirements:
-        identity_key = requirement_identity(item.title)
-        if not identity_key:
-            rejected.append(
-                {"title": item.title, "reason": "The requirement has no usable identity."}
-            )
-            continue
-
+        title = item.title.strip()
+        description = item.description.strip()
+        kind = item.kind
         evidence = []
         rejected_quotes = []
         if item.status.value != "missing":
@@ -154,12 +150,69 @@ def verify_requirements(
                 )
                 continue
 
-        disposition, semantic_note = infer_disposition(item.title, source_text, item.disposition)
+        resource_availability = re.compile(
+            r"\b(?:already have|have|own|available|existing)\s+(?:a\s+|an\s+|the\s+)?"
+            r"(?P<resources>[^.!?\n]{1,100}?)\s*[.!?]",
+            re.IGNORECASE,
+        )
+        explicit_asset_use = re.compile(
+            r"\b(?:use|display|place|incorporate|include|feature)\b.{0,80}"
+            r"\b(logo|mascot|asset|photo|image|picture|file|material)s?\b",
+            re.IGNORECASE,
+        )
+        availability_match = next(
+            (
+                resource_availability.search(record["quote"])
+                for record in evidence
+                if resource_availability.search(record["quote"])
+                and re.search(
+                    r"\b(logo|mascot|asset|photo|image|picture|file|material|template|document)\b",
+                    record["quote"],
+                    re.IGNORECASE,
+                )
+            ),
+            None,
+        )
+        confirmed_asset_availability = bool(
+            availability_match
+            and not any(explicit_asset_use.search(sentence) for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text))
+        )
+        if (
+            confirmed_asset_availability
+        ):
+            resources = " ".join(availability_match.group("resources").split()).strip(" ,")
+            original_title = title
+            title = f"Existing {resources} available"
+            description = f"The client already has {resources.casefold()}."
+            kind = "requirement"
+            status = "confirmed"
+            disposition = "included"
+            semantic_note = ""
+            rejected.append({
+                "title": original_title,
+                "reason": (
+                    "The source confirms that the assets exist but does not ask for them to be used. "
+                    "Recorded their availability as a fact and left intended use for client clarification."
+                ),
+            })
+
+        identity_key = requirement_identity(title)
+        if not identity_key:
+            rejected.append(
+                {"title": item.title, "reason": "The requirement has no usable identity."}
+            )
+            continue
+
+        disposition, semantic_note = infer_disposition(title, source_text, item.disposition)
         status = item.status.value
+        if confirmed_asset_availability:
+            disposition = "included"
+            status = "confirmed"
+            semantic_note = ""
         if disposition == "conflicting" or disposition == "uncertain" and status == "confirmed":
             status = "unclear"
         evidence_text = " ".join(
-            [item.title, item.description]
+            [title, description]
             + [citation.quote for citation in item.evidence]
         ).casefold()
         if status == "confirmed" and any(
@@ -170,9 +223,18 @@ def verify_requirements(
                 "The client stated a general quality preference, but its observable behavior "
                 "or acceptance criteria are not yet defined."
             )
+        importance = item.importance
+        if status == "unclear" and (
+            any(phrase in evidence_text for phrase in VAGUE_QUALITY_PHRASES)
+            or re.search(
+                r"\b(simple|easy|ease of use|user friendly|intuitive|straightforward)\b",
+                evidence_text,
+            )
+        ):
+            importance = "medium"
 
         canonical_value = item.canonical_value if status == "confirmed" else None
-        if item.kind != "decision":
+        if kind != "decision":
             canonical_value = None
         elif canonical_value is not None:
             quote_text = " ".join(record["quote"] for record in evidence).casefold()
@@ -190,14 +252,14 @@ def verify_requirements(
 
         row = {
             "identity_key": identity_key,
-            "title": item.title.strip(),
-            "description": item.description.strip(),
+            "title": title,
+            "description": description,
             "category": item.category.strip().lower() or "general",
             "status": status,
-            "kind": item.kind,
+            "kind": kind,
             "canonical_value": canonical_value,
-            "importance": item.importance
-            if item.importance in {"low", "medium", "high", "critical"}
+            "importance": importance
+            if importance in {"low", "medium", "high", "critical"}
             else "medium",
             "decision_owner": item.decision_owner
             if item.decision_owner in {"client", "developer", "joint", "external_stakeholder"}
@@ -243,6 +305,52 @@ def verify_requirements(
     ordered = sorted(
         accepted.values(), key=lambda r: (r["status"] != "confirmed", r["title"].casefold())
     )
+    resource_availability = re.compile(
+        r"\b(?:already have|have|own|available|existing)\s+(?:a\s+|an\s+|the\s+)?"
+        r"(?P<resources>[^.!?\n]{1,100}?)\s*[.!?]",
+        re.IGNORECASE,
+    )
+    explicit_asset_use = re.compile(
+        r"\b(?:use|display|place|incorporate|include|feature)\b.{0,80}"
+        r"\b(logo|mascot|asset|photo|image|picture|file|material)s?\b",
+        re.IGNORECASE,
+    )
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text):
+        availability = resource_availability.search(sentence)
+        if not availability or not re.search(
+            r"\b(logo|mascot|asset|photo|image|picture|file|material)\b",
+            availability.group("resources"), re.IGNORECASE,
+        ) or explicit_asset_use.search(sentence):
+            continue
+        resources = " ".join(availability.group("resources").split()).strip(" ,")
+        identity = requirement_identity(f"{resources} intended use")
+        if any(
+            identity == item["identity_key"]
+            or (
+                item["status"] in {"missing", "unclear"}
+                and re.search(r"\b(use|usage|placement|display|appear|incorporate)\b", f"{item['title']} {item['description']}", re.IGNORECASE)
+                and re.search(r"\b(logo|mascot|asset|photo|image|picture|file|material)\b", f"{item['title']} {item['description']}", re.IGNORECASE)
+            )
+            for item in ordered
+        ):
+            continue
+        ordered.append({
+            "identity_key": identity,
+            "title": f"{resources.title()} intended use",
+            "description": f"Clarify whether and where the existing {resources.casefold()} should be used.",
+            "category": "project_specific_decision",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": None,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source confirms that the resource exists but does not establish its intended use.",
+            "origin": "ai",
+            "disposition": "uncertain",
+            "review_state": "clear",
+            "parent_goal_id": None,
+        })
     return ordered, rejected
 
 
@@ -312,7 +420,10 @@ def build_questions(
             "id": identifier,
             "text": text.strip(),
             "why_it_matters": why.strip(),
-            "priority": ranked if ranked in {"low", "medium", "high", "critical"} else "medium",
+            "priority": (
+                "medium" if text.casefold().startswith("which task should be easiest for ")
+                else ranked if ranked in {"low", "medium", "high", "critical"} else "medium"
+            ),
             "related_requirement_ids": ids,
             "related_identity_keys": [r["identity_key"] for r in related],
             "internal_intent": intent,
@@ -325,9 +436,9 @@ def build_questions(
         related = []
         for title in item.related_titles:
             requirement_id = candidate_to_requirement.get(requirement_identity(title))
-            requirement = id_to_requirement.get(requirement_id) or title_to_requirement.get(
-                title.casefold()
-            )
+            mapped = id_to_requirement.get(requirement_id)
+            exact = title_to_requirement.get(title.casefold())
+            requirement = mapped if mapped and mapped["identity_key"] in unresolved else exact
             if requirement and requirement["identity_key"] in unresolved:
                 related.append(requirement)
         if not related:
@@ -378,10 +489,16 @@ def build_questions(
         text = template.get(
             "text",
             title if semantic_decision and title.rstrip().endswith("?") else (
-                exception_question if workflow_exception else f"What should be included in {title.lower()}?"
+                exception_question if workflow_exception else (
+                    f"Where, if anywhere, would you like the existing {title.removesuffix(' intended use').casefold()} to be used?"
+                    if title.casefold().endswith(" intended use")
+                    else f"What should be included in {title.lower()}?"
+                )
             ),
         )
         why = template.get("why_it_matters") or (
+            "This keeps an available resource from becoming an assumed design requirement."
+            if title.casefold().endswith(" intended use") else
             "This is an exception in a reviewed user journey; the expected response is still undecided."
             if workflow_exception else "This decision is still unresolved in the project request."
         )

@@ -1,3 +1,4 @@
+import re
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import select
@@ -19,7 +20,7 @@ from app.registries.service import (
     COMPONENT_REGISTRY,
     capabilities_for_requirements,
 )
-from app.schemas import AnalysisCandidate
+from app.schemas import AnalysisCandidate, ArchitectureComponentCandidate
 
 
 def _edge_key(edge: dict) -> tuple:
@@ -196,6 +197,62 @@ def verify_architecture_candidates(
             "dependencies": [],
             "review_issues": component_issues,
         }
+
+    # A source-backed staff maintenance responsibility is enough to propose a
+    # reviewable content-management component even when Gemini omits one.
+    maintenance_pattern = re.compile(
+        r"\b(manager|staff|administrator|employee|owner)\b.{0,70}"
+        r"\b(updates?|maintains?|manages?|edits?|replaces?)\b.{0,70}"
+        r"\b(photo|image|picture|content|catalog|file|material)s?\b",
+        re.IGNORECASE,
+    )
+    if not any(
+        re.search(r"\b(content|photo|image)\b", f"{item['label']} {item['description']}", re.IGNORECASE)
+        and re.search(r"\b(manage|maintain|update|edit)\b", item["description"], re.IGNORECASE)
+        for item in accepted.values()
+    ):
+        for requirement in candidate.requirements:
+            if requirement.status.value != "confirmed" or requirement.disposition != "included":
+                continue
+            requirement_id = candidate_to_requirement.get(requirement_identity(requirement.title))
+            if not requirement_id:
+                continue
+            citation = next((
+                evidence for evidence in requirement.evidence
+                if evidence.quote.strip() in source_text and maintenance_pattern.search(
+                    f"{requirement.title} {requirement.description} {evidence.quote}"
+                )
+            ), None)
+            if citation is None:
+                continue
+            raw = ArchitectureComponentCandidate(
+                key="project_content_management",
+                label="Content management",
+                description="Allow designated staff to update the project content and materials named in the client request.",
+                category="application_service",
+                supporting_requirement_titles=[requirement.title],
+                evidence=[{"quote": citation.quote.strip()}],
+            )
+            offset = source_text.find(citation.quote.strip())
+            accepted[raw.key] = {
+                "key": raw.key,
+                "label": raw.label,
+                "description": raw.description,
+                "category": raw.category,
+                "requirement_ids": [requirement_id],
+                "required_decision_ids": [],
+                "evidence": [{
+                    "source_id": source_id,
+                    "quote": citation.quote.strip(),
+                    "start_offset": offset,
+                    "end_offset": offset + len(citation.quote.strip()),
+                    "verified": True,
+                }],
+                "dependencies": [],
+                "review_issues": [],
+            }
+            raw_by_key[raw.key] = raw
+            break
 
     # Candidate-to-candidate prerequisite cycles are not persisted. Keep the component
     # suggestions themselves available for human review.
@@ -513,7 +570,41 @@ def resolve_project_architecture(
                 row.category = definition.category
     custom_rows: dict[str, ArchitectureComponent] = {}
     refreshed_custom_ids: set[str] = set()
-    for candidate in component_candidates or []:
+    reviewable_component_candidates = list(component_candidates or [])
+    existing_candidate_keys = {item.get("key") for item in reviewable_component_candidates}
+    for capability in semantic_by_key.values():
+        capability_key = capability.get("key", "")
+        capability_tokens = set(requirement_identity(capability_key).split()) - {"project"}
+        requirement_ids = sorted(
+            set(capability.get("requirement_ids", [])) & active_requirement_ids
+        )
+        represented_by_proposal = any(
+            len(capability_tokens.intersection(
+                set(requirement_identity(" ".join(str(item.get(field, "")) for field in (
+                    "key", "label", "description"
+                ))).split())
+            )) >= 2
+            for item in reviewable_component_candidates
+        )
+        if (
+            not capability_key.startswith("project_")
+            or capability.get("provenance") not in {"ai_explicit", "ai_inferred"}
+            or capability.get("review_state") == "rejected"
+            or not requirement_ids
+            or capability_key in existing_candidate_keys
+            or represented_by_proposal
+        ):
+            continue
+        reviewable_component_candidates.append({
+            "key": f"capability_{capability_key}",
+            "label": capability.get("label") or capability_key.replace("_", " ").title(),
+            "description": capability.get("description") or "Project-specific behavior supported by client requirements.",
+            "category": "application_service",
+            "requirement_ids": requirement_ids,
+            "evidence": capability.get("evidence", []),
+            "review_issues": [],
+        })
+    for candidate in reviewable_component_candidates:
         key = f"custom_{candidate['key']}"
         row = existing_components.get(key)
         if row is None:

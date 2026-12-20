@@ -5,7 +5,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.database import Base
-from app.engines import build_questions
+from app.engines import build_questions, verify_requirements
 from app.models import Project, ProjectCapability, Requirement
 from app.registries.schemas import ActivationCondition
 from app.registries.service import QUESTION_TEMPLATE_REGISTRY
@@ -13,7 +13,14 @@ from app.schemas import AnalysisCandidate
 from app.services.architecture import project_graph, resolve_project_architecture
 from app.services.discovery import (
     _condition_value,
+    add_material_decision_questions,
+    add_requirement_input_and_availability_questions,
+    add_source_backed_responsibility_facts,
+    add_time_selection_confirmation_dependency,
+    assign_implementation_decision_owners,
     candidate_gap_targets,
+    contextualize_quality_questions,
+    contextualize_question_batch,
     expand_capability_requirements,
     merge_supplemental_candidate,
     reconcile_project_capability_decisions,
@@ -500,8 +507,9 @@ def test_gap_targets_are_derived_from_capability_patterns_and_exclusions():
     targets = candidate_gap_targets(candidate)
 
     assert targets
-    assert all(target["capability_key"] == "recurring_billing" for target in targets)
-    assert all(target["reason"].startswith("The Recurring billing capability") for target in targets)
+    capability_targets = [target for target in targets if target["capability_key"]]
+    assert all(target["capability_key"] == "recurring_billing" for target in capability_targets)
+    assert all(target["reason"].startswith("The Recurring billing capability") for target in capability_targets)
     assert any(target["missing_decision_identity"] for target in targets)
 
 
@@ -531,9 +539,10 @@ def test_project_specific_capabilities_can_target_their_own_missing_decisions():
 
     targets = candidate_gap_targets(candidate)
 
-    assert len(targets) == 2
-    assert all(target["dimension"] == "project_specific_decision" for target in targets)
-    assert {target["missing_decision_identity"] for target in targets} == {
+    capability_targets = [target for target in targets if target["capability_key"]]
+    assert len(capability_targets) == 2
+    assert all(target["dimension"] == "project_specific_decision" for target in capability_targets)
+    assert {target["missing_decision_identity"] for target in capability_targets} == {
         "compatibility information source",
         "unsafe combination warning behavior",
     }
@@ -555,8 +564,9 @@ def test_gap_targets_include_reviewed_registry_pattern_when_candidate_omits_capa
     targets = candidate_gap_targets(candidate, source)
 
     assert targets
-    assert {item["capability_key"] for item in targets} == {"online_payments"}
-    assert all(item["supporting_requirement_titles"] == ["Online payments"] for item in targets)
+    capability_targets = [item for item in targets if item["capability_key"]]
+    assert {item["capability_key"] for item in capability_targets} == {"online_payments"}
+    assert all(item["supporting_requirement_titles"] == ["Online payments"] for item in capability_targets)
 
 
 def test_gap_targets_do_not_derive_registry_pattern_from_unverified_or_excluded_claims():
@@ -608,11 +618,13 @@ def test_unmapped_high_impact_coverage_gaps_are_investigated_without_becoming_re
 
     targets = candidate_gap_targets(candidate, "Users should edit images.")
 
-    assert {item["dimension"] for item in targets} == {
-        "exceptions", "state_transitions", "acceptance_criteria"
-    }
+    assert {item["dimension"] for item in targets} == {"contextual_breadth", "requirement_depth"}
+    assert "business rules and constraints" in targets[0]["requirement_investigation"]["dimensions"]
     assert all(item["missing_decision_identity"] is None for item in targets)
-    assert all("do not create a feature or question" in item["reason"] for item in targets)
+    assert all(
+        "do not create a feature or question" in item["reason"]
+        for item in targets if item["capability_key"]
+    )
 
 
 def test_workflow_details_remove_covered_dimensions_from_gap_investigation():
@@ -650,7 +662,8 @@ def test_workflow_details_remove_covered_dimensions_from_gap_investigation():
 
     targets = candidate_gap_targets(candidate, "Users should edit images.")
 
-    assert {item["dimension"] for item in targets} == {"state_transitions"}
+    assert {item["dimension"] for item in targets} == {"contextual_breadth", "requirement_depth"}
+    assert "dependencies on other requirements or decisions" in targets[0]["requirement_investigation"]["dimensions"]
 
 
 def test_gap_investigation_skips_semantic_capability_without_source_backed_support():
@@ -739,6 +752,219 @@ def test_supplemental_merge_does_not_overwrite_first_pass_or_duplicate_candidate
     assert len(merged.requirements) == 2
     assert merged.requirements[0].description == "Manual corrections."
     assert merged.requirements[1].title == "Correction approval"
+
+
+def test_supplemental_merge_replaces_generic_question_for_same_decision():
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Order confirmation method",
+            "status": "unclear",
+            "kind": "decision",
+        }],
+        "questions": [{
+            "text": "How should orders be confirmed?",
+            "internal_intent": "Confirm whether bakery staff need to review each order",
+            "related_titles": ["Order confirmation method", "Pickup date selection"],
+        }]
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "questions": [{
+            "text": "Should a custom cake request reserve the pickup date immediately, or only after the bakery accepts the order?",
+            "internal_intent": "Clarify order confirmation workflow",
+            "related_titles": ["Order confirmation method"],
+            "priority": "high",
+            "why_it_matters": "This determines whether a requested date is held before staff accept the order.",
+        }]
+    })
+
+    merged = merge_supplemental_candidate(initial, supplemental)
+
+    assert len(merged.questions) == 1
+    assert "reserve the pickup date" in merged.questions[0].text
+    assert merged.questions[0].related_titles == [
+        "Order confirmation method", "Pickup date selection"
+    ]
+
+
+def test_supplemental_merge_repairs_goal_evidence_without_duplicating_goal():
+    initial = AnalysisCandidate.model_validate({
+        "goals": [{
+            "key": "custom_order_requests",
+            "description": "Enable customers to request custom cake orders.",
+            "goal_type": "user",
+            "evidence": [],
+        }]
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "goals": [{
+            "key": "request_custom_cakes",
+            "description": "Enable customers to request custom cake orders.",
+            "goal_type": "user",
+            "evidence": [{"quote": "request custom orders"}],
+        }]
+    })
+
+    merged = merge_supplemental_candidate(
+        initial, supplemental, "Customers can request custom orders."
+    )
+
+    assert len(merged.goals) == 1
+    assert merged.goals[0].key == "custom_order_requests"
+    assert merged.goals[0].evidence[0].quote == "request custom orders"
+
+
+def test_supplemental_merge_enriches_existing_workflow_without_changing_its_key():
+    initial = AnalysisCandidate.model_validate({
+        "workflows": [{
+            "key": "custom_order_request",
+            "actor": "Customer",
+            "goal": "Request a custom cake",
+            "steps": ["Submit a custom cake request"],
+            "related_requirement_titles": ["Custom order requests"],
+            "evidence": [{"quote": "request custom orders"}],
+        }]
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "workflows": [{
+            "key": "custom_order_request",
+            "actor": "Customer",
+            "goal": "Request a custom cake",
+            "required_information": ["Cake size", "Flavor", "Pickup date"],
+            "steps": ["Choose a pickup date", "Submit a custom cake request"],
+            "business_rules": ["Pickup date availability needs to be checked"],
+            "state_transitions": ["Request remains pending until bakery confirmation"],
+            "related_requirement_titles": ["Custom order requests", "Pickup date selection"],
+            "evidence": [{"quote": "Customers should choose a pickup date"}],
+        }]
+    })
+
+    merged = merge_supplemental_candidate(
+        initial,
+        supplemental,
+        "Customers can request custom orders. Customers should choose a pickup date.",
+    )
+
+    assert len(merged.workflows) == 1
+    workflow = merged.workflows[0]
+    assert workflow.key == "custom_order_request"
+    assert workflow.required_information == ["Cake size", "Flavor", "Pickup date"]
+    assert workflow.related_requirement_titles == ["Custom order requests", "Pickup date selection"]
+    assert {item.quote for item in workflow.evidence} == {
+        "request custom orders", "Customers should choose a pickup date"
+    }
+
+
+def test_quality_question_uses_only_source_supported_activities():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Browse Cakes", "status": "confirmed", "evidence": [{"quote": "browse cakes"}]},
+            {"title": "Request Custom Orders", "status": "confirmed", "evidence": [{"quote": "request custom orders"}]},
+            {"title": "Pickup Date Selection", "status": "confirmed", "evidence": [{"quote": "choose a pickup date"}]},
+            {"title": "Simple Design Preference", "status": "unclear", "kind": "decision"},
+        ],
+        "questions": [{
+            "text": "What should feel especially simple for people to do in the app?",
+            "internal_intent": "Identify which user task should feel especially simple.",
+            "related_titles": ["Simple Design Preference"],
+        }],
+    })
+
+    contextualized = contextualize_quality_questions(
+        candidate,
+        "People can browse cakes, request custom orders, and choose a pickup date. Keep the design simple.",
+    )
+
+    question = contextualized.questions[0]
+    assert "browse cakes" in question.text.casefold()
+    assert "request custom orders" in question.text.casefold()
+    assert "choose pickup date" in question.text.casefold()
+    assert question.text.index("Browse Cakes") < question.text.index("Request Custom Orders")
+    assert question.text.index("Request Custom Orders") < question.text.index("Choose pickup date")
+    assert question.question_type == "single_choice"
+    assert question.priority == "medium"
+    assert len(question.options) == 4
+    assert question.options[-1]["value"] == "undecided"
+
+
+def test_quality_question_uses_actions_from_combined_requirement_evidence():
+    source = (
+        "People can browse cakes and request custom orders. Customers choose a pickup date. "
+        "Keep the design simple and easy to use."
+    )
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Website for browsing and custom orders", "status": "confirmed",
+             "evidence": [{"quote": "People can browse cakes and request custom orders."}]},
+            {"title": "Pickup date selection", "status": "confirmed",
+             "evidence": [{"quote": "Customers choose a pickup date."}]},
+            {"title": "Design preferences", "status": "unclear", "kind": "decision",
+             "evidence": [{"quote": "Keep the design simple and easy to use."}]},
+        ],
+        "questions": [{
+            "text": "What should feel especially simple for people to do in the app?",
+            "internal_intent": "Identify a priority customer task.",
+            "related_titles": ["Design preferences"],
+        }],
+    })
+
+    revised = contextualize_quality_questions(candidate, source)
+
+    question = revised.questions[0]
+    assert "browse cakes" in question.text.casefold()
+    assert "request custom orders" in question.text.casefold()
+    assert "choose pickup date" in question.text.casefold()
+    assert question.priority == "medium"
+
+
+def test_source_backed_responsibility_facts_keep_client_and_manager_roles_distinct():
+    source = "I’ll provide cake photos, but my manager will update them."
+    candidate = AnalysisCandidate.model_validate({"requirements": []})
+
+    revised = add_source_backed_responsibility_facts(candidate, source)
+
+    facts = {item.title: item for item in revised.requirements}
+    assert "Client provides cake photos" in facts
+    assert "Manager updates cake photos" in facts
+    assert facts["Client provides cake photos"].evidence[0].quote == source
+    assert facts["Manager updates cake photos"].evidence[0].quote == source
+
+
+def test_generated_quality_question_batch_is_contextualized_after_registry_slots():
+    candidate = AnalysisCandidate.model_validate({"requirements": []})
+    requirements = [
+        {"id": "browse", "title": "Browse Cakes", "status": "confirmed", "disposition": "included", "evidence": [{"quote": "browse cakes"}]},
+        {"id": "order", "title": "Request Custom Orders", "status": "confirmed", "disposition": "included", "evidence": [{"quote": "request custom orders"}]},
+        {"id": "pickup", "title": "Pickup Date Selection", "status": "confirmed", "disposition": "included", "evidence": [{"quote": "choose a pickup date"}]},
+        {"id": "simple", "title": "Design preferences", "status": "unclear", "disposition": "uncertain", "evidence": [{"quote": "Keep the design simple"}]},
+    ]
+    questions = [{
+        "id": "simple-question",
+        "text": "What should feel especially simple for people to do in the app?",
+        "why_it_matters": "A simple design helps users.",
+        "priority": "high",
+        "related_requirement_ids": ["simple"],
+        "related_identity_keys": ["design preference"],
+        "internal_intent": "Identify which task should feel especially simple.",
+        "question_type": "short_text",
+        "options": [],
+        "help_text": "",
+    }]
+
+    contextualized = contextualize_question_batch(
+        candidate,
+        questions,
+        requirements,
+        "People can browse cakes, request custom orders, and choose a pickup date. Keep the design simple.",
+    )
+
+    assert "Browse Cakes" in contextualized[0]["text"]
+    assert contextualized[0]["related_requirement_ids"] == [
+        "simple", "browse", "order", "pickup"
+    ]
+    assert contextualized[0]["question_type"] == "single_choice"
+    assert contextualized[0]["options"][-1] == {
+        "label": "I’m not sure yet", "value": "undecided"
+    }
 
 
 def test_supplemental_capability_collision_merges_support_without_duplicate_key():
@@ -1267,7 +1493,11 @@ def test_unfamiliar_capability_gets_depth_targets_without_registry_definition():
         'capabilities': [{'key': 'sediment_analysis', 'label': 'Sediment analysis', 'description': 'Interpret measured sediment layers.', 'supporting_requirement_titles': ['Analyze sediment layers'], 'evidence': [{'quote': 'analyze sediment layers'}]}],
     })
     targets = candidate_gap_targets(candidate, 'Scientists analyze sediment layers.')
-    assert {item['dimension'] for item in targets} == {'business_rules', 'acceptance_criteria'}
+    assert [item['dimension'] for item in targets] == ['contextual_breadth', 'requirement_depth']
+    investigation = targets[0]['requirement_investigation']
+    assert 'information the actor must provide' in investigation['dimensions']
+    assert 'dependencies on other requirements or decisions' in investigation['dimensions']
+    assert 'specific client question' in investigation['output_instruction']
 
 
 def test_sparse_supported_extraction_gets_breadth_check_without_inventing_requirements():
@@ -1276,7 +1506,8 @@ def test_sparse_supported_extraction_gets_breadth_check_without_inventing_requir
         'evidence': [{'quote': 'publish exhibition information'}],
     }]})
     targets = candidate_gap_targets(candidate, 'The museum wants to publish exhibition information.')
-    assert [item['dimension'] for item in targets] == ['contextual_breadth']
+    assert [item['dimension'] for item in targets] == ['contextual_breadth', 'requirement_depth']
+    assert targets[1]['requirement_investigation']['focus_requirement'] == 'Public exhibition information'
     assert len(candidate.requirements) == 1
 
 
@@ -1286,6 +1517,408 @@ def test_unverified_first_pass_has_explicit_bounded_evidence_recovery_target():
     }]})
     targets = candidate_gap_targets(candidate, 'A bakery needs a website to show its cakes.')
     assert [t['dimension'] for t in targets] == ['source_validation']
+
+
+def test_requirement_investigation_target_flags_source_stated_material_responsibilities():
+    source = "I will provide cake photos, but the manager will update them. I already have a logo and mascot."
+    targets = candidate_gap_targets(AnalysisCandidate(), source)
+
+    assert len(targets) == 1
+    investigation = targets[0]["requirement_investigation"]
+    assert investigation["responsibility_source_excerpts"] == [
+        "I will provide cake photos, but the manager will update them."
+    ]
+    assert "supplies the initial material" in investigation["responsibility_check"]
+    assert investigation["existing_resource_source_excerpts"] == ["I already have a logo and mascot."]
+    assert "does not establish" in investigation["resource_check"]
+
+
+def test_composite_evidence_does_not_make_a_separate_confirmed_requirement_unsupported():
+    source = "Customers should choose a pickup date, though I’m not sure whether orders should be confirmed automatically."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Pickup date selection",
+                "status": "confirmed",
+                "evidence": [{"quote": source}],
+            },
+            {
+                "title": "Order confirmation mechanism",
+                "status": "unclear",
+                "kind": "decision",
+                "evidence": [{"quote": source}],
+            },
+        ]
+    })
+
+    targets = candidate_gap_targets(candidate, source)
+
+    assert all(target["dimension"] != "source_validation" for target in targets)
+    assert any(
+        "Pickup date selection"
+        in target.get("requirement_investigation", {}).get("examine_each", [])
+        for target in targets
+    )
+
+
+def test_co_stated_time_selection_and_confirmation_adds_reviewable_dependency_question():
+    source = (
+        "Customers should choose a pickup date, though I’m not sure whether orders "
+        "should be confirmed automatically."
+    )
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Pickup date selection",
+                "status": "confirmed",
+                "evidence": [{"quote": "Customers should choose a pickup date"}],
+            },
+            {
+                "title": "Order confirmation method",
+                "status": "unclear",
+                "kind": "decision",
+                "evidence": [{"quote": "orders should be confirmed automatically"}],
+            },
+        ],
+        "questions": [{
+            "text": "Should orders be confirmed automatically?",
+            "internal_intent": "Clarify order confirmation method.",
+            "related_titles": ["Order confirmation method"],
+        }],
+    })
+
+    revised = add_time_selection_confirmation_dependency(candidate, source)
+
+    assert len(revised.requirements) == 3
+    assert revised.requirements[-1].title.casefold() == "pickup date reservation timing"
+    assert "selected pickup date" in revised.questions[-1].text
+    assert "held when the order request is submitted" in revised.questions[-1].text
+    assert revised.questions[-1].related_titles == [
+        "Pickup date selection", "Order confirmation method", "Pickup Date reservation timing"
+    ]
+    repeated = add_time_selection_confirmation_dependency(revised, source)
+    assert len(repeated.questions) == len(revised.questions)
+
+
+def test_time_selection_dependency_is_not_added_when_source_decisions_are_separate():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Choose an appointment time", "status": "confirmed", "evidence": [{"quote": "choose an appointment time"}]},
+            {"title": "Order confirmation", "status": "unclear", "kind": "decision", "evidence": [{"quote": "orders may need confirmation"}]},
+        ]
+    })
+    source = "Customers choose an appointment time. Separately, orders may need confirmation."
+
+    revised = add_time_selection_confirmation_dependency(candidate, source)
+
+    assert len(revised.requirements) == 2
+
+
+def test_material_decision_questions_are_evidence_linked_and_repeatable():
+    cases = [
+        (
+            "Customers can book a table for dinner.",
+            "Table bookings",
+            "booking allow for",
+        ),
+        (
+            "Managers review and approve stock adjustments.",
+            "Stock adjustment approval",
+            "rejects it",
+        ),
+        (
+            "The research workspace lets colleagues mention one another in notes.",
+            "Colleague mentions in research notes",
+            "notify them",
+        ),
+        (
+            "Two temperature probes can disagree in the incubator.",
+            "Temperature probe disagreement",
+            "count as a disagreement",
+        ),
+    ]
+    for source, title, expected_question in cases:
+        candidate = AnalysisCandidate.model_validate({
+            "requirements": [{
+                "title": title,
+                "status": "confirmed",
+                "evidence": [{"quote": source}],
+            }],
+        })
+
+        revised = add_material_decision_questions(candidate, source)
+        repeated = add_material_decision_questions(revised, source)
+
+        assert any(expected_question in question.text for question in revised.questions)
+        assert len(repeated.questions) == len(revised.questions)
+        decision = next(item for item in revised.requirements if item.status == "missing")
+        assert decision.evidence == []
+        assert decision.kind == "decision"
+        assert title in revised.questions[-1].related_titles
+
+
+def test_material_decision_question_is_suppressed_when_source_answers_it():
+    source = "Customers book a table and enter the party size and preferred time."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Table bookings",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }],
+    })
+
+    revised = add_material_decision_questions(candidate, source)
+
+    assert not any("party size" in question.text.casefold() for question in revised.questions)
+
+
+def test_material_decision_fallback_deduplicates_equivalent_model_question():
+    source = "Managers review and approve stock adjustments."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Stock adjustment approval",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }],
+        "questions": [{
+            "text": "What happens if a manager rejects the requested adjustment?",
+            "internal_intent": "Clarify rejected approval behavior.",
+        }],
+    })
+
+    revised = add_material_decision_questions(candidate, source)
+
+    assert len(revised.questions) == 1
+    assert len(revised.requirements) == 1
+
+
+def test_requirement_investigation_adds_request_inputs_and_date_availability_decisions():
+    source = "Customers request custom orders and choose a pickup date."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Custom order requests",
+                "status": "confirmed",
+                "evidence": [{"quote": "request custom orders"}],
+            },
+            {
+                "title": "Pickup date selection",
+                "status": "confirmed",
+                "evidence": [{"quote": "choose a pickup date"}],
+            },
+        ]
+    })
+
+    revised = add_requirement_input_and_availability_questions(candidate, source)
+
+    assert len(revised.requirements) == 4
+    assert any("information requirements" in item.title.casefold() for item in revised.requirements)
+    assert any("availability rules" in item.title.casefold() for item in revised.requirements)
+    assert any("information should customers provide" in item.text for item in revised.questions)
+    assert any("which pickup date options are available" in item.text.casefold() for item in revised.questions)
+
+
+def test_requirement_investigation_does_not_duplicate_existing_order_detail_question():
+    source = "Customers can request custom orders."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Browse cakes and request custom orders",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }, {
+            "title": "Custom cake specifications",
+            "status": "missing",
+            "kind": "decision",
+        }],
+        "questions": [{
+            "text": "What specific details or fields should customers provide when submitting a custom cake request?",
+            "related_titles": ["Custom cake specifications"],
+        }],
+    })
+
+    revised = add_requirement_input_and_availability_questions(candidate, source)
+
+    assert len(revised.questions) == 1
+    assert len(revised.requirements) == 2
+
+
+def test_existing_resource_availability_produces_optional_use_question_not_a_requirement():
+    source = "I already have a logo and fox mascot."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Existing logo and fox mascot",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }]
+    })
+
+    revised = add_requirement_input_and_availability_questions(candidate, source)
+
+    assert revised.requirements[0].status == "confirmed"
+    assert revised.requirements[1].status == "missing"
+    assert revised.requirements[1].title.casefold() == "logo and fox mascot intended use"
+    assert revised.questions[0].text == (
+        "Where, if anywhere, would you like the existing logo and fox mascot to be used?"
+    )
+
+
+def test_existing_resource_question_is_reworded_and_linked_to_decision():
+    source = "I already have a logo and fox mascot."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Existing logo and fox mascot",
+                "status": "confirmed",
+                "evidence": [{"quote": source}],
+            },
+            {
+                "title": "Brand asset placement",
+                "status": "missing",
+                "kind": "decision",
+            },
+        ],
+        "questions": [{
+            "text": "What should be included in existing logo and fox mascot available?",
+            "internal_intent": "Clarify brand use.",
+            "related_titles": ["Brand asset placement"],
+        }],
+    })
+
+    revised = add_requirement_input_and_availability_questions(candidate, source)
+
+    assert len(revised.questions) == 1
+    assert revised.questions[0].text == (
+        "Where, if anywhere, would you like the existing logo and fox mascot to be used?"
+    )
+    assert "Existing logo and fox mascot" in revised.questions[0].related_titles
+    assert "Brand asset placement" in revised.questions[0].related_titles
+
+
+def test_confirmed_asset_use_inference_is_reconciled_as_asset_availability_fact():
+    source = "I already have a logo and fox mascot."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Use existing brand assets",
+            "description": "Incorporate the logo and fox mascot into the design.",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }]
+    })
+
+    accepted, review = verify_requirements(candidate, "source-1", source)
+
+    fact = next(item for item in accepted if item["title"] == "Existing logo and fox mascot available")
+    assert fact["status"] == "confirmed"
+    assert "incorporate" not in fact["description"].casefold()
+    assert any("does not ask for them to be used" in item["reason"] for item in review)
+
+
+def test_unclear_asset_availability_is_confirmed_as_fact_and_usage_stays_unresolved():
+    source = "I already have a logo and fox mascot."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Existing logo and fox mascot available",
+            "description": "Existing logo and mascot availability.",
+            "status": "unclear",
+            "evidence": [{"quote": source}],
+        }]
+    })
+
+    accepted, _ = verify_requirements(candidate, "source-1", source)
+
+    fact = next(item for item in accepted if item["title"] == "Existing logo and fox mascot available")
+    decision = next(item for item in accepted if item["title"].casefold().endswith("intended use"))
+    assert fact["status"] == "confirmed"
+    assert fact["kind"] == "requirement"
+    assert decision["status"] == "missing"
+    assert decision["evidence"] == []
+    generated = build_questions(candidate, accepted)
+    assert any(
+        question["text"] == "Where, if anywhere, would you like the existing logo and fox mascot to be used?"
+        for question in generated
+    )
+
+
+def test_asset_question_keeps_unresolved_link_when_old_interpretation_maps_to_fact():
+    candidate = AnalysisCandidate.model_validate({
+        "questions": [{
+            "text": "Where, if anywhere, would you like the existing logo to be used?",
+            "related_titles": ["Use existing logo", "Logo intended use"],
+        }],
+    })
+    requirements = [
+        {"id": "fact", "title": "Existing logo available", "identity_key": "existing logo available",
+         "status": "confirmed", "disposition": "included", "decision_owner": "client", "importance": "medium"},
+        {"id": "decision", "title": "Logo intended use", "identity_key": "logo intended use",
+         "status": "missing", "disposition": "included", "decision_owner": "client", "importance": "medium"},
+    ]
+
+    questions = build_questions(
+        candidate, requirements,
+        {"use existing logo": "fact"},
+    )
+
+    assert len(questions) == 1
+    assert questions[0]["related_requirement_ids"] == ["decision"]
+
+
+def test_explicit_resource_usage_request_does_not_create_a_duplicate_usage_question():
+    source = "I have a logo and want to use it on the homepage."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Use the logo on the homepage",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }]
+    })
+
+    revised = add_requirement_input_and_availability_questions(candidate, source)
+
+    assert len(revised.requirements) == 1
+    assert revised.questions == []
+
+
+def test_unrequested_manager_access_mechanism_is_developer_owned_and_not_asked():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Manager photo update access method",
+                "status": "missing",
+                "kind": "decision",
+                "decision_owner": "client",
+            },
+            {
+                "title": "Manager content maintenance",
+                "status": "confirmed",
+                "evidence": [{"quote": "My manager will update cake photos"}],
+            },
+        ],
+        "questions": [{
+            "text": "How should your manager access the website to update cake photos?",
+            "internal_intent": "Determine manager authentication or access mechanism.",
+            "related_titles": ["Manager photo update access method"],
+        }],
+        "capabilities": [{
+            "key": "content_management",
+            "label": "Content management",
+            "description": "Allow the manager to update cake photos.",
+            "supporting_requirement_titles": ["Manager content maintenance"],
+            "unresolved_decisions": ["Manager photo update access method"],
+            "evidence": [{"quote": "My manager will update cake photos"}],
+        }],
+    })
+    source = "My manager will update cake photos."
+
+    assigned = assign_implementation_decision_owners(candidate, source)
+    targets = candidate_gap_targets(assigned, source)
+
+    access = next(item for item in assigned.requirements if item.title == "Manager photo update access method")
+    assert access.decision_owner == "developer"
+    assert all("access the website" not in item.text for item in assigned.questions)
+    assert all(
+        item.get("missing_decision_identity") != "Manager photo update access method"
+        for item in targets
+    )
 
 
 def test_supplemental_quote_can_repair_absent_evidence_without_overwriting_description():

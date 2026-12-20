@@ -44,12 +44,6 @@ import {
   getProjectReadiness,
   revokeQuestionnaireLink,
   revokeApprovalLink,
-  loginAccount,
-  getCurrentAccount,
-  registerAccount,
-  logoutAccount,
-  storedAccessToken,
-  storeAccessToken,
   type Brief,
   type Project,
   type ProjectGraph,
@@ -92,14 +86,6 @@ export default function Home() {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [authReady, setAuthReady] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [localWorkspace, setLocalWorkspace] = useState(false);
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [authError, setAuthError] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
   const [clientLink, setClientLink] = useState("");
   const [clientLinkId, setClientLinkId] = useState("");
   const [approvalLink, setApprovalLink] = useState("");
@@ -129,73 +115,13 @@ export default function Home() {
   }
 
   useEffect(() => {
-    const token = storedAccessToken();
-    const loadWorkspace = () => Promise.all([listProjects(), getCurrentAccount()]);
-    async function initializeWorkspace() {
-      let usesLocalWorkspace = !token;
-      try {
-        let result: Awaited<ReturnType<typeof loadWorkspace>>;
-        try {
-          result = await loadWorkspace();
-        } catch (cause) {
-          if (!token) throw cause;
-          storeAccessToken(null);
-          usesLocalWorkspace = true;
-          result = await loadWorkspace();
-        }
-        const [items, account] = result;
+    void listProjects()
+      .then((items) => {
         setProjects(items);
-        setAuthEmail(account.email);
         setApiOnline(true);
-        setAuthenticated(true);
-        setLocalWorkspace(usesLocalWorkspace);
-      } catch {
-        setApiOnline(false);
-      } finally {
-        setAuthReady(true);
-      }
-    }
-    void initializeWorkspace();
+      })
+      .catch(() => setApiOnline(false));
   }, []);
-
-  async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const session = authMode === "register"
-        ? await registerAccount(authEmail, authPassword)
-        : await loginAccount(authEmail, authPassword);
-      storeAccessToken(session.access_token);
-      setAuthEmail(session.user.email);
-      setAuthenticated(true);
-      setLocalWorkspace(false);
-      setApiOnline(true);
-      setAuthPassword("");
-      setProjects(await listProjects());
-    } catch (cause) {
-      setAuthError(cause instanceof Error ? cause.message : "Unable to sign in.");
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function signOut() {
-    try { await logoutAccount(); } catch { /* Expired sessions are cleared locally. */ }
-    storeAccessToken(null);
-    try {
-      const [items, account] = await Promise.all([listProjects(), getCurrentAccount()]);
-      setProjects(items);
-      setAuthEmail(account.email);
-      setAuthenticated(true);
-      setApiOnline(true);
-      setLocalWorkspace(true);
-    } catch {
-      setAuthenticated(false);
-      setProjects([]);
-      startNewProject();
-    }
-  }
 
   const counts = useMemo(() => {
     const all = brief?.requirements ?? [];
@@ -434,6 +360,12 @@ export default function Home() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to revoke this link."); }
   }
 
+  const responsibilityRequirements = brief?.requirements.filter((requirement) =>
+    requirement.status === "confirmed"
+    && requirement.evidence.some((evidence) => evidence.verified)
+    && /responsib|content|photograph|photo|image|material supply/i.test(`${requirement.title} ${requirement.category}`)
+  ) ?? [];
+
   const briefText = brief ? [
     `# ${activeProject?.name ?? (projectName || "Project brief")}`,
     "",
@@ -481,7 +413,9 @@ export default function Home() {
     ...(brief.requirements.some((r) => /acceptance|success criteria/i.test(`${r.category} ${r.title}`)) ? brief.requirements.filter((r) => /acceptance|success criteria/i.test(`${r.category} ${r.title}`)).map((r) => `- ${r.description || r.title}`) : ["- To be agreed with the project team"]),
     "",
     "## Responsibilities",
-    "- Client-provided content and materials: To be confirmed.",
+    ...(responsibilityRequirements.length
+      ? responsibilityRequirements.map((requirement) => `- ${requirement.title}: ${requirement.description || "Confirmed from client source."}`)
+      : ["- Client-provided content and materials: To be confirmed."]),
     "- Development and delivery responsibilities: To be agreed.",
     "",
     "## Open decisions",
@@ -491,7 +425,11 @@ export default function Home() {
     ...(architecture?.nodes.filter((node) => node.type === "component").map((node) => `- ${node.label} (${node.status})${node.description ? ` — ${node.description}` : ""}`) ?? ["- To be confirmed"]),
     "",
     "## Development blockers",
-    ...(architecture?.blockers.map((blocker) => `- ${blocker.explanation}`) ?? ["- None identified"]),
+    ...(architecture
+      ? architecture.blockers.length
+        ? architecture.blockers.map((blocker) => `- ${blocker.explanation}`)
+        : ["- None identified in the current proposed architecture."]
+      : ["- Blockers unassessed because the proposed architecture is unavailable."]),
     "",
     "## Clarification questions",
     ...brief.open_questions.map((q) => `- ${q.text}`),
@@ -505,9 +443,6 @@ export default function Home() {
     "",
     brief.completion_note,
   ].join("\n") : "";
-
-  if (!authReady) return <main className="auth-shell"><div className="auth-card"><Layers3 size={25} /><p>Loading your private workspace…</p></div></main>;
-  if (!authenticated) return <main className="auth-shell"><form className="auth-card" onSubmit={submitAuth}><div className="brand-mark"><Layers3 size={20} /></div><span className="brand-name">briefready</span><h1>{authMode === "login" ? "Welcome back" : "Create your workspace"}</h1><p>Sign in to access your private projects and client requirements.</p>{authError && <div className="alert alert-error" role="alert">{authError}</div>}<label>Email<input type="email" required autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} /></label><label>Password<input type="password" required minLength={authMode === "register" ? 12 : 1} autoComplete={authMode === "login" ? "current-password" : "new-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} /></label>{authMode === "register" && <small>Use at least 12 characters.</small>}<button className="primary-button" disabled={authBusy}>{authBusy ? <LoaderCircle className="spin" size={16} /> : null}{authMode === "login" ? "Sign in" : "Create account"}</button><button type="button" className="auth-switch" onClick={() => { setAuthMode(authMode === "login" ? "register" : "login"); setAuthError(""); }}>{authMode === "login" ? "New to BriefReady? Create an account" : "Already have an account? Sign in"}</button></form></main>;
 
   return (
     <main className="app-shell">
@@ -532,11 +467,6 @@ export default function Home() {
         </div>
         <div className="sidebar-bottom">
           <div className="privacy-note"><ShieldCheck size={15} /><span>Your source stays attached to its project.</span></div>
-          {localWorkspace ? (
-            <div className="profile-row"><div className="avatar">{authEmail.slice(0, 1).toUpperCase() || "U"}</div><div className="profile-copy"><strong>{authEmail || "Personal account"}</strong><span>Local workspace</span></div></div>
-          ) : (
-            <button className="profile-row" onClick={signOut}><div className="avatar">{authEmail.slice(0, 1).toUpperCase() || "U"}</div><div className="profile-copy"><strong>{authEmail || "Personal account"}</strong><span>Sign out</span></div><ChevronDown size={15} /></button>
-          )}
         </div>
       </aside>
 
@@ -544,7 +474,7 @@ export default function Home() {
         <header className="topbar">
           <button className="icon-button menu-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={19} /></button>
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><strong>{activeProject?.name ?? "New project"}</strong></div>
-          <div className="topbar-right"><span className={`connection ${apiOnline === false ? "connection-offline" : ""}`}><span />{apiOnline === false ? "API offline" : "Private workspace"}</span><div className="help-wrap"><button className="help-button" aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen(!helpOpen)}><CircleHelp size={17} /></button>{helpOpen && <div className="help-popover"><strong>How BriefReady works</strong><p>Paste the client’s original request. Review every finding against its source, then edit or copy your brief, checklist, and clarification questions.</p><button onClick={() => setHelpOpen(false)}>Got it <Check size={12} /></button></div>}</div></div>
+          <div className="topbar-right"><span className={`connection ${apiOnline === false ? "connection-offline" : ""}`}><span />{apiOnline === false ? "API offline" : apiOnline ? "Workspace ready" : "Connecting…"}</span><div className="help-wrap"><button className="help-button" aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen(!helpOpen)}><CircleHelp size={17} /></button>{helpOpen && <div className="help-popover"><strong>How BriefReady works</strong><p>Paste the client’s original request. Review every finding against its source, then edit or copy your brief, checklist, and clarification questions.</p><button onClick={() => setHelpOpen(false)}>Got it <Check size={12} /></button></div>}</div></div>
         </header>
 
         <div className="content-wrap">

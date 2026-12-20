@@ -173,12 +173,13 @@ def test_local_auth_bypass_is_disabled_outside_development(monkeypatch):
     assert error.value.status_code == 401
 
 
-def test_cors_preflight_allows_questionnaire_idempotency_header():
+@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
+def test_cors_preflight_allows_questionnaire_idempotency_header(origin):
     with TestClient(app) as client:
         response = client.options(
             "/api/v1/public/questionnaires/example/responses",
             headers={
-                "Origin": "http://localhost:3000",
+                "Origin": origin,
                 "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "content-type,idempotency-key",
             },

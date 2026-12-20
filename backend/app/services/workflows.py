@@ -1,5 +1,6 @@
 """Evidence validation and stable persistence for interpreted user workflows."""
 
+import re
 from hashlib import sha256
 from uuid import NAMESPACE_URL, uuid5
 
@@ -9,6 +10,145 @@ from sqlalchemy.orm import Session
 from app.engines import requirement_identity
 from app.models import Project, ProjectWorkflow, Requirement
 from app.schemas import AnalysisCandidate
+
+_SUPPORTED_ACTIVITY_VERB = re.compile(
+    r"\b(browse|view|requests?|submit|choose|choice|select(?:ion)?|book|reserve|create|edit|update|upload|"
+    r"review|approve|measure|record|export|monitor|track|analy[sz]e|calculate|compare|"
+    r"schedule|receive|send|manage|publish|share|download|search|filter|order|purchase)\b",
+    re.IGNORECASE,
+)
+_EXPLICIT_ACTOR = re.compile(
+    r"\b(customers?|people|visitors?|guests?|users?|clients?|patients?|staff|employees?|"
+    r"managers?|researchers?|students?|operators?)\b",
+    re.IGNORECASE,
+)
+
+
+def propose_evidence_linked_user_workflow(
+    candidate: AnalysisCandidate, source_text: str
+) -> AnalysisCandidate:
+    """Provide a reviewable skeleton when Gemini omits an explicit source-backed flow."""
+    if any(
+        evidence.quote.strip() and evidence.quote.strip() in source_text
+        for workflow in candidate.workflows
+        for evidence in workflow.evidence
+    ):
+        return candidate
+
+    grouped: dict[str, list[tuple[int, object, str, str]]] = {}
+    for requirement in candidate.requirements:
+        if requirement.status.value != "confirmed" or requirement.disposition != "included":
+            continue
+        title = requirement.title.strip()
+        if not title:
+            continue
+        valid_quotes = [
+            evidence.quote.strip()
+            for evidence in requirement.evidence
+            if evidence.quote.strip() and evidence.quote.strip() in source_text
+        ]
+        if not valid_quotes:
+            continue
+        if not _SUPPORTED_ACTIVITY_VERB.search(title) and not any(
+            _SUPPORTED_ACTIVITY_VERB.search(quote) for quote in valid_quotes
+        ):
+            continue
+        start = min(source_text.find(quote) for quote in valid_quotes)
+        sentence = next(
+            (
+                value for value in re.split(r"(?<=[.!?])\s+|\n+", source_text)
+                if any(quote in value for quote in valid_quotes)
+            ),
+            "",
+        )
+        actor_match = _EXPLICIT_ACTOR.search(sentence)
+        if not actor_match:
+            continue
+        actor_word = actor_match.group(1).casefold()
+        actor_group = "end user" if actor_word in {
+            "customer", "customers", "people", "person", "persons", "visitor", "visitors",
+            "guest", "guests", "user", "users", "client", "clients",
+        } else actor_word.rstrip("s")
+        grouped.setdefault(actor_group, []).append((start, requirement, valid_quotes[0], actor_word))
+
+    viable = [items for items in grouped.values() if len(items) >= 2]
+    if not viable:
+        return candidate
+    activities = min(viable, key=lambda items: min(item[0] for item in items))
+    activities.sort(key=lambda item: item[0])
+    source_actor = activities[0][3]
+    actor = "People / customers" if source_actor in {"people", "customer", "customers"} else source_actor.title()
+    related_titles = list(dict.fromkeys(item[1].title for item in activities))
+    goal = next(
+        (
+            item
+            for item in candidate.goals
+            if item.status.value == "confirmed"
+            and any(
+                evidence.quote.strip() and evidence.quote.strip() in source_text
+                for evidence in item.evidence
+            )
+        ),
+        None,
+    )
+    if goal:
+        workflow_goal = goal.description.strip()
+        related_goal_keys = [goal.key]
+    else:
+        workflow_goal = "; ".join(related_titles)
+        related_goal_keys = []
+    steps = []
+    evidence_quotes = []
+    for _, requirement, quote, _ in activities:
+        matches = list(_SUPPORTED_ACTIVITY_VERB.finditer(quote))
+        phrases = []
+        for index, match in enumerate(matches):
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(quote)
+            segment = quote[match.start():end]
+            boundary = re.search(r"\b(and|but|though|then|or|while|after|before)\b|[.!?;,\n]", segment, re.IGNORECASE)
+            if boundary:
+                segment = segment[:boundary.start()]
+            phrase = " ".join(segment.split()).strip(" .:-")
+            phrase = phrase[:1].upper() + phrase[1:] if phrase else phrase
+            if phrase and phrase.casefold() not in {item.casefold() for item in phrases}:
+                phrases.append(phrase)
+        if not phrases:
+            label = requirement.title.strip().rstrip(".")
+            label = re.sub(r"\b(?:selection|choice)$", "", label, flags=re.IGNORECASE).strip()
+            if (
+                re.search(r"\b(pickup date|date|time|slot)\b", requirement.title, re.IGNORECASE)
+                and not re.search(r"\b(choose|select|pick)\b", label, re.IGNORECASE)
+            ):
+                label = f"Choose {label.casefold()}"
+            phrases.append(label)
+        for phrase in phrases:
+            if phrase.casefold() not in {item.casefold() for item in steps}:
+                steps.append(phrase)
+        if quote not in evidence_quotes:
+            evidence_quotes.append(quote)
+
+    workflow_data = candidate.model_dump(mode="json")
+    workflow_data["workflows"].append({
+        "key": re.sub(r"[^a-z0-9]+", "_", f"{actor} {workflow_goal}".casefold()).strip("_"),
+        "actor": actor,
+        "goal": workflow_goal,
+        "trigger": "",
+        "preconditions": [],
+        "required_information": [],
+        "steps": steps,
+        "expected_outcome": workflow_goal,
+        "alternatives": [],
+        "failure_scenarios": [],
+        "business_rules": [],
+        "state_transitions": [],
+        "recovery_paths": [],
+        "acceptance_criteria": [],
+        "related_goal_keys": related_goal_keys,
+        "related_requirement_titles": related_titles,
+        "evidence": [{"quote": quote} for quote in evidence_quotes],
+        "uncertainty_reason": "Review the proposed sequence and add only client-confirmed rules or exceptions.",
+    })
+    return AnalysisCandidate.model_validate(workflow_data)
 
 
 def verify_workflow_candidates(

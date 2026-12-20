@@ -92,7 +92,6 @@ export type Brief = {
 };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const TOKEN_KEY = "briefready_access_token";
 
 function responseError(detail: unknown, status: number): string {
   if (typeof detail === "string") return detail;
@@ -111,8 +110,6 @@ function responseError(detail: unknown, status: number): string {
   return `Request failed (${status}).`;
 }
 
-export type Account = { id: string; email: string };
-export type AuthSession = { access_token: string; token_type: "bearer"; expires_in: number; user: Account };
 export type QuestionnaireLanguage = "en" | "hi" | "mr" | "bn" | "ta" | "te";
 export type PublicQuestion = { id: string; text: string; question_type: string; options: { value: string; label: string }[]; help_text: string; required: boolean; translation_status: string };
 export type PublicQuestionnaire = { project_name: string; introduction: string; questionnaire_revision: number; language_code: QuestionnaireLanguage; translation_status: string; questions: PublicQuestion[] };
@@ -120,21 +117,13 @@ export type QuestionnaireResponse = { id: string; client_name: string; submitted
 export type Readiness = { project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; workflow_coverage: number | null; workflow_count: number; reviewed_workflow_count: number; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string | null; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
 export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
 
-export function storedAccessToken() {
-  return typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY);
-}
-
-export function storeAccessToken(token: string | null) {
-  if (typeof window === "undefined") return;
-  if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  else window.localStorage.removeItem(TOKEN_KEY);
-}
-
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    const token = storedAccessToken();
-    response = await fetch(`${API}${path}`, { ...init, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers } });
+    response = await fetch(`${API}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
   } catch {
     throw new Error("The BriefReady API is unreachable. Start the backend at http://localhost:8000.");
   }
@@ -143,22 +132,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(responseError(data.detail, response.status));
   }
   return data as T;
-}
-
-export function registerAccount(email: string, password: string) {
-  return request<AuthSession>("/api/v1/auth/register", { method: "POST", body: JSON.stringify({ email, password }) });
-}
-
-export function loginAccount(email: string, password: string) {
-  return request<AuthSession>("/api/v1/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
-}
-
-export function getCurrentAccount() {
-  return request<Account>("/api/v1/auth/me");
-}
-
-export function logoutAccount() {
-  return request<void>("/api/v1/auth/logout", { method: "POST" });
 }
 
 export function listProjects() {

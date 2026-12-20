@@ -106,7 +106,35 @@ def test_component_registry_rejects_dependency_cycles():
 def test_domain_aliases_are_normalized_and_unknown_types_fall_back_to_general():
     assert canonical_domain_key("Mobile App") == "mobile_application"
     assert canonical_domain_key("online shop") == "e_commerce"
+    assert canonical_domain_key("bakery website") == "website"
+    assert canonical_domain_key("scientific research mobile app") == "mobile_application"
     assert canonical_domain_key("a niche new product type") == "general"
+
+
+def test_registry_requirement_renaming_updates_capability_links():
+    source = "My manager will update cake photos."
+    candidate = AnalysisCandidate.model_validate({
+        "project_type": "bakery website",
+        "requirements": [{
+            "title": "Content Maintenance Responsibility",
+            "status": "confirmed",
+            "evidence": [{"quote": "My manager will update cake photos"}],
+        }],
+        "capabilities": [{
+            "key": "cake_photo_management",
+            "label": "Cake photo management",
+            "description": "Staff can update cake photos.",
+            "supporting_requirement_titles": ["Content Maintenance Responsibility"],
+            "evidence": [{"quote": "My manager will update cake photos"}],
+            "origin": "explicit",
+        }],
+    })
+
+    result = augment_analysis_candidate(candidate, source)
+
+    assert result.domain_key == "website"
+    canonical_title = result.candidate.requirements[0].title
+    assert result.candidate.capabilities[0].supporting_requirement_titles == [canonical_title]
 
 
 def test_mobile_sticker_request_gets_relevant_missing_decisions_not_assumed_components():

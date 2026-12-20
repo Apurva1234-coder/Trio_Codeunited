@@ -116,6 +116,23 @@ def canonical_domain_key(project_type: str) -> str:
             return domain.key
         if any(normalized == _normalize(alias) for alias in domain.aliases):
             return domain.key
+    # Model labels often combine a business context with a product format,
+    # such as "bakery website" or "research mobile app". Keep the recognized
+    # format while leaving the unfamiliar business context project-specific.
+    specific_domains = [
+        domain for domain in DOMAIN_REGISTRY.domains if domain.key != DOMAIN_REGISTRY.fallback_domain
+    ]
+    specific_domains.sort(
+        key=lambda domain: max(
+            (len(_normalize(value)) for value in [domain.key, domain.label, *domain.aliases]),
+            default=0,
+        ),
+        reverse=True,
+    )
+    for domain in specific_domains:
+        phrases = [domain.key, domain.label, *domain.aliases]
+        if any(_contains_phrase(normalized, _normalize(phrase)) for phrase in phrases):
+            return domain.key
     return DOMAIN_REGISTRY.fallback_domain
 
 
@@ -388,6 +405,11 @@ def augment_analysis_candidate(
         question["related_titles"] = [
             title_aliases.get(_normalize(title), title)
             for title in question.get("related_titles", [])
+        ]
+    for capability in candidate_data["capabilities"]:
+        capability["supporting_requirement_titles"] = [
+            title_aliases.get(_normalize(title), title)
+            for title in capability.get("supporting_requirement_titles", [])
         ]
 
     for slot in applicable_slots:

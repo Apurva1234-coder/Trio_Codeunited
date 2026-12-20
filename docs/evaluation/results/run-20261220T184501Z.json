@@ -1,0 +1,4224 @@
+{
+  "run_at_utc": "2026-12-20T18:45:01.690064+00:00",
+  "dataset": "docs/evaluation/repeatability_cases.json",
+  "held_out": false,
+  "harness_version": "0.16.0",
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 10,
+    "initial_analysis_provider_requests": 5,
+    "supplemental_provider_requests": 5,
+    "evaluation_case_failures": 1,
+    "mean_latency_ms": 16855,
+    "input_tokens": 25982,
+    "output_tokens": 15821,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 9,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "v4_restaurant_reservations",
+      "category": "restaurant reservations",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 9671,
+      "input_tokens": 4453,
+      "output_tokens": 3122,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Guests book a table at the restaurant for a chosen date and time",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Staff view reservations and mark when guests arrive",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 8,
+          "persisted_requirements": [
+            {
+              "identity": "online deposit exclusion",
+              "title": "Online deposit exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "We do not take deposits online.",
+                  "start_offset": 133,
+                  "end_offset": 164,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "reservation viewing and arrival tracking",
+              "title": "Reservation viewing and arrival tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "table booking by date and time",
+              "title": "Table booking by date and time",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "booking availability and capacity",
+              "title": "Booking availability and capacity",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking change and cancellation",
+              "title": "Booking changes and cancellation",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking party size",
+              "title": "Booking party size",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "reservation confirmation mechanism",
+              "title": "Reservation confirmation mechanism",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "staff authentication method",
+              "title": "Staff authentication method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "staff view reservation and mark guest arrival",
+              "actor": "Staff",
+              "goal": "View reservations and mark guest arrivals",
+              "trigger": "A guest arrives at the restaurant or staff review upcoming reservations",
+              "preconditions": [
+                "Existing reservations exist in the system"
+              ],
+              "required_information": [
+                "Reservation list",
+                "Guest arrival status"
+              ],
+              "steps": [
+                "Staff view current reservations",
+                "Staff mark when guests arrive"
+              ],
+              "expected_outcome": "Reservation status reflects that the guest has arrived",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [
+                "Reservation marked as arrived"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Staff can view reservations and update guest arrival status"
+              ],
+              "related_requirement_ids": [
+                "9227a803-e5cd-49ab-988a-0a975f6880ad"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "b927bbdb-e195-4bfd-999a-91e8efffe136",
+              "key": "custom_capability_project_appointment_booking",
+              "label": "Table booking by date and time",
+              "description": "Guests should book a table at our restaurant for a chosen date and time.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "76c276eb-e615-431e-aea9-69e6a71b99a2"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "8c263cca-4c79-4947-9cec-769187c0b589",
+              "key": "custom_capability_project_reservation_management",
+              "label": "Reservation management",
+              "description": "Allow staff to view reservations and mark guest arrivals.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "9227a803-e5cd-49ab-988a-0a975f6880ad"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "afd44b76-5a17-4962-bce3-4522a2b36d9e",
+              "key": "project_appointment_booking",
+              "label": "Table booking by date and time",
+              "description": "Guests should book a table at our restaurant for a chosen date and time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "76c276eb-e615-431e-aea9-69e6a71b99a2"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "13691643-4c2c-4925-b07f-34a88122663f",
+              "key": "project_reservation_management",
+              "label": "Reservation management",
+              "description": "Allow staff to view reservations and mark guest arrivals.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "9227a803-e5cd-49ab-988a-0a975f6880ad"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b947d11e-d9a1-4b89-beca-c97f474158a2",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_appointment_booking",
+            "custom_capability_project_reservation_management"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "Can people change or cancel a booking after it is made, and are there any limits on when?",
+              "priority": "high",
+              "internal_intent": "Clarify booking changes and cancellation rules.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking change and cancellation"
+              ]
+            },
+            {
+              "text": "How many people should each booking allow for?",
+              "priority": "high",
+              "internal_intent": "Clarify the party size or group size for a booking.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking party size"
+              ]
+            },
+            {
+              "text": "How should a guest reservation be confirmed after submission?",
+              "priority": "high",
+              "internal_intent": "Clarify confirmation workflow for bookings.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Instant confirmation",
+                  "value": "instant"
+                },
+                {
+                  "label": "Staff review and approval",
+                  "value": "manual_approval"
+                }
+              ],
+              "related_requirement_identities": [
+                "reservation confirmation mechanism"
+              ]
+            },
+            {
+              "text": "Which dates and times should be available, and how should the system handle a full time slot?",
+              "priority": "high",
+              "internal_intent": "Clarify booking availability and capacity rules.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking availability and capacity"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 31.6,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "content responsibility",
+              "title": "Content responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "c3861890-a674-496c-a38f-aa067607fe56",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this website to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Which pages or information should visitors find on the website?",
+              "priority": "high",
+              "internal_intent": "page and content",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "Who is the website for, and what should visitors be able to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Will you provide the website text and photos, or would you like help preparing them?",
+              "priority": "medium",
+              "internal_intent": "content responsibility",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Guests book a table at the restaurant for a chosen date and time",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Staff view reservations and mark when guests arrive",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 13,
+          "persisted_requirements": [
+            {
+              "identity": "online deposit exclusion",
+              "title": "Online deposit exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "We do not take deposits online.",
+                  "start_offset": 133,
+                  "end_offset": 164,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "reservation viewing and arrival tracking",
+              "title": "Reservation viewing and arrival tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "table booking by date and time",
+              "title": "Table booking by date and time",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "appointment availability",
+              "title": "Appointment availability",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "appointment change",
+              "title": "Appointment changes",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking availability and capacity",
+              "title": "Booking availability and capacity",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking change and cancellation",
+              "title": "Booking changes and cancellation",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "booking party size",
+              "title": "Booking party size",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "content responsibility",
+              "title": "Content responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "reservation confirmation mechanism",
+              "title": "Reservation confirmation mechanism",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "staff authentication method",
+              "title": "Staff authentication method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "staff view reservation and mark guest arrival",
+              "actor": "Staff",
+              "goal": "View reservations and mark guest arrivals",
+              "trigger": "A guest arrives at the restaurant or staff review upcoming reservations",
+              "preconditions": [
+                "Existing reservations exist in the system"
+              ],
+              "required_information": [
+                "Reservation list",
+                "Guest arrival status"
+              ],
+              "steps": [
+                "Staff view current reservations",
+                "Staff mark when guests arrive"
+              ],
+              "expected_outcome": "Reservation status reflects that the guest has arrived",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [
+                "Reservation marked as arrived"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Staff can view reservations and update guest arrival status"
+              ],
+              "related_requirement_ids": [
+                "e21691f4-2815-479a-9070-b95c238e71d9"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 3,
+          "persisted_components": [
+            {
+              "id": "14d07f69-41d5-4354-b9c0-37c73f0a1331",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            },
+            {
+              "id": "6a1ab329-d354-40e4-a3e2-c12f28936df9",
+              "key": "custom_capability_project_appointment_booking",
+              "label": "Table booking by date and time",
+              "description": "Guests should book a table at our restaurant for a chosen date and time.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "5d41df2e-8250-43a9-9ab5-42cf83c92426"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "cabf174b-9a82-4a3c-98a6-c932d3e19475",
+              "key": "custom_capability_project_reservation_management",
+              "label": "Reservation management",
+              "description": "Allow staff to view reservations and mark guest arrivals.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "e21691f4-2815-479a-9070-b95c238e71d9"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "14058291-feaa-44f5-b1d4-3f9df74a8baf",
+              "key": "project_appointment_booking",
+              "label": "Table booking by date and time",
+              "description": "Guests should book a table at our restaurant for a chosen date and time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "5d41df2e-8250-43a9-9ab5-42cf83c92426"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "685ad7ff-170f-40bd-9b40-6c8c1d5ba584",
+              "key": "project_reservation_management",
+              "label": "Reservation management",
+              "description": "Allow staff to view reservations and mark guest arrivals.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "e21691f4-2815-479a-9070-b95c238e71d9"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b0ce86dd-6a6e-45ad-912e-57d4d6eb9695",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_appointment_booking",
+            "custom_capability_project_reservation_management",
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 9,
+          "persisted_questions": [
+            {
+              "text": "Can people change or cancel a booking after it is made, and are there any limits on when?",
+              "priority": "high",
+              "internal_intent": "Clarify booking changes and cancellation rules.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking change and cancellation"
+              ]
+            },
+            {
+              "text": "How many people should each booking allow for?",
+              "priority": "high",
+              "internal_intent": "Clarify the party size or group size for a booking.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking party size"
+              ]
+            },
+            {
+              "text": "How should a guest reservation be confirmed after submission?",
+              "priority": "high",
+              "internal_intent": "Clarify confirmation workflow for bookings.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Instant confirmation",
+                  "value": "instant"
+                },
+                {
+                  "label": "Staff review and approval",
+                  "value": "manual_approval"
+                }
+              ],
+              "related_requirement_identities": [
+                "reservation confirmation mechanism"
+              ]
+            },
+            {
+              "text": "Which dates and times should be available, and how should the system handle a full time slot?",
+              "priority": "high",
+              "internal_intent": "Clarify booking availability and capacity rules.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking availability and capacity"
+              ]
+            },
+            {
+              "text": "Which pages or information should visitors find on the website?",
+              "priority": "high",
+              "internal_intent": "page and content",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "How are available booking times and operating hours defined for guests?",
+              "priority": "medium",
+              "internal_intent": "Understand availability rules for time slots.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "appointment availability"
+              ]
+            },
+            {
+              "text": "Should people be able to change or cancel an appointment after booking it?",
+              "priority": "medium",
+              "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "change_or_cancel",
+                  "label": "They can change or cancel it"
+                },
+                {
+                  "value": "cancel_only",
+                  "label": "They can cancel it, but not reschedule"
+                },
+                {
+                  "value": "contact_business",
+                  "label": "They should contact us to make a change"
+                },
+                {
+                  "value": "no_changes",
+                  "label": "Bookings cannot be changed"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "appointment change"
+              ]
+            },
+            {
+              "text": "Will you provide the website text and photos, or would you like help preparing them?",
+              "priority": "medium",
+              "internal_intent": "content responsibility",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 9,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 20.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 3,
+          "supplemental_usage": {
+            "input_tokens": 6475,
+            "output_tokens": 3780,
+            "latency_ms": 16423,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 9,
+              "supplemental_count": 3,
+              "provider_requests": 2,
+              "latency_ms": 16423
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "web_application",
+        "domain_candidates": [
+          {
+            "domain_id": "restaurant_reservation",
+            "supporting_evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "book_table",
+            "description": "Guests book a table at the restaurant for a chosen date and time",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "manage_reservations",
+            "description": "Staff view reservations and mark when guests arrive",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "guest_booking_workflow",
+            "actor": "Guest",
+            "goal": "Book a table for a chosen date and time",
+            "trigger": "Guest decides to reserve a table at the restaurant",
+            "preconditions": [
+              "Restaurant has available capacity for the chosen date and time"
+            ],
+            "required_information": [
+              "Chosen date",
+              "Chosen time",
+              "Table booking details"
+            ],
+            "steps": [
+              "Guest selects a date and time",
+              "Guest submits the table booking request"
+            ],
+            "expected_outcome": "A table reservation is created for the chosen date and time",
+            "alternatives": [],
+            "failure_scenarios": [
+              "The requested date and time has no availability"
+            ],
+            "business_rules": [
+              "No deposits are taken online"
+            ],
+            "state_transitions": [
+              "Reservation created"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Guest can successfully select a date and time and complete booking without an online deposit"
+            ],
+            "related_goal_keys": [
+              "book_table"
+            ],
+            "related_requirement_titles": [
+              "Table booking by date and time",
+              "Online deposit exclusion"
+            ],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time. We do not take deposits online.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "staff_arrival_tracking_workflow",
+            "actor": "Staff",
+            "goal": "View reservations and mark guest arrivals",
+            "trigger": "A guest arrives at the restaurant or staff review upcoming reservations",
+            "preconditions": [
+              "Existing reservations exist in the system"
+            ],
+            "required_information": [
+              "Reservation list",
+              "Guest arrival status"
+            ],
+            "steps": [
+              "Staff view current reservations",
+              "Staff mark when guests arrive"
+            ],
+            "expected_outcome": "Reservation status reflects that the guest has arrived",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [
+              "Reservation marked as arrived"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Staff can view reservations and update guest arrival status"
+            ],
+            "related_goal_keys": [
+              "manage_reservations"
+            ],
+            "related_requirement_titles": [
+              "Reservation viewing and arrival tracking"
+            ],
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A restaurant table reservation system allowing guests to book dates and times and staff to track arrivals without online deposits.",
+        "objective": "Enable table bookings and reservation management for restaurant guests and staff.",
+        "requirements": [
+          {
+            "title": "Table booking by date and time",
+            "description": "Guests should book a table at our restaurant for a chosen date and time.",
+            "category": "Booking",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "book_table"
+          },
+          {
+            "title": "Reservation viewing and arrival tracking",
+            "description": "Staff need to see reservations and mark when guests arrive.",
+            "category": "Staff Operations",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "manage_reservations"
+          },
+          {
+            "title": "Online deposit exclusion",
+            "description": "We do not take deposits online.",
+            "category": "Payment",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "We do not take deposits online.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "book_table"
+          },
+          {
+            "title": "Reservation confirmation mechanism",
+            "description": "Determine how a guest reservation is confirmed after submission.",
+            "category": "Booking",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source specifies that guests book a table for a date and time, but does not state whether bookings are instantly confirmed, require email/SMS verification, or need manual staff approval.",
+            "disposition": "uncertain",
+            "parent_goal_key": "book_table"
+          },
+          {
+            "title": "Staff authentication method",
+            "description": "Determine how staff members identify themselves to access reservations and mark guest arrivals.",
+            "category": "Security",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Staff need to see and manage reservations, but the authentication or sign-in mechanism for staff is unspecified.",
+            "disposition": "uncertain",
+            "parent_goal_key": "manage_reservations"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "web_frontend",
+            "label": "Web Frontend",
+            "description": "User interface for guests to select dates/times and book tables, and for staff to view reservations and track arrivals.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Table booking by date and time",
+              "Reservation viewing and arrival tracking"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time. Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "booking_management",
+            "label": "Booking Management",
+            "description": "Manages table reservation records, time slots, and staff arrival updates.",
+            "category": "application_service",
+            "supporting_requirement_titles": [
+              "Table booking by date and time",
+              "Reservation viewing and arrival tracking"
+            ],
+            "required_decision_titles": [
+              "Reservation confirmation mechanism"
+            ],
+            "dependencies": [
+              {
+                "component_key": "database",
+                "relationship_type": "depends_on",
+                "explanation": "Persists reservation data and arrival status across sessions."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time. Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "database",
+            "label": "Shared Project Data",
+            "description": "Stores reservation and arrival data.",
+            "category": "data",
+            "supporting_requirement_titles": [
+              "Table booking by date and time",
+              "Reservation viewing and arrival tracking"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time. Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "appointment_booking",
+            "label": "Appointment booking",
+            "description": "Let people find and reserve an available appointment time.",
+            "registry_key": "appointment_booking",
+            "supporting_requirement_titles": [
+              "Table booking by date and time"
+            ],
+            "related_user_activities": [
+              "Selecting date and time",
+              "Booking a table"
+            ],
+            "unresolved_decisions": [
+              "Reservation confirmation mechanism"
+            ],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "reservation_management",
+            "label": "Reservation management",
+            "description": "Allow staff to view reservations and mark guest arrivals.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Reservation viewing and arrival tracking"
+            ],
+            "related_user_activities": [
+              "Viewing reservations",
+              "Marking guest arrivals"
+            ],
+            "unresolved_decisions": [
+              "Staff authentication method"
+            ],
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Table reservation booking interface for guests",
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Staff reservation and arrival tracking interface",
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How should a guest reservation be confirmed after submission?",
+            "why_it_matters": "Determines whether bookings are instantly confirmed upon submission, require email confirmation, or need manual staff approval.",
+            "priority": "high",
+            "related_titles": [
+              "Reservation confirmation mechanism"
+            ],
+            "internal_intent": "Clarify confirmation workflow for bookings.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Instant confirmation",
+                "value": "instant"
+              },
+              {
+                "label": "Staff review and approval",
+                "value": "manual_approval"
+              }
+            ],
+            "help_text": "Select how bookings become finalized."
+          },
+          {
+            "text": "How should staff members authenticate to access reservations and mark arrivals?",
+            "why_it_matters": "Determines security access controls and whether staff need personal accounts, a shared password, or another sign-in method.",
+            "priority": "medium",
+            "related_titles": [
+              "Staff authentication method"
+            ],
+            "internal_intent": "Determine staff access control requirements.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Shared passcode or link",
+                "value": "shared_passcode"
+              },
+              {
+                "label": "Individual staff accounts",
+                "value": "individual_accounts"
+              }
+            ],
+            "help_text": "Choose how staff access the reservation tool."
+          }
+        ]
+      }
+    },
+    {
+      "id": "v4_stock_adjustment_approval",
+      "category": "inventory and approvals",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 5822,
+      "input_tokens": 4455,
+      "output_tokens": 2534,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Warehouse staff record physical stock counts and explain discrepancies to keep system records accurate.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Warehouse staff record stock counts.",
+                  "start_offset": 0,
+                  "end_offset": 36,
+                  "verified": true
+                },
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Staff should be able to explain the discrepancy.",
+                  "start_offset": 150,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Ensure manager approval is required before system stock quantities change due to a counted discrepancy.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                  "start_offset": 37,
+                  "end_offset": 149,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "discrepancy explanation",
+              "title": "Discrepancy explanation",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Staff should be able to explain the discrepancy.",
+                  "start_offset": 150,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "manager approval for stock adjustment",
+              "title": "Manager approval for stock adjustments",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                  "start_offset": 37,
+                  "end_offset": 149,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "record stock count",
+              "title": "Record stock counts",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Warehouse staff record stock counts.",
+                  "start_offset": 0,
+                  "end_offset": 36,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "approval rejection behavior",
+              "title": "Approval rejection behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "manager notification method",
+              "title": "Manager notification method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "manager rejection outcome",
+              "title": "Manager rejection outcome",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "warehouse staff submit a physical stock count with an explanation when it differ from the pending manager approval",
+              "actor": "Warehouse staff",
+              "goal": "Submit a physical stock count with an explanation when it differs from the system, pending manager approval.",
+              "trigger": "Warehouse staff perform a stock count and find a discrepancy with the system.",
+              "preconditions": [
+                "Staff have access to the stock recording interface"
+              ],
+              "required_information": [
+                "Physical stock count number",
+                "Discrepancy explanation"
+              ],
+              "steps": [
+                "Warehouse staff record the physical stock count.",
+                "Staff input an explanation for the discrepancy if it differs from the system.",
+                "The system routes the adjustment to a manager for review.",
+                "The manager approves or rejects the adjustment.",
+                "If approved, the available quantity in the system is updated."
+              ],
+              "expected_outcome": "System stock is updated only after manager approval of a counted discrepancy.",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Manager rejects the adjustment",
+                "Manager is unavailable to approve"
+              ],
+              "business_rules": [
+                "A manager must approve any adjustment where the count differs from the system before available quantities change."
+              ],
+              "state_transitions": [
+                "Stock count submitted -> Pending approval",
+                "Pending approval -> Approved (system quantity updated)",
+                "Pending approval -> Rejected"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Available quantity remains unchanged until manager approval is granted."
+              ],
+              "related_requirement_ids": [
+                "6ee3d646-0fce-44e3-a1d2-2be288ec048f",
+                "e3db1314-5779-47fb-a05d-1039227c7011",
+                "f65edce8-4172-428d-93f7-416c06b27dac"
+              ],
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "0f303edf-80d3-4200-8858-91a7bea51230",
+              "key": "custom_inventory_adjustment_workflow",
+              "label": "Inventory Adjustment Approval Service",
+              "description": "Manages the state of stock counts, discrepancy notes, and manager approval routing before committing changes to available stock.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "6ee3d646-0fce-44e3-a1d2-2be288ec048f",
+                "e3db1314-5779-47fb-a05d-1039227c7011",
+                "f65edce8-4172-428d-93f7-416c06b27dac"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:database",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'database', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            },
+            {
+              "id": "fe78e42b-9c53-4f41-8195-cbd557a0b1a4",
+              "key": "custom_capability_project_inventory_management",
+              "label": "Record stock counts",
+              "description": "Warehouse staff must be able to record physical stock counts.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "6ee3d646-0fce-44e3-a1d2-2be288ec048f",
+                "e3db1314-5779-47fb-a05d-1039227c7011",
+                "f65edce8-4172-428d-93f7-416c06b27dac"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "f1cc5ebe-dba3-4424-9037-8164be64c155",
+              "key": "inventory_management",
+              "label": "Inventory Management",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "6ee3d646-0fce-44e3-a1d2-2be288ec048f",
+                "e3db1314-5779-47fb-a05d-1039227c7011",
+                "f65edce8-4172-428d-93f7-416c06b27dac"
+              ],
+              "evidence": []
+            },
+            {
+              "id": "4192dbca-fd01-48e3-b508-d0144297e592",
+              "key": "project_inventory_management",
+              "label": "Record stock counts",
+              "description": "Warehouse staff must be able to record physical stock counts.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "6ee3d646-0fce-44e3-a1d2-2be288ec048f",
+                "e3db1314-5779-47fb-a05d-1039227c7011",
+                "f65edce8-4172-428d-93f7-416c06b27dac"
+              ],
+              "evidence": [
+                {
+                  "source_id": "5d043612-3722-4183-ab41-d0f522714e1e",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_inventory_management",
+            "custom_inventory_adjustment_workflow"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "What should happen to a submitted stock count and discrepancy note if a manager rejects the adjustment?",
+              "priority": "high",
+              "internal_intent": "Clarify workflow failure behavior for rejected stock adjustments.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "manager rejection outcome"
+              ]
+            },
+            {
+              "text": "What should happen to the proposed change and its explanation if the manager rejects it?",
+              "priority": "high",
+              "internal_intent": "Clarify the outcome of a rejected approval.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "approval rejection behavior"
+              ]
+            },
+            {
+              "text": "How should managers be notified when a stock adjustment is waiting for their approval?",
+              "priority": "medium",
+              "internal_intent": "Identify notification requirements for pending manager approvals.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "manager notification method"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 53.3,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 3,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "current workflow",
+              "title": "Current workflow",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "information source",
+              "title": "Information source",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "How do people handle this work today, and what part causes the most difficulty?",
+              "priority": "high",
+              "internal_intent": "current workflow",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "current workflow"
+              ]
+            },
+            {
+              "text": "What work should this tool make easier for your team?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Where does the information come from today, such as a spreadsheet or another system?",
+              "priority": "medium",
+              "internal_intent": "information source",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "information source"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Warehouse staff record physical stock counts and explain discrepancies to keep system records accurate.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Warehouse staff record stock counts.",
+                  "start_offset": 0,
+                  "end_offset": 36,
+                  "verified": true
+                },
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Staff should be able to explain the discrepancy.",
+                  "start_offset": 150,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "Ensure manager approval is required before system stock quantities change due to a counted discrepancy.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                  "start_offset": 37,
+                  "end_offset": 149,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 8,
+          "persisted_requirements": [
+            {
+              "identity": "discrepancy explanation",
+              "title": "Discrepancy explanation",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Staff should be able to explain the discrepancy.",
+                  "start_offset": 150,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "manager approval for stock adjustment",
+              "title": "Manager approval for stock adjustments",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                  "start_offset": 37,
+                  "end_offset": 149,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "record stock count",
+              "title": "Record stock counts",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Warehouse staff record stock counts.",
+                  "start_offset": 0,
+                  "end_offset": 36,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "approval rejection behavior",
+              "title": "Approval rejection behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "discrepancy explanation requirement",
+              "title": "Discrepancy explanation requirement",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "manager notification method",
+              "title": "Manager notification method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "manager rejection outcome",
+              "title": "Manager rejection outcome",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "stock count input format",
+              "title": "Stock count input format",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "warehouse staff submit a physical stock count with an explanation when it differ from the pending manager approval",
+              "actor": "Warehouse staff",
+              "goal": "Submit a physical stock count with an explanation when it differs from the system, pending manager approval.",
+              "trigger": "Warehouse staff perform a stock count and find a discrepancy with the system.",
+              "preconditions": [
+                "Staff have access to the stock recording interface"
+              ],
+              "required_information": [
+                "Physical stock count number",
+                "Discrepancy explanation"
+              ],
+              "steps": [
+                "Warehouse staff record the physical stock count.",
+                "Staff input an explanation for the discrepancy if it differs from the system.",
+                "The system routes the adjustment to a manager for review.",
+                "The manager approves or rejects the adjustment.",
+                "If approved, the available quantity in the system is updated."
+              ],
+              "expected_outcome": "System stock is updated only after manager approval of a counted discrepancy.",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Manager rejects the adjustment",
+                "Manager is unavailable to approve"
+              ],
+              "business_rules": [
+                "A manager must approve any adjustment where the count differs from the system before available quantities change."
+              ],
+              "state_transitions": [
+                "Stock count submitted -> Pending approval",
+                "Pending approval -> Approved (system quantity updated)",
+                "Pending approval -> Rejected"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Available quantity remains unchanged until manager approval is granted."
+              ],
+              "related_requirement_ids": [
+                "334923a6-233d-4d2f-a891-343eebeadc20",
+                "6dd61c98-9d89-4ff8-9f53-145d89e1bdca",
+                "f5752ab9-fb27-4382-8b20-43263446a4bc"
+              ],
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 4,
+          "persisted_components": [
+            {
+              "id": "2ee8e271-fb0b-4e50-8b74-54661b009ba9",
+              "key": "database",
+              "label": "Shared project data",
+              "description": "Stores information that must be available beyond a single device or session.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "334923a6-233d-4d2f-a891-343eebeadc20",
+                "6dd61c98-9d89-4ff8-9f53-145d89e1bdca",
+                "f5752ab9-fb27-4382-8b20-43263446a4bc"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "9cc2cf20-5b5d-4737-b6c3-0c9c67e4ca73",
+              "key": "api_server",
+              "label": "Application service",
+              "description": "A server-side service for shared behavior or integrations.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            },
+            {
+              "id": "24c56f44-1981-4ad1-82ac-c3062bb66fa5",
+              "key": "custom_inventory_adjustment_workflow",
+              "label": "Inventory Adjustment Approval Service",
+              "description": "Manages the state of stock counts, discrepancy notes, and manager approval routing before committing changes to available stock.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "334923a6-233d-4d2f-a891-343eebeadc20",
+                "6dd61c98-9d89-4ff8-9f53-145d89e1bdca",
+                "f5752ab9-fb27-4382-8b20-43263446a4bc"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "1e2bd288-64b4-4a31-a89b-65e8a732797e",
+              "key": "custom_capability_project_inventory_management",
+              "label": "Record stock counts",
+              "description": "Warehouse staff must be able to record physical stock counts.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "334923a6-233d-4d2f-a891-343eebeadc20",
+                "6dd61c98-9d89-4ff8-9f53-145d89e1bdca",
+                "f5752ab9-fb27-4382-8b20-43263446a4bc"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "e38ec8c9-d965-4c40-adad-2abee34c77da",
+              "key": "inventory_management",
+              "label": "Inventory Management",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "334923a6-233d-4d2f-a891-343eebeadc20",
+                "6dd61c98-9d89-4ff8-9f53-145d89e1bdca",
+                "f5752ab9-fb27-4382-8b20-43263446a4bc"
+              ],
+              "evidence": []
+            },
+            {
+              "id": "2a818f51-b298-4f47-8347-7bc5e9b0ad2f",
+              "key": "project_inventory_management",
+              "label": "Record stock counts",
+              "description": "Warehouse staff must be able to record physical stock counts.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "334923a6-233d-4d2f-a891-343eebeadc20",
+                "6dd61c98-9d89-4ff8-9f53-145d89e1bdca",
+                "f5752ab9-fb27-4382-8b20-43263446a4bc"
+              ],
+              "evidence": [
+                {
+                  "source_id": "3a99c1c7-cf7d-4584-b992-806c622a798f",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "api_server",
+            "custom_capability_project_inventory_management",
+            "custom_inventory_adjustment_workflow",
+            "database"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "What should happen to a submitted stock count and discrepancy note if a manager rejects the adjustment?",
+              "priority": "high",
+              "internal_intent": "Clarify workflow failure behavior for rejected stock adjustments.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "manager rejection outcome"
+              ]
+            },
+            {
+              "text": "What should happen to the proposed change and its explanation if the manager rejects it?",
+              "priority": "high",
+              "internal_intent": "Clarify the outcome of a rejected approval.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "approval rejection behavior"
+              ]
+            },
+            {
+              "text": "How should managers be notified when a stock adjustment is waiting for their approval?",
+              "priority": "medium",
+              "internal_intent": "Identify notification requirements for pending manager approvals.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "manager notification method"
+              ]
+            },
+            {
+              "text": "Is providing an explanation for a stock discrepancy strictly mandatory whenever a count differs from the system, or should it be optional?",
+              "priority": "medium",
+              "internal_intent": "Establish validation rule for discrepancy explanations.",
+              "question_type": "yes_no",
+              "options": [],
+              "related_requirement_identities": [
+                "discrepancy explanation requirement"
+              ]
+            },
+            {
+              "text": "When staff record a physical stock count, should they enter the absolute total quantity counted or the variance difference relative to the current system quantity?",
+              "priority": "medium",
+              "internal_intent": "Clarify input format for physical stock count recording.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Absolute total quantity",
+                  "value": "absolute"
+                },
+                {
+                  "label": "Variance difference",
+                  "value": "variance"
+                }
+              ],
+              "related_requirement_identities": [
+                "stock count input format"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "database",
+              "prerequisite_label": "Shared project data",
+              "dependent_key": "custom_inventory_adjustment_workflow",
+              "dependent_label": "Inventory Adjustment Approval Service",
+              "relationship_type": "depends_on"
+            },
+            {
+              "prerequisite_key": "api_server",
+              "prerequisite_label": "Application service",
+              "dependent_key": "database",
+              "dependent_label": "Shared project data",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 42.1,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 4,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 4,
+          "supplemental_usage": {
+            "input_tokens": 6145,
+            "output_tokens": 3325,
+            "latency_ms": 12183,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 6,
+              "supplemental_count": 4,
+              "provider_requests": 1,
+              "latency_ms": 12183
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "Warehouse Inventory Management System",
+        "domain_candidates": [
+          {
+            "domain_id": "inventory_management",
+            "supporting_evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "record_accurate_stock",
+            "description": "Warehouse staff record physical stock counts and explain discrepancies to keep system records accurate.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts.",
+                "source_id": null
+              },
+              {
+                "quote": "Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "control_inventory_adjustments",
+            "description": "Ensure manager approval is required before system stock quantities change due to a counted discrepancy.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "record_stock_discrepancy_and_approval",
+            "actor": "Warehouse staff",
+            "goal": "Submit a physical stock count with an explanation when it differs from the system, pending manager approval.",
+            "trigger": "Warehouse staff perform a stock count and find a discrepancy with the system.",
+            "preconditions": [
+              "Staff have access to the stock recording interface"
+            ],
+            "required_information": [
+              "Physical stock count number",
+              "Discrepancy explanation"
+            ],
+            "steps": [
+              "Warehouse staff record the physical stock count.",
+              "Staff input an explanation for the discrepancy if it differs from the system.",
+              "The system routes the adjustment to a manager for review.",
+              "The manager approves or rejects the adjustment.",
+              "If approved, the available quantity in the system is updated."
+            ],
+            "expected_outcome": "System stock is updated only after manager approval of a counted discrepancy.",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Manager rejects the adjustment",
+              "Manager is unavailable to approve"
+            ],
+            "business_rules": [
+              "A manager must approve any adjustment where the count differs from the system before available quantities change."
+            ],
+            "state_transitions": [
+              "Stock count submitted -> Pending approval",
+              "Pending approval -> Approved (system quantity updated)",
+              "Pending approval -> Rejected"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Available quantity remains unchanged until manager approval is granted."
+            ],
+            "related_goal_keys": [
+              "record_accurate_stock",
+              "control_inventory_adjustments"
+            ],
+            "related_requirement_titles": [
+              "Record stock counts",
+              "Manager approval for stock adjustments",
+              "Discrepancy explanation"
+            ],
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "An inventory control system that allows warehouse staff to record physical stock counts, log explanations for discrepancies, and route system adjustments through a manager approval workflow before inventory levels update.",
+        "objective": "To maintain accurate inventory counts through verified physical stock checks and managed discrepancy adjustments.",
+        "requirements": [
+          {
+            "title": "Record stock counts",
+            "description": "Warehouse staff must be able to record physical stock counts.",
+            "category": "inventory",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "record_accurate_stock"
+          },
+          {
+            "title": "Manager approval for stock adjustments",
+            "description": "A manager must approve adjustments when a count differs from the system before quantities change.",
+            "category": "inventory",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "control_inventory_adjustments"
+          },
+          {
+            "title": "Discrepancy explanation",
+            "description": "Staff should be able to explain the discrepancy when counts differ.",
+            "category": "inventory",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "record_accurate_stock"
+          },
+          {
+            "title": "Manager rejection outcome",
+            "description": "Determine what happens to the recorded count and discrepancy explanation if a manager rejects a stock adjustment.",
+            "category": "inventory",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source specifies that a manager must approve adjustments, but does not state whether a rejection discards the count, requires a recount, or logs an audit record.",
+            "disposition": "uncertain",
+            "parent_goal_key": "control_inventory_adjustments"
+          },
+          {
+            "title": "Manager notification method",
+            "description": "Determine how managers are notified when a pending stock adjustment requires their approval.",
+            "category": "notifications",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source requires manager approval for adjustments but does not specify how managers learn that an adjustment is awaiting review.",
+            "disposition": "uncertain",
+            "parent_goal_key": "control_inventory_adjustments"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "inventory_adjustment_workflow",
+            "label": "Inventory Adjustment Approval Service",
+            "description": "Manages the state of stock counts, discrepancy notes, and manager approval routing before committing changes to available stock.",
+            "category": "application_service",
+            "supporting_requirement_titles": [
+              "Record stock counts",
+              "Manager approval for stock adjustments",
+              "Discrepancy explanation"
+            ],
+            "required_decision_titles": [
+              "Manager rejection outcome"
+            ],
+            "dependencies": [
+              {
+                "component_key": "database",
+                "relationship_type": "depends_on",
+                "explanation": "Stores stock counts, discrepancy explanations, and adjustment approval states."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "inventory_management",
+            "label": "Inventory management",
+            "description": "Record physical stock counts, track discrepancies, and enforce manager approval workflows.",
+            "registry_key": "inventory_management",
+            "supporting_requirement_titles": [
+              "Record stock counts",
+              "Manager approval for stock adjustments",
+              "Discrepancy explanation"
+            ],
+            "related_user_activities": [
+              "Recording stock counts",
+              "Explaining count discrepancies",
+              "Approving stock adjustments"
+            ],
+            "unresolved_decisions": [
+              "Manager rejection outcome",
+              "Manager notification method"
+            ],
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Stock count and adjustment approval module",
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "What should happen to a submitted stock count and discrepancy note if a manager rejects the adjustment?",
+            "why_it_matters": "Determines whether rejected counts are discarded, sent back to staff for revision, or retained as an audit log.",
+            "priority": "medium",
+            "related_titles": [
+              "Manager rejection outcome"
+            ],
+            "internal_intent": "Clarify workflow failure behavior for rejected stock adjustments.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Describe the expected system behavior when an adjustment is rejected."
+          },
+          {
+            "text": "How should managers be notified when a stock adjustment is waiting for their approval?",
+            "why_it_matters": "Ensures managers are aware when pending adjustments require their review so inventory updates are not stalled.",
+            "priority": "medium",
+            "related_titles": [
+              "Manager notification method"
+            ],
+            "internal_intent": "Identify notification requirements for pending manager approvals.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Specify how approval requests should reach managers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "v4_shared_research_workspace",
+      "category": "collaborative application",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 6465,
+      "input_tokens": 4454,
+      "output_tokens": 3060,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Researchers can collect notes together in a shared study space",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "A workspace owner can remove someone from the study",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 9,
+          "persisted_requirements": [
+            {
+              "identity": "collect note in a shared study space",
+              "title": "Collect notes in a shared study space",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "mention colleague on a note",
+              "title": "Mention colleague on a note",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "track note change history",
+              "title": "Track note change history",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "workspace owner remove member",
+              "title": "Workspace owner removes member",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "change history detail",
+              "title": "Change history detail",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "mention notification behavior",
+              "title": "Mention notification behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "mention notification",
+              "title": "Mention notifications",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "shared workspace invitation",
+              "title": "Shared workspace invitations",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "workspace member invitation rule",
+              "title": "Workspace member invitation rules",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "researcher mention a colleague on a note",
+              "actor": "Researcher",
+              "goal": "Mention a colleague on a note",
+              "trigger": "A researcher is writing or editing a note in the shared study space",
+              "preconditions": [
+                "The researcher is in the shared study space",
+                "The colleague has access to the workspace"
+              ],
+              "required_information": [
+                "Note content",
+                "Colleague identifier"
+              ],
+              "steps": [
+                "Researcher opens or edits a note",
+                "Researcher mentions a colleague on the note"
+              ],
+              "expected_outcome": "The colleague is successfully mentioned on the note",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "772aa440-43c0-478c-873e-848637d58871"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            },
+            {
+              "identity": "workspace owner remove someone from the study",
+              "actor": "Workspace owner",
+              "goal": "Remove someone from the study",
+              "trigger": "The workspace owner decides to revoke a member's access",
+              "preconditions": [
+                "The actor is a workspace owner",
+                "The target user is part of the study workspace"
+              ],
+              "required_information": [
+                "Member identity to remove"
+              ],
+              "steps": [
+                "Workspace owner initiates removal of a member",
+                "System removes the person from the study"
+              ],
+              "expected_outcome": "The person is no longer a member of the study workspace",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "8ddcfa91-9bb7-45ce-8d4d-f56576c420f2"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 4,
+          "persisted_components": [
+            {
+              "id": "be9737f9-8d2f-449d-9b7c-450d7753c49a",
+              "key": "custom_workspace_notes_database",
+              "label": "Workspace and Notes Storage",
+              "description": "Stores shared study notes, authorship, and change history.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                },
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "7a210f22-b887-407f-b8a1-1b36f5a33445",
+                "878116c0-1e19-4cf8-97bf-47c413353146"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:database",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'database', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            },
+            {
+              "id": "d9a7114e-58a4-4352-8bbe-06c07e7ad3ab",
+              "key": "custom_capability_project_colleague_mentions",
+              "label": "Colleague mentions",
+              "description": "Reference a colleague on a specific note.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "772aa440-43c0-478c-873e-848637d58871"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "26ac3e1d-656f-48df-9a4d-040c17410961",
+              "key": "custom_capability_project_change_tracking",
+              "label": "Change tracking",
+              "description": "Track and display who modified a note.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "878116c0-1e19-4cf8-97bf-47c413353146"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "dd7e3ee4-16b8-48a1-8316-284f90f7c1aa",
+              "key": "custom_capability_project_membership_management",
+              "label": "Membership management",
+              "description": "Allow workspace owners to remove members from the study space.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "8ddcfa91-9bb7-45ce-8d4d-f56576c420f2"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "faa6eb05-1bb6-47cb-b9d6-c00ddd8fc470",
+              "key": "project_change_tracking",
+              "label": "Change tracking",
+              "description": "Track and display who modified a note.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "878116c0-1e19-4cf8-97bf-47c413353146"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "2b15417a-17ca-4818-99d4-20d641d9aadc",
+              "key": "project_colleague_mentions",
+              "label": "Colleague mentions",
+              "description": "Reference a colleague on a specific note.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "772aa440-43c0-478c-873e-848637d58871"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "388920b0-474b-4356-b2da-64bf76c96670",
+              "key": "project_membership_management",
+              "label": "Membership management",
+              "description": "Allow workspace owners to remove members from the study space.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "8ddcfa91-9bb7-45ce-8d4d-f56576c420f2"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "0e715960-7d09-439f-a4b1-b769ee740a3f",
+              "key": "project_shared_note_collection",
+              "label": "Shared note collection",
+              "description": "Allow multiple researchers to collect and view notes in a common space.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "7a210f22-b887-407f-b8a1-1b36f5a33445"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ddfa6638-4477-4d25-938f-ca80b0e70bb2",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_change_tracking",
+            "custom_capability_project_colleague_mentions",
+            "custom_capability_project_membership_management",
+            "custom_workspace_notes_database"
+          ],
+          "final_question_coverage_proxy": 0.667,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "How do researchers join the shared study space initially?",
+              "priority": "high",
+              "internal_intent": "Clarify member invitation workflow and access control rules.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "workspace member invitation rule"
+              ]
+            },
+            {
+              "text": "Should mentioning a colleague notify them, or is the mention only a reference in the note?",
+              "priority": "high",
+              "internal_intent": "Clarify the behavior of colleague mentions.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "mention notification"
+              ]
+            },
+            {
+              "text": "Should the history show only who changed a note, or also the previous text and each edit?",
+              "priority": "high",
+              "internal_intent": "Clarify the detail retained in change history.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "change history detail"
+              ]
+            },
+            {
+              "text": "Who can invite or add colleagues to the shared workspace?",
+              "priority": "high",
+              "internal_intent": "Clarify shared workspace membership and invitation responsibility.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "shared workspace invitation"
+              ]
+            },
+            {
+              "text": "Should mentioning a colleague on a note trigger an automated notification?",
+              "priority": "medium",
+              "internal_intent": "Determine if notification functionality is needed for colleague mentions.",
+              "question_type": "yes_no",
+              "options": [],
+              "related_requirement_identities": [
+                "mention notification behavior"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 41.7,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 4,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "customer acces",
+              "title": "Customer access",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "customer data separation",
+              "title": "Customer data separation",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "how the product is funded",
+              "title": "How the product is funded",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "5cb313bc-9c4a-4731-b184-8221e18c1665",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "Should each customer or team have a private workspace for its own information?",
+              "priority": "high",
+              "internal_intent": "customer data separation",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "customer data separation"
+              ]
+            },
+            {
+              "text": "What is the main result you want this product to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "What should be included in customer access?",
+              "priority": "high",
+              "internal_intent": "customer acces",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "customer acces"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Will the product be free, paid once, or offered through a recurring plan?",
+              "priority": "medium",
+              "internal_intent": "how the product is funded",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "how the product is funded"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Researchers can collect notes together in a shared study space",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "description": "A workspace owner can remove someone from the study",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 9,
+          "persisted_requirements": [
+            {
+              "identity": "collect note in a shared study space",
+              "title": "Collect notes in a shared study space",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "mention colleague on a note",
+              "title": "Mention colleague on a note",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "track note change history",
+              "title": "Track note change history",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "workspace owner remove member",
+              "title": "Workspace owner removes member",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "change history detail",
+              "title": "Change history detail",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "mention notification behavior",
+              "title": "Mention notification behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "mention notification",
+              "title": "Mention notifications",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "shared workspace invitation",
+              "title": "Shared workspace invitations",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "workspace member invitation rule",
+              "title": "Workspace member invitation rules",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "researcher mention a colleague on a note",
+              "actor": "Researcher",
+              "goal": "Mention a colleague on a note",
+              "trigger": "A researcher is writing or editing a note in the shared study space",
+              "preconditions": [
+                "The researcher is in the shared study space",
+                "The colleague has access to the workspace"
+              ],
+              "required_information": [
+                "Note content",
+                "Colleague identifier"
+              ],
+              "steps": [
+                "Researcher opens or edits a note",
+                "Researcher mentions a colleague on the note"
+              ],
+              "expected_outcome": "The colleague is successfully mentioned on the note",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "21612720-8d21-458c-924b-3ad4093833fb"
+              ],
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            },
+            {
+              "identity": "workspace owner remove someone from the study",
+              "actor": "Workspace owner",
+              "goal": "Remove someone from the study",
+              "trigger": "The workspace owner decides to revoke a member's access",
+              "preconditions": [
+                "The actor is a workspace owner",
+                "The target user is part of the study workspace"
+              ],
+              "required_information": [
+                "Member identity to remove"
+              ],
+              "steps": [
+                "Workspace owner initiates removal of a member",
+                "System removes the person from the study"
+              ],
+              "expected_outcome": "The person is no longer a member of the study workspace",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "02272819-bfe5-45b6-b3e5-2ae17aac8e1a"
+              ],
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 4,
+          "persisted_components": [
+            {
+              "id": "7bcff585-d305-43d9-94e7-3c6be5826255",
+              "key": "custom_workspace_notes_database",
+              "label": "Workspace and Notes Storage",
+              "description": "Stores shared study notes, authorship, and change history.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                },
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "14e2e22f-286d-499d-bb82-f120a22059ce",
+                "1b729f96-a875-4f59-a90a-df9f5c92f616"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:database",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'database', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            },
+            {
+              "id": "4558e079-d865-422c-90d7-b4fc2c14cd79",
+              "key": "custom_capability_project_colleague_mentions",
+              "label": "Colleague mentions",
+              "description": "Reference a colleague on a specific note.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "21612720-8d21-458c-924b-3ad4093833fb"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "8f2f230c-4e56-49d1-9f92-b4612297a7ad",
+              "key": "custom_capability_project_change_tracking",
+              "label": "Change tracking",
+              "description": "Track and display who modified a note.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "14e2e22f-286d-499d-bb82-f120a22059ce"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "1cd00e5c-0cc2-4267-a76c-6993f8e399bf",
+              "key": "custom_capability_project_membership_management",
+              "label": "Membership management",
+              "description": "Allow workspace owners to remove members from the study space.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "02272819-bfe5-45b6-b3e5-2ae17aac8e1a"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "5118f1b7-d91c-4345-b184-522b4be4cb36",
+              "key": "project_change_tracking",
+              "label": "Change tracking",
+              "description": "Track and display who modified a note.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "14e2e22f-286d-499d-bb82-f120a22059ce"
+              ],
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "see who changed it.",
+                  "start_offset": 102,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "e0db8596-4874-4fd3-920b-a862e7a4a8b8",
+              "key": "project_colleague_mentions",
+              "label": "Colleague mentions",
+              "description": "Reference a colleague on a specific note.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "21612720-8d21-458c-924b-3ad4093833fb"
+              ],
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "mention a colleague on a note",
+                  "start_offset": 67,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "1188bdf2-2be1-40a0-837f-dd98c1688373",
+              "key": "project_membership_management",
+              "label": "Membership management",
+              "description": "Allow workspace owners to remove members from the study space.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "02272819-bfe5-45b6-b3e5-2ae17aac8e1a"
+              ],
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "73c7a0f1-e4a3-4899-96bd-6b8907846a09",
+              "key": "project_shared_note_collection",
+              "label": "Shared note collection",
+              "description": "Allow multiple researchers to collect and view notes in a common space.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "1b729f96-a875-4f59-a90a-df9f5c92f616"
+              ],
+              "evidence": [
+                {
+                  "source_id": "588b81b9-0a67-459c-8bf2-b274c7b63d2e",
+                  "quote": "Researchers should collect notes together in a shared study space",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_change_tracking",
+            "custom_capability_project_colleague_mentions",
+            "custom_capability_project_membership_management",
+            "custom_workspace_notes_database"
+          ],
+          "final_question_coverage_proxy": 0.667,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "How do researchers join the shared study space initially?",
+              "priority": "high",
+              "internal_intent": "Clarify member invitation workflow and access control rules.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "workspace member invitation rule"
+              ]
+            },
+            {
+              "text": "Should mentioning a colleague notify them, or is the mention only a reference in the note?",
+              "priority": "high",
+              "internal_intent": "Clarify the behavior of colleague mentions.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "mention notification"
+              ]
+            },
+            {
+              "text": "Should the history show only who changed a note, or also the previous text and each edit?",
+              "priority": "high",
+              "internal_intent": "Clarify the detail retained in change history.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "change history detail"
+              ]
+            },
+            {
+              "text": "Who can invite or add colleagues to the shared workspace?",
+              "priority": "high",
+              "internal_intent": "Clarify shared workspace membership and invitation responsibility.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "shared workspace invitation"
+              ]
+            },
+            {
+              "text": "Should mentioning a colleague on a note trigger an automated notification?",
+              "priority": "medium",
+              "internal_intent": "Determine if notification functionality is needed for colleague mentions.",
+              "question_type": "yes_no",
+              "options": [],
+              "related_requirement_identities": [
+                "mention notification behavior"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 41.7,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 4,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "failed",
+              "target_count": 7,
+              "supplemental_count": 0,
+              "provider_requests": 2,
+              "error_type": "ProviderFailure"
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "collaborative research study workspace",
+        "domain_candidates": [
+          {
+            "domain_id": "collaboration",
+            "supporting_evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "collaborate_on_notes",
+            "description": "Researchers can collect notes together in a shared study space",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "manage_study_access",
+            "description": "A workspace owner can remove someone from the study",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "mention_colleague_workflow",
+            "actor": "Researcher",
+            "goal": "Mention a colleague on a note",
+            "trigger": "A researcher is writing or editing a note in the shared study space",
+            "preconditions": [
+              "The researcher is in the shared study space",
+              "The colleague has access to the workspace"
+            ],
+            "required_information": [
+              "Note content",
+              "Colleague identifier"
+            ],
+            "steps": [
+              "Researcher opens or edits a note",
+              "Researcher mentions a colleague on the note"
+            ],
+            "expected_outcome": "The colleague is successfully mentioned on the note",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "collaborate_on_notes"
+            ],
+            "related_requirement_titles": [
+              "Mention colleague on a note"
+            ],
+            "evidence": [
+              {
+                "quote": "mention a colleague on a note",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "remove_workspace_member_workflow",
+            "actor": "Workspace owner",
+            "goal": "Remove someone from the study",
+            "trigger": "The workspace owner decides to revoke a member's access",
+            "preconditions": [
+              "The actor is a workspace owner",
+              "The target user is part of the study workspace"
+            ],
+            "required_information": [
+              "Member identity to remove"
+            ],
+            "steps": [
+              "Workspace owner initiates removal of a member",
+              "System removes the person from the study"
+            ],
+            "expected_outcome": "The person is no longer a member of the study workspace",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "manage_study_access"
+            ],
+            "related_requirement_titles": [
+              "Workspace owner removes member"
+            ],
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A shared study space where researchers can collect notes together, mention colleagues, track note change history, and allow workspace owners to remove members.",
+        "objective": "Build a collaborative note collection and workspace tool for researchers.",
+        "requirements": [
+          {
+            "title": "Collect notes in a shared study space",
+            "description": "Researchers should collect notes together in a shared study space.",
+            "category": "Collaboration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collaborate_on_notes"
+          },
+          {
+            "title": "Mention colleague on a note",
+            "description": "Researchers can mention a colleague on a note.",
+            "category": "Collaboration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "mention a colleague on a note",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collaborate_on_notes"
+          },
+          {
+            "title": "Track note change history",
+            "description": "Users can see who changed a note.",
+            "category": "Auditing",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "see who changed it.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collaborate_on_notes"
+          },
+          {
+            "title": "Workspace owner removes member",
+            "description": "A workspace owner can remove someone from the study.",
+            "category": "Administration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "manage_study_access"
+          },
+          {
+            "title": "Workspace member invitation rules",
+            "description": "Determine how researchers are added or invited to join the shared study space.",
+            "category": "Administration",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing who can invite members is necessary because the source specifies owner removal power but does not state how members initially join the study space.",
+            "disposition": "uncertain",
+            "parent_goal_key": "manage_study_access"
+          },
+          {
+            "title": "Mention notification behavior",
+            "description": "Determine whether mentioning a colleague triggers an explicit notification and how that notification is delivered.",
+            "category": "Notifications",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source mentions referencing a colleague on a note, but does not state if the system must alert them or how.",
+            "disposition": "uncertain",
+            "parent_goal_key": "collaborate_on_notes"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "workspace_notes_database",
+            "label": "Workspace and Notes Storage",
+            "description": "Stores shared study notes, authorship, and change history.",
+            "category": "data",
+            "supporting_requirement_titles": [
+              "Collect notes in a shared study space",
+              "Track note change history"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [
+              {
+                "component_key": "database",
+                "relationship_type": "depends_on",
+                "explanation": "Relies on a shared database backend to persist study space notes and history across multiple users."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              },
+              {
+                "quote": "see who changed it.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "shared_note_collection",
+            "label": "Shared note collection",
+            "description": "Allow multiple researchers to collect and view notes in a common space.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Collect notes in a shared study space"
+            ],
+            "related_user_activities": [
+              "Writing notes",
+              "Reading notes in the study space"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "colleague_mentions",
+            "label": "Colleague mentions",
+            "description": "Reference a colleague on a specific note.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Mention colleague on a note"
+            ],
+            "related_user_activities": [
+              "Mentioning a colleague while editing a note"
+            ],
+            "unresolved_decisions": [
+              "Mention notification behavior"
+            ],
+            "evidence": [
+              {
+                "quote": "mention a colleague on a note",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "change_tracking",
+            "label": "Change tracking",
+            "description": "Track and display who modified a note.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Track note change history"
+            ],
+            "related_user_activities": [
+              "Viewing note history"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "see who changed it.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "membership_management",
+            "label": "Membership management",
+            "description": "Allow workspace owners to remove members from the study space.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Workspace owner removes member"
+            ],
+            "related_user_activities": [
+              "Removing a member from the study"
+            ],
+            "unresolved_decisions": [
+              "Workspace member invitation rules"
+            ],
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Shared study space with notes, mentions, change history, and owner member removal",
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space, mention a colleague on a note, and see who changed it. A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How do researchers join the shared study space initially?",
+            "why_it_matters": "The source specifies that an owner can remove members, but does not define how members join or get invited to the workspace.",
+            "priority": "high",
+            "related_titles": [
+              "Workspace member invitation rules"
+            ],
+            "internal_intent": "Clarify member invitation workflow and access control rules.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Describe whether owners send email invites, if users sign up via a public link, or how members enter the study space."
+          },
+          {
+            "text": "Should mentioning a colleague on a note trigger an automated notification?",
+            "why_it_matters": "The requirement states that users can mention a colleague, but leaves open whether an alert or notification needs to be sent to that person.",
+            "priority": "medium",
+            "related_titles": [
+              "Mention notification behavior"
+            ],
+            "internal_intent": "Determine if notification functionality is needed for colleague mentions.",
+            "question_type": "yes_no",
+            "options": [],
+            "help_text": "Indicate if mentioned colleagues should receive an alert or notification."
+          }
+        ]
+      }
+    },
+    {
+      "id": "v4_hardware_lab_incubator",
+      "category": "unfamiliar hardware-integrated system",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ProviderFailure: Gemini analysis failed validation: ClientError",
+      "approaches": [],
+      "provider_requests": 2
+    }
+  ]
+}

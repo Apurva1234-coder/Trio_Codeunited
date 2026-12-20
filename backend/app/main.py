@@ -110,7 +110,14 @@ from app.services.architecture import (
 from app.services.capabilities import verify_capability_candidates
 from app.services.coverage import assess_project_coverage
 from app.services.discovery import (
+    add_material_decision_questions,
+    add_requirement_input_and_availability_questions,
+    add_source_backed_responsibility_facts,
+    add_time_selection_confirmation_dependency,
+    assign_implementation_decision_owners,
     candidate_gap_targets,
+    contextualize_quality_questions,
+    contextualize_question_batch,
     expand_capability_requirements,
     merge_supplemental_candidate,
     reconcile_project_capability_decisions,
@@ -128,6 +135,7 @@ from app.services.questionnaire import (
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 from app.services.workflows import (
+    propose_evidence_linked_user_workflow,
     reconcile_project_workflows,
     reconcile_workflow_decisions,
     verify_workflow_candidates,
@@ -170,9 +178,12 @@ def _enforce_translation_request_limit(request: Request, operation: str) -> None
                 _translation_request_attempts.pop(item_key, None)
 
 app = FastAPI(title="BriefReady API", version="0.2.0")
+allowed_origins = {settings.frontend_url.rstrip("/")}
+if settings.app_env.casefold() == "development":
+    allowed_origins.update({"http://localhost:3000", "http://127.0.0.1:3000"})
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[settings.frontend_url],
+    allow_origins=sorted(allowed_origins),
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization", "Idempotency-Key"],
@@ -322,7 +333,7 @@ async def _run_targeted_gap_investigation(
         "provider_requests": 0,
     }
     if not targets:
-        return candidate, metadata, 0, 0, 0
+        return contextualize_quality_questions(candidate, source_text), metadata, 0, 0, 0
     try:
         supplemental, _, input_tokens, output_tokens, latency_ms, provider_requests = (
             await investigate_gaps_with_gemini(source_text, candidate, targets, project_context)
@@ -334,7 +345,7 @@ async def _run_targeted_gap_investigation(
             provider_requests=getattr(exc, "attempts", 0),
             error_type=type(exc).__name__,
         )
-        return candidate, metadata, 0, 0, 0
+        return contextualize_quality_questions(candidate, source_text), metadata, 0, 0, 0
 
     fields = (
         "requirements",
@@ -347,17 +358,21 @@ async def _run_targeted_gap_investigation(
     )
     before = sum(len(getattr(candidate, field)) for field in fields)
     try:
-        merged = merge_supplemental_candidate(candidate, supplemental)
+        merged = merge_supplemental_candidate(candidate, supplemental, source_text)
+        merged = propose_evidence_linked_user_workflow(merged, source_text)
     except ValueError as exc:
         logger.warning("Targeted candidates could not be consolidated (%s)", type(exc).__name__)
         metadata.update(status="failed", provider_requests=provider_requests,
                         error_type=type(exc).__name__, latency_ms=latency_ms)
         return candidate, metadata, input_tokens, output_tokens, latency_ms
     after = sum(len(getattr(merged, field)) for field in fields)
+    supplemental_count = after - before
+    if supplemental_count == 0 and merged.model_dump(mode="json") != candidate.model_dump(mode="json"):
+        supplemental_count = 1
     metadata.update(
         status="completed",
         provider_requests=provider_requests,
-        supplemental_count=after - before,
+        supplemental_count=supplemental_count,
         latency_ms=latency_ms,
     )
     return merged, metadata, input_tokens, output_tokens, latency_ms
@@ -2161,10 +2176,23 @@ async def analyze_project(
             }
             for row in prior_requirements
         }
+        candidate = add_source_backed_responsibility_facts(candidate, source_text)
+        candidate = contextualize_quality_questions(candidate, source_text)
         registry_result = augment_analysis_candidate(
             candidate, source_text, existing_requirement_details=existing_requirement_details
         )
-        candidate = registry_result.candidate
+        candidate = contextualize_quality_questions(
+            add_source_backed_responsibility_facts(
+                assign_implementation_decision_owners(registry_result.candidate, source_text),
+                source_text,
+            ),
+            source_text,
+        )
+        candidate = add_requirement_input_and_availability_questions(
+            add_time_selection_confirmation_dependency(candidate, source_text),
+            source_text,
+        )
+        candidate = add_material_decision_questions(candidate, source_text)
         verified_goals, goal_review = verify_goal_candidates(candidate, source.id, source_text)
         goal_rows, goal_ids, changed_goal_ids = reconcile_project_goals(db, project, verified_goals)
         accepted, review_items = verify_requirements(
@@ -2290,6 +2318,7 @@ async def analyze_project(
             blocker_counts=blocker_counts,
             limit=128,
         )
+        questions = contextualize_question_batch(candidate, questions, canonical, source_text)
         question_backlog = questions
         _, prior_questions = _active_questionnaire(db, project_id)
         questions = select_question_batch(

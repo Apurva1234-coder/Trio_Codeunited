@@ -38,8 +38,10 @@ from app.models import (
     ClarificationQuestion,
     Project,
     ProjectCapability,
+    ProjectGoal,
     ProjectMembership,
     ProjectRelationship,
+    ProjectWorkflow,
     QuestionnaireDraft,
     Requirement,
     User,
@@ -129,6 +131,10 @@ def _collect_state(factory, project_id: str) -> dict:
         requirements = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
         ).all()
+        goals = db.scalars(select(ProjectGoal).where(ProjectGoal.project_id == project_id)).all()
+        workflows = db.scalars(
+            select(ProjectWorkflow).where(ProjectWorkflow.project_id == project_id)
+        ).all()
         components = db.scalars(
             select(ArchitectureComponent).where(
                 ArchitectureComponent.project_id == project_id,
@@ -171,6 +177,15 @@ def _collect_state(factory, project_id: str) -> dict:
                     }
                 )
         return {
+            "goals": [
+                {
+                    "description": row.description,
+                    "status": row.status,
+                    "review_state": row.review_state,
+                    "evidence": row.evidence or [],
+                }
+                for row in goals
+            ],
             "requirements": [
                 {
                     "id": row.id,
@@ -182,8 +197,31 @@ def _collect_state(factory, project_id: str) -> dict:
                     "disposition": row.disposition,
                     "review_state": row.review_state,
                     "canonical_value": row.canonical_value,
+                    "evidence": row.evidence or [],
                 }
                 for row in requirements
+            ],
+            "workflows": [
+                {
+                    "identity": row.identity_key,
+                    "actor": row.actor,
+                    "goal": row.goal,
+                    "trigger": row.trigger,
+                    "preconditions": row.preconditions or [],
+                    "required_information": row.required_information or [],
+                    "steps": row.steps or [],
+                    "expected_outcome": row.expected_outcome,
+                    "alternatives": row.alternatives or [],
+                    "failure_scenarios": row.failure_scenarios or [],
+                    "business_rules": row.business_rules or [],
+                    "state_transitions": row.state_transitions or [],
+                    "recovery_paths": row.recovery_paths or [],
+                    "acceptance_criteria": row.acceptance_criteria or [],
+                    "related_requirement_ids": row.related_requirement_ids or [],
+                    "evidence": row.evidence or [],
+                    "review_state": row.review_state,
+                }
+                for row in workflows
             ],
             "components": [
                 {
@@ -244,8 +282,16 @@ def _collect_state(factory, project_id: str) -> dict:
 
 
 def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness: dict) -> dict:
+    goal_text = " ".join(item["description"] for item in state.get("goals", []))
+    expected_goals = case.get("expected_goal_terms", [])
+    goal_coverage = metric(
+        sum(matches_any(goal_text, alternatives) for alternatives in expected_goals),
+        len(expected_goals),
+    )
     requirement_text = " ".join(
-        f"{item['title']} {item['description']}" for item in state["requirements"]
+        f"{item['title']} {item['description']} "
+        + " ".join(evidence.get("quote", "") for evidence in item.get("evidence", []))
+        for item in state["requirements"]
     )
     expected_requirements = case.get("expected_requirement_terms", [])
     requirement_coverage = metric(
@@ -258,7 +304,10 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
     )
     expected_components = case.get("expected_component_terms", [])
     component_coverage = metric(
-        sum(matches_any(component_text, [term]) for term in expected_components),
+        sum(
+            matches_any(component_text, term if isinstance(term, list) else [term])
+            for term in expected_components
+        ),
         len(expected_components),
     )
 
@@ -276,8 +325,25 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
     final_question_text = " ".join(item["text"] for item in state["questions"])
     expected_questions = case.get("expected_question_terms", [])
     question_coverage = metric(
-        sum(matches_any(final_question_text, [term]) for term in expected_questions),
+        sum(
+            matches_any(final_question_text, term if isinstance(term, list) else [term])
+            for term in expected_questions
+        ),
         len(expected_questions),
+    )
+    workflow_text = " ".join(
+        " ".join(
+            [
+                item["actor"], item["trigger"],
+                *item["required_information"], *item["steps"], *item["business_rules"],
+            ]
+        )
+        for item in state.get("workflows", [])
+    )
+    expected_workflows = case.get("expected_workflow_terms", [])
+    workflow_coverage = metric(
+        sum(matches_any(workflow_text, alternatives) for alternatives in expected_workflows),
+        len(expected_workflows),
     )
     question_words = re.findall(r"[A-Za-z]+", final_question_text.casefold())
     jargon_rate = metric(sum(word in JARGON for word in question_words), len(question_words))
@@ -321,10 +387,19 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
     unsupported = [
         term
         for term in forbidden
-        if matches_any(output_text, [term]) and not matches_any(source_text, [term])
+        if matches_any(output_text, [term])
+        and not matches_any(source_text, [term])
+        and not any(
+            item.get("disposition") == "excluded"
+            and matches_any(f"{item.get('title', '')} {item.get('description', '')}", [term])
+            and any(evidence.get("quote", "").strip() in source_text for evidence in item.get("evidence", []))
+            for item in state["requirements"]
+        )
     ]
     return {
         "approach": approach,
+        "goal_coverage_proxy": goal_coverage,
+        "persisted_goals": state.get("goals", []),
         "requirement_coverage_proxy": requirement_coverage,
         "persisted_requirement_count": len(state["requirements"]),
         "persisted_requirements": [
@@ -335,9 +410,11 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
                 "applicability": item["applicability"],
                 "disposition": item["disposition"],
                 "review_state": item["review_state"],
+                    "evidence": item.get("evidence", []),
             }
             for item in state["requirements"]
         ],
+        "persisted_workflows": state.get("workflows", []),
         "persisted_component_count": len(state["components"]),
         "persisted_components": state["components"],
         "component_coverage_proxy": component_coverage,
@@ -345,6 +422,7 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         "capability_coverage_proxy": capability_coverage,
         "canonical_component_identities": sorted(set(component_identity_by_key.values())),
         "final_question_coverage_proxy": question_coverage,
+        "workflow_coverage_proxy": workflow_coverage,
         "active_question_count": len(state["questions"]),
         "persisted_questions": [
             {

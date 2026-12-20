@@ -1,0 +1,1283 @@
+{
+  "run_at_utc": "2026-12-20T17:10:13.784025+00:00",
+  "dataset": "docs/evaluation/investigation_cases.json",
+  "held_out": false,
+  "harness_version": "0.16.0",
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 2,
+    "initial_analysis_provider_requests": 1,
+    "supplemental_provider_requests": 1,
+    "evaluation_case_failures": 0,
+    "mean_latency_ms": 12542,
+    "input_tokens": 11347,
+    "output_tokens": 6272,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 3,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "bakery_pickup",
+      "category": "public business website",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 5297,
+      "input_tokens": 4491,
+      "output_tokens": 2594,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": 1.0,
+          "persisted_goals": [
+            {
+              "description": "Allow visitors to browse cakes and request custom orders on a website",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "I run a small bakery and need a website where people can browse cakes and request custom orders.",
+                  "start_offset": 0,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 0.8,
+          "persisted_requirement_count": 7,
+          "persisted_requirements": [
+            {
+              "identity": "browse cake and request custom order",
+              "title": "Browse cakes and request custom orders",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "need a website where people can browse cakes and request custom orders.",
+                  "start_offset": 25,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "initial photo provision by owner",
+              "title": "Initial photo provision by owner",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "I’ll provide cake photos",
+                  "start_offset": 135,
+                  "end_offset": 159,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "manager photo update responsibility",
+              "title": "Manager photo update responsibility",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "my manager will update them.",
+                  "start_offset": 165,
+                  "end_offset": 193,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "pickup date selection",
+              "title": "Pickup date selection",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "Customers should choose a pickup date",
+                  "start_offset": 194,
+                  "end_offset": 231,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "use of existing logo and fox mascot",
+              "title": "Use of existing logo and fox mascot",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "I already have a logo and fox mascot.",
+                  "start_offset": 97,
+                  "end_offset": 134,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "automatic order confirmation",
+              "title": "Automatic order confirmation",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "though I’m not sure whether orders should be confirmed automatically.",
+                  "start_offset": 233,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "simple and easy to use design",
+              "title": "Simple and easy-to-use design",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "Keep the design simple and easy to use.",
+                  "start_offset": 303,
+                  "end_offset": 342,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "4408e42f-9f8c-45eb-a241-d80b3347e716",
+              "key": "custom_capability_project_content_management",
+              "label": "Content Management",
+              "description": "Ability for staff members such as the manager to update cake photos on the website.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "my manager will update them.",
+                  "start_offset": 165,
+                  "end_offset": 193,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "1b42603f-809d-4c16-b563-8cd03bc8dddb"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "45d9e6c7-c468-47c7-82c6-7ecd1ee10909",
+              "key": "custom_capability_project_appointment_booking",
+              "label": "Pickup date selection",
+              "description": "Customers should choose a pickup date when placing orders.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "Customers should choose a pickup date",
+                  "start_offset": 194,
+                  "end_offset": 231,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "728ede53-e52d-4835-830e-26ccf0193b9e"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "aaf87a20-1635-4625-bb1d-d704bcfaf69b",
+              "key": "project_appointment_booking",
+              "label": "Pickup date selection",
+              "description": "Customers should choose a pickup date when placing orders.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "728ede53-e52d-4835-830e-26ccf0193b9e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "Customers should choose a pickup date",
+                  "start_offset": 194,
+                  "end_offset": 231,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "ba29b2ea-76ad-4db2-9b4b-1879cb983e94",
+              "key": "project_content_management",
+              "label": "Content Management",
+              "description": "Ability for staff members such as the manager to update cake photos on the website.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "1b42603f-809d-4c16-b563-8cd03bc8dddb"
+              ],
+              "evidence": [
+                {
+                  "source_id": "7a3611e2-8374-4a85-917d-8af1c5aeeecb",
+                  "quote": "my manager will update them.",
+                  "start_offset": 165,
+                  "end_offset": 193,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_appointment_booking",
+            "custom_capability_project_content_management"
+          ],
+          "final_question_coverage_proxy": 0.167,
+          "workflow_coverage_proxy": 0.0,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "Should custom cake orders be confirmed automatically upon submission, or should they require manual review and confirmation by bakery staff?",
+              "priority": "high",
+              "internal_intent": "Resolve the unclear order confirmation behavior mentioned by the client.",
+              "question_type": "yes_no",
+              "options": [],
+              "related_requirement_identities": [
+                "automatic order confirmation"
+              ]
+            },
+            {
+              "text": "Which task should be easiest for people to complete: “Browse cakes and request custom orders” or “Choose pickup date”?",
+              "priority": "high",
+              "internal_intent": "Identify which user task or workflow should feel especially simple.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Browse cakes and request custom orders",
+                  "value": "browse_cakes_and_request_custom_orders"
+                },
+                {
+                  "label": "Choose pickup date",
+                  "value": "choose_pickup_date"
+                },
+                {
+                  "label": "I’m not sure yet",
+                  "value": "undecided"
+                }
+              ],
+              "related_requirement_identities": [
+                "browse cake and request custom order",
+                "pickup date selection",
+                "simple and easy to use design"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 66.7,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": 0.0,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "f2fb937f-333b-43ef-a3f8-5b3bbe07ee23",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.5,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": 0.0,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this website to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Which pages or information should visitors find on the website?",
+              "priority": "high",
+              "internal_intent": "page and content",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": 1.0,
+          "persisted_goals": [
+            {
+              "description": "Allow visitors to browse cakes and request custom orders on a website",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "I run a small bakery and need a website where people can browse cakes and request custom orders.",
+                  "start_offset": 0,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 0.8,
+          "persisted_requirement_count": 13,
+          "persisted_requirements": [
+            {
+              "identity": "browse cake and request custom order",
+              "title": "Browse cakes and request custom orders",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "need a website where people can browse cakes and request custom orders.",
+                  "start_offset": 25,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "initial photo provision by owner",
+              "title": "Initial photo provision by owner",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "I’ll provide cake photos",
+                  "start_offset": 135,
+                  "end_offset": 159,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "manager photo update responsibility",
+              "title": "Manager photo update responsibility",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "my manager will update them.",
+                  "start_offset": 165,
+                  "end_offset": 193,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "pickup date selection",
+              "title": "Pickup date selection",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "Customers should choose a pickup date",
+                  "start_offset": 194,
+                  "end_offset": 231,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "use of existing logo and fox mascot",
+              "title": "Use of existing logo and fox mascot",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "I already have a logo and fox mascot.",
+                  "start_offset": 97,
+                  "end_offset": 134,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "automatic order confirmation",
+              "title": "Automatic order confirmation",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "though I’m not sure whether orders should be confirmed automatically.",
+                  "start_offset": 233,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "browse cake and custom order information requirement",
+              "title": "Browse Cakes And  Custom Orders information requirements",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "custom order request detail",
+              "title": "Custom order request details",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "Keep the design simple and easy to use.",
+                  "start_offset": 303,
+                  "end_offset": 342,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "logo and fox mascot placement",
+              "title": "Logo and fox mascot placement",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "pickup date reservation timing",
+              "title": "Pickup Date reservation timing",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "pickup slot capacity",
+              "title": "Pickup slot capacity",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "people customer allow visitor to browse cake and request custom order on a website",
+              "actor": "People / customers",
+              "goal": "Allow visitors to browse cakes and request custom orders on a website",
+              "trigger": "",
+              "preconditions": [],
+              "required_information": [],
+              "steps": [
+                "Browse cakes",
+                "Request custom orders",
+                "Choose a pickup date"
+              ],
+              "expected_outcome": "Allow visitors to browse cakes and request custom orders on a website",
+              "alternatives": [],
+              "failure_scenarios": [],
+              "business_rules": [],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [],
+              "related_requirement_ids": [
+                "278bf163-81e3-4689-9b93-e8eff11e5255",
+                "60da484e-4bd0-4345-8ebe-c86ce0ce11f6"
+              ],
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "need a website where people can browse cakes and request custom orders.",
+                  "start_offset": 25,
+                  "end_offset": 96,
+                  "verified": true
+                },
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "Customers should choose a pickup date",
+                  "start_offset": 194,
+                  "end_offset": 231,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 3,
+          "persisted_components": [
+            {
+              "id": "bedbb075-fea5-4006-998b-dd4f32013b97",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            },
+            {
+              "id": "2574caed-4ddb-4f3d-8a90-39b5e0aa822d",
+              "key": "custom_capability_project_content_management",
+              "label": "Content Management",
+              "description": "Ability for staff members such as the manager to update cake photos on the website.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "my manager will update them.",
+                  "start_offset": 165,
+                  "end_offset": 193,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "4029039e-3cc5-4719-a524-8a15bc5845e3"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "7cd2e904-2a8e-47c2-9fe4-de93acfe58c8",
+              "key": "custom_capability_project_appointment_booking",
+              "label": "Pickup date selection",
+              "description": "Customers should choose a pickup date when placing orders.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "Customers should choose a pickup date",
+                  "start_offset": 194,
+                  "end_offset": 231,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "278bf163-81e3-4689-9b93-e8eff11e5255"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.5,
+          "persisted_capabilities": [
+            {
+              "id": "1bd84a93-b557-4477-bfad-5235fd01b358",
+              "key": "project_appointment_booking",
+              "label": "Pickup date selection",
+              "description": "Customers should choose a pickup date when placing orders.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "278bf163-81e3-4689-9b93-e8eff11e5255"
+              ],
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "Customers should choose a pickup date",
+                  "start_offset": 194,
+                  "end_offset": 231,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "ee4b8b0b-b89b-41a8-baf7-308af8c18e37",
+              "key": "project_content_management",
+              "label": "Content Management",
+              "description": "Ability for staff members such as the manager to update cake photos on the website.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "4029039e-3cc5-4719-a524-8a15bc5845e3"
+              ],
+              "evidence": [
+                {
+                  "source_id": "12d0cd7d-5bdf-4c27-9e90-649756a96403",
+                  "quote": "my manager will update them.",
+                  "start_offset": 165,
+                  "end_offset": 193,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_appointment_booking",
+            "custom_capability_project_content_management",
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.167,
+          "workflow_coverage_proxy": 0.667,
+          "active_question_count": 8,
+          "persisted_questions": [
+            {
+              "text": "Should custom cake orders be confirmed automatically upon submission, or should they require manual review and confirmation by bakery staff?",
+              "priority": "high",
+              "internal_intent": "Resolve the unclear order confirmation behavior mentioned by the client.",
+              "question_type": "yes_no",
+              "options": [],
+              "related_requirement_identities": [
+                "automatic order confirmation"
+              ]
+            },
+            {
+              "text": "Should the selected pickup date be held when the order request is submitted, or only after the order is confirmed?",
+              "priority": "high",
+              "internal_intent": "Clarify when a selected pickup date is held relative to order confirmation.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Hold it when the request is submitted",
+                  "value": "when_submitted"
+                },
+                {
+                  "label": "Hold it only after confirmation",
+                  "value": "after_confirmation"
+                }
+              ],
+              "related_requirement_identities": [
+                "automatic order confirmation",
+                "pickup date reservation timing"
+              ]
+            },
+            {
+              "text": "Which task should be easiest for people to complete: “browse cakes”, “request custom orders”, or “choose a pickup date”?",
+              "priority": "high",
+              "internal_intent": "Identify which user task or workflow should feel especially simple.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "browse cakes",
+                  "value": "browse_cakes"
+                },
+                {
+                  "label": "request custom orders",
+                  "value": "request_custom_orders"
+                },
+                {
+                  "label": "choose a pickup date",
+                  "value": "choose_a_pickup_date"
+                },
+                {
+                  "label": "I’m not sure yet",
+                  "value": "undecided"
+                }
+              ],
+              "related_requirement_identities": [
+                "browse cake and request custom order",
+                "design preference",
+                "pickup date selection"
+              ]
+            },
+            {
+              "text": "What information should be provided when submitting a browse cakes and  custom orders request?",
+              "priority": "high",
+              "internal_intent": "Clarify information required for browse cakes and  custom orders.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "browse cake and custom order information requirement"
+              ]
+            },
+            {
+              "text": "What specific details or fields should customers provide when submitting a custom cake order request?",
+              "priority": "high",
+              "internal_intent": "Identify necessary form fields for custom orders.",
+              "question_type": "long_text",
+              "options": [],
+              "related_requirement_identities": [
+                "custom order request detail"
+              ]
+            },
+            {
+              "text": "Which pages or information should visitors find on the website?",
+              "priority": "high",
+              "internal_intent": "page and content",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Can multiple customers select the same pickup date, or should there be a maximum limit on orders per day?",
+              "priority": "medium",
+              "internal_intent": "Establish scheduling rules for pickup dates.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "No limit (multiple orders allowed per day)",
+                  "value": "no_limit"
+                },
+                {
+                  "label": "Set a maximum number of orders per day",
+                  "value": "daily_limit"
+                }
+              ],
+              "related_requirement_identities": [
+                "pickup slot capacity"
+              ]
+            },
+            {
+              "text": "Where on the website would you like your existing logo and fox mascot to be displayed?",
+              "priority": "medium",
+              "internal_intent": "Determine layout requirements for the logo and mascot.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "logo and fox mascot placement"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 8,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 35.3,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 3,
+          "supplemental_usage": {
+            "input_tokens": 6856,
+            "output_tokens": 3678,
+            "latency_ms": 7245,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 11,
+              "supplemental_count": 11,
+              "provider_requests": 1,
+              "latency_ms": 7245
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "website",
+        "domain_candidates": [
+          {
+            "domain_id": "e_commerce",
+            "supporting_evidence": [
+              {
+                "quote": "need a website where people can browse cakes and request custom orders",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "browse_cakes",
+            "description": "Allow visitors to browse cakes and request custom orders on a website",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "I run a small bakery and need a website where people can browse cakes and request custom orders.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "request_custom_order",
+            "actor": "Customer",
+            "goal": "Request a custom cake order and select a pickup date",
+            "trigger": "Customer visits the bakery website and decides to place a custom cake order",
+            "preconditions": [
+              "Website is accessible",
+              "Cake catalog and options are available"
+            ],
+            "required_information": [
+              "Selected cake",
+              "Pickup date"
+            ],
+            "steps": [
+              "Browse cakes on the website",
+              "Choose a custom order option",
+              "Select a pickup date",
+              "Submit the custom order request"
+            ],
+            "expected_outcome": "Custom order request is submitted to the bakery",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "browse_cakes"
+            ],
+            "related_requirement_titles": [
+              "Browse cakes and request custom orders",
+              "Pickup date selection",
+              "Automatic order confirmation"
+            ],
+            "evidence": [
+              {
+                "quote": "need a website where people can browse cakes and request custom orders. ... Customers should choose a pickup date, though I’m not sure whether orders should be confirmed automatically.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A website for a small bakery enabling customers to browse cakes, request custom orders, and select pickup dates.",
+        "objective": "Build a simple and easy-to-use bakery website with custom order requests and photo management.",
+        "requirements": [
+          {
+            "title": "Browse cakes and request custom orders",
+            "description": "Website where people can browse cakes and request custom orders.",
+            "category": "Product Features",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "need a website where people can browse cakes and request custom orders.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "browse_cakes"
+          },
+          {
+            "title": "Use of existing logo and fox mascot",
+            "description": "The client already has a logo and fox mascot that can be utilized in the design.",
+            "category": "Design and Branding",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I already have a logo and fox mascot.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Initial photo provision by owner",
+            "description": "The bakery owner will provide cake photos.",
+            "category": "Content Maintenance",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I’ll provide cake photos",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Manager photo update responsibility",
+            "description": "The manager will update the cake photos on the website.",
+            "category": "Content Maintenance",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": "manager",
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "my manager will update them.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Pickup date selection",
+            "description": "Customers should choose a pickup date when placing orders.",
+            "category": "Product Features",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Customers should choose a pickup date",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "browse_cakes"
+          },
+          {
+            "title": "Simple and easy-to-use design",
+            "description": "Keep the design simple and easy to use.",
+            "category": "Design and Branding",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": "simple",
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Keep the design simple and easy to use.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Automatic order confirmation",
+            "description": "Determine whether custom orders should be confirmed automatically upon submission or require manual review.",
+            "category": "Order Management",
+            "status": "unclear",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "though I’m not sure whether orders should be confirmed automatically.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "The client has not decided if orders are confirmed instantly or require staff review, which changes order workflow and notification requirements.",
+            "disposition": "uncertain",
+            "parent_goal_key": "browse_cakes"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "web_frontend",
+            "label": "Website Frontend",
+            "description": "The browser interface for customers to browse cakes, view the fox mascot and logo, and submit custom orders with pickup dates.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Browse cakes and request custom orders",
+              "Use of existing logo and fox mascot",
+              "Pickup date selection",
+              "Simple and easy-to-use design"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "need a website where people can browse cakes and request custom orders. I already have a logo and fox mascot. ... Customers should choose a pickup date ... Keep the design simple and easy to use.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "database",
+            "label": "Shared Project Data",
+            "description": "Stores cake photos, catalog details, and custom order requests so they can be managed and updated by staff.",
+            "category": "data",
+            "supporting_requirement_titles": [
+              "Browse cakes and request custom orders",
+              "Initial photo provision by owner",
+              "Manager photo update responsibility"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [
+              {
+                "component_key": "web_frontend",
+                "relationship_type": "integrates_with",
+                "explanation": "The web frontend connects to shared data to display cake options and submit new orders."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "I’ll provide cake photos, but my manager will update them.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "content_management",
+            "label": "Content Management",
+            "description": "Ability for staff members such as the manager to update cake photos on the website.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Manager photo update responsibility"
+            ],
+            "related_user_activities": [
+              "Update cake photos"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "my manager will update them.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "appointment_booking",
+            "label": "Pickup Date Selection",
+            "description": "Let customers select a pickup date when requesting a custom cake order.",
+            "registry_key": "appointment_booking",
+            "supporting_requirement_titles": [
+              "Pickup date selection"
+            ],
+            "related_user_activities": [
+              "Choose pickup date"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Customers should choose a pickup date",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Bakery Website",
+            "evidence": [
+              {
+                "quote": "need a website where people can browse cakes and request custom orders.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Should custom cake orders be confirmed automatically upon submission, or should they require manual review and confirmation by bakery staff?",
+            "why_it_matters": "Determines whether the system needs an automated instant confirmation flow or a staff approval queue.",
+            "priority": "high",
+            "related_titles": [
+              "Automatic order confirmation"
+            ],
+            "internal_intent": "Resolve the unclear order confirmation behavior mentioned by the client.",
+            "question_type": "yes_no",
+            "options": [],
+            "help_text": "If confirmed automatically, customers know immediately. If manual, staff must review capacity before confirming."
+          }
+        ]
+      }
+    }
+  ]
+}
