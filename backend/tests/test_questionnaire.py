@@ -113,3 +113,16 @@ def test_distinct_cross_requirement_question_survives_shared_decision_overlap():
 
     assert len(selected) == 2
     assert "held when the order request" in selected[1]["text"]
+
+
+def test_application_deadline_leaves_both_commercial_slots_available():
+    generated = [
+        {"related_requirement_ids": [key], "related_identity_keys": [key],
+         "text": text, "internal_intent": text}
+        for key, text in [
+            ("submission deadline", "When is the application submission deadline?"),
+            ("budget", "What can you spend?"),
+            ("timeline", "When should we deliver?"),
+        ]
+    ]
+    assert select_question_batch(generated, limit=1) == generated

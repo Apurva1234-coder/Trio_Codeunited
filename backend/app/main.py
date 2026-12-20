@@ -111,6 +111,7 @@ from app.services.capabilities import verify_capability_candidates
 from app.services.coverage import assess_project_coverage
 from app.services.discovery import (
     add_material_decision_questions,
+    apply_candidate_reviews,
     add_requirement_input_and_availability_questions,
     add_source_backed_responsibility_facts,
     add_time_selection_confirmation_dependency,
@@ -335,6 +336,13 @@ async def _run_targeted_gap_investigation(
     if not targets:
         return contextualize_quality_questions(candidate, source_text), metadata, 0, 0, 0
     try:
+        provisional = add_source_backed_responsibility_facts(
+            augment_analysis_candidate(candidate, source_text).candidate, source_text
+        )
+        project_context = {**project_context, "provisional_decisions": [
+            {"title": row.title, "status": row.status.value, "description": row.description}
+            for row in provisional.requirements if row.kind == "decision"
+        ]}
         supplemental, _, input_tokens, output_tokens, latency_ms, provider_requests = (
             await investigate_gaps_with_gemini(source_text, candidate, targets, project_context)
         )
@@ -2042,8 +2050,8 @@ async def analyze_project(
             and cached_gap_info.get("status") not in {"failed", "skipped_state_changed"}
         )
         if (
-            envelope.get("context_fingerprint") != context_fingerprint
-            and context_sensitive
+            cached_gap_info.get("status") == "failed"
+            or (envelope.get("context_fingerprint") != context_fingerprint and context_sensitive)
         ):
             candidate, gap_investigation, gap_input, gap_output, gap_latency = (
                 await _run_targeted_gap_investigation(
@@ -2064,7 +2072,7 @@ async def analyze_project(
                 "gap_investigation": gap_investigation,
                 "context_fingerprint": context_fingerprint,
             }
-            cache_refresh = True
+            cache_refresh = gap_investigation.get("status") == "completed"
         else:
             input_tokens = envelope.get("prompt_tokens") or 0
             output_tokens = envelope.get("output_tokens") or 0
@@ -2194,7 +2202,7 @@ async def analyze_project(
             add_time_selection_confirmation_dependency(candidate, source_text),
             source_text,
         )
-        candidate = add_material_decision_questions(candidate, source_text)
+        candidate = apply_candidate_reviews(add_material_decision_questions(candidate, source_text))
         verified_goals, goal_review = verify_goal_candidates(candidate, source.id, source_text)
         goal_rows, goal_ids, changed_goal_ids = reconcile_project_goals(db, project, verified_goals)
         accepted, review_items = verify_requirements(
@@ -2438,13 +2446,13 @@ def get_brief(
         .order_by(ProjectWorkflow.actor, ProjectWorkflow.goal, ProjectWorkflow.id)
     ).all()
     draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
-    _, questionnaire = _active_questionnaire(db, project_id)
+    question_draft, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
         result,
         requirements,
         draft,
         project_revision=project.state_revision,
-        questionnaire=questionnaire if questionnaire else None,
+        questionnaire=questionnaire if question_draft is not None else None,
         goals=goals,
         workflows=workflows,
         discovery_coverage=assess_project_coverage(db, project_id),
@@ -2493,13 +2501,13 @@ def update_brief(
         .where(ProjectWorkflow.project_id == project_id)
         .order_by(ProjectWorkflow.actor, ProjectWorkflow.goal, ProjectWorkflow.id)
     ).all()
-    _, questionnaire = _active_questionnaire(db, project_id)
+    question_draft, questionnaire = _active_questionnaire(db, project_id)
     return brief_from_result(
         analysis.result,
         requirements,
         draft,
         project_revision=project.state_revision,
-        questionnaire=questionnaire if questionnaire else None,
+        questionnaire=questionnaire if question_draft is not None else None,
         goals=goals,
         workflows=workflows,
         discovery_coverage=assess_project_coverage(db, project_id),

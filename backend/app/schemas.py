@@ -298,7 +298,14 @@ class CapabilityCandidate(BaseModel):
     origin: Literal["explicit", "inferred"] = "inferred"
 
 
+class DecisionAlias(BaseModel):
+    duplicate_title: str
+    keep_title: str
+
+
 class AnalysisCandidate(BaseModel):
+    unsupported_claim_titles: list[str] = Field(default_factory=list, max_length=32)
+    decision_aliases: list[DecisionAlias] = Field(default_factory=list, max_length=24)
     project_type: str = "general"
     domain_candidates: list[DomainCandidate] = Field(default_factory=list)
     goals: list[GoalCandidate] = Field(default_factory=list)

@@ -34,22 +34,31 @@ def select_question_batch(
     if limit <= 0:
         return []
 
-    def standard_constraint(item: dict) -> bool:
-        intent = item.get("internal_intent", "").casefold()
-        text = item.get("text", "").casefold()
-        return "budget" in intent or "timeline" in intent or "deadline" in intent or (
-            "budget" in text or "project ready" in text or "project to be ready" in text
-        )
+    standard_by_id = {
+        rid: keys[0]
+        for item in generated
+        if len(keys := item.get("related_identity_keys", [])) == 1 and keys[0] in {"budget", "timeline"}
+        for rid in item.get("related_requirement_ids", [])
+    }
+
+    def standard_constraint(item: dict) -> str | None:
+        ids = item.get("related_requirement_ids", [])
+        return standard_by_id.get(ids[0]) if len(ids) == 1 else None
 
     manual = [item for item in existing if item.get("manually_reviewed")]
     selected_project = [item for item in manual if not standard_constraint(item)][:limit]
-    selected_standard = [item for item in manual if standard_constraint(item)][:2]
+    selected_standard = []
+    standard_keys = set()
+    for item in manual:
+        constraint = standard_constraint(item)
+        if constraint and constraint not in standard_keys:
+            selected_standard.append(item)
+            standard_keys.add(constraint)
     selected_keys = {
         (tuple(sorted(item.get("related_requirement_ids", []))), item.get("internal_intent", "").strip())
         for item in selected_project + selected_standard
     }
     project_count = len(selected_project)
-    standard_count = len(selected_standard)
     for item in generated:
         related = sorted(set(item.get("related_requirement_ids", [])))
         key = (tuple(related), item.get("internal_intent", "").strip())
@@ -68,11 +77,12 @@ def select_question_batch(
             item = {**item, **{field: previous[field] for field in (
                 "text", "why_it_matters", "internal_intent", "question_type", "options", "help_text"
             ) if field in previous}}
-        if standard_constraint(item):
-            if standard_count >= 2:
+        constraint = standard_constraint(item)
+        if constraint:
+            if constraint in standard_keys:
                 continue
             selected_standard.append(item)
-            standard_count += 1
+            standard_keys.add(constraint)
         else:
             if project_count >= limit:
                 continue

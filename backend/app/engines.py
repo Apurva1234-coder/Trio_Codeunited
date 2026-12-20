@@ -5,7 +5,7 @@ from hashlib import sha256
 from app.ai.prompts import HARNESS_VERSION
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-SCHEMA_VERSION = "0.11.0"
+SCHEMA_VERSION = "0.11.1"
 UNCERTAINTY_PATTERN = re.compile(
     r"\b(?:not sure|unsure|undecided|unclear|not decided|not chosen|not agreed|not specified|not clear|no (?:decided|agreed|defined|clear|chosen|established) (?:policy|rule|method)|maybe|might|possibly|whether)\b",
     re.IGNORECASE,
@@ -73,11 +73,12 @@ def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str,
         # form, accounts or payments." Keep that negation in scope across the
         # coordinated list while allowing contrast words to reset its scope.
         for clause in re.split(
-            r"\b(?:but|however|whereas|although|while)\b", sentence, flags=re.IGNORECASE
+            r"\b(?:but|however|whereas|although|while)\b|\band\s+(?=(?:(?:we|they|users?|it)\s+)?(?:do|does|must|should|allow|need|want|provide|require)\b)", sentence, flags=re.IGNORECASE
         ):
             inherited_negation = False
             for part in re.split(r",\s*", clause):
-                if NEGATION_PATTERN.search(part):
+                negation = NEGATION_PATTERN.search(part)
+                if negation:
                     inherited_negation = True
                 elif re.search(
                     r"\b(?:want|need|require|include|use|offer|provide|must|should)\b",
@@ -89,7 +90,10 @@ def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str,
                     continue
                 if UNCERTAINTY_PATTERN.search(part):
                     mentions.append("uncertain")
-                elif inherited_negation:
+                elif inherited_negation and (
+                    not negation or _title_mentioned(title, part[negation.end():])
+                    or negation.group().casefold() in {"not required", "not included"}
+                ):
                     mentions.append("excluded")
                 else:
                     mentions.append("included")
@@ -290,7 +294,10 @@ def verify_requirements(
             "uncertainty_reason": semantic_note or item.uncertainty_reason,
             "origin": "ai",
             "disposition": disposition,
-            "review_state": "required" if disposition == "conflicting" else "clear",
+            "review_state": "required" if (
+                disposition == "conflicting"
+                or disposition != item.disposition and "excluded" in {disposition, item.disposition}
+            ) else "clear",
             "parent_goal_id": goal_ids.get(item.parent_goal_key) if item.parent_goal_key else None,
         }
         if item.parent_goal_key and item.parent_goal_key not in goal_ids:
@@ -485,12 +492,7 @@ def build_questions(
             related = winners if len(winners) == 1 else []
         if len(related) != 1:
             continue
-        generic_openers = (
-            "what should be included in",
-            "what information should",
-            "what details should",
-        )
-        if any(item.text.casefold().strip().startswith(opener) for opener in generic_openers):
+        if re.search(r"\brequesting .+ requirement\?$", item.text.strip(), re.IGNORECASE):
             continue
         decision_key = related[0]["identity_key"]
         if not item.text.strip() or decision_key in seen:

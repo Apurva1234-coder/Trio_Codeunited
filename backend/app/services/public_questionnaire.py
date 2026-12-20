@@ -497,9 +497,7 @@ def _answer_source_block(
         if answer.note.strip():
             lines.append(f"Client wrote ({language_code}): {answer.note.strip()}")
     elif isinstance(answer.value, str) and answer.value.strip():
-        lines.append(f"Client wrote ({language_code}): {answer.value.strip()}")
-        if answer.note.strip():
-            lines.append(f"Client added ({language_code}): {answer.note.strip()}")
+        lines.append(f"Client wrote ({language_code}): {display}")
     elif answer.note.strip():
         lines.append(f"Client wrote ({language_code}): {answer.note.strip()}")
     elif display:
@@ -539,11 +537,7 @@ def _answer_evidence_quote(
             return answer.note.strip()
         return f"Client selected canonical option: {answer.value}"
     if isinstance(answer.value, str) and answer.value.strip():
-        return (
-            f"{answer.value.strip()}: {answer.note.strip()}"
-            if answer.note.strip()
-            else answer.value.strip()
-        )
+        return answer.value.strip()
     if answer.note.strip():
         return answer.note.strip()
     return display

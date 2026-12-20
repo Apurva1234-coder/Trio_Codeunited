@@ -739,14 +739,49 @@ def merge_supplemental_candidate(
         ]
         if repaired_evidence:
             existing_goal["evidence"] = repaired_evidence
+    merged["unsupported_claim_titles"] = sorted(set(supplemental.unsupported_claim_titles) & {
+        item.title for item in initial.requirements if item.status.value == "confirmed"
+    })
+    merged["decision_aliases"] = [alias.model_dump() for alias in supplemental.decision_aliases]
     contextualized = contextualize_quality_questions(
         assign_implementation_decision_owners(
-            AnalysisCandidate.model_validate(merged), source_text
+            apply_candidate_reviews(AnalysisCandidate.model_validate(merged)), source_text
         ),
         source_text,
     )
     with_dependencies = add_time_selection_confirmation_dependency(contextualized, source_text)
     return add_requirement_input_and_availability_questions(with_dependencies, source_text)
+
+
+def apply_candidate_reviews(candidate: AnalysisCandidate) -> AnalysisCandidate:
+    if not candidate.unsupported_claim_titles and not candidate.decision_aliases:
+        return candidate
+    merged = candidate.model_dump(mode="json")
+    unsupported = set(candidate.unsupported_claim_titles)
+    missing = {r["title"] for r in merged["requirements"]
+               if r["kind"] == "decision" and r["status"] == "missing" and r["decision_owner"] == "client"}
+    aliases = {}
+    for alias in candidate.decision_aliases:
+        old, keep = alias.duplicate_title, alias.keep_title
+        if old != keep and {old, keep} <= missing and old not in aliases.values() and keep not in aliases:
+            aliases.setdefault(old, keep)
+    merged["requirements"] = [r for r in merged["requirements"]
+                              if r["title"] not in unsupported and r["title"] not in aliases]
+    for collection, fields in (
+        ("questions", ("related_titles",)),
+        ("workflows", ("related_requirement_titles",)),
+        ("capabilities", ("supporting_requirement_titles", "unresolved_decisions")),
+        ("architecture_components", ("supporting_requirement_titles", "required_decision_titles")),
+    ):
+        retained = []
+        for entry in merged[collection]:
+            if unsupported.intersection(entry.get(fields[0], [])):
+                continue
+            for field in fields:
+                entry[field] = list(dict.fromkeys(aliases.get(t, t) for t in entry[field] if t not in unsupported))
+            retained.append(entry)
+        merged[collection] = retained
+    return AnalysisCandidate.model_validate(merged)
 
 
 def assign_implementation_decision_owners(
@@ -1425,11 +1460,7 @@ def add_requirement_input_and_availability_questions(
             quote for quote in quotes
             if re.search(r"\brequest(?:s|ed|ing)?\s+(?:custom\s+)?(?:orders?|cakes?|products?|items?)\b", quote, re.IGNORECASE)
         ), "")
-        request_activity = bool(
-            re.search(r"\brequest(?:s|ed|ing)?\b", f"{title} {parent.get('description', '')}", re.IGNORECASE)
-            or request_quote
-        )
-        if request_activity and not has_related_decision(
+        if request_quote and not has_related_decision(
             r"\b(details?|information|fields?|content)\b", parent
         ):
             request_match = re.search(r"\brequests?\s+(.+)$", title, re.IGNORECASE)

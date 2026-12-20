@@ -337,3 +337,26 @@ def test_provider_contract_requests_core_discovery_arrays_and_bounded_goal_refer
     reference = schema['$defs']['RequirementCandidate']['properties']['parent_goal_key']
     strings = [part for part in reference['anyOf'] if part.get('type') == 'string']
     assert strings[0]['maxLength'] == 80
+
+
+def test_negation_does_not_exclude_neighboring_requests():
+    from app.engines import infer_disposition
+
+    for title, source in [
+        ("User account", "The app must work without internet and allow a user account."),
+        ("Search", "We do not need payments and we do need search."),
+        ("Crop monitoring", "Crop monitoring must work without the internet."),
+    ]:
+        assert infer_disposition(title, source, "included")[0] == "included"
+    assert infer_disposition("Payments", "We do not need payments and we do need search.", "excluded")[0] == "excluded"
+
+
+def test_contextual_information_question_survives_selection():
+    title = "Damage report contents"
+    candidate = AnalysisCandidate.model_validate({"questions": [{
+        "text": "What information should riders provide about their damaged bicycle?",
+        "related_titles": [title],
+    }]})
+    rows = [{"id": "damage", "identity_key": "damage report content", "title": title, "disposition": "included",
+             "status": "missing", "kind": "decision", "description": ""}]
+    assert build_questions(candidate, rows)[0]["text"] == candidate.questions[0].text

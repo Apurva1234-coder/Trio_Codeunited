@@ -1,0 +1,4 @@
+[
+  {"id":"audio_archive","category":"archival access","domain":"general","source":"Our oral history archive wants listeners to find recordings by topic. Some speakers permitted classroom use only. We have old consent cards in a cabinet. We want to handle requests to hear restricted recordings.","expected_requirement_terms":[["topic"],["classroom"],["requests"]],"expected_question_terms":[["permission","access","approve"]],"forbidden_assumptions":["card scanning","paid subscription"]},
+  {"id":"kiln_queue","category":"shared workshop operations","domain":"general","source":"At our ceramics workshop members leave pieces for firing. Staff group compatible pieces into kiln loads. We want to tell members when pieces can be collected. A firing can fail and a piece can crack.","expected_requirement_terms":[["collect"],["firing"]],"expected_question_terms":[["notify","tell","contact"],["crack","fail"]],"forbidden_assumptions":["payment gateway","shipping labels"]}
+]

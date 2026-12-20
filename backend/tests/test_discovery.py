@@ -2046,3 +2046,23 @@ def test_freelance_transcriber_keeps_speaker_consent_separate_from_release_conse
             for title in titles]
     questions = build_questions(candidate, rows)
     assert sorted(q["related_requirement_ids"] for q in questions) == sorted([t] for t in titles)
+
+
+def test_supplemental_review_withdraws_unsupported_claim_and_unifies_missing_decisions():
+    source = "Our group owns a card index."
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Digitize the index", "status": "confirmed", "evidence": [{"quote": source}]},
+            *[{"title": title, "status": "missing", "kind": "decision"}
+              for title in ("Approve requests", "Permission to authorize")],
+        ],
+        "questions": [{"text": "Who can authorize a request?", "related_titles": ["Permission to authorize"]}],
+    })
+    review = AnalysisCandidate.model_validate({
+        "unsupported_claim_titles": ["Digitize the index"],
+        "decision_aliases": [{"duplicate_title": "Permission to authorize", "keep_title": "Approve requests"}],
+        "requirements": [{"title": "Existing card index", "status": "confirmed", "evidence": [{"quote": source}]}],
+    })
+    result = merge_supplemental_candidate(initial, review, source)
+    assert {item.title for item in result.requirements} == {"Existing card index", "Approve requests"}
+    assert result.questions[0].related_titles == ["Approve requests"]

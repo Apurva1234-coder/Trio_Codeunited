@@ -24,7 +24,7 @@ class ProviderFailure(Exception):
         self.public_detail = public_detail
 
 
-def analysis_response_schema() -> dict:
+def analysis_response_schema(review: bool = False) -> dict:
     """Keep extraction structured without overconstraining Gemini's schema engine.
 
     Pydantic applies the full length constraints after generation. Gemini rejects the
@@ -36,6 +36,11 @@ def analysis_response_schema() -> dict:
     required.add("architecture_components")
     required.add("capabilities")
     required.update({"requirements", "goals", "workflows", "questions"})
+    if review:
+        required.update({"unsupported_claim_titles", "decision_aliases"})
+    else:
+        for field in ("unsupported_claim_titles", "decision_aliases"):
+            schema["properties"].pop(field)
     schema["required"] = sorted(required)
 
     def remove_array_limits(value) -> None:
@@ -58,7 +63,7 @@ def analysis_response_schema() -> dict:
 
 
 async def _generate_candidate(
-    prompt: str, system_instruction: str
+    prompt: str, system_instruction: str, *, review: bool = False
 ) -> tuple[AnalysisCandidate, str, int, int, int, int]:
     settings = get_settings()
     if not settings.gemini_api_key:
@@ -83,7 +88,7 @@ async def _generate_candidate(
                 config=types.GenerateContentConfig(
                     system_instruction=system_instruction,
                     response_mime_type="application/json",
-                    response_json_schema=analysis_response_schema(),
+                    response_json_schema=analysis_response_schema(review),
                     max_output_tokens=settings.ai_max_output_tokens,
                     temperature=0.1,
                 ),
@@ -168,4 +173,4 @@ async def investigate_gaps_with_gemini(
         ensure_ascii=False,
         separators=(",", ":"),
     )
-    return await _generate_candidate(prompt, gap_investigation_instructions())
+    return await _generate_candidate(prompt, gap_investigation_instructions(), review="provisional_decisions" in project_context)
