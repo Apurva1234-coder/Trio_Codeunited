@@ -78,6 +78,7 @@ from app.schemas import (
     BriefRead,
     BriefUpdate,
     LoginRequest,
+    ProjectCapabilityUpdate,
     ProjectChangeRead,
     ProjectCreate,
     ProjectGraphRead,
@@ -112,6 +113,7 @@ from app.services.discovery import (
     candidate_gap_targets,
     expand_capability_requirements,
     merge_supplemental_candidate,
+    reconcile_project_capability_decisions,
 )
 from app.services.goals import goal_read, reconcile_project_goals, verify_goal_candidates
 from app.services.project_state import record_project_change, requirement_state_signature
@@ -364,6 +366,22 @@ def _canonical_data(rows: list[Requirement]) -> list[dict]:
     return data
 
 
+def _reconcile_semantic_capability_decisions(
+    db: Session, project: Project, *, summary: str
+) -> tuple[str, ...]:
+    changed_ids = reconcile_project_capability_decisions(db, project.id)
+    if changed_ids:
+        record_project_change(
+            db,
+            project,
+            origin="system",
+            operation_type="requirements_reconciled",
+            affected_ids=list(changed_ids),
+            summary=summary,
+        )
+    return changed_ids
+
+
 def _active_questionnaire(
     db: Session, project_id: str
 ) -> tuple[QuestionnaireDraft | None, list[dict]]:
@@ -387,6 +405,7 @@ def _questions_for_open_requirements(
         if row.status in {"unclear", "missing"}
         and row.applicability == "applicable"
         and row.disposition not in {"excluded", "conflicting"}
+        and row.decision_owner in {"client", "joint"}
     }
     return [
         question
@@ -929,6 +948,14 @@ def submit_public_questionnaire(
     if expansion.truncated:
         logger.warning("Capability expansion limit reached for project %s", project.id)
     graph_changed, graph_ids = resolve_project_architecture(db, project)
+    semantic_decision_ids = _reconcile_semantic_capability_decisions(
+        db, project, summary="Updated project-specific decisions after client answers."
+    )
+    if semantic_decision_ids:
+        second_graph_changed, second_graph_ids = resolve_project_architecture(db, project)
+        if second_graph_changed:
+            graph_changed = True
+            graph_ids = sorted(set(graph_ids) | set(second_graph_ids))
     if graph_changed:
         record_project_change(
             db,
@@ -1493,6 +1520,89 @@ def update_architecture_component(
     return project_graph(db, project_id)
 
 
+@app.patch("/api/v1/capabilities/{capability_id}", response_model=ProjectGraphRead)
+def update_project_capability(
+    capability_id: str,
+    body: ProjectCapabilityUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Review a project-specific capability and activate only its scoped decisions."""
+    project_id = db.scalar(
+        select(ProjectCapability.project_id).where(ProjectCapability.id == capability_id)
+    )
+    if not project_id:
+        raise HTTPException(404, "Project capability not found.")
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    capability = db.scalar(
+        select(ProjectCapability)
+        .where(ProjectCapability.id == capability_id)
+        .with_for_update()
+    )
+    if not project or not capability:
+        raise HTTPException(404, "Project capability not found.")
+    if not capability.active:
+        raise HTTPException(409, "This capability is no longer active in the project.")
+
+    capability.review_state = body.review_state
+    record_project_change(
+        db,
+        project,
+        origin="developer",
+        operation_type="capability_reviewed",
+        affected_ids=[capability.id],
+        summary=f"Reviewed the {capability.label} capability proposal.",
+    )
+    _reconcile_semantic_capability_decisions(
+        db, project, summary="Updated project-specific decisions after capability review."
+    )
+    graph_changed, graph_ids = resolve_project_architecture(db, project)
+    if graph_changed:
+        record_project_change(
+            db,
+            project,
+            origin="system",
+            operation_type="architecture_recalculated",
+            affected_ids=graph_ids,
+            summary="Recalculated the architecture after capability review.",
+        )
+
+    draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
+    if draft:
+        requirements = db.scalars(
+            select(Requirement)
+            .where(Requirement.project_id == project_id)
+            .order_by(Requirement.created_at, Requirement.id)
+        ).all()
+        _, current_questions = _active_questionnaire(db, project_id)
+        candidates = build_questions(
+            AnalysisCandidate(),
+            _canonical_data(requirements),
+            blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
+            question_templates=[
+                item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
+            ],
+            limit=128,
+        )
+        selected_questions = select_question_batch(candidates, current_questions, limit=5)
+        draft, changed, question_ids = reconcile_questionnaire_draft(
+            db, project, selected_questions
+        )
+        if changed:
+            record_project_change(
+                db,
+                project,
+                origin="system",
+                operation_type="questionnaire_draft_reconciled",
+                affected_ids=question_ids,
+                summary="Updated clarification questions after capability review.",
+            )
+            draft.project_revision = project.state_revision
+    db.commit()
+    return project_graph(db, project_id)
+
+
 @app.get("/api/v1/projects/{project_id}/sources", response_model=list[SourceRead])
 def list_sources(
     project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
@@ -1814,6 +1924,25 @@ async def analyze_project(
                 affected_ids=graph_ids,
                 summary="Recalculated capabilities, proposed components, and dependencies.",
             )
+        semantic_decision_ids = _reconcile_semantic_capability_decisions(
+            db, project, summary="Added reviewable decisions from approved project capabilities."
+        )
+        if semantic_decision_ids:
+            second_graph_changed, second_graph_ids = resolve_project_architecture(db, project)
+            if second_graph_changed:
+                record_project_change(
+                    db,
+                    project,
+                    origin="system",
+                    operation_type="architecture_recalculated",
+                    affected_ids=second_graph_ids,
+                    summary="Recalculated architecture after capability decision expansion.",
+                )
+            requirement_rows = db.scalars(
+                select(Requirement)
+                .where(Requirement.project_id == project_id)
+                .order_by(Requirement.created_at, Requirement.id)
+            ).all()
         canonical = _canonical_data(requirement_rows)
         blocker_counts = blocker_counts_by_requirement(project_graph(db, project_id)["blockers"])
         questions = build_questions(
@@ -2045,6 +2174,14 @@ def update_requirement(
                 conflict.resolution_status = "resolved"
     expansion = expand_capability_requirements(db, project_id)
     graph_changed, graph_ids = resolve_project_architecture(db, project)
+    semantic_decision_ids = _reconcile_semantic_capability_decisions(
+        db, project, summary="Updated project-specific decisions after requirement review."
+    )
+    if semantic_decision_ids:
+        second_graph_changed, second_graph_ids = resolve_project_architecture(db, project)
+        if second_graph_changed:
+            graph_changed = True
+            graph_ids = sorted(set(graph_ids) | set(second_graph_ids))
     record_project_change(
         db,
         project,
@@ -2176,6 +2313,14 @@ def update_workflow(
             "Capability expansion limit reached for project %s after workflow review", project_id
         )
     graph_changed, graph_ids = resolve_project_architecture(db, project)
+    semantic_decision_ids = _reconcile_semantic_capability_decisions(
+        db, project, summary="Updated project-specific decisions after workflow review."
+    )
+    if semantic_decision_ids:
+        second_graph_changed, second_graph_ids = resolve_project_architecture(db, project)
+        if second_graph_changed:
+            graph_changed = True
+            graph_ids = sorted(set(graph_ids) | set(second_graph_ids))
     if graph_changed:
         record_project_change(
             db,

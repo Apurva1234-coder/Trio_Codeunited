@@ -14,7 +14,15 @@ from app.authentication import get_current_user
 from app.database import Base, get_db
 from app.engines import build_questions
 from app.main import app
-from app.models import ClarificationQuestion, Project, Requirement, TranslationCache, User
+from app.models import (
+    ClarificationQuestion,
+    Project,
+    ProjectCapability,
+    QuestionnaireDraft,
+    Requirement,
+    TranslationCache,
+    User,
+)
 from app.schemas import AnalysisCandidate, QuestionnaireAnswerInput
 from app.services.public_questionnaire import _display_answer, _requirement_answer
 from app.translation.service import translate_project_texts
@@ -59,6 +67,79 @@ def test_create_and_list_projects():
         listed = client.get("/api/v1/projects")
         assert listed.status_code == 200
         assert any(item["id"] == project["id"] for item in listed.json())
+
+
+def test_capability_review_persists_project_decisions_and_refreshes_questionnaire():
+    with TestClient(app) as client:
+        created = client.post("/api/v1/projects", json={"name": "Shared workspaces"})
+        assert created.status_code == 201
+        project_id = created.json()["id"]
+        with TestingSession() as db:
+            project = db.get(Project, project_id)
+            assert project is not None
+            parent = Requirement(
+                project_id=project_id,
+                identity_key="shared workspace request",
+                title="Teams can create shared workspaces",
+                description="Team members collaborate in a shared area.",
+                category="collaboration",
+                status="confirmed",
+                decision_owner="client",
+                evidence=[],
+                origin="client",
+                disposition="included",
+                review_state="clear",
+            )
+            db.add(parent)
+            db.flush()
+            capability = ProjectCapability(
+                project_id=project_id,
+                capability_key="project_team_workspaces_test",
+                label="Team workspaces",
+                description="Shared work areas.",
+                evidence=[],
+                requirement_ids=[parent.id],
+                decision_proposals=["Who can invite members?"],
+                provenance="ai_inferred",
+                review_state="required",
+                active=True,
+            )
+            draft = QuestionnaireDraft(project_id=project_id, project_revision=0, revision=0)
+            db.add_all([capability, draft])
+            db.commit()
+            capability_id = capability.id
+
+        reviewed = client.patch(
+            f"/api/v1/capabilities/{capability_id}",
+            json={"review_state": "approved"},
+        )
+        assert reviewed.status_code == 200, reviewed.text
+        assert any(
+            node["id"] == capability_id
+            and node["review_status"] == "approved"
+            and node["decision_proposals"] == ["Who can invite members?"]
+            for node in reviewed.json()["nodes"]
+        )
+        with TestingSession() as db:
+            decisions = db.scalars(
+                select(Requirement).where(
+                    Requirement.project_id == project_id,
+                    Requirement.identity_key.like("semantic_capability_decision_%"),
+                )
+            ).all()
+            active_questions = db.scalars(
+                select(ClarificationQuestion).where(
+                    ClarificationQuestion.draft_id == db.scalar(
+                        select(QuestionnaireDraft.id).where(QuestionnaireDraft.project_id == project_id)
+                    ),
+                    ClarificationQuestion.active.is_(True),
+                )
+            ).all()
+            assert len(decisions) == 1
+            assert decisions[0].status == "missing"
+            assert len(active_questions) == 1
+            assert active_questions[0].text == "Who can invite members?"
+            assert decisions[0].id in active_questions[0].related_requirement_ids
 
 
 def test_local_auth_bypass_reuses_existing_workspace_user(monkeypatch):

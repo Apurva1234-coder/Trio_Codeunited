@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import Base
 from app.engines import build_questions
-from app.models import Project, Requirement
+from app.models import Project, ProjectCapability, Requirement
 from app.registries.schemas import ActivationCondition
 from app.registries.service import QUESTION_TEMPLATE_REGISTRY
 from app.schemas import AnalysisCandidate
@@ -16,6 +16,7 @@ from app.services.discovery import (
     candidate_gap_targets,
     expand_capability_requirements,
     merge_supplemental_candidate,
+    reconcile_project_capability_decisions,
 )
 from app.services.readiness import project_readiness
 
@@ -106,6 +107,179 @@ def test_unknown_activation_stays_conditional_and_does_not_claim_readiness():
     engine.dispose()
 
 
+def test_approved_project_capability_persists_stable_decisions_and_deactivates_them():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Project capability review")
+        db.add(project)
+        db.flush()
+        parent = Requirement(
+            project_id=project.id,
+            identity_key="shared workspaces",
+            title="Shared workspaces",
+            description="Teams can work in shared spaces.",
+            category="collaboration",
+            status="confirmed",
+            decision_owner="client",
+            evidence=[{"quote": "create shared workspaces"}],
+            origin="client",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add(parent)
+        db.flush()
+        capability = ProjectCapability(
+            project_id=project.id,
+            capability_key="project_team_workspaces",
+            label="Team workspaces",
+            description="Shared work areas for small teams.",
+            evidence=[{"quote": "create shared workspaces"}],
+            requirement_ids=[parent.id],
+            decision_proposals=["Who can invite members?", "How can owners remove members?"],
+            provenance="ai_inferred",
+            review_state="required",
+            active=True,
+        )
+        db.add(capability)
+        db.flush()
+
+        assert reconcile_project_capability_decisions(db, project.id) == ()
+        capability.review_state = "approved"
+        created = reconcile_project_capability_decisions(db, project.id)
+        assert len(created) == 2
+        decisions = db.scalars(select(Requirement).where(
+            Requirement.project_id == project.id,
+            Requirement.kind == "decision",
+        )).all()
+        assert {row.title for row in decisions} == {
+            "Who can invite members?",
+            "How can owners remove members?",
+        }
+        stable_ids = {row.title: row.id for row in decisions}
+        assert all(row.status == "missing" and row.origin == "rule_derived" for row in decisions)
+
+        assert reconcile_project_capability_decisions(db, project.id) == ()
+        assert {row.title: row.id for row in db.scalars(select(Requirement).where(
+            Requirement.project_id == project.id,
+            Requirement.kind == "decision",
+        )).all()} == stable_ids
+
+        capability.active = False
+        deactivated = reconcile_project_capability_decisions(db, project.id)
+        assert set(deactivated) == set(stable_ids.values())
+        assert all(row.applicability == "not_applicable" for row in decisions)
+    engine.dispose()
+
+
+def test_rejected_semantic_capability_stays_inactive_after_reanalysis():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Rejected semantic capability")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="specialized workspaces",
+            title="Create specialized workspaces",
+            description="People create project workspaces.",
+            category="collaboration",
+            status="confirmed",
+            decision_owner="client",
+            evidence=[{"source_id": "source-1", "quote": "create project workspaces", "start_offset": 0, "end_offset": 27, "verified": True}],
+            origin="client",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add(requirement)
+        db.flush()
+        candidate = [{
+            "key": "project_specialized_workspaces",
+            "label": "Specialized workspaces",
+            "description": "Project-specific workspace behavior.",
+            "requirement_ids": [requirement.id],
+            "evidence": [{"source_id": "source-1", "quote": "create project workspaces", "start_offset": 0, "end_offset": 27, "verified": True}],
+            "provenance": "ai_inferred",
+            "review_state": "required",
+            "decision_proposals": ["Who can create a workspace?"],
+        }]
+
+        resolve_project_architecture(
+            db, project, semantic_capabilities=candidate, include_registry_components=False
+        )
+        capability = db.scalar(select(ProjectCapability).where(
+            ProjectCapability.project_id == project.id,
+            ProjectCapability.capability_key == "project_specialized_workspaces",
+        ))
+        assert capability is not None and capability.active
+        capability.review_state = "rejected"
+
+        resolve_project_architecture(
+            db, project, semantic_capabilities=candidate, include_registry_components=False
+        )
+        db.flush()
+        assert capability.active is False
+        assert capability.review_state == "rejected"
+        assert all(node["id"] != capability.id for node in project_graph(db, project.id)["nodes"])
+        assert reconcile_project_capability_decisions(db, project.id) == ()
+    engine.dispose()
+
+
+def test_reanalysis_deactivates_decisions_removed_from_capability_proposal():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Revised capability proposal")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="team workspace",
+            title="Teams use a shared workspace",
+            description="Team members share a workspace.",
+            category="collaboration",
+            status="confirmed",
+            evidence=[],
+            origin="client",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add(requirement)
+        db.flush()
+        proposal = {
+            "key": "project_shared_workspace",
+            "label": "Shared workspace",
+            "description": "A project-specific shared area.",
+            "requirement_ids": [requirement.id],
+            "evidence": [],
+            "provenance": "ai_inferred",
+            "review_state": "required",
+            "decision_proposals": ["Who can invite members?"],
+        }
+        resolve_project_architecture(
+            db, project, semantic_capabilities=[proposal], include_registry_components=False
+        )
+        capability = db.scalar(select(ProjectCapability).where(
+            ProjectCapability.project_id == project.id,
+            ProjectCapability.capability_key == "project_shared_workspace",
+        ))
+        assert capability is not None
+        capability.review_state = "approved"
+        created = reconcile_project_capability_decisions(db, project.id)
+        decision = db.get(Requirement, created[0])
+        assert decision is not None and decision.applicability == "applicable"
+        decision_id = decision.id
+
+        proposal["decision_proposals"] = []
+        resolve_project_architecture(
+            db, project, semantic_capabilities=[proposal], include_registry_components=False
+        )
+        changed = reconcile_project_capability_decisions(db, project.id)
+
+        assert capability.decision_proposals == []
+        assert changed == (decision_id,)
+        assert decision.applicability == "not_applicable"
+    engine.dispose()
+
+
 def test_accounts_capability_separates_account_need_from_sign_in_method():
     engine = _database()
     with Session(engine) as db:
@@ -157,6 +331,51 @@ def test_accounts_capability_separates_account_need_from_sign_in_method():
         )
         assert questions[0]["text"] == "How should people sign in to their account?"
     engine.dispose()
+
+
+def test_developer_owned_decisions_do_not_become_client_questions():
+    from app.main import _questions_for_open_requirements
+
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [],
+        "questions": [{
+            "text": "Which database should the project use?",
+            "related_titles": ["Database selection"],
+        }],
+    })
+    requirements = [{
+        "id": "database-decision",
+        "identity_key": "database selection",
+        "title": "Database selection",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "included",
+        "importance": "medium",
+        "decision_owner": "developer",
+    }]
+
+    assert build_questions(candidate, requirements) == []
+    developer_decision = Requirement(
+        id="database-decision",
+        project_id="project-1",
+        identity_key="database selection",
+        title="Database selection",
+        description="Which database should the developer choose?",
+        category="architecture",
+        status="missing",
+        kind="decision",
+        importance="medium",
+        decision_owner="developer",
+        evidence=[],
+        origin="rule_derived",
+        disposition="included",
+        review_state="clear",
+    )
+    existing_question = {
+        "id": "database-question",
+        "related_requirement_ids": ["database-decision"],
+    }
+    assert _questions_for_open_requirements([existing_question], [developer_decision]) == []
 
 
 def test_paid_storage_expands_to_billing_and_storage_decisions_and_components():

@@ -135,6 +135,26 @@ def test_question_generation_can_return_full_queue_for_followup_refill():
     assert len(build_questions(AnalysisCandidate(), requirements)) == 5
 
 
+def test_project_specific_capability_decision_keeps_its_client_question_wording():
+    requirements = [{
+        "id": "decision-members",
+        "identity_key": "semantic_capability_decision_members",
+        "title": "Who can invite members?",
+        "description": "Clarify who can invite members for the team_workspaces capability.",
+        "category": "project_specific_decision",
+        "status": "missing",
+        "applicability": "applicable",
+        "activation_reason": "semantic_capability:capability-1:who can invite members",
+        "importance": "high",
+        "decision_owner": "joint",
+        "disposition": "included",
+    }]
+    questions = build_questions(AnalysisCandidate(), requirements)
+
+    assert len(questions) == 1
+    assert questions[0]["text"] == "Who can invite members?"
+
+
 def test_model_question_options_get_stable_values_from_labels():
     candidate = AnalysisCandidate.model_validate({
         "questions": [{

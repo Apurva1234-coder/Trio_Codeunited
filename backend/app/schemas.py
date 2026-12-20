@@ -584,7 +584,7 @@ class DiscoveryGapRead(BaseModel):
     state: str
     reason: str
     requirement_ids: list[str] = Field(default_factory=list)
-    owner: Literal["client", "developer"]
+    owner: Literal["client", "developer", "joint", "external_stakeholder"]
     recommended_action: Literal["ask_client", "developer_review", "review_capability"]
     impact: Literal["low", "medium", "high", "critical"]
 
@@ -626,3 +626,7 @@ class ArchitectureComponentUpdate(BaseModel):
     label: str | None = Field(default=None, min_length=2, max_length=160)
     description: str | None = Field(default=None, min_length=2, max_length=1000)
     acknowledge_issue_keys: list[str] = Field(default_factory=list, max_length=20)
+
+
+class ProjectCapabilityUpdate(BaseModel):
+    review_state: Literal["approved", "rejected"]

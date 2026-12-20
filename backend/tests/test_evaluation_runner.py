@@ -1,5 +1,5 @@
 from app.schemas import AnalysisCandidate
-from scripts.evaluate_intelligence import _run_persisted_approach, candidate_summary
+from scripts.evaluate_intelligence import _run_persisted_approach, _score_final, candidate_summary
 
 
 def _candidate():
@@ -127,3 +127,50 @@ def test_evaluation_runner_measures_real_questionnaire_answer_reconciliation():
     assert adaptation["requirement_status_before"] == "missing"
     assert adaptation["requirement_status_after"] == "confirmed"
     assert adaptation["linked_blockers_after"] < adaptation["linked_blockers_before"]
+
+
+def test_evaluation_reports_active_persisted_capability_coverage_separately():
+    state = {
+        "requirements": [],
+        "components": [],
+        "capabilities": [
+            {
+                "id": "cap-1",
+                "key": "team_workspace_membership",
+                "label": "Team workspace membership",
+                "description": "Owners can manage workspace members.",
+                "review_state": "required",
+                "active": True,
+            },
+            {
+                "id": "cap-2",
+                "key": "rejected_billing",
+                "label": "Billing",
+                "description": "Rejected proposal.",
+                "review_state": "rejected",
+                "active": False,
+            },
+        ],
+        "questions": [],
+        "dependency_pairs": [],
+        "requirement_identity_by_id": {},
+    }
+    case = {
+        "id": "capability-evaluation",
+        "source": "Team owners manage workspace members.",
+        "expected_capability_terms": [["workspace membership", "manage workspace members"]],
+    }
+
+    score = _score_final(case, "Hybrid", state, {"nodes": []}, {
+        "requirement_completeness": 0,
+        "architecture_readiness": None,
+        "workflow_coverage": None,
+        "critical_blockers": [],
+        "development_ready": False,
+    })
+
+    assert score["capability_coverage_proxy"] == 1.0
+    assert [item["key"] for item in score["persisted_capabilities"]] == [
+        "team_workspace_membership",
+        "rejected_billing",
+    ]

@@ -117,6 +117,10 @@ def verify_capability_candidates(
             "review_state": "required",
         })
         record["requirement_ids"] = sorted(set(record["requirement_ids"]) | set(requirement_ids))
+        record["decision_proposals"] = sorted(
+            set(record.get("decision_proposals", []))
+            | {" ".join(value.split()).strip() for value in item.unresolved_decisions if value.strip()}
+        )
         evidence_by_marker = {
             (entry["source_id"], entry["quote"]): entry for entry in record["evidence"]
         }

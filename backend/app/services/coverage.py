@@ -55,20 +55,6 @@ WORKFLOW_FIELDS = {
     "recovery": "recovery_paths",
 }
 
-CATEGORY_TERMS = {
-    "inputs": ("input", "data", "information", "upload"),
-    "business_rules": ("business", "policy", "rule", "pricing", "commercial"),
-    "data_lifecycle": ("data", "storage", "privacy", "retention", "recovery", "delete"),
-    "permissions": ("access", "permission", "role", "account", "member"),
-    "integrations": ("integration", "external", "payment", "notification", "sharing"),
-    "operational_constraints": ("constraint", "operation", "performance", "availability"),
-    "quality_expectations": ("quality", "security", "privacy", "accessibility", "performance"),
-    "acceptance_criteria": ("acceptance", "completion", "success criteria", "done"),
-    "dependencies": ("dependency", "integration", "prerequisite"),
-    "state_transitions": ("state", "status", "failure", "refund", "cancel", "change"),
-    "recovery": ("recovery", "refund", "cancel", "restore", "retry"),
-}
-
 IMPORTANCE = {"low": 1, "medium": 2, "high": 3, "critical": 4}
 
 
@@ -87,6 +73,8 @@ def _decision_state(rows: list[Requirement]) -> str:
         return "awaiting_review"
     if any(row.disposition == "conflicting" or row.status == "unclear" for row in rows):
         return "unclear"
+    if rows and all(row.applicability == "conditional" for row in rows):
+        return "conditional"
     if all(
         row.status == "confirmed"
         and row.review_state == "clear"
@@ -106,11 +94,22 @@ def _dimension_state(
     workflows: list[ProjectWorkflow],
 ) -> tuple[str, list[str], str]:
     if decision_rows:
-        state = _decision_state(decision_rows)
+        applicable_rows = [
+            row
+            for row in decision_rows
+            if row.applicability != "not_applicable" and row.disposition != "excluded"
+        ]
+        if not applicable_rows:
+            return (
+                "not_applicable",
+                [row.id for row in decision_rows],
+                "The mapped decision is explicitly excluded or inactive, so it is not an open gap in current scope.",
+            )
+        state = _decision_state(applicable_rows)
         rationale = (
-            f"Assessed from {len(decision_rows)} canonical decision record(s)."
+            f"Assessed from {len(applicable_rows)} applicable canonical decision record(s)."
         )
-        return state, [row.id for row in decision_rows], rationale
+        return state, [row.id for row in applicable_rows], rationale
 
     workflow_field = WORKFLOW_FIELDS.get(dimension)
     values: list[tuple[ProjectWorkflow, object]] = []
@@ -129,20 +128,6 @@ def _dimension_state(
             else "understood"
         )
         return state, ids, f"Supported by reviewed workflow detail for {len(values)} workflow(s)."
-
-    terms = CATEGORY_TERMS.get(dimension, ())
-    relevant = [
-        row for row in linked_requirements
-        if any(term in f"{row.category} {row.title} {row.description}".casefold() for term in terms)
-        and row.disposition != "excluded"
-    ]
-    if relevant:
-        state = _decision_state(relevant)
-        return (
-            "partially_understood" if state == "understood" else state,
-            [row.id for row in relevant],
-            "Related requirements provide partial context, but no specific decision or workflow detail fully covers this dimension.",
-        )
 
     if linked_requirements:
         return (
@@ -204,6 +189,8 @@ def assess_project_coverage(db: Session, project_id: str) -> dict:
             else:
                 applicability = "applicable"
                 state, ids, rationale = _dimension_state(dimension, mapped, linked, relevant_workflows)
+                if state == "not_applicable":
+                    applicability = "not_applicable"
 
             identity = f"{project_id}:{capability.capability_key}:{dimension}"
             gap_id = sha256(identity.encode()).hexdigest()[:24]
@@ -228,12 +215,15 @@ def assess_project_coverage(db: Session, project_id: str) -> dict:
             }
             records.append(record)
             if state in {"partially_understood", "unclear", "unexplored", "awaiting_review"}:
-                owner = "developer" if dimension in {
-                    "operational_constraints", "quality_expectations", "dependencies",
-                    "acceptance_criteria",
-                } else "client"
+                owners = {row.decision_owner for row in mapped}
+                if len(owners) > 1:
+                    owner = "joint"
+                elif owners:
+                    owner = next(iter(owners))
+                else:
+                    owner = "developer"
                 action = "review_capability" if state == "awaiting_review" else (
-                    "ask_client" if mapped and owner == "client" else "developer_review"
+                    "ask_client" if owner in {"client", "joint"} else "developer_review"
                 )
                 gaps.append({
                     "id": gap_id,

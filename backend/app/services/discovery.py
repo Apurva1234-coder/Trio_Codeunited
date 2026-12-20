@@ -3,13 +3,14 @@
 import re
 import unicodedata
 from dataclasses import dataclass
+from hashlib import sha256
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.engines import requirement_identity
-from app.models import Requirement
+from app.models import ProjectCapability, Requirement
 from app.registries.service import CAPABILITY_REGISTRY
 from app.schemas import AnalysisCandidate
 
@@ -33,6 +34,111 @@ class ExpansionResult:
     changed_ids: tuple[str, ...]
     active_capabilities: tuple[str, ...]
     truncated: bool = False
+
+
+def reconcile_project_capability_decisions(db: Session, project_id: str) -> tuple[str, ...]:
+    """Persist missing decisions only after their project-scoped capability is approved."""
+    capabilities = db.scalars(
+        select(ProjectCapability).where(ProjectCapability.project_id == project_id)
+    ).all()
+    requirements = db.scalars(
+        select(Requirement).where(Requirement.project_id == project_id)
+    ).all()
+    # These generated identities are opaque stable keys; normalizing them as prose would
+    # change underscores and make the same proposal look new on every reconciliation.
+    by_identity = {row.identity_key: row for row in requirements if row.identity_key}
+    desired: dict[str, tuple[list[ProjectCapability], str]] = {}
+    for capability in capabilities:
+        if not capability.active or capability.review_state != "approved":
+            continue
+        for decision in capability.decision_proposals or []:
+            decision = " ".join(str(decision).split()).strip()
+            identity = requirement_identity(decision)
+            if not identity:
+                continue
+            key = sha256(identity.encode()).hexdigest()[:20]
+            requirement_identity_key = f"semantic_capability_decision_{key}"
+            if requirement_identity_key not in desired:
+                desired[requirement_identity_key] = ([], decision)
+            desired[requirement_identity_key][0].append(capability)
+
+    changed: set[str] = set()
+    tracked = {
+        row.identity_key: row
+        for row in requirements
+        if (row.activation_reason or "").startswith("semantic_capability:")
+    }
+    for identity, (supporting_capabilities, decision) in desired.items():
+        capability = supporting_capabilities[0]
+        capability_keys = sorted({item.capability_key for item in supporting_capabilities})
+        parent_ids = sorted({
+            requirement_id
+            for item in supporting_capabilities
+            for requirement_id in (item.requirement_ids or [])
+        })
+        row = by_identity.get(identity)
+        if row is None:
+            row = Requirement(
+                project_id=project_id,
+                identity_key=identity,
+                title=decision[0].upper() + decision[1:],
+                description=(
+                    f"Clarify {decision} for the {', '.join(capability_keys)} capability."
+                ),
+                category="project_specific_decision",
+                status="missing",
+                kind="decision",
+                applicability="applicable",
+                importance="high",
+                decision_owner="joint",
+                evidence=[],
+                activation_reason=f"semantic_capability:{capability.id}:{requirement_identity(decision)}",
+                parent_requirement_ids=parent_ids,
+                parent_capability_keys=capability_keys,
+                active_parent_capability_keys=capability_keys,
+                canonical_value=None,
+                origin="rule_derived",
+                manual_fields=[],
+                disposition="included",
+                review_state="clear",
+            )
+            db.add(row)
+            db.flush()
+            by_identity[identity] = row
+            tracked[identity] = row
+            changed.add(row.id)
+            continue
+
+        was_inactive = row.applicability == "not_applicable"
+        updates = {
+            "applicability": "applicable",
+            "parent_requirement_ids": parent_ids,
+            "parent_capability_keys": sorted(
+                set(row.parent_capability_keys or []) | set(capability_keys)
+            ),
+            "active_parent_capability_keys": capability_keys,
+        }
+        for field, value in updates.items():
+            if field not in (row.manual_fields or []) and getattr(row, field) != value:
+                setattr(row, field, value)
+                changed.add(row.id)
+        if was_inactive and "status" not in (row.manual_fields or []):
+            row.status = "missing"
+            row.canonical_value = None
+            row.disposition = "included"
+            changed.add(row.id)
+
+    for identity, row in tracked.items():
+        if identity in desired or row.applicability == "not_applicable":
+            continue
+        row.applicability = "not_applicable"
+        row.active_parent_capability_keys = []
+        if "status" not in (row.manual_fields or []) and row.status == "confirmed":
+            row.status = "unclear"
+            row.canonical_value = None
+            row.review_state = "required"
+        changed.add(row.id)
+    return tuple(sorted(changed))
 
 
 def candidate_gap_targets(candidate: AnalysisCandidate) -> list[dict]:

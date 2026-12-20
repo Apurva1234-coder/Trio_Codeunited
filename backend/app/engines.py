@@ -269,6 +269,7 @@ def build_questions(
         if r["status"] in {"unclear", "missing"}
         and r.get("applicability", "applicable") == "applicable"
         and r["disposition"] != "excluded"
+        and r.get("decision_owner", "client") in {"client", "joint"}
     }
     id_to_requirement = {r.get("id"): r for r in requirements if r.get("id")}
     title_to_requirement = {r["title"].casefold(): r for r in requirements}
@@ -350,6 +351,9 @@ def build_questions(
             continue
         title = requirement["title"]
         template = templates.get(requirement["identity_key"], {})
+        semantic_decision = requirement.get("activation_reason", "").startswith(
+            "semantic_capability:"
+        )
         workflow_exception = requirement.get("activation_reason", "").startswith("workflow_failure:")
         exception_text = requirement.get("description", "")
         if exception_text.startswith("Determine what should happen if "):
@@ -358,7 +362,9 @@ def build_questions(
             exception_question = f"What should happen in {title.lower()}?"
         text = template.get(
             "text",
-            exception_question if workflow_exception else f"What should be included in {title.lower()}?",
+            title if semantic_decision and title.rstrip().endswith("?") else (
+                exception_question if workflow_exception else f"What should be included in {title.lower()}?"
+            ),
         )
         why = template.get("why_it_matters") or (
             "This is an exception in a reviewed user journey; the expected response is still undecided."

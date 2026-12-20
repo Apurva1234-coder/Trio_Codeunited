@@ -8,19 +8,23 @@ Capability registry entries can declare applicable discovery dimensions and conn
 
 The initial extraction can request one supplemental semantic investigation when deterministic registry mapping identifies at least two unresolved high-impact decisions for an active registered capability. The backend provides specific gap targets and a small current-project context packet. Candidate merging is additive: an existing requirement, goal, workflow, capability, component, or question is not overwritten by the second response. Provider errors and project-state races preserve the first-pass analysis and are recorded as incomplete discovery.
 
+Unfamiliar capability candidates now preserve their proposed unresolved decisions in project-scoped data. A proposal stays review-required until a developer approves it. Approval creates stable `missing` joint decisions and refreshes architecture and questions; rejection, loss of active support, or removal of a proposal during reanalysis marks derived decisions not applicable without deleting their history. Rejected proposals do not reactivate on reanalysis. The frontend capability inspector exposes proposal evidence, proposed decisions, and approve/reject actions. Decision question text is retained directly when it is already phrased as a question. This is state-lifecycle support, not evidence that the model proposes high-quality decisions in general.
+
 Workflow analysis and persisted workflow records now include required information, business rules, state transitions, recovery paths, and acceptance criteria. Developer edits are protected during later analysis. The workspace exposes discovery coverage and progressive disclosure of open areas.
 
 ## Verification performed
 
-- Final backend suite after adding project-specific capability gap-target coverage: **111 passed, 1 skipped**.
+- Final backend suite for the current worktree: **121 passed, 1 skipped** (the skipped test is opt-in PostgreSQL integration in the default SQLite run).
 - PostgreSQL 17 concurrency/rollback integration: **1 passed** using a temporary dedicated `*_test` database.
-- Fresh PostgreSQL 17 migration upgrade and downgrade/upgrade: passed; `alembic check`: **no new operations detected**.
+- Fresh PostgreSQL 17 migration upgrade, downgrade of the new migration, re-upgrade, and schema check: passed; `alembic check`: **no new operations detected**.
 - Ruff, frontend lint, TypeScript check, and production build: passed.
-- Playwright: **6 passed** after fixing absent-coverage and legacy workflow-detail compatibility errors exposed by the initial run.
+- Playwright: **6 passed**, including capability proposal review and decision wording in the architecture traceability view.
 
 Provider success and failure for the targeted second pass are tested with mocked results. Those tests establish state handling and merge semantics, not model accuracy.
 
 ## Semantic evaluation status
+
+Added a separate 15-case V4 corpus covering event management, reservations, education, inventory approvals, fitness scheduling, subscriptions, portfolio content, collaboration, media editing, aquarium monitoring, agricultural cold-chain tracking, conditional delivery evidence, explicit exclusions, contradictory policy, and a hardware-integrated controller. The annotations were authored as a held-out review set before running V4; they are not independently human-reviewed ground truth yet. They include expected behavior terms, forbidden assumptions, and selected component/question expectations. The persisted-state evaluation runner now includes capability proposals as a separate lexical coverage proxy, alongside requirement, component, question, dependency, and answer-adaptation outputs. The new corpus has not been run.
 
 No V4 live Gemini evaluation was run. This checkout has no configured Gemini credential. No V4 input/output token counts, provider latency, cache-hit measurements, or semantic quality scores are claimed.
 

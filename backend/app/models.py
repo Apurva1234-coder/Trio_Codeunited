@@ -317,6 +317,7 @@ class ProjectCapability(Base):
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
     evidence: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     requirement_ids: Mapped[list] = mapped_column(json_type, default=list)
+    decision_proposals: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     provenance: Mapped[str] = mapped_column(String(24), default="evidence")
     review_state: Mapped[str] = mapped_column(String(24), default="clear", nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)

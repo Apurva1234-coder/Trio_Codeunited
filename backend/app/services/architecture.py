@@ -349,6 +349,7 @@ def resolve_project_architecture(
                         "label": row.label or row.capability_key.replace("_", " ").title(),
                         "description": row.description,
                         "requirement_ids": sorted(supported),
+                        "decision_proposals": row.decision_proposals or [],
                         "evidence": row.evidence or [],
                         "provenance": row.provenance,
                         "review_state": row.review_state,
@@ -404,6 +405,7 @@ def resolve_project_architecture(
                 description=display_description,
                 evidence=semantic.get("evidence", []) if semantic else [],
                 requirement_ids=support_ids,
+                decision_proposals=semantic.get("decision_proposals", []) if semantic else [],
                 provenance=semantic.get("provenance", "evidence") if semantic else "evidence",
                 review_state=semantic.get("review_state", "clear") if semantic else "clear",
             )
@@ -414,6 +416,11 @@ def resolve_project_architecture(
         elif (
             not row.active
             or sorted(row.requirement_ids or []) != support_ids
+            or (
+                semantic
+                and sorted(set(row.decision_proposals or []))
+                != sorted(set(semantic.get("decision_proposals", [])))
+            )
             or (semantic and (
                 row.label != display_label
                 or row.description != display_description
@@ -423,8 +430,14 @@ def resolve_project_architecture(
             ))
         ):
             row.requirement_ids = support_ids
-            row.active = True
+            # Reanalysis can rediscover the same semantic candidate, but only a
+            # developer may reverse a rejection. Keep the proposal inactive even
+            # while refreshing its historical support links.
+            row.active = not (
+                row.provenance.startswith("ai_") and row.review_state == "rejected"
+            )
             if semantic:
+                row.decision_proposals = sorted(set(semantic.get("decision_proposals", [])))
                 reviewed = row.review_state in {"approved", "rejected"}
                 if not reviewed:
                     row.label = display_label
@@ -611,6 +624,8 @@ def resolve_project_architecture(
     edge_values: dict[tuple, dict] = {}
     for key, ids in requirement_ids_by_capability.items():
         capability = existing_capabilities[key]
+        if not capability.active:
+            continue
         for requirement_id in ids:
             requirement = req_by_id[requirement_id]
             derived = key in (requirement.active_parent_capability_keys or [])
@@ -1028,6 +1043,7 @@ def project_graph(db: Session, project_id: str) -> dict:
          "status": "proposed", "review_status": row.review_state,
          "description": row.description or "A proposed capability inferred from linked project information; it is not a client-approved requirement.",
          "evidence": row.evidence or [], "provenance": row.provenance,
+         "decision_proposals": row.decision_proposals or [],
          "source_requirement_ids": row.requirement_ids}
         for row in capabilities
     ] + [

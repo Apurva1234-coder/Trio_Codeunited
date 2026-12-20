@@ -7,6 +7,7 @@ SCOPE_CHANGE_OPERATIONS = {
     "requirements_reconciled",
     "requirement_updated",
     "architecture_component_reviewed",
+    "capability_reviewed",
     "brief_draft_updated",
     "client_answers_reconciled",
     "client_translation_corrected",

@@ -35,6 +35,7 @@ from app.models import (
     ArchitectureComponent,
     ClarificationQuestion,
     Project,
+    ProjectCapability,
     ProjectMembership,
     ProjectRelationship,
     QuestionnaireDraft,
@@ -127,6 +128,9 @@ def _collect_state(factory, project_id: str) -> dict:
                 ArchitectureComponent.active.is_(True),
             )
         ).all()
+        capabilities = db.scalars(
+            select(ProjectCapability).where(ProjectCapability.project_id == project_id)
+        ).all()
         component_by_id = {row.id: row for row in components}
         questions = db.scalars(
             select(ClarificationQuestion)
@@ -189,6 +193,20 @@ def _collect_state(factory, project_id: str) -> dict:
                 }
                 for row in components
             ],
+            "capabilities": [
+                {
+                    "id": row.id,
+                    "key": row.capability_key,
+                    "label": row.label,
+                    "description": row.description,
+                    "review_state": row.review_state,
+                    "active": row.active,
+                    "provenance": row.provenance,
+                    "requirement_ids": row.requirement_ids or [],
+                    "evidence": row.evidence or [],
+                }
+                for row in capabilities
+            ],
             "dependency_pairs": dependency_pairs,
             "questions": [
                 {
@@ -225,6 +243,17 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
     component_coverage = metric(
         sum(matches_any(component_text, [term]) for term in expected_components),
         len(expected_components),
+    )
+
+    capability_text = " ".join(
+        f"{item['key']} {item['label']} {item['description']}"
+        for item in state.get("capabilities", [])
+        if item["active"] and item["review_state"] != "rejected"
+    )
+    expected_capabilities = case.get("expected_capability_terms", [])
+    capability_coverage = metric(
+        sum(matches_any(capability_text, alternatives) for alternatives in expected_capabilities),
+        len(expected_capabilities),
     )
 
     final_question_text = " ".join(item["text"] for item in state["questions"])
@@ -265,6 +294,8 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         " ".join(f"{item['title']} {item['description']}" for item in state["requirements"])
         + " "
         + " ".join(f"{item['label']} {item['description']}" for item in state["components"])
+        + " "
+        + capability_text
     )
     unsupported = [
         term
@@ -289,6 +320,8 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         "persisted_component_count": len(state["components"]),
         "persisted_components": state["components"],
         "component_coverage_proxy": component_coverage,
+        "persisted_capabilities": state.get("capabilities", []),
+        "capability_coverage_proxy": capability_coverage,
         "canonical_component_identities": sorted(set(component_identity_by_key.values())),
         "final_question_coverage_proxy": question_coverage,
         "active_question_count": len(state["questions"]),

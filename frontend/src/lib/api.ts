@@ -40,7 +40,7 @@ export type Workflow = { id: string; identity_key: string; actor: string; goal: 
 export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "required_information" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "business_rules" | "state_transitions" | "recovery_paths" | "acceptance_criteria" | "review_state">>;
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
-  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
+  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; decision_proposals?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
   edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string }[];
   blockers: { component_id: string; requirement_id: string | null; root_component_id?: string | null; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
 };
@@ -83,7 +83,7 @@ export type Brief = {
       state: string;
       reason: string;
       requirement_ids: string[];
-      owner: "client" | "developer";
+      owner: "client" | "developer" | "joint" | "external_stakeholder";
       recommended_action: "ask_client" | "developer_review" | "review_capability";
       impact: string;
     }[];
@@ -194,6 +194,10 @@ export function getProjectArchitecture(projectId: string) {
 
 export function updateArchitectureComponent(id: string, patch: { status?: "proposed" | "approved" | "rejected"; label?: string; description?: string; acknowledge_issue_keys?: string[] }) {
   return request<ProjectGraph>(`/api/v1/architecture/components/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+}
+
+export function updateProjectCapability(id: string, review_state: "approved" | "rejected") {
+  return request<ProjectGraph>(`/api/v1/capabilities/${id}`, { method: "PATCH", body: JSON.stringify({ review_state }) });
 }
 
 export function updateQuestion(id: string, patch: Partial<Pick<Question, "text" | "why_it_matters" | "priority" | "active">> & { position?: number }) {
