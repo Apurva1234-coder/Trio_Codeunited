@@ -1,5 +1,5 @@
 {
-  "registry_version": "2.8.0",
+  "registry_version": "2.9.0",
   "capabilities": [
     {
       "key": "accounts",
@@ -714,6 +714,26 @@
           "category": "scheduling",
           "importance": "medium",
           "decision_owner": "client"
+        },
+        {
+          "key": "appointment_booking_capacity",
+          "identity": "appointment booking capacity",
+          "title": "Appointment booking capacity",
+          "description": "Whether a time slot can serve multiple customers or must be reserved for one booking.",
+          "category": "scheduling",
+          "kind": "decision",
+          "importance": "high",
+          "decision_owner": "client"
+        },
+        {
+          "key": "booking_confirmation_behavior",
+          "identity": "booking confirmation behavior",
+          "title": "Booking confirmation behavior",
+          "description": "How customers and staff know that an appointment has been confirmed.",
+          "category": "scheduling",
+          "kind": "decision",
+          "importance": "medium",
+          "decision_owner": "joint"
         }
       ],
       "proposed_components": [
@@ -739,10 +759,12 @@
       ],
       "dimension_decisions": {
         "business_rules": [
-          "appointment availability"
+          "appointment availability",
+          "appointment booking capacity"
         ],
         "state_transitions": [
-          "appointment changes"
+          "appointment changes",
+          "booking confirmation process"
         ],
         "recovery": [
           "appointment changes"

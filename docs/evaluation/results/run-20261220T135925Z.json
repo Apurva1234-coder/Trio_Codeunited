@@ -1,0 +1,4434 @@
+{
+  "run_at_utc": "2026-12-20T13:59:25.161999+00:00",
+  "dataset": "docs/evaluation/contextual_discovery_cases.json",
+  "held_out": true,
+  "harness_version": "0.14.0",
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 10,
+    "initial_analysis_provider_requests": 5,
+    "supplemental_provider_requests": 5,
+    "evaluation_case_failures": 0,
+    "mean_latency_ms": 13120,
+    "input_tokens": 44673,
+    "output_tokens": 19098,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 15,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "context_bakery_website",
+      "category": "public business website",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 6764,
+      "input_tokens": 4281,
+      "output_tokens": 2238,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 4,
+          "persisted_requirements": [
+            {
+              "identity": "bakery website for cake viewing and custom order",
+              "title": "Bakery website for cake viewing and custom orders",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "use of existing fox mascot asset",
+              "title": "Use of existing fox mascot assets",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "custom order contact mechanism",
+              "title": "Custom order contact mechanism",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "website content maintenance responsibility",
+              "title": "Website content maintenance responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "5a3811a6-a22f-4c1c-a1aa-dccaa5f4e553",
+              "key": "project_contact_inquiry",
+              "label": "Custom Order Inquiries",
+              "description": "Allow visitors to contact the bakery for custom orders.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "e5385224-d4ab-4f55-9d37-37e427da2f43"
+              ],
+              "evidence": [
+                {
+                  "source_id": "aa2be098-1d77-4e80-a370-9a8d88a34009",
+                  "quote": "and contact us for custom orders.",
+                  "start_offset": 60,
+                  "end_offset": 93,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "b3bf4cde-4540-4650-8aad-cd9f4702d40f",
+              "key": "project_content_display",
+              "label": "Cake Showcase",
+              "description": "Display pictures and descriptions of bakery cakes to visitors.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "e5385224-d4ab-4f55-9d37-37e427da2f43"
+              ],
+              "evidence": [
+                {
+                  "source_id": "aa2be098-1d77-4e80-a370-9a8d88a34009",
+                  "quote": "I need a website for our bakery so people can see our cakes",
+                  "start_offset": 0,
+                  "end_offset": 59,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "How should customers contact you for custom orders on the website?",
+              "priority": "high",
+              "internal_intent": "Clarify the preferred contact method for custom orders.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Online contact form",
+                  "value": "contact_form"
+                },
+                {
+                  "label": "Direct email link",
+                  "value": "email_link"
+                },
+                {
+                  "label": "Phone number display",
+                  "value": "phone"
+                },
+                {
+                  "label": "Messaging app link",
+                  "value": "messaging_app"
+                }
+              ],
+              "related_requirement_identities": [
+                "custom order contact mechanism"
+              ]
+            },
+            {
+              "text": "Who will be responsible for updating cake pictures and content on the new website?",
+              "priority": "medium",
+              "internal_intent": "Understand who manages content updates to scope any admin interface needs.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "website content maintenance responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 50.0,
+            "architecture_readiness": null,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "content responsibility",
+              "title": "Content responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "0647834b-2add-4944-b3f2-57824f8f826b",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this website to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Which pages or information should visitors find on the website?",
+              "priority": "high",
+              "internal_intent": "page and content",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "Who is the website for, and what should visitors be able to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Will you provide the website text and photos, or would you like help preparing them?",
+              "priority": "medium",
+              "internal_intent": "content responsibility",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "bakery website for cake viewing and custom order",
+              "title": "Bakery website for cake viewing and custom orders",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "use of existing fox mascot asset",
+              "title": "Use of existing fox mascot assets",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "content responsibility",
+              "title": "Content responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "custom order contact mechanism",
+              "title": "Custom order contact mechanism",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "ec912691-0077-49b7-8794-2a54170cce79",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "500b3f83-4545-4829-aa4f-88b401d77073",
+              "key": "project_contact_inquiry",
+              "label": "Custom Order Inquiries",
+              "description": "Allow visitors to contact the bakery for custom orders.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "ed3c2af3-c88e-455d-beb7-44d753c51d0e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "e88d34b9-55ca-4e06-8599-8a320f32ccea",
+                  "quote": "and contact us for custom orders.",
+                  "start_offset": 60,
+                  "end_offset": 93,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "619638f2-c473-4996-8ddc-45a405b40e70",
+              "key": "project_content_display",
+              "label": "Cake Showcase",
+              "description": "Display pictures and descriptions of bakery cakes to visitors.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "ed3c2af3-c88e-455d-beb7-44d753c51d0e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "e88d34b9-55ca-4e06-8599-8a320f32ccea",
+                  "quote": "I need a website for our bakery so people can see our cakes",
+                  "start_offset": 0,
+                  "end_offset": 59,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "How should customers contact you for custom orders on the website?",
+              "priority": "high",
+              "internal_intent": "Clarify the preferred contact method for custom orders.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Online contact form",
+                  "value": "contact_form"
+                },
+                {
+                  "label": "Direct email link",
+                  "value": "email_link"
+                },
+                {
+                  "label": "Phone number display",
+                  "value": "phone"
+                },
+                {
+                  "label": "Messaging app link",
+                  "value": "messaging_app"
+                }
+              ],
+              "related_requirement_identities": [
+                "custom order contact mechanism"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "Who will be responsible for updating cake pictures and content on the new website?",
+              "priority": "medium",
+              "internal_intent": "Understand who manages content updates to scope any admin interface needs.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Will you provide the website text and photos, or would you like help preparing them?",
+              "priority": "medium",
+              "internal_intent": "content responsibility",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 35.7,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 4150,
+            "output_tokens": 78,
+            "latency_ms": 2710,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 2,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 2710
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "website",
+        "domain_candidates": [],
+        "goals": [
+          {
+            "key": "showcase_cakes",
+            "description": "Showcase bakery cakes to customers via a website.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "I need a website for our bakery so people can see our cakes and contact us for custom orders.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "receive_custom_orders",
+            "description": "Enable people to contact the bakery for custom orders.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "I need a website for our bakery so people can see our cakes and contact us for custom orders.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "customer_contacts_for_custom_order",
+            "actor": "Customer",
+            "goal": "Contact the bakery for a custom cake order",
+            "trigger": "Customer visits the bakery website and decides to place a custom order",
+            "preconditions": [
+              "The website is accessible",
+              "Cake portfolio is visible"
+            ],
+            "required_information": [
+              "Customer contact details",
+              "Custom order details"
+            ],
+            "steps": [
+              "View cakes on the website",
+              "Navigate to contact information",
+              "Send a message or inquiry for a custom order"
+            ],
+            "expected_outcome": "Bakery receives the custom order inquiry",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "receive_custom_orders"
+            ],
+            "related_requirement_titles": [
+              "Bakery website for cake viewing and custom orders"
+            ],
+            "evidence": [
+              {
+                "quote": "I need a website for our bakery so people can see our cakes and contact us for custom orders.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A website for a bakery to showcase cakes and allow customers to contact the business for custom orders, featuring existing fox mascot packaging assets.",
+        "objective": "Build a bakery website displaying cakes and providing a contact method for custom orders.",
+        "requirements": [
+          {
+            "title": "Bakery website for cake viewing and custom orders",
+            "description": "A website for the bakery allowing people to see cakes and contact the business for custom orders.",
+            "category": "core",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I need a website for our bakery so people can see our cakes and contact us for custom orders.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "showcase_cakes"
+          },
+          {
+            "title": "Use of existing fox mascot assets",
+            "description": "Incorporate the existing fox mascot currently used on product packaging into the website branding.",
+            "category": "design",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": "fox_mascot",
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "We already use a fox mascot on our packaging.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Website content maintenance responsibility",
+            "description": "Determine who is responsible for updating and maintaining website content, given that a family member currently manages Instagram.",
+            "category": "content",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source mentions the sister updates Instagram today, but it is unclear who will update the website content and whether social media publishing workflows should connect to the website.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Custom order contact mechanism",
+            "description": "Determine the exact mechanism through which customers contact the bakery for custom orders (e.g., contact form, email link, phone number, messaging app).",
+            "category": "features",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The client requested that people contact the bakery for custom orders, but the specific communication channel or form behavior has not been chosen.",
+            "disposition": "uncertain",
+            "parent_goal_key": "receive_custom_orders"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "web_frontend",
+            "label": "Bakery Website Interface",
+            "description": "The public-facing website displaying cake photos and contact information.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Bakery website for cake viewing and custom orders",
+              "Use of existing fox mascot assets"
+            ],
+            "required_decision_titles": [
+              "Custom order contact mechanism"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "I need a website for our bakery so people can see our cakes and contact us for custom orders.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "content_display",
+            "label": "Cake Showcase",
+            "description": "Display pictures and descriptions of bakery cakes to visitors.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Bakery website for cake viewing and custom orders"
+            ],
+            "related_user_activities": [
+              "Browsing cakes"
+            ],
+            "unresolved_decisions": [
+              "Website content maintenance responsibility"
+            ],
+            "evidence": [
+              {
+                "quote": "I need a website for our bakery so people can see our cakes",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "contact_inquiry",
+            "label": "Custom Order Inquiries",
+            "description": "Allow visitors to contact the bakery for custom orders.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Bakery website for cake viewing and custom orders"
+            ],
+            "related_user_activities": [
+              "Contacting the bakery for custom orders"
+            ],
+            "unresolved_decisions": [
+              "Custom order contact mechanism"
+            ],
+            "evidence": [
+              {
+                "quote": "and contact us for custom orders.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Bakery Website",
+            "evidence": [
+              {
+                "quote": "I need a website for our bakery so people can see our cakes and contact us for custom orders.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How should customers contact you for custom orders on the website?",
+            "why_it_matters": "Determines whether to build a structured contact form, provide direct email/phone links, or integrate a messaging widget.",
+            "priority": "high",
+            "related_titles": [
+              "Custom order contact mechanism"
+            ],
+            "internal_intent": "Clarify the preferred contact method for custom orders.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Online contact form",
+                "value": "contact_form"
+              },
+              {
+                "label": "Direct email link",
+                "value": "email_link"
+              },
+              {
+                "label": "Phone number display",
+                "value": "phone"
+              },
+              {
+                "label": "Messaging app link",
+                "value": "messaging_app"
+              }
+            ],
+            "help_text": "Select how you would like customers to reach out."
+          },
+          {
+            "text": "Who will be responsible for updating cake pictures and content on the new website?",
+            "why_it_matters": "Clarifies whether the website needs a custom content management system or if updates will be handled by developers or designated staff like your sister.",
+            "priority": "medium",
+            "related_titles": [
+              "Website content maintenance responsibility"
+            ],
+            "internal_intent": "Understand who manages content updates to scope any admin interface needs.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Specify who manages day-to-day content updates."
+          }
+        ]
+      }
+    },
+    {
+      "id": "v4_restaurant_reservations",
+      "category": "restaurant reservations",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7021,
+      "input_tokens": 4276,
+      "output_tokens": 2730,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "online deposit exclusion",
+              "title": "Online deposit exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "reservation viewing and arrival tracking",
+              "title": "Reservation viewing and arrival tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "table booking capability",
+              "title": "Table booking capability",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "booking capacity limit",
+              "title": "Booking capacity limits",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "staff authentication requirement",
+              "title": "Staff authentication requirement",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "2ba104cb-893b-493c-adc6-c8f56e3dc71b",
+              "key": "custom_restaurant_booking_interface",
+              "label": "Restaurant Booking Interface",
+              "description": "User interface for guests to select dates and times and submit table reservations.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "169cc607-bfdb-457e-b47a-748d841744a7",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "c6bae8e1-f0cc-4c93-bf39-1e7dd054ead1"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:booking_management",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'booking_management', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            },
+            {
+              "id": "30bbb47b-e57f-41ae-b896-58a801ae8e51",
+              "key": "custom_staff_operations_interface",
+              "label": "Staff Operations Interface",
+              "description": "Interface for staff to view reservations and mark guest arrivals.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "169cc607-bfdb-457e-b47a-748d841744a7",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "9c4dee62-c509-4442-a190-b814fb326423"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:booking_management",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'booking_management', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "67239adf-ca64-4fc4-a79d-2a230eca9901",
+              "key": "appointment_booking",
+              "label": "Appointment booking",
+              "description": "Let people find and reserve an available appointment time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "c6bae8e1-f0cc-4c93-bf39-1e7dd054ead1"
+              ],
+              "evidence": [
+                {
+                  "source_id": "169cc607-bfdb-457e-b47a-748d841744a7",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "0eb4c2f3-159f-458f-8ba4-16197c62a245",
+              "key": "project_booking_management",
+              "label": "Booking management",
+              "description": "Keeps track of reservations and staff arrival markings.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "9c4dee62-c509-4442-a190-b814fb326423"
+              ],
+              "evidence": [
+                {
+                  "source_id": "169cc607-bfdb-457e-b47a-748d841744a7",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_restaurant_booking_interface",
+            "custom_staff_operations_interface"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "How should staff authenticate and access the reservation and arrival tracking tools?",
+              "priority": "high",
+              "internal_intent": "Establish staff access control mechanisms.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Shared link or password",
+                  "value": "shared_password"
+                },
+                {
+                  "label": "Individual staff accounts",
+                  "value": "individual_accounts"
+                }
+              ],
+              "related_requirement_identities": [
+                "staff authentication requirement"
+              ]
+            },
+            {
+              "text": "What are the maximum party size limits or table limits per time slot for bookings?",
+              "priority": "high",
+              "internal_intent": "Determine operational table and party size constraints for reservations.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking capacity limit"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 54.5,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 2,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [
+            "online deposit"
+          ],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "content responsibility",
+              "title": "Content responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "a68fc017-f800-466f-b88a-7ced6c0f123c",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this website to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Which pages or information should visitors find on the website?",
+              "priority": "high",
+              "internal_intent": "page and content",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "Who is the website for, and what should visitors be able to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Will you provide the website text and photos, or would you like help preparing them?",
+              "priority": "medium",
+              "internal_intent": "content responsibility",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 10,
+          "persisted_requirements": [
+            {
+              "identity": "online deposit exclusion",
+              "title": "Online deposit exclusion",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "reservation viewing and arrival tracking",
+              "title": "Reservation viewing and arrival tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "table booking capability",
+              "title": "Table booking capability",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "booking capacity limit",
+              "title": "Booking capacity limits",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "booking change and cancellation",
+              "title": "Booking changes and cancellations",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "booking confirmation proces",
+              "title": "Booking confirmation process",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "content responsibility",
+              "title": "Content responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "design preference",
+              "title": "Design preferences",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "page and content",
+              "title": "Pages and content",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "staff authentication requirement",
+              "title": "Staff authentication requirement",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 4,
+          "persisted_components": [
+            {
+              "id": "70994fd4-36b7-481d-a69f-6ad8d1f2d848",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            },
+            {
+              "id": "ba699170-f8d7-44e3-9e27-f6e1fe5be13c",
+              "key": "booking_management",
+              "label": "Appointment management",
+              "description": "Keeps track of bookable times and confirmed appointments. Calendar and notification integrations remain separate decisions.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "9dd26261-cc50-4e4f-9bc0-db61d2dd5cfd"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "cfd135f1-3ad7-4c7d-b469-9e48c2ae6391",
+              "key": "custom_restaurant_booking_interface",
+              "label": "Restaurant Booking Interface",
+              "description": "User interface for guests to select dates and times and submit table reservations.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "00314f6d-88de-4818-b56a-ed87575c8665",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "9dd26261-cc50-4e4f-9bc0-db61d2dd5cfd"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "ff84c1d8-ee46-4580-9ceb-f5f1688eb103",
+              "key": "custom_staff_operations_interface",
+              "label": "Staff Operations Interface",
+              "description": "Interface for staff to view reservations and mark guest arrivals.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "00314f6d-88de-4818-b56a-ed87575c8665",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "18b3830b-599c-4d13-b49c-5cf8504f0967"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "1926e93f-8a4c-4fd3-8b5c-db27bc282f38",
+              "key": "appointment_booking",
+              "label": "Appointment booking",
+              "description": "Let people find and reserve an available appointment time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "9dd26261-cc50-4e4f-9bc0-db61d2dd5cfd"
+              ],
+              "evidence": [
+                {
+                  "source_id": "00314f6d-88de-4818-b56a-ed87575c8665",
+                  "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                  "start_offset": 0,
+                  "end_offset": 72,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "ef2b3978-a9ee-42fd-bd44-72a5f89f95c4",
+              "key": "project_booking_management",
+              "label": "Booking management",
+              "description": "Keeps track of reservations and staff arrival markings.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "18b3830b-599c-4d13-b49c-5cf8504f0967"
+              ],
+              "evidence": [
+                {
+                  "source_id": "00314f6d-88de-4818-b56a-ed87575c8665",
+                  "quote": "Staff need to see reservations and mark when guests arrive.",
+                  "start_offset": 73,
+                  "end_offset": 132,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "booking_management",
+            "custom_restaurant_booking_interface",
+            "custom_staff_operations_interface",
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 7,
+          "persisted_questions": [
+            {
+              "text": "How should staff authenticate and access the reservation and arrival tracking tools?",
+              "priority": "high",
+              "internal_intent": "Establish staff access control mechanisms.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Shared link or password",
+                  "value": "shared_password"
+                },
+                {
+                  "label": "Individual staff accounts",
+                  "value": "individual_accounts"
+                }
+              ],
+              "related_requirement_identities": [
+                "staff authentication requirement"
+              ]
+            },
+            {
+              "text": "What are the maximum party size limits or table limits per time slot for bookings?",
+              "priority": "high",
+              "internal_intent": "Determine operational table and party size constraints for reservations.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking capacity limit"
+              ]
+            },
+            {
+              "text": "Are table bookings confirmed immediately upon submission, or do they require manual staff review and confirmation?",
+              "priority": "high",
+              "internal_intent": "Determine whether instant booking or approval-based booking workflow is required.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Confirmed immediately automatically",
+                  "value": "immediate"
+                },
+                {
+                  "label": "Pending staff review and approval",
+                  "value": "staff_review"
+                }
+              ],
+              "related_requirement_identities": [
+                "booking confirmation proces"
+              ]
+            },
+            {
+              "text": "Which pages or information should visitors find on the website?",
+              "priority": "high",
+              "internal_intent": "page and content",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "page and content"
+              ]
+            },
+            {
+              "text": "Are there any styles, colors, or example websites you would like us to follow?",
+              "priority": "medium",
+              "internal_intent": "design preference",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "design preference"
+              ]
+            },
+            {
+              "text": "Can guests modify or cancel their table reservations after booking, and how should that be handled?",
+              "priority": "medium",
+              "internal_intent": "Establish whether reservation modification or cancellation policies and workflows are in scope.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "booking change and cancellation"
+              ]
+            },
+            {
+              "text": "Will you provide the website text and photos, or would you like help preparing them?",
+              "priority": "medium",
+              "internal_intent": "content responsibility",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "content responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 7,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "booking_management",
+              "prerequisite_label": "Appointment management",
+              "dependent_key": "custom_restaurant_booking_interface",
+              "dependent_label": "Restaurant Booking Interface",
+              "relationship_type": "depends_on"
+            },
+            {
+              "prerequisite_key": "booking_management",
+              "prerequisite_label": "Appointment management",
+              "dependent_key": "custom_staff_operations_interface",
+              "dependent_label": "Staff Operations Interface",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 26.1,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 4,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [
+            "online deposit"
+          ],
+          "graph_component_node_count": 4,
+          "supplemental_usage": {
+            "input_tokens": 5105,
+            "output_tokens": 738,
+            "latency_ms": 3801,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 10,
+              "supplemental_count": 4,
+              "provider_requests": 1,
+              "latency_ms": 3801
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "web_application",
+        "domain_candidates": [],
+        "goals": [
+          {
+            "key": "book_table",
+            "description": "Guests should be able to book a table at the restaurant for a chosen date and time.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "manage_reservations",
+            "description": "Staff need to see reservations and mark when guests arrive.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "guest_table_booking",
+            "actor": "Guest",
+            "goal": "Book a table at the restaurant for a chosen date and time",
+            "trigger": "Guest initiates a table booking",
+            "preconditions": [],
+            "required_information": [
+              "Date",
+              "Time"
+            ],
+            "steps": [
+              "Select a date and time",
+              "Submit the table booking"
+            ],
+            "expected_outcome": "A table is booked for the chosen date and time",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [
+              "No deposits are taken online"
+            ],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "book_table"
+            ],
+            "related_requirement_titles": [
+              "Table booking capability",
+              "Online deposit exclusion"
+            ],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time. We do not take deposits online.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "staff_manage_reservations",
+            "actor": "Staff",
+            "goal": "See reservations and mark when guests arrive",
+            "trigger": "Staff view the reservation list",
+            "preconditions": [],
+            "required_information": [],
+            "steps": [
+              "View existing reservations",
+              "Mark guest arrival status"
+            ],
+            "expected_outcome": "Reservations are viewed and guest arrivals are marked",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "manage_reservations"
+            ],
+            "related_requirement_titles": [
+              "Reservation viewing and arrival tracking"
+            ],
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A restaurant table booking and reservation management system.",
+        "objective": "Enable guests to book tables online without deposits, and allow staff to view reservations and track guest arrivals.",
+        "requirements": [
+          {
+            "title": "Table booking capability",
+            "description": "Guests should book a table at our restaurant for a chosen date and time.",
+            "category": "Booking",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "book_table"
+          },
+          {
+            "title": "Reservation viewing and arrival tracking",
+            "description": "Staff need to see reservations and mark when guests arrive.",
+            "category": "Operations",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "manage_reservations"
+          },
+          {
+            "title": "Online deposit exclusion",
+            "description": "Deposits are not taken online.",
+            "category": "Payments",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "We do not take deposits online.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "excluded",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Booking capacity limits",
+            "description": "Determine maximum party sizes and table limits per time slot.",
+            "category": "Booking",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Without knowing capacity constraints, multiple guests could book the same table slot or parties exceeding restaurant capacity could book.",
+            "disposition": "uncertain",
+            "parent_goal_key": "book_table"
+          },
+          {
+            "title": "Staff authentication requirement",
+            "description": "Determine how staff authenticate and access the reservation viewing and arrival marking tools.",
+            "category": "Authentication",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Determines whether staff require login accounts or shared workspace access to view and update reservation arrivals.",
+            "disposition": "uncertain",
+            "parent_goal_key": "manage_reservations"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "restaurant_booking_interface",
+            "label": "Restaurant Booking Interface",
+            "description": "User interface for guests to select dates and times and submit table reservations.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Table booking capability"
+            ],
+            "required_decision_titles": [
+              "Booking capacity limits"
+            ],
+            "dependencies": [
+              {
+                "component_key": "booking_management",
+                "relationship_type": "depends_on",
+                "explanation": "Relies on booking management logic to record and check reservations."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "staff_operations_interface",
+            "label": "Staff Operations Interface",
+            "description": "Interface for staff to view reservations and mark guest arrivals.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Reservation viewing and arrival tracking"
+            ],
+            "required_decision_titles": [
+              "Staff authentication requirement"
+            ],
+            "dependencies": [
+              {
+                "component_key": "booking_management",
+                "relationship_type": "depends_on",
+                "explanation": "Relies on booking management to display reservations and update arrival statuses."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "appointment_booking",
+            "label": "Appointment booking",
+            "description": "Let people find and reserve an available appointment time.",
+            "registry_key": "appointment_booking",
+            "supporting_requirement_titles": [
+              "Table booking capability"
+            ],
+            "related_user_activities": [
+              "Selecting date and time",
+              "Booking a table"
+            ],
+            "unresolved_decisions": [
+              "Booking capacity limits"
+            ],
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "booking_management",
+            "label": "Booking management",
+            "description": "Keeps track of reservations and staff arrival markings.",
+            "registry_key": "booking_management",
+            "supporting_requirement_titles": [
+              "Table booking capability",
+              "Reservation viewing and arrival tracking"
+            ],
+            "related_user_activities": [
+              "Viewing reservations",
+              "Marking guest arrival"
+            ],
+            "unresolved_decisions": [
+              "Staff authentication requirement"
+            ],
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Table booking system for guests",
+            "evidence": [
+              {
+                "quote": "Guests should book a table at our restaurant for a chosen date and time.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Reservation viewing and arrival tracking tool for staff",
+            "evidence": [
+              {
+                "quote": "Staff need to see reservations and mark when guests arrive.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "What are the maximum party size limits or table limits per time slot for bookings?",
+            "why_it_matters": "Without knowing capacity constraints, multiple guests could book the same table slot or parties exceeding restaurant capacity could book.",
+            "priority": "high",
+            "related_titles": [
+              "Booking capacity limits"
+            ],
+            "internal_intent": "Determine operational table and party size constraints for reservations.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Specify maximum capacity or table rules if applicable."
+          },
+          {
+            "text": "How should staff authenticate and access the reservation and arrival tracking tools?",
+            "why_it_matters": "Determines whether staff require individual login accounts or shared workspace access to view and update reservation arrivals.",
+            "priority": "medium",
+            "related_titles": [
+              "Staff authentication requirement"
+            ],
+            "internal_intent": "Establish staff access control mechanisms.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Shared link or password",
+                "value": "shared_password"
+              },
+              {
+                "label": "Individual staff accounts",
+                "value": "individual_accounts"
+              }
+            ],
+            "help_text": "Select how staff will sign in or gain access."
+          }
+        ]
+      }
+    },
+    {
+      "id": "v4_stock_adjustment_approval",
+      "category": "inventory and approvals",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7215,
+      "input_tokens": 4278,
+      "output_tokens": 2224,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 4,
+          "persisted_requirements": [
+            {
+              "identity": "discrepancy explanation",
+              "title": "Discrepancy explanation",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "manager approval for discrepancy",
+              "title": "Manager approval for discrepancies",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "stock count recording",
+              "title": "Stock count recording",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "adjustment rejection handling",
+              "title": "Adjustment rejection handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "323b6e50-4487-4a27-9325-4d0084534f18",
+              "key": "inventory_management",
+              "label": "Inventory management",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "53314f87-a7c2-47aa-9790-df0ee5684eef",
+                "c1abed24-3ff7-4b1b-93f9-ac7cfe5d5b57",
+                "f80cea35-598e-42c7-adb6-43739723a9ed"
+              ],
+              "evidence": [
+                {
+                  "source_id": "3fcf9405-cbf1-4d72-abbe-bb1a18f28a41",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "What happens to the inventory state or recorded count when a manager rejects a requested stock adjustment?",
+              "priority": "medium",
+              "internal_intent": "Clarify the system behavior and operational steps following an adjustment rejection.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Discard the count and keep system quantity unchanged",
+                  "value": "discard"
+                },
+                {
+                  "label": "Require staff to submit a recount",
+                  "value": "recount"
+                },
+                {
+                  "label": "Save as a disputed log for audit",
+                  "value": "audit_log"
+                }
+              ],
+              "related_requirement_identities": [
+                "adjustment rejection handling"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 80.0,
+            "architecture_readiness": null,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 3,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "current workflow",
+              "title": "Current workflow",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "information source",
+              "title": "Information source",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "How do people handle this work today, and what part causes the most difficulty?",
+              "priority": "high",
+              "internal_intent": "current workflow",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "current workflow"
+              ]
+            },
+            {
+              "text": "What work should this tool make easier for your team?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Where does the information come from today, such as a spreadsheet or another system?",
+              "priority": "medium",
+              "internal_intent": "information source",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "information source"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 4,
+          "persisted_requirements": [
+            {
+              "identity": "discrepancy explanation",
+              "title": "Discrepancy explanation",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "manager approval for discrepancy",
+              "title": "Manager approval for discrepancies",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "stock count recording",
+              "title": "Stock count recording",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "adjustment rejection handling",
+              "title": "Adjustment rejection handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "db4bee63-8559-4063-8285-0112979ddae8",
+              "key": "database",
+              "label": "Shared project data",
+              "description": "Stores information that must be available beyond a single device or session.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "5e2468dd-b942-459c-ab06-1f1a9ab13755",
+                "81596ef8-7a85-4541-b3b0-a124e47bf4c3",
+                "9bdc65b4-c4e6-4078-846c-28dd9b828f45"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "24d83643-41a0-48a6-8bc2-74596ff40931",
+              "key": "api_server",
+              "label": "Application service",
+              "description": "A server-side service for shared behavior or integrations.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "a972bf0a-093b-4a7c-bb35-c5d06ea1bb05",
+              "key": "inventory_management",
+              "label": "Inventory management",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "5e2468dd-b942-459c-ab06-1f1a9ab13755",
+                "81596ef8-7a85-4541-b3b0-a124e47bf4c3",
+                "9bdc65b4-c4e6-4078-846c-28dd9b828f45"
+              ],
+              "evidence": [
+                {
+                  "source_id": "c1af316c-d657-4662-a903-b61a7d496558",
+                  "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                  "start_offset": 0,
+                  "end_offset": 198,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "api_server",
+            "database"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "What happens to the inventory state or recorded count when a manager rejects a requested stock adjustment?",
+              "priority": "medium",
+              "internal_intent": "Clarify the system behavior and operational steps following an adjustment rejection.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Discard the count and keep system quantity unchanged",
+                  "value": "discard"
+                },
+                {
+                  "label": "Require staff to submit a recount",
+                  "value": "recount"
+                },
+                {
+                  "label": "Save as a disputed log for audit",
+                  "value": "audit_log"
+                }
+              ],
+              "related_requirement_identities": [
+                "adjustment rejection handling"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "api_server",
+              "prerequisite_label": "Application service",
+              "dependent_key": "database",
+              "dependent_label": "Shared project data",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 80.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 4545,
+            "output_tokens": 2311,
+            "latency_ms": 6252,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 6,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 6252
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "inventory_management_system",
+        "domain_candidates": [
+          {
+            "domain_id": "inventory_management",
+            "supporting_evidence": [
+              {
+                "quote": "Warehouse staff record stock counts.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "record_stock_counts",
+            "description": "Warehouse staff record stock counts in the system",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "control_inventory_adjustments",
+            "description": "Ensure manager approval before available quantity changes when counts differ from the system",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "record_and_adjust_stock",
+            "actor": "Warehouse staff and manager",
+            "goal": "Record stock count, explain discrepancies, and obtain manager approval for adjustments",
+            "trigger": "Warehouse staff initiate a stock count record",
+            "preconditions": [
+              "Warehouse staff have access to record stock counts"
+            ],
+            "required_information": [
+              "Stock count value",
+              "Discrepancy explanation"
+            ],
+            "steps": [
+              "Warehouse staff record stock counts",
+              "Staff provide an explanation if the count differs from the system",
+              "A manager reviews the discrepancy",
+              "The manager approves or rejects the adjustment"
+            ],
+            "expected_outcome": "Available inventory quantity updates only after manager approval of the discrepancy",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Manager rejects the adjustment",
+              "Count matches system quantities perfectly"
+            ],
+            "business_rules": [
+              "Manager must approve the adjustment before the available quantity changes if counts differ"
+            ],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "record_stock_counts",
+              "control_inventory_adjustments"
+            ],
+            "related_requirement_titles": [
+              "Stock count recording",
+              "Manager approval for discrepancies",
+              "Discrepancy explanation"
+            ],
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "An inventory control workflow where staff record counts, explain discrepancies, and managers approve adjustments before system quantities change.",
+        "objective": "Enable warehouse staff to record counts and provide explanations while enforcing manager approval for stock discrepancies.",
+        "requirements": [
+          {
+            "title": "Stock count recording",
+            "description": "Warehouse staff record stock counts.",
+            "category": "inventory",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "record_stock_counts"
+          },
+          {
+            "title": "Manager approval for discrepancies",
+            "description": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+            "category": "inventory",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "control_inventory_adjustments"
+          },
+          {
+            "title": "Discrepancy explanation",
+            "description": "Staff should be able to explain the discrepancy.",
+            "category": "inventory",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "record_stock_counts"
+          },
+          {
+            "title": "Adjustment rejection handling",
+            "description": "Determine what happens to the recorded count or system inventory state when a manager rejects a stock adjustment.",
+            "category": "inventory",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source specifies approval is required, but does not state whether a rejected adjustment discards the count, reverts to the previous system quantity, or requires a recount.",
+            "disposition": "uncertain",
+            "parent_goal_key": "control_inventory_adjustments"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "database",
+            "label": "Shared project data",
+            "description": "Stores inventory stock counts, system quantities, discrepancy explanations, and approval statuses.",
+            "category": "data",
+            "supporting_requirement_titles": [
+              "Stock count recording",
+              "Manager approval for discrepancies"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "web_frontend",
+            "label": "Inventory interface",
+            "description": "User interface for warehouse staff to record counts and explanations, and for managers to review and approve adjustments.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Stock count recording",
+              "Manager approval for discrepancies",
+              "Discrepancy explanation"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [
+              {
+                "component_key": "database",
+                "relationship_type": "depends_on",
+                "explanation": "The interface relies on stored inventory data and approval states."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "inventory_management",
+            "label": "Inventory management",
+            "description": "Record stock counts, track discrepancies, explain differences, and enforce manager approval before adjusting system quantities.",
+            "registry_key": "inventory_management",
+            "supporting_requirement_titles": [
+              "Stock count recording",
+              "Manager approval for discrepancies",
+              "Discrepancy explanation"
+            ],
+            "related_user_activities": [
+              "Recording stock counts",
+              "Explaining discrepancies",
+              "Approving stock adjustments"
+            ],
+            "unresolved_decisions": [
+              "Adjustment rejection handling"
+            ],
+            "evidence": [
+              {
+                "quote": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [],
+        "questions": [
+          {
+            "text": "What happens to the inventory state or recorded count when a manager rejects a requested stock adjustment?",
+            "why_it_matters": "Determines whether a rejected count is discarded, flagged for a recount, or logged separately, which affects workflow design and data persistence.",
+            "priority": "medium",
+            "related_titles": [
+              "Adjustment rejection handling",
+              "Manager approval for discrepancies"
+            ],
+            "internal_intent": "Clarify the system behavior and operational steps following an adjustment rejection.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Discard the count and keep system quantity unchanged",
+                "value": "discard"
+              },
+              {
+                "label": "Require staff to submit a recount",
+                "value": "recount"
+              },
+              {
+                "label": "Save as a disputed log for audit",
+                "value": "audit_log"
+              }
+            ],
+            "help_text": "Select how the system should handle rejected adjustments."
+          }
+        ]
+      }
+    },
+    {
+      "id": "v4_shared_research_workspace",
+      "category": "collaborative application",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 8245,
+      "input_tokens": 4277,
+      "output_tokens": 2813,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "colleague mention on note",
+              "title": "Colleague mentions on notes",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "note change history tracking",
+              "title": "Note change history tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "shared study space for note",
+              "title": "Shared study space for notes",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "workspace member removal",
+              "title": "Workspace member removal",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "note edit conflict handling",
+              "title": "Note edit conflict handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "workspace invitation control",
+              "title": "Workspace invitation control",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "dee53891-2fd9-46fc-bfd7-b0e70179e445",
+              "key": "custom_workspace_management",
+              "label": "Workspace Management",
+              "description": "Handles study space membership and owner privileges such as member removal.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "9a86ec0b-7c1c-4388-85b3-635d74b289ea",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "622aeafa-93b9-4643-a376-3bda25eb15d6",
+                "a42f70df-bb95-4712-aaf9-b50e9f37d544"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:database",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'database', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "663e5908-b5d4-44e0-bdb8-d0d0987d8bca",
+              "key": "project_note_collaboration_and_history",
+              "label": "Note Collaboration and History",
+              "description": "Collect notes together, mention colleagues, and track who changed notes.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "67dcfa97-ed2b-458c-a14c-2ce211ed44b8",
+                "c6c62b65-0aeb-4f47-af52-3f7602675442",
+                "d3e54137-3f48-40c4-a628-4331591662ae"
+              ],
+              "evidence": [
+                {
+                  "source_id": "9a86ec0b-7c1c-4388-85b3-635d74b289ea",
+                  "quote": "Researchers should collect notes together in a shared study space, mention a colleague on a note, and see who changed it.",
+                  "start_offset": 0,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "b50ae126-e417-4692-8058-5e7322ccb6ac",
+              "key": "project_workspace_membership_management",
+              "label": "Workspace Membership Management",
+              "description": "Allow workspace owners to control study membership by removing members.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "a42f70df-bb95-4712-aaf9-b50e9f37d544"
+              ],
+              "evidence": [
+                {
+                  "source_id": "9a86ec0b-7c1c-4388-85b3-635d74b289ea",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_workspace_management"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "How should new researchers be added or invited to the shared study space?",
+              "priority": "high",
+              "internal_intent": "Clarify member onboarding and invitation workflow.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Workspace owners invite members directly",
+                  "value": "owner_invite"
+                },
+                {
+                  "label": "Any member can invite others",
+                  "value": "member_invite"
+                },
+                {
+                  "label": "Open join via study link",
+                  "value": "open_link"
+                }
+              ],
+              "related_requirement_identities": [
+                "workspace invitation control"
+              ]
+            },
+            {
+              "text": "How should the system handle simultaneous edits or conflicting changes to the same note?",
+              "priority": "medium",
+              "internal_intent": "Understand conflict resolution behavior for shared note editing.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Last save wins",
+                  "value": "last_save_wins"
+                },
+                {
+                  "label": "Prevent concurrent editing on the same note",
+                  "value": "lock_on_edit"
+                },
+                {
+                  "label": "Merge changes automatically",
+                  "value": "auto_merge"
+                }
+              ],
+              "related_requirement_identities": [
+                "note edit conflict handling"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 68.8,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "customer acces",
+              "title": "Customer access",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "customer data separation",
+              "title": "Customer data separation",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "how the product is funded",
+              "title": "How the product is funded",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "ac1328d9-e6af-4641-a196-7b0638af90ce",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "Should each customer or team have a private workspace for its own information?",
+              "priority": "high",
+              "internal_intent": "customer data separation",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "customer data separation"
+              ]
+            },
+            {
+              "text": "What is the main result you want this product to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Will each customer need a personal sign-in to return to their work?",
+              "priority": "high",
+              "internal_intent": "customer acces",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "customer acces"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            },
+            {
+              "text": "Will the product be free, paid once, or offered through a recurring plan?",
+              "priority": "medium",
+              "internal_intent": "how the product is funded",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "how the product is funded"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "colleague mention on note",
+              "title": "Colleague mentions on notes",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "note change history tracking",
+              "title": "Note change history tracking",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "shared study space for note",
+              "title": "Shared study space for notes",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "workspace member removal",
+              "title": "Workspace member removal",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "note edit conflict handling",
+              "title": "Note edit conflict handling",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "workspace invitation control",
+              "title": "Workspace invitation control",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "096648ef-cc54-4ef7-9367-1154ef73a27c",
+              "key": "custom_workspace_management",
+              "label": "Workspace Management",
+              "description": "Handles study space membership and owner privileges such as member removal.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "1a9d5718-fa03-4813-81e2-6b4f354101b1",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "6afc0b53-5742-4ae4-b17e-9dced64fde9b",
+                "e547dc15-0b09-4bb5-be24-f62d19b205a9"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:database",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'database', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "6a22558b-1233-4b01-8ec0-e6d1aa308830",
+              "key": "project_note_collaboration_and_history",
+              "label": "Note Collaboration and History",
+              "description": "Collect notes together, mention colleagues, and track who changed notes.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "4623ce70-1964-480c-93ca-53d2f06d1dee",
+                "66306a84-05e6-45a3-8539-5d76c4bc55ac",
+                "968a8898-298a-4064-8b15-e53807e53b72"
+              ],
+              "evidence": [
+                {
+                  "source_id": "1a9d5718-fa03-4813-81e2-6b4f354101b1",
+                  "quote": "Researchers should collect notes together in a shared study space, mention a colleague on a note, and see who changed it.",
+                  "start_offset": 0,
+                  "end_offset": 121,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "3b82bce5-9a44-427f-b2b1-133cdab034d4",
+              "key": "project_workspace_membership_management",
+              "label": "Workspace Membership Management",
+              "description": "Allow workspace owners to control study membership by removing members.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "6afc0b53-5742-4ae4-b17e-9dced64fde9b"
+              ],
+              "evidence": [
+                {
+                  "source_id": "1a9d5718-fa03-4813-81e2-6b4f354101b1",
+                  "quote": "A workspace owner can remove someone from the study.",
+                  "start_offset": 122,
+                  "end_offset": 174,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_workspace_management"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "How should new researchers be added or invited to the shared study space?",
+              "priority": "high",
+              "internal_intent": "Clarify member onboarding and invitation workflow.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Workspace owners invite members directly",
+                  "value": "owner_invite"
+                },
+                {
+                  "label": "Any member can invite others",
+                  "value": "member_invite"
+                },
+                {
+                  "label": "Open join via study link",
+                  "value": "open_link"
+                }
+              ],
+              "related_requirement_identities": [
+                "workspace invitation control"
+              ]
+            },
+            {
+              "text": "How should the system handle simultaneous edits or conflicting changes to the same note?",
+              "priority": "medium",
+              "internal_intent": "Understand conflict resolution behavior for shared note editing.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Last save wins",
+                  "value": "last_save_wins"
+                },
+                {
+                  "label": "Prevent concurrent editing on the same note",
+                  "value": "lock_on_edit"
+                },
+                {
+                  "label": "Merge changes automatically",
+                  "value": "auto_merge"
+                }
+              ],
+              "related_requirement_identities": [
+                "note edit conflict handling"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 68.8,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 4473,
+            "output_tokens": 132,
+            "latency_ms": 3083,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 2,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 3083
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "collaborative research study workspace platform",
+        "domain_candidates": [],
+        "goals": [
+          {
+            "key": "collect_notes_together",
+            "description": "Researchers collect notes together in a shared study space",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "collaborate_on_notes",
+            "description": "Colleagues mention each other on notes and track who changed them",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "mention a colleague on a note, and see who changed it.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "manage_workspace_membership",
+            "description": "Workspace owners control workspace access by removing members",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "remove_member_workflow",
+            "actor": "Workspace owner",
+            "goal": "Remove a member from the study workspace",
+            "trigger": "Workspace owner decides to remove someone from the study",
+            "preconditions": [
+              "The actor is a workspace owner",
+              "The member is currently in the study space"
+            ],
+            "required_information": [
+              "Target member identity"
+            ],
+            "steps": [
+              "Workspace owner accesses the study space member list",
+              "Workspace owner selects a member to remove",
+              "Workspace owner confirms member removal"
+            ],
+            "expected_outcome": "The selected person is removed from the study space",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [
+              "Only a workspace owner can remove someone from the study"
+            ],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "manage_workspace_membership"
+            ],
+            "related_requirement_titles": [
+              "Workspace member removal"
+            ],
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A collaborative study platform for researchers to gather notes in a shared space, mention colleagues, track note changes, and manage study access.",
+        "objective": "Provide a shared study space where researchers can collect notes, mention colleagues, view note history, and manage workspace membership.",
+        "requirements": [
+          {
+            "title": "Shared study space for notes",
+            "description": "Researchers should collect notes together in a shared study space.",
+            "category": "Collaboration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collect_notes_together"
+          },
+          {
+            "title": "Colleague mentions on notes",
+            "description": "Users can mention a colleague on a note.",
+            "category": "Collaboration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "mention a colleague on a note",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collaborate_on_notes"
+          },
+          {
+            "title": "Note change history tracking",
+            "description": "Users can see who changed a note.",
+            "category": "Auditing",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "see who changed it.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collaborate_on_notes"
+          },
+          {
+            "title": "Workspace member removal",
+            "description": "A workspace owner can remove someone from the study.",
+            "category": "Administration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "manage_workspace_membership"
+          },
+          {
+            "title": "Workspace invitation control",
+            "description": "Determine how new researchers are invited or added to the shared study space.",
+            "category": "Administration",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source states workspace owners can remove members, but it does not specify how members join or get invited in the first place.",
+            "disposition": "uncertain",
+            "parent_goal_key": "manage_workspace_membership"
+          },
+          {
+            "title": "Note edit conflict handling",
+            "description": "Determine how concurrent edits or conflicting changes to the same note by different researchers are handled.",
+            "category": "Collaboration",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "joint",
+            "evidence": [],
+            "uncertainty_reason": "Multiple researchers share notes, but the rules for handling simultaneous edits or overwrites are unspecified.",
+            "disposition": "uncertain",
+            "parent_goal_key": "collect_notes_together"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "workspace_management",
+            "label": "Workspace Management",
+            "description": "Handles study space membership and owner privileges such as member removal.",
+            "category": "application_service",
+            "supporting_requirement_titles": [
+              "Workspace member removal",
+              "Workspace invitation control"
+            ],
+            "required_decision_titles": [
+              "Workspace invitation control"
+            ],
+            "dependencies": [
+              {
+                "component_key": "database",
+                "relationship_type": "depends_on",
+                "explanation": "Stores workspace membership and owner permissions."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "workspace_membership_management",
+            "label": "Workspace Membership Management",
+            "description": "Allow workspace owners to control study membership by removing members.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Workspace member removal",
+              "Workspace invitation control"
+            ],
+            "related_user_activities": [
+              "Removing a member from the study"
+            ],
+            "unresolved_decisions": [
+              "Workspace invitation control"
+            ],
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "note_collaboration_and_history",
+            "label": "Note Collaboration and History",
+            "description": "Collect notes together, mention colleagues, and track who changed notes.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Shared study space for notes",
+              "Colleague mentions on notes",
+              "Note change history tracking",
+              "Note edit conflict handling"
+            ],
+            "related_user_activities": [
+              "Collecting notes",
+              "Mentioning colleagues",
+              "Viewing note change history"
+            ],
+            "unresolved_decisions": [
+              "Note edit conflict handling"
+            ],
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space, mention a colleague on a note, and see who changed it.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Shared study space for collecting notes",
+            "evidence": [
+              {
+                "quote": "Researchers should collect notes together in a shared study space",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Colleague mention and note change tracking features",
+            "evidence": [
+              {
+                "quote": "mention a colleague on a note, and see who changed it.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Workspace owner member removal capability",
+            "evidence": [
+              {
+                "quote": "A workspace owner can remove someone from the study.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How should new researchers be added or invited to the shared study space?",
+            "why_it_matters": "Determines whether workspace owners can issue invites directly, whether anyone can join via link, or if administrator approval is required.",
+            "priority": "high",
+            "related_titles": [
+              "Workspace invitation control"
+            ],
+            "internal_intent": "Clarify member onboarding and invitation workflow.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Workspace owners invite members directly",
+                "value": "owner_invite"
+              },
+              {
+                "label": "Any member can invite others",
+                "value": "member_invite"
+              },
+              {
+                "label": "Open join via study link",
+                "value": "open_link"
+              }
+            ],
+            "help_text": "Select how new participants enter the study."
+          },
+          {
+            "text": "How should the system handle simultaneous edits or conflicting changes to the same note?",
+            "why_it_matters": "Clarifies whether the system prevents concurrent edits, keeps separate versions, or overwrites changes when multiple researchers edit at once.",
+            "priority": "medium",
+            "related_titles": [
+              "Note edit conflict handling"
+            ],
+            "internal_intent": "Understand conflict resolution behavior for shared note editing.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Last save wins",
+                "value": "last_save_wins"
+              },
+              {
+                "label": "Prevent concurrent editing on the same note",
+                "value": "lock_on_edit"
+              },
+              {
+                "label": "Merge changes automatically",
+                "value": "auto_merge"
+              }
+            ],
+            "help_text": "Choose how note edit collisions are resolved."
+          }
+        ]
+      }
+    },
+    {
+      "id": "v4_hardware_lab_incubator",
+      "category": "unfamiliar hardware-integrated system",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 10979,
+      "input_tokens": 4278,
+      "output_tokens": 2865,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 0.75,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "probe disagreement safety lockout",
+              "title": "Probe Disagreement Safety Lockout",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target range configuration",
+              "title": "Target Range Configuration",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "temperature logging",
+              "title": "Temperature Logging",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "probe disagreement threshold",
+              "title": "Probe Disagreement Threshold",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "technician check and reset mechanism",
+              "title": "Technician Check and Reset Mechanism",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "48598c2f-2a34-411b-b5e4-acc4140a2fff",
+              "key": "custom_temperature_sensor_interface",
+              "label": "Temperature Sensor Interface",
+              "description": "Reads and processes temperature data from the two physical probes.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "c4034fdd-5de6-485b-aabc-a373fe8b039a",
+                  "quote": "A lab incubator controller should log temperature from two probes",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "1c5e450f-06c7-4ab4-bb7f-a8ee3049ee83",
+                "9b5ba0d1-9ad0-4417-ae57-ea6cb6ed1827"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "00bcc0a1-4ef5-4889-a5a5-e2cb848a5e8e",
+              "key": "custom_heating_controller",
+              "label": "Heating Control and Safety Interlock",
+              "description": "Manages incubator heating output and enforces the safety lockout when probe disagreement occurs.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "c4034fdd-5de6-485b-aabc-a373fe8b039a",
+                  "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                  "start_offset": 106,
+                  "end_offset": 200,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "1c5e450f-06c7-4ab4-bb7f-a8ee3049ee83"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.25,
+          "persisted_capabilities": [
+            {
+              "id": "c695c47b-d1b7-4648-b3ac-c2c4d483bd5b",
+              "key": "project_probe_disagreement_safety_lockout",
+              "label": "Probe Disagreement Safety Lockout",
+              "description": "Disable and lock out heating when temperature probes disagree.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "1c5e450f-06c7-4ab4-bb7f-a8ee3049ee83"
+              ],
+              "evidence": [
+                {
+                  "source_id": "c4034fdd-5de6-485b-aabc-a373fe8b039a",
+                  "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                  "start_offset": 106,
+                  "end_offset": 200,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "f8014ca6-a1b5-46cf-a934-cc69d324a394",
+              "key": "project_target_range_setting",
+              "label": "Target Range Setting",
+              "description": "Allow technicians to configure a target temperature range.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "9f5ae8d4-f378-4dd4-be87-9a765d44bc63"
+              ],
+              "evidence": [
+                {
+                  "source_id": "c4034fdd-5de6-485b-aabc-a373fe8b039a",
+                  "quote": "and let technicians set a target range.",
+                  "start_offset": 66,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "ea833cfc-f325-40bd-b749-98cd1d11757f",
+              "key": "project_temperature_logging",
+              "label": "Temperature Logging",
+              "description": "Log temperature data from dual probes.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "9b5ba0d1-9ad0-4417-ae57-ea6cb6ed1827"
+              ],
+              "evidence": [
+                {
+                  "source_id": "c4034fdd-5de6-485b-aabc-a373fe8b039a",
+                  "quote": "A lab incubator controller should log temperature from two probes",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_heating_controller",
+            "custom_temperature_sensor_interface"
+          ],
+          "final_question_coverage_proxy": 0.667,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What temperature variance or difference between the two probes constitutes a 'disagreement' that triggers the heating lockout?",
+              "priority": "critical",
+              "internal_intent": "Establish the trigger threshold for dual-probe validation.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "probe disagreement threshold"
+              ]
+            },
+            {
+              "text": "How should a technician inspect the device and clear the safety lockout to re-enable heating after a probe disagreement?",
+              "priority": "high",
+              "internal_intent": "Clarify the post-fault recovery workflow for technicians.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "technician check and reset mechanism"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_temperature_sensor_interface",
+              "prerequisite_label": "Temperature Sensor Interface",
+              "dependent_key": "custom_heating_controller",
+              "dependent_label": "Heating Control and Safety Interlock",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 62.5,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 3,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 0.75,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "probe disagreement safety lockout",
+              "title": "Probe Disagreement Safety Lockout",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target range configuration",
+              "title": "Target Range Configuration",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "temperature logging",
+              "title": "Temperature Logging",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "probe disagreement threshold",
+              "title": "Probe Disagreement Threshold",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "technician check and reset mechanism",
+              "title": "Technician Check and Reset Mechanism",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "c7ba7c1b-d796-462d-923f-3594bfcd67c3",
+              "key": "custom_temperature_sensor_interface",
+              "label": "Temperature Sensor Interface",
+              "description": "Reads and processes temperature data from the two physical probes.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "aea66d1b-7523-4bde-93a9-3095c00a41d3",
+                  "quote": "A lab incubator controller should log temperature from two probes",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "caf1d7ea-4e1e-4628-bfc0-18d77cbd5e5b",
+                "e5ecc68d-7f46-4abf-81fc-fa013dd601f2"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "14126059-b633-42be-a405-b1160e4b7f57",
+              "key": "custom_heating_controller",
+              "label": "Heating Control and Safety Interlock",
+              "description": "Manages incubator heating output and enforces the safety lockout when probe disagreement occurs.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "aea66d1b-7523-4bde-93a9-3095c00a41d3",
+                  "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                  "start_offset": 106,
+                  "end_offset": 200,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "caf1d7ea-4e1e-4628-bfc0-18d77cbd5e5b"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.25,
+          "persisted_capabilities": [
+            {
+              "id": "80f4db75-2442-4c21-a8df-a8cb28a43483",
+              "key": "project_probe_disagreement_safety_lockout",
+              "label": "Probe Disagreement Safety Lockout",
+              "description": "Disable and lock out heating when temperature probes disagree.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "caf1d7ea-4e1e-4628-bfc0-18d77cbd5e5b"
+              ],
+              "evidence": [
+                {
+                  "source_id": "aea66d1b-7523-4bde-93a9-3095c00a41d3",
+                  "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                  "start_offset": 106,
+                  "end_offset": 200,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "f29bfa08-e98d-4351-92a4-bdf5fdbd8095",
+              "key": "project_target_range_setting",
+              "label": "Target Range Setting",
+              "description": "Allow technicians to configure a target temperature range.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "41266d9f-223d-48ce-9954-82297418acc8"
+              ],
+              "evidence": [
+                {
+                  "source_id": "aea66d1b-7523-4bde-93a9-3095c00a41d3",
+                  "quote": "and let technicians set a target range.",
+                  "start_offset": 66,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "5996aea4-4fa0-4e78-9e0b-52eb8357f8f1",
+              "key": "project_temperature_logging",
+              "label": "Temperature Logging",
+              "description": "Log temperature data from dual probes.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "e5ecc68d-7f46-4abf-81fc-fa013dd601f2"
+              ],
+              "evidence": [
+                {
+                  "source_id": "aea66d1b-7523-4bde-93a9-3095c00a41d3",
+                  "quote": "A lab incubator controller should log temperature from two probes",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_heating_controller",
+            "custom_temperature_sensor_interface"
+          ],
+          "final_question_coverage_proxy": 0.667,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What temperature variance or difference between the two probes constitutes a 'disagreement' that triggers the heating lockout?",
+              "priority": "critical",
+              "internal_intent": "Establish the trigger threshold for dual-probe validation.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "probe disagreement threshold"
+              ]
+            },
+            {
+              "text": "How should a technician inspect the device and clear the safety lockout to re-enable heating after a probe disagreement?",
+              "priority": "high",
+              "internal_intent": "Clarify the post-fault recovery workflow for technicians.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "technician check and reset mechanism"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_temperature_sensor_interface",
+              "prerequisite_label": "Temperature Sensor Interface",
+              "dependent_key": "custom_heating_controller",
+              "dependent_label": "Heating Control and Safety Interlock",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 62.5,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 3,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 5010,
+            "output_tokens": 2969,
+            "latency_ms": 9531,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 6,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 9531
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "embedded device firmware or monitoring software",
+        "domain_candidates": [
+          {
+            "domain_id": "embedded_monitoring",
+            "supporting_evidence": [
+              {
+                "quote": "A lab incubator controller should log temperature from two probes and let technicians set a target range.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "maintain_safe_temperature",
+            "description": "Ensure the lab incubator maintains temperatures within a technician-defined target range using two probes with safety interlocks.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "A lab incubator controller should log temperature from two probes and let technicians set a target range. If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "monitor_temperature_probes",
+            "description": "Allow technicians to monitor temperature logs and configure target operating ranges.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "A lab incubator controller should log temperature from two probes and let technicians set a target range.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "probe_disagreement_safety_lockout",
+            "actor": "Technician",
+            "goal": "Handle probe disagreement safely to prevent incorrect incubator heating",
+            "trigger": "Temperature readings from the two probes disagree",
+            "preconditions": [
+              "The incubator controller is active",
+              "Two temperature probes are connected and logging"
+            ],
+            "required_information": [
+              "Temperature readings from probe one",
+              "Temperature readings from probe two"
+            ],
+            "steps": [
+              "System detects a disagreement between the two temperature probes",
+              "System disables heating immediately",
+              "System maintains heating disabled state until a technician checks the device",
+              "Technician inspects the device and clears or resolves the fault condition"
+            ],
+            "expected_outcome": "Heating remains safely disabled during probe disagreement until manual technician intervention occurs.",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Probes drift or fail, causing a false disagreement lockout"
+            ],
+            "business_rules": [
+              "If both probes disagree, heating must be kept disabled until a technician checks it."
+            ],
+            "state_transitions": [
+              "Heating active/ready -> Heating disabled (on probe disagreement)",
+              "Heating disabled -> Heating re-enabled (after technician check)"
+            ],
+            "recovery_paths": [
+              "Technician checks the device and resets the lockout state."
+            ],
+            "acceptance_criteria": [
+              "Heating is disabled when probes disagree",
+              "Heating cannot resume automatically without technician verification"
+            ],
+            "related_goal_keys": [
+              "maintain_safe_temperature"
+            ],
+            "related_requirement_titles": [
+              "Probe Disagreement Safety Lockout"
+            ],
+            "evidence": [
+              {
+                "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A lab incubator controller application for logging temperature from two probes, setting target ranges, and enforcing safety lockouts when probes disagree.",
+        "objective": "Build a controller interface and logic that logs dual-probe temperatures, accepts technician target ranges, and disables heating upon probe disagreement.",
+        "requirements": [
+          {
+            "title": "Temperature Logging",
+            "description": "The controller must log temperature data from two distinct probes.",
+            "category": "Monitoring",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "A lab incubator controller should log temperature from two probes",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "monitor_temperature_probes"
+          },
+          {
+            "title": "Target Range Configuration",
+            "description": "Technicians must be able to set a target temperature range for the incubator.",
+            "category": "Configuration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "and let technicians set a target range.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "monitor_temperature_probes"
+          },
+          {
+            "title": "Probe Disagreement Safety Lockout",
+            "description": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+            "category": "Safety",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "critical",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "maintain_safe_temperature"
+          },
+          {
+            "title": "Probe Disagreement Threshold",
+            "description": "Determine the exact temperature variance or tolerance between the two probes that constitutes a 'disagreement'.",
+            "category": "Safety Rules",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source states that probes can disagree but does not define the numerical threshold or acceptable tolerance delta between the two temperature readings.",
+            "disposition": "uncertain",
+            "parent_goal_key": "maintain_safe_temperature"
+          },
+          {
+            "title": "Technician Check and Reset Mechanism",
+            "description": "Determine how a technician physically or digitally checks the device and clears the safety lockout to re-enable heating.",
+            "category": "Safety Rules",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source specifies that heating remains disabled until a technician checks it, but does not define the exact action, interface, or button press required to clear the lockout.",
+            "disposition": "uncertain",
+            "parent_goal_key": "maintain_safe_temperature"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "temperature_sensor_interface",
+            "label": "Temperature Sensor Interface",
+            "description": "Reads and processes temperature data from the two physical probes.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Temperature Logging",
+              "Probe Disagreement Safety Lockout"
+            ],
+            "required_decision_titles": [
+              "Probe Disagreement Threshold"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "A lab incubator controller should log temperature from two probes",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "heating_controller",
+            "label": "Heating Control and Safety Interlock",
+            "description": "Manages incubator heating output and enforces the safety lockout when probe disagreement occurs.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Probe Disagreement Safety Lockout"
+            ],
+            "required_decision_titles": [
+              "Technician Check and Reset Mechanism"
+            ],
+            "dependencies": [
+              {
+                "component_key": "temperature_sensor_interface",
+                "relationship_type": "depends_on",
+                "explanation": "Heating control logic depends on temperature probe readings to detect disagreements and enforce safety rules."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "temperature_logging",
+            "label": "Temperature Logging",
+            "description": "Log temperature data from dual probes.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Temperature Logging"
+            ],
+            "related_user_activities": [
+              "Reviewing logged temperature data"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "A lab incubator controller should log temperature from two probes",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "target_range_setting",
+            "label": "Target Range Setting",
+            "description": "Allow technicians to configure a target temperature range.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Target Range Configuration"
+            ],
+            "related_user_activities": [
+              "Setting target temperature range"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "and let technicians set a target range.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "probe_disagreement_safety_lockout",
+            "label": "Probe Disagreement Safety Lockout",
+            "description": "Disable and lock out heating when temperature probes disagree.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Probe Disagreement Safety Lockout"
+            ],
+            "related_user_activities": [
+              "Inspecting device after safety lockout"
+            ],
+            "unresolved_decisions": [
+              "Probe Disagreement Threshold",
+              "Technician Check and Reset Mechanism"
+            ],
+            "evidence": [
+              {
+                "quote": "If both probes disagree, the device should keep heating disabled until a technician checks it.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Lab incubator controller firmware/software",
+            "evidence": [
+              {
+                "quote": "A lab incubator controller should log temperature from two probes and let technicians set a target range.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "What temperature variance or difference between the two probes constitutes a 'disagreement' that triggers the heating lockout?",
+            "why_it_matters": "Defines the exact mathematical tolerance for sensor comparison, impacting safety sensitivity and false-positive lockout rates.",
+            "priority": "high",
+            "related_titles": [
+              "Probe Disagreement Threshold"
+            ],
+            "internal_intent": "Establish the trigger threshold for dual-probe validation.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Specify an allowable temperature delta or tolerance."
+          },
+          {
+            "text": "How should a technician inspect the device and clear the safety lockout to re-enable heating after a probe disagreement?",
+            "why_it_matters": "Determines the physical or user interface steps required to resume normal operation after a safety event.",
+            "priority": "high",
+            "related_titles": [
+              "Technician Check and Reset Mechanism"
+            ],
+            "internal_intent": "Clarify the post-fault recovery workflow for technicians.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Describe the reset interaction (e.g., physical button, menu acknowledgement, power cycle)."
+          }
+        ]
+      }
+    }
+  ]
+}

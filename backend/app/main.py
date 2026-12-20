@@ -119,6 +119,7 @@ from app.services.goals import goal_read, reconcile_project_goals, verify_goal_c
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
 from app.services.questionnaire import (
+    CLIENT_QUESTION_BATCH_SIZE,
     blocker_counts_by_requirement,
     draft_question_read,
     reconcile_questionnaire_draft,
@@ -362,6 +363,145 @@ async def _run_targeted_gap_investigation(
     return merged, metadata, input_tokens, output_tokens, latency_ms
 
 
+async def _interpret_written_questionnaire_answers(
+    db: Session,
+    project_id: str,
+    answers: list,
+    questions: dict[str, ClarificationQuestion],
+    translations: dict[str, dict],
+) -> tuple[AnalysisCandidate | None, dict[str, dict]]:
+    """Interpret one submission's written answers against only their target decisions."""
+    targets: list[dict] = []
+    source_parts: list[str] = []
+    target_ids_by_question: dict[str, list[str]] = {}
+    target_rows: dict[str, Requirement] = {}
+    answer_text_by_question: dict[str, str] = {}
+    for answer in answers:
+        question = questions.get(answer.question_id)
+        if not question:
+            continue
+        answer_text = answer.value.strip() if isinstance(answer.value, str) else ""
+        if question.options and not answer.note.strip():
+            continue
+        if question.options and answer.note.strip():
+            answer_text = answer.note.strip()
+        elif answer.note.strip():
+            answer_text = f"{answer_text}: {answer.note.strip()}" if answer_text else answer.note.strip()
+        if not answer_text:
+            continue
+        linked = db.scalars(
+            select(Requirement).where(
+                Requirement.project_id == project_id,
+                Requirement.id.in_(question.related_requirement_ids or []),
+            )
+        ).all()
+        decisions = [
+            row for row in linked
+            if row.kind == "decision"
+            and row.status in {"missing", "unclear"}
+            and row.applicability == "applicable"
+            and row.disposition not in {"excluded", "conflicting"}
+            and row.decision_owner in {"client", "joint"}
+        ]
+        if not decisions:
+            continue
+        answer_text_by_question[question.id] = answer_text
+        source_parts.append(answer_text)
+        target_ids_by_question[question.id] = [row.id for row in decisions]
+        for row in decisions:
+            target_rows[row.id] = row
+            targets.append({
+                "gap_type": "client_answer_interpretation",
+                "question_id": question.id,
+                "target_requirement_id": row.id,
+                "target_decision_title": row.title,
+                "target_decision_identity": row.identity_key,
+                "target_description": row.description,
+                "question_text": question.text,
+                "question_intent": question.internal_intent,
+                "answer_text": answer_text,
+                "translated_answer_for_understanding": translations.get(question.id, {}).get("text"),
+                "canonical_options": question.options or [],
+            })
+    if not targets:
+        return None, {}
+
+    target_identity_to_id = {
+        identity: row.id
+        for row in target_rows.values()
+        for identity in {
+            requirement_identity(row.title),
+            requirement_identity(row.identity_key or row.title),
+        }
+    }
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": row.title,
+                "description": row.description,
+                "category": row.category,
+                "status": row.status,
+                "kind": "decision",
+                "importance": row.importance,
+                "decision_owner": row.decision_owner,
+                "disposition": row.disposition,
+            }
+            for row in target_rows.values()
+        ]
+    })
+    project_context = _semantic_project_context(db, project_id)
+    project_context["existing_requirements"] = [
+        item for item in project_context.get("existing_requirements", [])
+        if item.get("id") in target_identity_to_id.values()
+    ]
+    project_context["active_capabilities"] = [
+        item for item in project_context.get("active_capabilities", [])
+        if set(item.get("requirement_ids", [])) & set(target_identity_to_id.values())
+    ]
+    try:
+        supplemental, *_ = await investigate_gaps_with_gemini(
+            "\n\n".join(source_parts), candidate, targets, project_context
+        )
+    except (ProviderFailure, ProviderNotConfigured) as exc:
+        logger.warning(
+            "Written questionnaire answer interpretation unavailable for project %s (%s)",
+            project_id,
+            type(exc).__name__,
+        )
+        return None, {}
+
+    interpretations: dict[str, dict] = {}
+    for item in supplemental.requirements:
+        identity = requirement_identity(item.title)
+        target_id = target_identity_to_id.get(identity)
+        if not target_id:
+            continue
+        for question_id, linked_ids in target_ids_by_question.items():
+            if target_id not in linked_ids:
+                continue
+            answer_text = answer_text_by_question[question_id]
+            exact_answer_evidence = any(
+                evidence.quote.strip() and evidence.quote.strip() in answer_text
+                for evidence in item.evidence
+            )
+            if not exact_answer_evidence:
+                continue
+            interpretations.setdefault(question_id, {})[target_id] = {
+                "status": item.status.value,
+                "disposition": item.disposition,
+                "canonical_value": item.canonical_value,
+                "description": item.description.strip(),
+                "uncertainty_reason": item.uncertainty_reason,
+                "review_state": "required" if item.disposition == "conflicting" else "clear",
+                "evidence_quote": next(
+                    evidence.quote.strip()
+                    for evidence in item.evidence
+                    if evidence.quote.strip() and evidence.quote.strip() in answer_text
+                ),
+            }
+    return supplemental, interpretations
+
+
 def _canonical_data(rows: list[Requirement]) -> list[dict]:
     data = []
     for row in rows:
@@ -418,6 +558,46 @@ def _questions_for_open_requirements(
         for question in questions
         if open_ids.intersection(question.get("related_requirement_ids", []))
     ]
+
+
+def _merge_question_backlog(current: list[dict], backlog: list[dict], requirements: list[Requirement]) -> list[dict]:
+    """Refresh ranks while retaining contextual questions outside the current batch."""
+    open_ids = {
+        row.id for row in requirements
+        if row.status in {"unclear", "missing"}
+        and row.applicability == "applicable"
+        and row.disposition not in {"excluded", "conflicting"}
+        and row.decision_owner in {"client", "joint"}
+    }
+    old_by_ids = {
+        tuple(sorted(set(item.get("related_requirement_ids", [])))): item
+        for item in backlog
+        if item.get("related_requirement_ids")
+        and set(item.get("related_requirement_ids", [])) & open_ids
+    }
+    merged: list[dict] = []
+    seen: set[tuple[str, ...]] = set()
+    for item in current:
+        ids = tuple(sorted(set(item.get("related_requirement_ids", []))))
+        prior = old_by_ids.get(ids)
+        is_generic = item.get("text", "").casefold().startswith("what should be included in ")
+        if prior and is_generic and not prior.get("text", "").casefold().startswith("what should be included in "):
+            item = {
+                **item,
+                **{key: prior[key] for key in (
+                    "text", "why_it_matters", "internal_intent", "question_type", "options", "help_text"
+                ) if key in prior},
+            }
+        merged.append(item)
+        if ids:
+            seen.add(ids)
+    for item in backlog:
+        ids = tuple(sorted(set(item.get("related_requirement_ids", []))))
+        if not ids or not (set(ids) & open_ids) or ids in seen:
+            continue
+        merged.append(item)
+        seen.add(ids)
+    return merged
 
 
 def _token_digest(token: str) -> str:
@@ -808,7 +988,7 @@ def read_public_questionnaire(
 
 
 @app.post("/api/v1/public/questionnaires/{token}/responses", response_model=QuestionnaireSubmitRead)
-def submit_public_questionnaire(
+async def submit_public_questionnaire(
     token: str,
     body: QuestionnaireSubmit,
     request: Request,
@@ -855,6 +1035,8 @@ def submit_public_questionnaire(
             updated_requirement_count=prior.updated_requirement_count,
         )
     share, project, draft = _load_live_questionnaire_share(db, token)
+    share_id = share.id
+    project_id = project.id
     expires_at = (
         share.expires_at.replace(tzinfo=UTC)
         if share.expires_at.tzinfo is None
@@ -922,6 +1104,52 @@ def submit_public_questionnaire(
             }
     for answer in body.answers:
         translations_by_question.setdefault(answer.question_id, {"status": "not_needed"})
+    # Do not hold the project row lock while waiting on Gemini. Reacquire it and
+    # revalidate the share revision before applying the interpretation.
+    db.commit()
+    supplemental_answer_candidate, semantic_interpretations = (
+        await _interpret_written_questionnaire_answers(
+            db, project.id, body.answers, question_map, translations_by_question
+        )
+    )
+    db.rollback()
+    project = db.scalar(
+        select(Project).where(Project.id == project_id).with_for_update()
+    )
+    if not project:
+        raise HTTPException(404, "This questionnaire is no longer available.")
+    share = db.get(QuestionnaireShare, share_id)
+    if not share or share.project_id != project_id:
+        raise HTTPException(404, "This questionnaire is no longer available.")
+    prior = db.scalar(
+        select(QuestionnaireResponse).where(
+            QuestionnaireResponse.share_id == share.id,
+            QuestionnaireResponse.idempotency_key == idempotency_key,
+        )
+    )
+    if prior:
+        return QuestionnaireSubmitRead(
+            submitted=True,
+            response_id=prior.id,
+            project_revision=prior.project_revision,
+            updated_requirement_count=prior.updated_requirement_count,
+        )
+    if db.scalar(
+        select(QuestionnaireResponse.id).where(QuestionnaireResponse.share_id == share.id)
+    ):
+        raise HTTPException(409, "A response has already been submitted for this questionnaire.")
+    share, project, draft = _load_live_questionnaire_share(db, token)
+    snapshot_ids = [item.get("id") for item in (share.question_snapshot or [])]
+    active_questions = db.scalars(
+        select(ClarificationQuestion).where(
+            ClarificationQuestion.draft_id == draft.id,
+            ClarificationQuestion.id.in_(snapshot_ids),
+            ClarificationQuestion.active.is_(True),
+        )
+    ).all()
+    question_map = {question.id: question for question in active_questions}
+    if any(answer.question_id not in question_map for answer in body.answers):
+        raise HTTPException(409, "The questionnaire changed while your answers were being processed.")
     try:
         response, updated_count, questions_changed = apply_questionnaire_response(
             db,
@@ -934,6 +1162,7 @@ def submit_public_questionnaire(
             body.client_name,
             language_code,
             translations_by_question,
+            semantic_interpretations,
         )
     except ValueError as exc:
         db.rollback()
@@ -948,6 +1177,70 @@ def submit_public_questionnaire(
         affected_ids=[response.id, *[answer.question_id for answer in response.answers]],
         summary="Received client clarification answers and updated linked requirements.",
     )
+    answer_source_id = next(
+        (answer.source_id for answer in response.answers if answer.source_id), None
+    )
+    answer_source = db.get(Source, answer_source_id) if answer_source_id else None
+    answer_candidate_to_requirement = {
+        requirement_identity(row.title): row.id
+        for question in question_map.values()
+        for requirement_id in (question.related_requirement_ids or [])
+        if (row := db.get(Requirement, requirement_id)) is not None
+    }
+    if supplemental_answer_candidate and answer_source:
+        target_identities = {
+            requirement_identity(row.title)
+            for requirement_id in answer_candidate_to_requirement.values()
+            if (row := db.get(Requirement, requirement_id)) is not None
+        }
+        new_requirement_candidate = supplemental_answer_candidate.model_copy(
+            update={
+                "requirements": [
+                    item for item in supplemental_answer_candidate.requirements
+                    if requirement_identity(item.title) not in target_identities
+                ]
+            }
+        )
+        accepted_answer_requirements, answer_review = verify_requirements(
+            new_requirement_candidate,
+            answer_source.id,
+            answer_source.original_text,
+        )
+        new_rows, new_candidate_map, reconciliation_review = reconcile_requirements(
+            db, project, answer_source, accepted_answer_requirements
+        )
+        answer_candidate_to_requirement.update(new_candidate_map)
+        for item in [*answer_review, *reconciliation_review]:
+            logger.info(
+                "Questionnaire answer candidate needs review for project %s: %s",
+                project.id,
+                item.get("title", "candidate"),
+            )
+        if new_rows and supplemental_answer_candidate.capabilities:
+            semantic_capabilities, capability_review = verify_capability_candidates(
+                supplemental_answer_candidate,
+                answer_source.id,
+                answer_source.original_text,
+                answer_candidate_to_requirement,
+            )
+            graph_changed, graph_ids = resolve_project_architecture(
+                db, project, semantic_capabilities=semantic_capabilities
+            )
+            if graph_changed:
+                record_project_change(
+                    db,
+                    project,
+                    origin="system",
+                    operation_type="architecture_recalculated",
+                    affected_ids=graph_ids,
+                    summary="Updated architecture after interpreting new client answer details.",
+                )
+            for item in capability_review:
+                logger.info(
+                    "Questionnaire capability candidate needs review for project %s: %s",
+                    project.id,
+                    item.get("title", "candidate"),
+                )
     if questions_changed:
         draft.project_revision = project.state_revision
     expansion = expand_capability_requirements(db, project.id)
@@ -980,15 +1273,44 @@ def submit_public_questionnaire(
     active_questions = _questions_for_open_requirements(stored_questions, requirements)
     questions_pruned = len(active_questions) != len(stored_questions)
     generated_questions = build_questions(
-        AnalysisCandidate(),
+        supplemental_answer_candidate or AnalysisCandidate(),
         _canonical_data(requirements),
+        answer_candidate_to_requirement,
         blocker_counts=blocker_counts_by_requirement(project_graph(db, project.id)["blockers"]),
         question_templates=[
             item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
         ],
         limit=128,
     )
-    next_questions = select_question_batch(generated_questions, active_questions, limit=5)
+    latest_analysis = db.scalar(
+        select(AnalysisRun)
+        .where(AnalysisRun.project_id == project.id)
+        .order_by(AnalysisRun.created_at.desc())
+    )
+    previous_backlog = (
+        (latest_analysis.result or {}).get("question_backlog", [])
+        if latest_analysis
+        else []
+    )
+    if latest_analysis:
+        recorded_versions = (latest_analysis.result or {}).get("registry_versions", {})
+        if (
+            recorded_versions.get("capabilities") != CAPABILITY_REGISTRY.registry_version
+            or recorded_versions.get("question_templates")
+            != QUESTION_TEMPLATE_REGISTRY.registry_version
+        ):
+            previous_backlog = []
+    generated_questions = _merge_question_backlog(
+        generated_questions, previous_backlog, requirements
+    )
+    next_questions = select_question_batch(
+        generated_questions, active_questions, limit=CLIENT_QUESTION_BATCH_SIZE
+    )
+    if latest_analysis:
+        latest_analysis.result = {
+            **(latest_analysis.result or {}),
+            "question_backlog": generated_questions,
+        }
     if next_questions or questions_pruned:
         draft, draft_changed, draft_ids = reconcile_questionnaire_draft(
             db, project, next_questions
@@ -1508,7 +1830,9 @@ def update_architecture_component(
             ],
             limit=128,
         )
-        selected_questions = select_question_batch(candidates, current_questions, limit=5)
+        selected_questions = select_question_batch(
+            candidates, current_questions, limit=CLIENT_QUESTION_BATCH_SIZE
+        )
         draft, changed, question_ids = reconcile_questionnaire_draft(
             db, project, selected_questions
         )
@@ -1591,7 +1915,9 @@ def update_project_capability(
             ],
             limit=128,
         )
-        selected_questions = select_question_batch(candidates, current_questions, limit=5)
+        selected_questions = select_question_batch(
+            candidates, current_questions, limit=CLIENT_QUESTION_BATCH_SIZE
+        )
         draft, changed, question_ids = reconcile_questionnaire_draft(
             db, project, selected_questions
         )
@@ -1964,8 +2290,11 @@ async def analyze_project(
             blocker_counts=blocker_counts,
             limit=128,
         )
+        question_backlog = questions
         _, prior_questions = _active_questionnaire(db, project_id)
-        questions = select_question_batch(questions, prior_questions, limit=5)
+        questions = select_question_batch(
+            questions, prior_questions, limit=CLIENT_QUESTION_BATCH_SIZE
+        )
         questionnaire, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
             db, project, questions
         )
@@ -1999,6 +2328,7 @@ async def analyze_project(
             "capability_keys": list(registry_result.capability_keys),
             "deliverables": verified_deliverables(candidate, source_text),
             "questions": persisted_questions,
+            "question_backlog": question_backlog,
             "review_items": review_items,
             "discovery_coverage": discovery_coverage,
             "gap_investigation": gap_investigation,
@@ -2237,7 +2567,9 @@ def update_requirement(
             ],
             limit=128,
         )
-        next_questions = select_question_batch(generated, active_questions, limit=5)
+        next_questions = select_question_batch(
+            generated, active_questions, limit=CLIENT_QUESTION_BATCH_SIZE
+        )
         if next_questions or questions_pruned:
             draft, draft_changed, question_ids = reconcile_questionnaire_draft(
                 db, project, next_questions
@@ -2357,7 +2689,9 @@ def update_workflow(
         ],
         limit=128,
     )
-    additional_questions = select_question_batch(generated_questions, active_questions, limit=5)
+    additional_questions = select_question_batch(
+        generated_questions, active_questions, limit=CLIENT_QUESTION_BATCH_SIZE
+    )
     if additional_questions or questions_pruned:
         question_draft, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
             db, project, additional_questions

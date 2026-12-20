@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.4.0",
+  "registry_version": "1.5.0",
   "templates": [
     {
       "requirement_identity": "supported mobile platform",
@@ -435,6 +435,34 @@
           "value": "undecided",
           "label": "I'm not sure yet"
         }
+      ]
+    },
+    {
+      "requirement_identity": "appointment booking capacity",
+      "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+      "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+      "why_it_matters": "This changes how available times are shown and prevents the booking flow from accepting more people than the appointment can serve.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {"value": "one_customer", "label": "One customer per time slot"},
+        {"value": "multiple_customers", "label": "Several customers can book the same time"},
+        {"value": "varies_by_appointment", "label": "It depends on the appointment"},
+        {"value": "undecided", "label": "I'm not sure yet"}
+      ]
+    },
+    {
+      "requirement_identity": "booking confirmation behavior",
+      "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+      "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+      "why_it_matters": "The answer changes whether the booking is final immediately or waits for your team to review it.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {"value": "automatic", "label": "Confirm it straight away"},
+        {"value": "staff_approval", "label": "A staff member should approve it first"},
+        {"value": "varies_by_appointment", "label": "It depends on the appointment"},
+        {"value": "undecided", "label": "I'm not sure yet"}
       ]
     },
     {

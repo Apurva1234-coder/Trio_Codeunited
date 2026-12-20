@@ -89,6 +89,24 @@ def test_vague_quality_preference_is_unresolved_and_gets_a_specific_question():
     assert "acceptance criteria" in requirements[0]["uncertainty_reason"]
     assert questions[0]["text"] == "What should feel especially simple for people to do in the app?"
 
+    alternate_title = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Usability Standard",
+            "description": "The app should be easy to use.",
+            "status": "confirmed",
+            "evidence": [{"quote": "easy to use"}],
+        }]
+    })
+    alternate_requirements = verified_requirements(alternate_title, "source-1", source)
+    alternate_questions = build_questions(
+        alternate_title,
+        alternate_requirements,
+        question_templates=[
+            item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates
+        ],
+    )
+    assert alternate_questions[0]["text"] == questions[0]["text"]
+
 
 def test_question_links_only_to_unresolved_requirements():
     candidate = AnalysisCandidate.model_validate(
@@ -182,6 +200,22 @@ def test_duplicate_model_question_option_values_are_rejected():
                 "options": [{"label": "Web"}, {"label": "Web!"}],
             }],
         })
+
+
+def test_choice_question_without_real_options_becomes_written_question():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{"title": "Incident handoff mode", "status": "missing", "kind": "decision"}],
+        "questions": [{
+            "text": "How should incidents be handed to the next team?",
+            "related_titles": ["Incident handoff mode"],
+            "question_type": "single_choice",
+            "options": [],
+        }],
+    })
+    requirements = verified_requirements(candidate, "source-1", "People can book appointments.")
+    questions = build_questions(candidate, requirements)
+    assert questions[0]["question_type"] == "short_text"
+    assert questions[0]["options"] == []
 
 
 def test_cache_key_is_version_and_project_scoped():

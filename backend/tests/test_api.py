@@ -15,6 +15,7 @@ from app.database import Base, get_db
 from app.engines import build_questions
 from app.main import app
 from app.models import (
+    AnalysisRun,
     ClarificationQuestion,
     Project,
     ProjectCapability,
@@ -254,6 +255,23 @@ def test_specific_sounding_but_nonresponsive_payment_answer_stays_unclear():
     assert mapped["status"] == "unclear"
     assert mapped["disposition"] == "uncertain"
     assert mapped["review_state"] == "required"
+
+
+def test_unfamiliar_written_decision_answer_stays_unresolved_without_semantic_support():
+    question = ClarificationQuestion(id="approval-path", question_type="long_text", options=[])
+    requirement = Requirement(
+        id="approval-path-requirement",
+        identity_key="approval path",
+        title="Approval path",
+        status="missing",
+        kind="decision",
+    )
+    answer = QuestionnaireAnswerInput(
+        question_id=question.id, value="The team can review it on Mondays", note=""
+    )
+    mapped = _requirement_answer(requirement, question, answer, answer.value)
+    assert mapped["status"] == "unclear"
+    assert mapped["disposition"] == "uncertain"
 
 
 def test_relevant_written_payment_answer_resolves_payment_method():
@@ -819,7 +837,26 @@ def test_appointment_booking_capability_expands_client_decisions_and_architectur
             1,
         )
 
+    async def fake_gap(source_text, _candidate, gaps, _project_context):
+        target = next(
+            (item for item in gaps if item.get("gap_type") == "client_answer_interpretation"),
+            None,
+        )
+        if not target:
+            return AnalysisCandidate(), "test-model", 0, 0, 0, 1
+        answer_quote = "Staff publish the available hours each week."
+        assert answer_quote in source_text
+        return AnalysisCandidate.model_validate({"requirements": [{
+            "title": "Appointment availability",
+            "description": answer_quote,
+            "category": "scheduling",
+            "kind": "decision",
+            "status": "confirmed",
+            "evidence": [{"quote": answer_quote}],
+        }]}), "test-model", 0, 0, 0, 1
+
     monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_gap)
     with TestClient(app) as client:
         project = client.post("/api/v1/projects", json={"name": "Appointment site"}).json()
         analyzed = client.post(
@@ -2318,7 +2355,12 @@ def test_answered_platform_stays_resolved_after_cached_and_new_source_analysis(m
 
 
 def test_answer_refill_keeps_questionnaire_bounded_and_avoids_duplicate_rows(monkeypatch):
-    titles = ["Invitation permission", "Export formats", "Cancellation policy", "Retention duration", "Brand assets", "Content owner", "Approval responsibility", "Recovery behavior"]
+    titles = [
+        "Invitation permission", "Export formats", "Cancellation policy", "Retention duration",
+        "Brand assets", "Content owner", "Approval responsibility", "Recovery behavior",
+        "Data deletion", "Import formats", "Member removal", "Search behavior",
+        "Booking capacity", "Confirmation process", "Failed operation behavior",
+    ]
     async def fake_analysis(_source_text):
         return AnalysisCandidate.model_validate({
             "requirements": [{"title": title, "kind": "decision", "status": "missing"} for title in titles],
@@ -2332,18 +2374,66 @@ def test_answer_refill_keeps_questionnaire_bounded_and_avoids_duplicate_rows(mon
         result = client.post(base + "/analyses", json={"source_text": "We need to clarify several independent product decisions."})
         assert result.status_code == 200
         initial = client.get(base + "/questionnaire-draft").json()["questions"]
-        assert len(initial) == 5
+        assert len(initial) == 12
+        with TestingSession() as db:
+            analysis = db.scalar(
+                select(AnalysisRun)
+                .where(AnalysisRun.project_id == project["id"])
+                .order_by(AnalysisRun.created_at.desc())
+            )
+            assert len(analysis.result["question_backlog"]) == len(titles)
         req_id = initial[0]["related_requirement_ids"][0]
         backlog = next(r for r in result.json()["brief"]["requirements"] if r["title"] == "Recovery behavior")
         promoted = client.patch(f"/api/v1/requirements/{backlog["id"]}", json={"importance": "critical"})
         assert promoted.status_code == 200
-        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) == 5
+        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) == 12
         changed = client.patch(f"/api/v1/requirements/{req_id}", json={"disposition": "excluded"})
         assert changed.status_code == 200
         refreshed = client.get(base + "/questionnaire-draft").json()["questions"]
-        assert len(refreshed) == 5
+        assert len(refreshed) == 12
         assert not any(req_id in q["related_requirement_ids"] for q in refreshed)
-        assert len({tuple(q["related_requirement_ids"]) for q in refreshed}) == 5
+        assert len({tuple(q["related_requirement_ids"]) for q in refreshed}) == 12
+
+
+def test_question_rewording_keeps_identity_for_the_same_decision(monkeypatch):
+    async def fake_analysis(source_text):
+        wording = (
+            "Who should maintain the public catalogue?"
+            if "first" in source_text
+            else "Who will keep the public catalogue up to date?"
+        )
+        return AnalysisCandidate.model_validate({
+            "requirements": [{
+                "title": "Catalogue maintenance responsibility",
+                "status": "missing",
+                "kind": "decision",
+                "importance": "high",
+            }],
+            "questions": [{
+                "text": wording,
+                "related_titles": ["Catalogue maintenance responsibility"],
+                "internal_intent": "Who maintains the catalogue?" if "first" in source_text else "Who updates catalogue content?",
+                "question_type": "short_text",
+            }],
+        }), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    async def fake_gap(*_args):
+        return AnalysisCandidate(), "test-model", 0, 0, 0, 1
+
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_gap)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Question decision identity"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        first = client.post(base + "/analyses", json={"source_text": "The first note is incomplete."})
+        assert first.status_code == 200, first.text
+        first_question = client.get(base + "/questionnaire-draft").json()["questions"][0]
+        second = client.post(base + "/analyses", json={"source_text": "A second source adds detail."})
+        assert second.status_code == 200, second.text
+        questions = client.get(base + "/questionnaire-draft").json()["questions"]
+        assert len(questions) == 1
+        assert questions[0]["id"] == first_question["id"]
+        assert questions[0]["text"] == "Who will keep the public catalogue up to date?"
 
 
 @pytest.mark.parametrize(('answer', 'expected_title', 'forbidden_title'), [
@@ -2380,7 +2470,7 @@ def test_design_direction_answers_activate_only_the_relevant_followup(monkeypatc
         if expected_title:
             assert expected_title in {r['title'] for r in active}
         questions = client.get(base + '/questionnaire-draft').json()['questions']
-        assert len(questions) <= 5
+        assert len(questions) <= 12
         if answer == 'undecided':
             assert next(r for r in active if r['id'] == req_id)['status'] == 'unclear'
         else:
@@ -2391,3 +2481,85 @@ def test_design_direction_answers_activate_only_the_relevant_followup(monkeypatc
         resolved = next(r for r in repeated.json()['brief']['requirements'] if r['id'] == req_id)
         assert resolved['canonical_value'] == answer
         assert resolved['status'] == ('unclear' if answer == 'undecided' else 'confirmed')
+
+
+def test_written_client_answer_resolves_target_and_creates_contextual_followup(monkeypatch):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({"requirements": [{
+            "title": "Brand direction",
+            "description": "Clarify whether to use supplied brand assets, include identity work, or keep the design simple.",
+            "category": "design",
+            "status": "missing",
+            "kind": "decision",
+            "importance": "high",
+        }]}), "test-model", 0, 0, 0
+
+    async def fake_gap(source_text, _candidate, gaps, _project_context):
+        if not any(item.get("gap_type") == "client_answer_interpretation" for item in gaps):
+            return AnalysisCandidate(), "test-model", 0, 0, 0, 1
+        assert source_text == "We have a mascot and logo."
+        return AnalysisCandidate.model_validate({
+            "requirements": [
+                {
+                    "title": "Brand direction",
+                    "description": "Use the bakery's existing mascot and logo.",
+                    "category": "design",
+                    "status": "confirmed",
+                    "kind": "decision",
+                    "canonical_value": "existing_materials",
+                    "evidence": [{"quote": "We have a mascot and logo."}],
+                },
+                {
+                    "title": "Brand asset usage",
+                    "description": "Which supplied identity assets should appear on the website and where.",
+                    "category": "design",
+                    "status": "missing",
+                    "kind": "decision",
+                    "importance": "high",
+                    "decision_owner": "client",
+                },
+            ],
+            "questions": [{
+                "text": "Which logo and mascot files should we use, and where should each appear?",
+                "why_it_matters": "This tells the designer which supplied materials to follow on the site.",
+                "priority": "high",
+                "related_titles": ["Brand asset usage"],
+                "internal_intent": "brand_asset_usage",
+                "question_type": "long_text",
+            }],
+        }), "test-model", 0, 0, 0, 1
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_gap)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Written brand clarification"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        analyzed = client.post(base + "/analyses", json={"source_text": "We need a bakery website."})
+        assert analyzed.status_code == 200, analyzed.text
+        draft = client.get(base + "/questionnaire-draft").json()
+        direction_id = next(
+            item["id"] for item in analyzed.json()["brief"]["requirements"]
+            if item["title"] == "Brand direction"
+        )
+        question = next(
+            item for item in draft["questions"]
+            if direction_id in item["related_requirement_ids"]
+        )
+        link = client.post(base + "/questionnaire-links", json={"expires_in_days": 7})
+        token = link.json()["url"].rstrip("/").split("/")[-1]
+        submitted = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "written-brand-followup"},
+            json={"answers": [{"question_id": question["id"], "value": "undecided", "note": "We have a mascot and logo."}]},
+        )
+        assert submitted.status_code == 200, submitted.text
+        brief = client.get(base + "/brief").json()
+        direction = next(item for item in brief["requirements"] if item["id"] == direction_id)
+        assert direction["status"] == "confirmed"
+        assert direction["canonical_value"] == "existing_materials"
+        assert any(item["title"] == "Brand asset usage" for item in brief["requirements"])
+        next_draft = client.get(base + "/questionnaire-draft").json()
+        assert any(
+            item["text"] == "Which logo and mascot files should we use, and where should each appear?"
+            for item in next_draft["questions"]
+        )

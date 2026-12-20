@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.models import ClarificationQuestion, Project, QuestionnaireDraft
 
+CLIENT_QUESTION_BATCH_SIZE = 12
+
 
 def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:
     """Count distinct affected components per unresolved decision for question ranking."""
@@ -20,9 +22,10 @@ def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:
 
 
 def select_question_batch(
-    generated: list[dict], existing: list[dict] | None = None, limit: int = 5
+    generated: list[dict], existing: list[dict] | None = None,
+    limit: int = CLIENT_QUESTION_BATCH_SIZE,
 ) -> list[dict]:
-    """Keep manually reviewed questions and refill the remaining slots by current rank."""
+    """Publish a broad, ranked batch while retaining every unresolved decision in state."""
     existing = existing or []
     if limit <= 0:
         return []
@@ -69,6 +72,7 @@ def _signature(row: ClarificationQuestion) -> str:
             "options": row.options or [],
             "help": row.help_text,
             "requirements": row.related_requirement_ids or [],
+            "stable_key": row.stable_key,
             "position": row.position,
             "active": row.active,
             "reviewed": row.manually_reviewed,
@@ -100,9 +104,29 @@ def reconcile_questionnaire_draft(
     for position, item in enumerate(questions):
         related_ids = sorted(set(item.get("related_requirement_ids", [])))
         internal_intent = item.get("internal_intent", "").strip()
-        stable_key = sha256(("|".join(related_ids) + ":" + internal_intent).encode()).hexdigest()
+        # A decision may get better wording after a written answer or reanalysis.
+        # Keep that wording on the existing question row instead of creating a new
+        # identity for the same underlying decision.
+        stable_key = sha256("|".join(related_ids).encode()).hexdigest()
         seen.add(stable_key)
         row = existing.get(stable_key)
+        if row is None:
+            matches = [
+                (key, old)
+                for key, old in existing.items()
+                if sorted(set(old.related_requirement_ids or [])) == related_ids
+            ]
+            matches.sort(key=lambda pair: (
+                not pair[1].manually_reviewed,
+                not pair[1].active,
+                pair[1].position,
+                pair[1].id,
+            ))
+            prior_key, row = matches[0] if matches else (None, None)
+            if row is not None and stable_key not in existing:
+                existing.pop(prior_key, None)
+                row.stable_key = stable_key
+                existing[stable_key] = row
         if row is None:
             row = ClarificationQuestion(
                 id=str(uuid5(NAMESPACE_URL, f"briefready:{project.id}:question:{stable_key}")),

@@ -301,7 +301,13 @@ def build_questions(
         ranked = "critical" if blocked >= 2 or importance == "critical" else (
             "high" if blocked or importance == "high" or priority == "high" else priority
         )
-        identifier = sha256(("|".join(ids) + ":" + intent).encode()).hexdigest()[:16]
+        # The underlying decision, not the current wording, owns question identity.
+        identifier = sha256("|".join(ids).encode()).hexdigest()[:16]
+        if question_type in {"single_choice", "multiple_choice"} and len(options or []) < 2:
+            # An incomplete choice set would force an answer into options the client
+            # never agreed were exhaustive. Keep the same decision as a written prompt.
+            question_type = "short_text"
+            options = []
         return {
             "id": identifier,
             "text": text.strip(),
@@ -355,6 +361,11 @@ def build_questions(
             continue
         title = requirement["title"]
         template = templates.get(requirement["identity_key"], {})
+        if not template and any(
+            phrase in f"{title} {requirement.get('description', '')}".casefold()
+            for phrase in ("easy to use", "user friendly", "user-friendly", "intuitive")
+        ):
+            template = templates.get(requirement_identity("ease of use"), {})
         semantic_decision = requirement.get("activation_reason", "").startswith(
             "semantic_capability:"
         )
@@ -396,8 +407,11 @@ def build_questions(
         # eligible and can still be promoted explicitly by the developer.
         contextual = any(row.get("kind") == "decision" and row.get("uncertainty_reason")
                          for row in related)
+        generic = item["text"].casefold().startswith("what should be included in ")
+        consequential = bool(item.get("why_it_matters", "").strip())
         return (not conflicts, priority_rank[item["priority"]], -impact,
-                not uncertainty, not contextual, item["text"].casefold())
+                not uncertainty, not contextual, generic, not consequential,
+                item["text"].casefold())
 
     return sorted(questions, key=question_rank)[:limit]
 

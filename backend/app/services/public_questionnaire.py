@@ -147,14 +147,10 @@ def _display_answer(question: ClarificationQuestion, answer: QuestionnaireAnswer
 
 
 def _original_answer_text(question: ClarificationQuestion, answer: QuestionnaireAnswerInput) -> str:
-    selected = (
-        (answer.display_text or "").strip() or _display_answer(question, answer)
-        if question.options
-        else _display_answer(question, answer)
-    )
-    if answer.note.strip():
-        return f"{selected}: {answer.note.strip()}" if selected else answer.note.strip()
-    return selected
+    if question.options and answer.display_text:
+        selected = answer.display_text.strip()
+        return f"{selected}: {answer.note.strip()}" if answer.note.strip() else selected
+    return _display_answer(question, answer)
 
 
 def _requirement_answer(
@@ -162,6 +158,7 @@ def _requirement_answer(
     question: ClarificationQuestion,
     answer: QuestionnaireAnswerInput,
     display: str,
+    semantic_interpretation: dict | None = None,
 ) -> dict:
     identity = row.identity_key or requirement_identity(row.title)
     raw_value = answer.value
@@ -174,6 +171,10 @@ def _requirement_answer(
     if question.question_type in {"short_text", "long_text"}:
         expected_terms = TEXT_DECISION_TERMS.get(identity)
         if expected_terms and not any(term in display.casefold() for term in expected_terms):
+            uncertain = True
+        elif row.kind == "decision" and not expected_terms:
+            # Unknown decision types need semantic interpretation. A confident-sounding
+            # sentence alone does not prove that it answers the question being asked.
             uncertain = True
     disposition = "included"
     status = "confirmed"
@@ -216,7 +217,7 @@ def _requirement_answer(
         disposition = "uncertain"
         reason = "The client supplied an alternative that needs developer review."
 
-    return {
+    result = {
         "skip": False,
         "status": status,
         "disposition": disposition,
@@ -224,6 +225,28 @@ def _requirement_answer(
         "uncertainty_reason": reason,
         "review_state": "required" if status == "unclear" else "clear",
     }
+    if semantic_interpretation:
+        interpreted_status = semantic_interpretation.get("status")
+        interpreted_disposition = semantic_interpretation.get("disposition")
+        if interpreted_status in {"confirmed", "unclear", "missing"}:
+            result.update(
+                status=interpreted_status,
+                disposition=(
+                    interpreted_disposition
+                    if interpreted_disposition in {"included", "excluded", "uncertain", "conflicting"}
+                    else "included" if interpreted_status == "confirmed" else "uncertain"
+                ),
+                description=semantic_interpretation.get("description") or display,
+                uncertainty_reason=semantic_interpretation.get("uncertainty_reason"),
+                review_state=semantic_interpretation.get("review_state", "clear"),
+            )
+            result["canonical_value"] = (
+                semantic_interpretation.get("canonical_value")
+                if interpreted_status == "confirmed"
+                else None
+            )
+            result["semantic_interpreted"] = True
+    return result
 
 
 def apply_questionnaire_response(
@@ -237,6 +260,7 @@ def apply_questionnaire_response(
     client_name: str,
     language_code: str = "en",
     translations_by_question: dict[str, dict] | None = None,
+    semantic_interpretations: dict[str, dict] | None = None,
 ) -> tuple[QuestionnaireResponse, int, bool]:
     if len({answer.question_id for answer in answers}) != len(answers):
         raise ValueError("Each question can only be answered once per submission.")
@@ -252,6 +276,7 @@ def apply_questionnaire_response(
         for answer in answers
     }
     translations_by_question = translations_by_question or {}
+    semantic_interpretations = semantic_interpretations or {}
     source_blocks: list[str] = []
     evidence_offsets: dict[str, tuple[str, int]] = {}
     source_cursor = 0
@@ -260,6 +285,15 @@ def apply_questionnaire_response(
         original_answer = original_answer_by_id[answer.question_id]
         if not original_answer:
             continue
+        semantic_for_question = semantic_interpretations.get(answer.question_id, {})
+        semantic_quote = next(
+            (
+                item.get("evidence_quote")
+                for item in semantic_for_question.values()
+                if item.get("evidence_quote")
+            ),
+            None,
+        )
         block = _answer_source_block(
             question,
             answer,
@@ -267,7 +301,7 @@ def apply_questionnaire_response(
             language_code,
             translations_by_question.get(answer.question_id, {}),
     )
-        quote = _answer_evidence_quote(question, answer, original_answer)
+        quote = semantic_quote or _answer_evidence_quote(question, answer, original_answer)
         marker = (
             f"Client selected ({language_code}):"
             if question.options and answer.display_text
@@ -352,7 +386,13 @@ def apply_questionnaire_response(
             )
             if not row:
                 continue
-            mapped = _requirement_answer(row, question, answer, processing_display)
+            mapped = _requirement_answer(
+                row,
+                question,
+                answer,
+                processing_display,
+                semantic_interpretations.get(question_id, {}).get(row.id),
+            )
             if mapped["skip"]:
                 continue
             prior_disposition = row.disposition
@@ -382,10 +422,11 @@ def apply_questionnaire_response(
                 row.uncertainty_reason = mapped["uncertainty_reason"]
                 row.review_state = mapped["review_state"]
                 row.origin = "client"
-                row.canonical_value = (
+                row.canonical_value = mapped.get("canonical_value") if mapped.get(
+                    "semantic_interpreted"
+                ) else (
                     answer.value
-                    if question.question_type
-                    in {"single_choice", "multiple_choice", "yes_no", "boolean"}
+                    if question.question_type in {"single_choice", "multiple_choice", "yes_no", "boolean"}
                     else None
                 )
             evidence = {
@@ -423,7 +464,10 @@ def apply_questionnaire_response(
             )
             changed_requirement_ids.add(row.id)
             updated_count += 1
-            if row.status == "confirmed" or row.disposition == "excluded":
+            if (
+                row.status == "confirmed"
+                and row.disposition not in {"uncertain", "conflicting"}
+            ) or row.disposition == "excluded":
                 resolved_question_ids.add(question.id)
 
     for question_id in resolved_question_ids:
@@ -451,6 +495,8 @@ def _answer_source_block(
             lines.append(f"Client wrote ({language_code}): {answer.note.strip()}")
     elif isinstance(answer.value, str) and answer.value.strip():
         lines.append(f"Client wrote ({language_code}): {answer.value.strip()}")
+        if answer.note.strip():
+            lines.append(f"Client added ({language_code}): {answer.note.strip()}")
     elif answer.note.strip():
         lines.append(f"Client wrote ({language_code}): {answer.note.strip()}")
     elif display:
@@ -486,11 +532,15 @@ def _answer_evidence_quote(
     if question.options:
         if answer.display_text:
             return answer.display_text.strip()
-        if answer.value is None and answer.note.strip():
+        if answer.note.strip():
             return answer.note.strip()
         return f"Client selected canonical option: {answer.value}"
     if isinstance(answer.value, str) and answer.value.strip():
-        return answer.value.strip()
+        return (
+            f"{answer.value.strip()}: {answer.note.strip()}"
+            if answer.note.strip()
+            else answer.value.strip()
+        )
     if answer.note.strip():
         return answer.note.strip()
     return display
