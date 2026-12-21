@@ -1,5 +1,12 @@
 # Implementation status
 
+## Workspace dashboard refresh
+
+- Restyled the workspace and client views with a near-black, red, orange, and cream palette. Added a custom workflow illustration and a local sample intake action.
+- Added a responsive intake dashboard with a visual explanation of the source-to-brief workflow and retained existing project review actions.
+- Increased readability of review tabs, evidence, and brief content. The illustration is explanatory and does not represent live project data.
+- TypeScript, changed-file ESLint, and a production webpack build passed in a verification copy.
+
 ## Bounded complexity discovery (2026-12-21)
 
 - Expanded the active domain and capability registries and added reviewed complexity nodes with conditions, discovery paths, context requirements and optional component blockers.

@@ -1,4 +1,6 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BriefReady frontend
+
+The workspace provides a project intake dashboard, a workflow illustration, recent projects, and source-backed review views. Project analysis and saved projects require the FastAPI service. Set `NEXT_PUBLIC_API_URL` to override the default `http://localhost:8000`.
 
 ## Getting Started
 

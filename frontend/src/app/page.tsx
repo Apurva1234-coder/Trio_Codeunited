@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import WorkflowPreview from "@/components/WorkflowPreview";
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -448,13 +449,13 @@ export default function Home() {
     <main className="app-shell">
       <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
         <div className="brand-lockup">
-          <div className="brand-mark"><Layers3 size={19} strokeWidth={2.2} /></div>
+          <div className="brand-mark"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M3 7.5 13 2l10 5.5L13 13 3 7.5Z" fill="#ff7650" /><path d="m3 12.5 10 5.6 10-5.6" stroke="#ff4c32" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /><path d="m3 18 10 5.5L23 18" stroke="#e52825" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
           <div><span className="brand-name">briefready</span><span className="brand-caption">PROJECT CLARITY</span></div>
           <button className="icon-button mobile-close" aria-label="Close navigation" onClick={() => setMobileNav(false)}><X size={18} /></button>
         </div>
         <div className="workspace-label">WORKSPACE</div>
-        <button className="nav-item nav-active" onClick={startNewProject}>
-          <Plus size={16} /><span>New project brief</span><span className="nav-shortcut">N</span>
+        <button className={`nav-item ${!brief ? "nav-active" : ""}`} onClick={startNewProject}>
+          <Plus size={16} /><span>New project brief</span>
         </button>
         <div className="project-heading"><span>RECENT PROJECTS</span><span className="project-count">{projects.length}</span></div>
         <div className="project-list">
@@ -479,11 +480,18 @@ export default function Home() {
 
         <div className="content-wrap">
           {!brief ? (
+            <div className="intake-workspace">
+              <section className="workspace-hero">
+                <div className="hero-copy">
+                  <div className="hero-kicker"><Sparkles size={14} /> REQUIREMENTS WORKSPACE</div>
+                  <h1>From client notes to<br /><span>build-ready briefs.</span></h1>
+                  <p>Turn scattered conversations into structured requirements, verified evidence, and clear next steps.</p>
+                </div>
+                <WorkflowPreview />
+              </section>
             <div className="composer-layout">
               <div className="composer-main">
-                <div className="eyebrow"><Sparkles size={14} /> REQUIREMENTS, WITH RECEIPTS</div>
-                <h1>Turn client notes into<br /><span>a brief you can build from.</span></h1>
-                <p className="intro-copy">Start with the conversation as it happened. BriefReady separates what’s clear from what still needs a decision, and keeps every finding tied to its source.</p>
+                <div className="intake-heading"><div><div className="section-kicker">PROJECT INTAKE</div><h2>Create a project brief</h2><p>Add the original client request to start your analysis.</p></div><button className="sample-button" type="button" onClick={() => { setProjectName("Northstar Storefront"); setSourceText("I need an online store for my handmade ceramics. Customers should be able to browse products and pay online. I will provide product photos. We want to launch before the spring market, but I am not sure how many pages we need yet."); }}><FileText size={14} /> Use sample</button></div>
 
                 <form className="intake-card" onSubmit={handleAnalyze}>
                   <div className="field-heading"><label htmlFor="project-name">Project name</label><span>Required</span></div>
@@ -507,6 +515,7 @@ export default function Home() {
                 <div className="process-step"><div className="step-icon step-amber"><BookOpenText size={17} /></div><div><strong>Build the brief</strong><p>Review requirements, questions, and a copy-ready project brief.</p></div></div>
                 <div className="process-foot"><ShieldCheck size={15} /><span>AI suggests. You decide what’s final.</span></div>
               </aside>
+            </div>
             </div>
           ) : (
             <div className="results-view">
