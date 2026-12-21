@@ -1,8 +1,8 @@
 """Deterministic, bounded expansion of capability-specific decisions."""
 
 import re
-from collections import deque
 import unicodedata
+from collections import deque
 from dataclasses import dataclass
 from hashlib import sha256
 from uuid import NAMESPACE_URL, uuid5
@@ -721,6 +721,11 @@ def merge_supplemental_candidate(
         for item in merged["requirements"]
         if item.get("kind") == "decision" and item.get("status") in {"missing", "unclear"}
     }
+    decision_identities.update(
+        requirement_identity(item.title)
+        for item in supplemental.requirements
+        if item.kind == "decision" and item.status.value in {"missing", "unclear"}
+    )
     for field, identity_of in identity_fields.items():
         if field == "goals":
             continue
@@ -733,6 +738,19 @@ def merge_supplemental_candidate(
                     for title in value.get("related_titles", [])
                     if requirement_identity(title) in decision_identities
                 }
+                if len(related_decisions) > 1:
+                    # Accept an explicit assessment mapping, never infer the
+                    # intended decision from overlapping words in a question.
+                    mapped = {requirement_identity(a.decision_title or "")
+                              for a in supplemental.investigation_assessments
+                              if a.question and a.question.strip() == value["text"].strip()
+                              and a.status == "unresolved" and a.unknown and a.impact}
+                    mapped &= related_decisions
+                    if len(mapped) != 1:
+                        continue
+                    related_decisions = mapped
+                    value["related_titles"] = [title for title in value["related_titles"]
+                                               if requirement_identity(title) in mapped]
                 existing_item = next(
                     (
                         entry for entry in merged[field]
@@ -849,6 +867,18 @@ def merge_supplemental_candidate(
         item.title for item in initial.requirements if item.status.value == "confirmed"
     })
     merged["decision_aliases"] = [alias.model_dump() for alias in supplemental.decision_aliases]
+    assessment_index = {
+        (item.get("activity", "").casefold(), item.get("concern", "").casefold()): index
+        for index, item in enumerate(merged.get("investigation_assessments", []))
+    }
+    for item in supplemental.investigation_assessments:
+        value = item.model_dump(mode="json")
+        identity = (value["activity"].casefold(), value["concern"].casefold())
+        if identity in assessment_index:
+            merged["investigation_assessments"][assessment_index[identity]] = value
+        else:
+            assessment_index[identity] = len(merged["investigation_assessments"])
+            merged["investigation_assessments"].append(value)
     contextualized = contextualize_quality_questions(
         assign_implementation_decision_owners(
             apply_candidate_reviews(AnalysisCandidate.model_validate(merged)), source_text
@@ -2042,3 +2072,42 @@ def expand_capability_requirements(
     else:
         truncated = True
     return ExpansionResult(tuple(sorted(changed)), tuple(sorted(active)), truncated)
+
+
+def investigation_report(candidate: AnalysisCandidate, targets: list[dict]) -> dict:
+    """Report model assessments as reviewable analysis, never verified coverage."""
+    titles = {requirement_identity(r.title): r for r in candidate.requirements}
+    activities = {
+        requirement_identity(title)
+        for target in targets
+        for title in target.get("supporting_requirement_titles", [])
+    }
+    plan = next((t.get("breadth_first_exploration") for t in targets
+                 if t.get("breadth_first_exploration")), {})
+    activities.update(requirement_identity(n["label"]) for layer in plan.get("layers", [])
+                      for n in layer if "label" in n)
+    accepted, issues = [], []
+    for assessment in candidate.investigation_assessments:
+        item = assessment.model_dump(mode="json")
+        reason = None
+        if requirement_identity(assessment.activity) not in activities:
+            reason = "Activity is not linked to an investigation target."
+        elif assessment.status == "unresolved":
+            decision = titles.get(requirement_identity(assessment.decision_title or ""))
+            if not assessment.unknown or not assessment.impact:
+                reason = "Unresolved concern has no unknown or impact."
+            elif not decision or decision.kind != "decision" or decision.status.value not in {"missing", "unclear"}:
+                reason = "Unresolved concern has no open canonical decision candidate."
+        elif assessment.status == "dependent" and requirement_identity(
+            assessment.prerequisite_decision or ""
+        ) not in titles:
+            reason = "Prerequisite decision is not present."
+        if reason:
+            issues.append({"activity": assessment.activity, "concern": assessment.concern, "reason": reason})
+        else:
+            item["review_state"] = "required"
+            accepted.append(item)
+    assessed = {requirement_identity(a["activity"]) for a in accepted}
+    return {"status": "reported" if accepted else "unassessed", "assessments": accepted,
+            "validation_issues": issues, "unassessed_activity_count": len(activities - assessed),
+            "meaning": "Model-reported investigation observations pending review. They do not establish completeness."}

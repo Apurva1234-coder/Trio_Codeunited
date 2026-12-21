@@ -30,13 +30,13 @@ from app.authentication import (
 from app.config import get_settings
 from app.database import get_db
 from app.engines import (
-    restore_source_quotations,
     SCHEMA_VERSION,
     build_questions,
     make_cache_key,
     question_read,
     requirement_identity,
     requirement_read,
+    restore_source_quotations,
     verified_deliverables,
     verify_requirements,
 )
@@ -112,15 +112,16 @@ from app.services.capabilities import verify_capability_candidates
 from app.services.coverage import assess_project_coverage
 from app.services.discovery import (
     add_material_decision_questions,
-    apply_candidate_reviews,
     add_requirement_input_and_availability_questions,
     add_source_backed_responsibility_facts,
     add_time_selection_confirmation_dependency,
+    apply_candidate_reviews,
     assign_implementation_decision_owners,
     candidate_gap_targets,
     contextualize_quality_questions,
     contextualize_question_batch,
     expand_capability_requirements,
+    investigation_report,
     merge_supplemental_candidate,
     reconcile_project_capability_decisions,
 )
@@ -376,6 +377,7 @@ async def _run_targeted_gap_investigation(
         metadata.update(status="failed", provider_requests=provider_requests,
                         error_type=type(exc).__name__, latency_ms=latency_ms)
         return candidate, metadata, input_tokens, output_tokens, latency_ms
+    metadata["coverage"] = investigation_report(merged, targets)
     after = sum(len(getattr(merged, field)) for field in fields)
     supplemental_count = after - before
     if supplemental_count == 0 and merged.model_dump(mode="json") != candidate.model_dump(mode="json"):

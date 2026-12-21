@@ -303,9 +303,21 @@ class DecisionAlias(BaseModel):
     keep_title: str
 
 
+class InvestigationAssessment(BaseModel):
+    activity: str = Field(min_length=2, max_length=240)
+    concern: str = Field(min_length=2, max_length=240)
+    status: Literal["answered", "unresolved", "not_applicable", "dependent"]
+    unknown: str = Field(default="", max_length=500)
+    impact: str = Field(default="", max_length=500)
+    prerequisite_decision: str | None = Field(default=None, max_length=240)
+    decision_title: str | None = Field(default=None, max_length=240)
+    question: str | None = Field(default=None, max_length=500)
+
+
 class AnalysisCandidate(BaseModel):
     unsupported_claim_titles: list[str] = Field(default_factory=list, max_length=32)
     decision_aliases: list[DecisionAlias] = Field(default_factory=list, max_length=24)
+    investigation_assessments: list[InvestigationAssessment] = Field(default_factory=list, max_length=48)
     project_type: str = "general"
     domain_candidates: list[DomainCandidate] = Field(default_factory=list)
     goals: list[GoalCandidate] = Field(default_factory=list)

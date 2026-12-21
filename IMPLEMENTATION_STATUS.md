@@ -2,6 +2,14 @@
 
 Last updated: 2026-12-20
 
+## Scenario investigation and reported concern coverage (2026-12-21)
+
+- Extended the existing bounded supplemental investigation with scenario transitions, actor handovers, material exception outcomes and concise positive/negative examples. Reused existing requirements, capability patterns and breadth exploration.
+- Added validated, review-required concern assessments in existing analysis/cache metadata. Empty or rejected assessments stay unassessed and do not increase readiness. No tables or migrations added.
+- Ambiguous multi-decision questions are rejected unless an explicit assessment maps them to one linked decision. Word overlap does not establish that mapping.
+- Ran eleven fixed-extraction live comparison pairs plus a separate bakery pair. Results are mixed, with specific discoveries for rehearsal booking, editorial work and costume alterations, unchanged bakery questions, and repeated or incomplete questions in other cases. See [the evaluation review](docs/evaluation/SCENARIO_INVESTIGATION_REVIEW.md) for inputs, outputs, usage and limitations.
+- Verified backend 211 passed, 1 skipped, Ruff, frontend lint/types/build and six mocked-API Playwright tests. Live Gemini evaluation separately exercised persisted API workflows. PostgreSQL verification and independent human semantic scoring remain pending for this slice.
+
 ## Requirement-driven bakery regression and architecture reconciliation (2026-12-20)
 
 - Targeted investigation now attaches a source-backed requirement review and goal check to the bounded second pass. It receives existing goals and uncertainties, examines each confirmed activity, and asks for a goal only when the source supports it.

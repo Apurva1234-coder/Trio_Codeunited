@@ -2131,3 +2131,71 @@ def test_breadth_plan_explores_all_proposals_before_shared_decisions_and_skips_o
     bounded = breadth_exploration_plan(candidate, source)
     assert bounded["visited_count"] == 48
     assert bounded["layers"][2] == []
+
+
+def test_ambiguous_multi_decision_question_is_not_guessed_from_word_overlap():
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Specific editing tools scope", "kind": "decision", "status": "missing"},
+        ]
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "requirements": [{"title": "Video export format and quality", "kind": "decision", "status": "missing"}],
+        "questions": [{
+            "text": "What video file formats and export resolutions must the application support?",
+            "related_titles": ["Video export format and quality", "Specific editing tools scope"],
+        }],
+    })
+    merged = merge_supplemental_candidate(initial, supplemental)
+    assert merged.questions == []
+    assert {item.title for item in merged.requirements} == {
+        "Specific editing tools scope", "Video export format and quality"
+    }
+
+
+def test_supplemental_investigation_assessments_survive_candidate_merge():
+    initial = AnalysisCandidate()
+    supplemental = AnalysisCandidate.model_validate({
+        "investigation_assessments": [{
+            "activity": "Order review",
+            "concern": "Price acceptance",
+            "status": "unresolved",
+            "unknown": "Whether the customer must accept the quote.",
+            "impact": "Determines whether work may begin.",
+            "decision_title": "Customer price acceptance",
+            "question": "Must customers accept the quoted price before work begins?",
+        }]
+    })
+    merged = merge_supplemental_candidate(initial, supplemental)
+    assert len(merged.investigation_assessments) == 1
+    assert merged.investigation_assessments[0].status == "unresolved"
+
+
+def test_investigation_reports_remain_reviewable_and_validate_decision_links():
+    from app.services.discovery import investigation_report
+    targets = [{"supporting_requirement_titles": ["Review quotation"]}]
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{"title": "Price acceptance", "kind": "decision", "status": "missing"}],
+        "investigation_assessments": [{"activity": "Review quotation", "concern": "Acceptance handover",
+            "status": "unresolved", "unknown": "Whether the customer accepts first", "impact": "Controls production start",
+            "decision_title": "Price acceptance"},
+            {"activity": "Unrequested payments", "concern": "Payment gateway", "status": "answered"}]})
+    report = investigation_report(candidate, targets)
+    assert report["assessments"][0]["review_state"] == "required"
+    assert len(report["validation_issues"]) == 1
+    assert investigation_report(AnalysisCandidate(), targets)["status"] == "unassessed"
+    assert investigation_report(AnalysisCandidate(), targets)["unassessed_activity_count"] == 1
+
+
+def test_explicit_assessment_maps_question_to_one_decision_without_word_guessing():
+    initial = AnalysisCandidate.model_validate({"requirements": [
+        {"title": "Release scope", "kind": "decision", "status": "missing"},
+        {"title": "Revision acceptance", "kind": "decision", "status": "missing"}]})
+    supplemental = AnalysisCandidate.model_validate({
+        "questions": [{"text": "Who must accept a revised request before work resumes?",
+                       "related_titles": ["Release scope", "Revision acceptance"]}],
+        "investigation_assessments": [{"activity": "Review request", "concern": "Changed approval",
+            "status": "unresolved", "unknown": "Who approves the revision", "impact": "Controls resumption",
+            "decision_title": "Revision acceptance", "question": "Who must accept a revised request before work resumes?"}]})
+    result = merge_supplemental_candidate(initial, supplemental)
+    assert result.questions[0].related_titles == ["Revision acceptance"]
