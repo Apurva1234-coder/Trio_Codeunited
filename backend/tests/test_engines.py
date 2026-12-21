@@ -153,6 +153,71 @@ def test_question_generation_can_return_full_queue_for_followup_refill():
     assert build_questions(AnalysisCandidate(), requirements) == []
 
 
+def test_question_generation_default_keeps_more_than_five_distinct_decisions():
+    requirements = [
+        {
+            "id": f"decision-{index}",
+            "identity_key": f"decision {index}",
+            "title": f"Decision {index}",
+            "description": "",
+            "category": "general",
+            "status": "missing",
+            "applicability": "applicable",
+            "importance": "medium",
+            "disposition": "included",
+        }
+        for index in range(20)
+    ]
+    candidate = AnalysisCandidate.model_validate({
+        "questions": [
+            {"text": f"How should decision {index} work?", "related_titles": [f"Decision {index}"]}
+            for index in range(20)
+        ]
+    })
+
+    questions = build_questions(candidate, requirements)
+
+    assert len(questions) == 20
+    assert len({question["related_requirement_ids"][0] for question in questions}) == 20
+
+
+def test_registry_options_do_not_replace_contextual_model_question():
+    candidate = AnalysisCandidate.model_validate({
+        "questions": [{
+            "text": "When two bands request the same rehearsal room, who decides which band gets it?",
+            "why_it_matters": "This determines how the studio handles a real scheduling conflict.",
+            "related_titles": ["Rehearsal room conflict"],
+            "question_type": "short_text",
+        }]
+    })
+    requirements = [{
+        "id": "room-conflict",
+        "identity_key": "rehearsal room conflict",
+        "title": "Rehearsal room conflict",
+        "description": "",
+        "category": "booking",
+        "status": "missing",
+        "applicability": "applicable",
+        "importance": "high",
+        "disposition": "included",
+    }]
+
+    questions = build_questions(candidate, requirements, question_templates=[{
+        "requirement_identity": "rehearsal room conflict",
+        "text": "How should customers resolve booking conflicts?",
+        "why_it_matters": "Conflicts affect scheduling.",
+        "priority": "medium",
+        "question_type": "single_choice",
+        "options": [{"value": "owner", "label": "The studio decides"},
+                    {"value": "first", "label": "First request gets the room"}],
+    }])
+
+    assert questions[0]["text"] == candidate.questions[0].text
+    assert questions[0]["why_it_matters"] == candidate.questions[0].why_it_matters
+    assert questions[0]["question_type"] == "single_choice"
+    assert [option["value"] for option in questions[0]["options"]] == ["owner", "first"]
+
+
 def test_project_specific_capability_decision_keeps_its_client_question_wording():
     requirements = [{
         "id": "decision-members",

@@ -66,6 +66,22 @@ def test_full_manual_batch_does_not_append_generated_questions():
     assert len(selected) == 5
 
 
+def test_reviewed_questions_are_not_removed_when_existing_batch_exceeds_display_limit():
+    reviewed = [
+        {
+            "text": f"Reviewed project decision {index}",
+            "internal_intent": f"decision {index}",
+            "related_requirement_ids": [f"requirement-{index}"],
+            "manually_reviewed": True,
+        }
+        for index in range(14)
+    ]
+
+    selected = select_question_batch([], reviewed, limit=12)
+
+    assert selected == reviewed
+
+
 def test_nonpositive_question_batch_limit_returns_no_questions():
     generated = [{"text": "Do not select this", "internal_intent": "x"}]
 

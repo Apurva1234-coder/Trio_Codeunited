@@ -2,6 +2,13 @@
 
 Last updated: 2026-12-20
 
+## Breadth-driven investigation and complete question backlog (2026-12-21)
+
+- Added selected concern lenses to the existing bounded BFS investigation plan, including contextual design/assets and data/system lenses when source evidence makes them relevant. Removed first-four dependency-check truncation and short source excerpt slices.
+- Expanded supplemental activity targets to the existing 48-item bound; requirement-depth targets now precede registry coverage targets. Investigation assessments must reference selected lens IDs, and missing concerns remain unassessed.
+- Question generation now returns the complete ranked pool by default. The normal 12-question display batch remains separate; all persisted backlog questions are now captured in evaluations. Contextual model wording survives registry normalization, while templates can supply canonical options. Manual review is retained beyond the current batch size.
+- Pinned the comparison baseline to commit `3d122441146e580196f692e8ba22e785d4124688`. A five-case live Lite-model comparison found one useful approval-routing question and one sensor-failure question, with a missed irrigation stop condition, repeated portfolio maintenance questions, and one failed historical provider run. This does not prove consistent semantic improvement; see [the output-level review](docs/evaluation/BREADTH_QUESTION_PIPELINE_REVIEW.md).
+
 ## Scenario investigation and reported concern coverage (2026-12-21)
 
 - Extended the existing bounded supplemental investigation with scenario transitions, actor handovers, material exception outcomes and concise positive/negative examples. Reused existing requirements, capability patterns and breadth exploration.

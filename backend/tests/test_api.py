@@ -424,7 +424,9 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert "open_gaps" in data["brief"]["discovery_coverage"]["summary"]
         assert data["brief"]["deliverables"] == ["Online store"]
         assert any(
-            question["text"] == "Is there a date or event you need the first version ready for?"
+            "launch" in question["text"].casefold()
+            and question["internal_intent"]
+            == "Capture the requested completion date as a client constraint."
             for question in data["brief"]["open_questions"]
         )
         missing = next(
@@ -443,7 +445,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         timeline_question = next(
             question
             for question in data["brief"]["open_questions"]
-            if "date or event" in question["text"]
+            if question["related_requirement_ids"] == [launch_requirement["id"]]
         )
         question_requirement_id = timeline_question["related_requirement_ids"][0]
         assert question_requirement_id == launch_requirement["id"]
@@ -456,7 +458,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         reloaded_timeline_question = next(
             question
             for question in reloaded_brief["open_questions"]
-            if "date or event" in question["text"]
+            if question["related_requirement_ids"] == [question_requirement_id]
         )
         assert reloaded_timeline_question["related_requirement_ids"] == [question_requirement_id]
         edited_text = "# Reviewed brief\n\nThe client approved this draft."
@@ -1792,7 +1794,7 @@ def test_client_manual_editing_answer_activates_adaptive_sticker_questions(monke
         editing_question = next(
             question
             for question in analyzed.json()["brief"]["open_questions"]
-            if question["text"] == "How should people create or customize their stickers?"
+            if question["text"] == "How should people create or customize their images or stickers?"
         )
         link = client.post(
             f"/api/v1/projects/{project['id']}/questionnaire-links",
@@ -2128,9 +2130,10 @@ def test_reanalysis_preserves_manual_state_evidence_and_cache_draft_isolation(mo
         assert payment["title"] == "Client-approved payments"
         assert len(payment["evidence"]) == 2
         launch = next(item for item in requirements if item["title"] == "Timeline")
-        assert second.json()["brief"]["open_questions"][0]["related_requirement_ids"] == [
-            launch["id"]
-        ]
+        assert any(
+            question["related_requirement_ids"] == [launch["id"]]
+            for question in second.json()["brief"]["open_questions"]
+        )
 
         from app.models import AnalysisCache
 

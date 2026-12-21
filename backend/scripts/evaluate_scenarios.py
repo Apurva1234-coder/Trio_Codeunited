@@ -14,6 +14,8 @@ from app import main as api
 from app.ai import provider
 from app.schemas import AnalysisCandidate
 
+BASELINE_PROMPT_COMMIT = "3d122441146e580196f692e8ba22e785d4124688"
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -33,12 +35,19 @@ def main():
         for record in saved['results']:
             if record.get('gemini_candidate') and record['id'] in by_id:
                 cases.append((by_id[record['id']], AnalysisCandidate.model_validate(record['gemini_candidate'])))
-    prior = subprocess.check_output(['git', 'show', 'HEAD:backend/app/ai/harness/tasks/gap_investigation.md'], cwd=root, text=True)
+    prior = subprocess.check_output(
+        ['git', 'show', f'{BASELINE_PROMPT_COMMIT}:backend/app/ai/harness/tasks/gap_investigation.md'],
+        cwd=root,
+        text=True,
+    )
     current = provider.gap_investigation_instructions()
     old_text = (root/'backend/app/ai/harness/tasks/gap_investigation.md').read_text()
     baseline = current.replace(old_text, prior)
     original = api.investigate_gaps_with_gemini
-    report = {'instruction_variants': {'baseline': baseline, 'scenario': current}, 'protocol': 'Development comparison. Same saved initial extraction, current persistence and model for each pair. Only supplemental instructions vary. No new extraction calls. No human accuracy score.', 'cases': []}
+    report = {'baseline_prompt_commit': BASELINE_PROMPT_COMMIT,
+              'instruction_variants': {'baseline': baseline, 'scenario': current},
+              'protocol': 'Development comparison. Same saved initial extraction, current persistence and model for each pair. Only supplemental instructions vary. No new extraction calls. No human accuracy score.',
+              'cases': []}
     for case, initial in [c for c in cases if not args.case or c[0]["id"] == args.case][:args.limit]:
         row = {'id': case['id'], 'source': case['source'], 'variants': []}
         for label, instructions in [('baseline', baseline), ('scenario', current)]:

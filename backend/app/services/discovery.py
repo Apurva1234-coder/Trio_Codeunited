@@ -17,7 +17,7 @@ from app.schemas import AnalysisCandidate
 
 MAX_EXPANSION_PASSES = 8
 MAX_GENERATED_REQUIREMENTS = 64
-MAX_GAP_INVESTIGATION_TARGETS = 12
+MAX_GAP_INVESTIGATION_TARGETS = 48
 HIGH_IMPACT_DIMENSIONS = {
     "exceptions",
     "state_transitions",
@@ -28,6 +28,39 @@ HIGH_IMPACT_DIMENSIONS = {
     "acceptance_criteria",
     "recovery",
 }
+INVESTIGATION_LENSES = (
+    "purpose_and_expected_outcome",
+    "actors_and_responsibilities",
+    "inputs_and_prerequisites",
+    "business_rules_and_restrictions",
+    "approval_and_authorization",
+    "state_transitions_and_handoffs",
+    "exceptions_and_recovery",
+    "acceptance_and_operational_constraints",
+)
+CONTEXTUAL_INVESTIGATION_LENSES = {
+    "design_assets_and_content": re.compile(
+        r"\b(brand|branding|logo|mascot|design|visual|photo|image|content|copy|text|asset)s?\b",
+        re.IGNORECASE,
+    ),
+    "data_and_existing_systems": re.compile(
+        r"\b(data|record|file|history|spreadsheet|existing system|integration|export|import|sync)\w*\b",
+        re.IGNORECASE,
+    ),
+}
+
+
+def _investigation_lenses(label: str, evidence: list[str]) -> list[str]:
+    context = " ".join([label, *evidence])
+    return [
+        *INVESTIGATION_LENSES,
+        *(
+            lens for lens, pattern in CONTEXTUAL_INVESTIGATION_LENSES.items()
+            if pattern.search(context)
+        ),
+    ]
+
+
 WORKFLOW_COVERAGE_FIELDS = {
     "exceptions": "failure_scenarios",
     "state_transitions": "state_transitions",
@@ -52,6 +85,17 @@ class _GapCapability:
     supporting_requirement_titles: list[str]
     unresolved_decisions: list[str]
     source_backed: bool = False
+
+
+def _generic_question_wording(text: str) -> bool:
+    generic_stems = (
+        r"what should be included in\b",
+        r"which features should\b",
+        r"what features should\b",
+        r"how should (?:this|the system|the application|the app) work\b",
+        r"how should (?:orders?|requests?|bookings?|appointments?) be (?:confirmed|handled|managed|processed)\b",
+    )
+    return any(re.match(rf"\s*{stem}", text, re.IGNORECASE) for stem in generic_stems)
 
 
 def reconcile_project_capability_decisions(db: Session, project_id: str) -> tuple[str, ...]:
@@ -160,7 +204,7 @@ def reconcile_project_capability_decisions(db: Session, project_id: str) -> tupl
 
 
 def breadth_exploration_plan(candidate: AnalysisCandidate, source_text: str | None) -> dict:
-    """Build a temporary investigation plan from source anchors and proposal links."""
+    """Build a bounded concern map from source anchors and proposal links."""
     nodes: dict[str, dict] = {}
     edges: dict[str, list[str]] = {}
     roots = []
@@ -189,7 +233,8 @@ def breadth_exploration_plan(candidate: AnalysisCandidate, source_text: str | No
         if item.status.value not in {"confirmed", "unclear"} or not applicable(item) or not quotes(item):
             continue
         key = add("requirement:" + requirement_identity(item.title), 1, item.title,
-                  status=item.status.value, kind=item.kind, evidence=quotes(item))
+                  status=item.status.value, kind=item.kind, evidence=quotes(item),
+                  investigation_lenses=_investigation_lenses(item.title, quotes(item)))
         if key not in roots:
             roots.append(key)
     root_by_title = {requirement_identity(nodes[key]["label"]): key for key in roots}
@@ -209,7 +254,8 @@ def breadth_exploration_plan(candidate: AnalysisCandidate, source_text: str | No
         if not parents:
             continue
         node = add(kind + ":" + key, 2, label, state="proposal",
-                   activities=activities, evidence=evidence)
+                   activities=activities, evidence=evidence,
+                   investigation_lenses=_investigation_lenses(label, evidence))
         proposal_titles[node] = titles
         for parent in parents:
             connect(parent, node)
@@ -505,7 +551,7 @@ def candidate_gap_targets(
             sentence.strip()
             for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text)
             if responsibility_pattern.search(sentence)
-        ][:8]
+        ]
         resource_pattern = re.compile(
             r"\b(already have|have|own|available|existing|already own|keep|reuse)\b"
             r".{0,100}\b(logo|mascot|asset|photo|image|picture|file|material|template|document|data)s?\b",
@@ -515,7 +561,7 @@ def candidate_gap_targets(
             sentence.strip()
             for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text)
             if resource_pattern.search(sentence)
-        ][:8]
+        ]
     # Share the investigation across targets so a busy registry cannot crowd
     # out independent requirements or create a separate request per feature.
     exploration = breadth_exploration_plan(candidate, source_text)
@@ -532,6 +578,11 @@ def candidate_gap_targets(
         first["breadth_first_exploration"] = exploration
         first["requirement_investigation"] = {
             "examine_each": supported_titles,
+            "investigation_lenses": list(INVESTIGATION_LENSES),
+            "contextual_lenses": {
+                key: "Assess only when the source or activity makes this concern relevant."
+                for key in CONTEXTUAL_INVESTIGATION_LENSES
+            },
             "responsibility_source_excerpts": responsibility_excerpts,
             "existing_resource_source_excerpts": resource_excerpts,
             "responsibility_check": (
@@ -549,24 +600,6 @@ def candidate_gap_targets(
                 "Add a goal only when the source directly supports it, and do not duplicate an existing goal."
             ),
             "existing_uncertainties": [r.title for r in client_uncertainties],
-            "decision_dependency_checks": [
-                {
-                    "unresolved_decision": decision.title,
-                    "related_confirmed_requirements": [
-                        requirement.title
-                        for requirement in candidate.requirements
-                        if requirement is not decision
-                        and requirement.status == "confirmed"
-                        and requirement.disposition == "included"
-                        and requirement.decision_owner in {"client", "joint"}
-                    ][:8],
-                    "check": (
-                        "Determine whether this unresolved choice changes when or how any listed activity is completed. "
-                        "If so, represent the relationship as a distinct decision only when its answer changes behavior."
-                    ),
-                }
-                for decision in client_uncertainties
-            ][:4],
             "check": "Inputs, responsibility transfers, rules, unavailable inputs, outcomes and dependencies between these activities.",
             "dimensions": [
                 "actor and responsibility",
@@ -618,6 +651,7 @@ def candidate_gap_targets(
                 "requirement_investigation": {
                     "focus_requirement": title,
                     "exact_source_evidence": exact_quotes,
+                    "investigation_lenses": _investigation_lenses(title, exact_quotes),
                     "check": [
                         "who performs the activity",
                         "information they need to provide",
@@ -637,6 +671,7 @@ def candidate_gap_targets(
         key=lambda item: (
             item["dimension"] != "source_validation",
             item["target_id"] != "project_context:breadth",
+            item["dimension"] != "requirement_depth",
             item["missing_decision_identity"] is None,
             item["target_id"],
         ),
@@ -770,9 +805,13 @@ def merge_supplemental_candidate(
                 if existing_item is None:
                     merged[field].append(value)
                     continue
-                # Keep the original decision identity while allowing the second
-                # pass to make its wording more specific to the project.
-                if len(value["text"].strip()) > len(existing_item["text"].strip()):
+                # Keep the original decision identity. A longer sentence is not
+                # evidence of better wording: only replace a generic prompt with
+                # a specific question about the activity or relationship.
+                if (
+                    _generic_question_wording(existing_item["text"])
+                    and not _generic_question_wording(value["text"])
+                ):
                     related_titles = list(existing_item.get("related_titles", []))
                     related_identities = {requirement_identity(title) for title in related_titles}
                     for title in value.get("related_titles", []):
@@ -2077,21 +2116,40 @@ def expand_capability_requirements(
 def investigation_report(candidate: AnalysisCandidate, targets: list[dict]) -> dict:
     """Report model assessments as reviewable analysis, never verified coverage."""
     titles = {requirement_identity(r.title): r for r in candidate.requirements}
-    activities = {
-        requirement_identity(title)
-        for target in targets
-        for title in target.get("supporting_requirement_titles", [])
-    }
+    concerns_by_activity: dict[str, set[str]] = {}
+
+    def add_concerns(activity: str, concerns: list[str]) -> None:
+        identity = requirement_identity(activity)
+        if identity:
+            concerns_by_activity.setdefault(identity, set()).update(concerns)
+
     plan = next((t.get("breadth_first_exploration") for t in targets
                  if t.get("breadth_first_exploration")), {})
-    activities.update(requirement_identity(n["label"]) for layer in plan.get("layers", [])
-                      for n in layer if "label" in n)
+    for layer in plan.get("layers", []):
+        for node in layer:
+            if node.get("label"):
+                add_concerns(node["label"], node.get("investigation_lenses", []))
+    for target in targets:
+        investigation = target.get("requirement_investigation") or {}
+        focus = investigation.get("focus_requirement")
+        if focus:
+            add_concerns(focus, investigation.get("investigation_lenses", []))
+        for title in target.get("supporting_requirement_titles", []):
+            add_concerns(
+                title,
+                investigation.get("investigation_lenses", investigation.get("lenses", [])),
+            )
+    activities = set(concerns_by_activity)
     accepted, issues = [], []
     for assessment in candidate.investigation_assessments:
         item = assessment.model_dump(mode="json")
         reason = None
         if requirement_identity(assessment.activity) not in activities:
             reason = "Activity is not linked to an investigation target."
+        elif assessment.concern not in concerns_by_activity.get(
+            requirement_identity(assessment.activity), set()
+        ):
+            reason = "Concern is not one of the selected investigation lenses for this activity."
         elif assessment.status == "unresolved":
             decision = titles.get(requirement_identity(assessment.decision_title or ""))
             if not assessment.unknown or not assessment.impact:
@@ -2107,7 +2165,18 @@ def investigation_report(candidate: AnalysisCandidate, targets: list[dict]) -> d
         else:
             item["review_state"] = "required"
             accepted.append(item)
-    assessed = {requirement_identity(a["activity"]) for a in accepted}
+    assessed_pairs = {
+        (requirement_identity(item["activity"]), item["concern"])
+        for item in accepted
+    }
+    assessed_activities = {activity for activity, _ in assessed_pairs}
+    expected_pairs = {
+        (activity, concern)
+        for activity, concerns in concerns_by_activity.items()
+        for concern in concerns
+    }
     return {"status": "reported" if accepted else "unassessed", "assessments": accepted,
-            "validation_issues": issues, "unassessed_activity_count": len(activities - assessed),
+            "validation_issues": issues,
+            "unassessed_activity_count": len(activities - assessed_activities),
+            "unassessed_concern_count": len(expected_pairs - assessed_pairs),
             "meaning": "Model-reported investigation observations pending review. They do not establish completeness."}

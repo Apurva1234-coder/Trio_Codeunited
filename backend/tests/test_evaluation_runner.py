@@ -274,6 +274,37 @@ def test_dependency_evaluation_accepts_compact_and_explicit_pair_annotations():
     assert score["dependency_recall_proxy"] == 1.0
 
 
+def test_evaluation_records_full_persisted_question_backlog_separately_from_active_batch():
+    state = {
+        "requirements": [],
+        "components": [],
+        "capabilities": [],
+        "questions": [{"text": "Active question", "priority": "high", "intent": "active",
+                       "requirement_ids": [], "question_type": "short_text", "options": []}],
+        "question_backlog": [
+            {"text": "Active question", "priority": "high", "internal_intent": "active"},
+            {"text": "A lower priority but still unresolved question", "priority": "low",
+             "internal_intent": "backlog"},
+        ],
+        "dependency_pairs": [],
+        "requirement_identity_by_id": {},
+    }
+
+    score = _score_final({"source": "A project.", "expected_question_terms": ["lower priority"]},
+                         "Hybrid", state, {"nodes": []}, {
+                             "requirement_completeness": 0,
+                             "architecture_readiness": None,
+                             "workflow_coverage": None,
+                             "critical_blockers": [],
+                             "development_ready": False,
+                         })
+
+    assert score["active_question_count"] == 1
+    assert score["persisted_question_backlog_count"] == 2
+    assert score["question_backlog_coverage_proxy"] == 1.0
+    assert score["final_question_coverage_proxy"] == 0.0
+
+
 def test_excluded_press_wire_distribution_is_flagged_if_it_becomes_a_component():
     case = {"source": "Draft press releases privately. No wire distribution.",
             "forbidden_assumptions": ["wire distribution"]}

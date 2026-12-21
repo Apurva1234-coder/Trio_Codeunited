@@ -1,6 +1,6 @@
 from pathlib import Path
 
-HARNESS_VERSION = "0.21.0"
+HARNESS_VERSION = "0.22.0"
 PROMPT_DIR = Path(__file__).parent / "harness"
 
 

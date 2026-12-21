@@ -46,7 +46,9 @@ def select_question_batch(
         return standard_by_id.get(ids[0]) if len(ids) == 1 else None
 
     manual = [item for item in existing if item.get("manually_reviewed")]
-    selected_project = [item for item in manual if not standard_constraint(item)][:limit]
+    # Review is an explicit developer action. Preserve every reviewed question
+    # even if a prior draft already exceeds today's display batch size.
+    selected_project = [item for item in manual if not standard_constraint(item)]
     selected_standard = []
     standard_keys = set()
     for item in manual:

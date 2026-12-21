@@ -278,6 +278,11 @@ def _collect_state(factory, project_id: str) -> dict:
                     else {}
                 ),
             },
+            "question_backlog": (
+                (latest_analysis.result or {}).get("question_backlog", [])
+                if latest_analysis
+                else []
+            ),
         }
 
 
@@ -323,10 +328,19 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
     )
 
     final_question_text = " ".join(item["text"] for item in state["questions"])
+    question_backlog = state.get("question_backlog", [])
+    question_backlog_text = " ".join(item.get("text", "") for item in question_backlog)
     expected_questions = case.get("expected_question_terms", [])
     question_coverage = metric(
         sum(
             matches_any(final_question_text, term if isinstance(term, list) else [term])
+            for term in expected_questions
+        ),
+        len(expected_questions),
+    )
+    backlog_question_coverage = metric(
+        sum(
+            matches_any(question_backlog_text, term if isinstance(term, list) else [term])
             for term in expected_questions
         ),
         len(expected_questions),
@@ -413,8 +427,22 @@ def _score_final(case: dict, approach: str, state: dict, graph: dict, readiness:
         "capability_coverage_proxy": capability_coverage,
         "canonical_component_identities": sorted(set(component_identity_by_key.values())),
         "final_question_coverage_proxy": question_coverage,
+        "question_backlog_coverage_proxy": backlog_question_coverage,
         "workflow_coverage_proxy": workflow_coverage,
         "active_question_count": len(state["questions"]),
+        "persisted_question_backlog_count": len(question_backlog),
+        "persisted_question_backlog": [
+            {
+                "text": item.get("text", ""),
+                "priority": item.get("priority", "medium"),
+                "internal_intent": item.get("internal_intent", ""),
+                "related_requirement_identities": sorted(
+                    state["requirement_identity_by_id"].get(requirement_id, "unknown")
+                    for requirement_id in item.get("related_requirement_ids", [])
+                ),
+            }
+            for item in question_backlog
+        ],
         "persisted_questions": [
             {
                 "text": item["text"],

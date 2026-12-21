@@ -422,7 +422,7 @@ def build_questions(
     candidate_to_requirement: dict[str, str] | None = None,
     question_templates: list[dict] | None = None,
     blocker_counts: dict[str, int] | None = None,
-    limit: int = 5,
+    limit: int | None = None,
 ) -> list[dict]:
     candidate_to_requirement = candidate_to_requirement or {}
     unresolved = {
@@ -527,19 +527,37 @@ def build_questions(
             item.priority if item.priority in {"low", "medium", "high", "critical"} else "medium"
         )
         template = templates.get(related[0]["identity_key"]) if len(related) == 1 else None
-        # Keep vetted finite-choice values stable. For written answers, retain
-        # contextual wording instead of replacing it with generic intake text.
-        if template and not template.get("options") and template.get("question_type", "short_text") in {"short_text", "long_text"}:
-            template = None
+        generic_model_wording = bool(re.match(
+            r"\s*(?:what should be included in|which features should|what features should|"
+            r"how should (?:this|the system|the application|the app) work|"
+            r"how should (?:orders?|requests?|bookings?|appointments?) be "
+            r"(?:confirmed|handled|managed|processed))\b",
+            item.text,
+            re.IGNORECASE,
+        ))
+        # A template may supply a clearer default when the model returned a
+        # generic placeholder. Otherwise preserve the model's project wording
+        # and answer format; a canonical key match alone is not permission to
+        # erase actor, resource, or workflow context. A validated template may
+        # still provide canonical choices when the model omitted them.
+        use_template = bool(template and generic_model_wording)
+        template_supplies_choices = bool(
+            template
+            and len(template.get("options", [])) >= 2
+            and len(item.options) < 2
+        )
         questions.append(make_question(
-            template["text"] if template else item.text,
-            template["why_it_matters"] if template else item.why_it_matters,
-            template["priority"] if template else priority,
+            template["text"] if use_template else item.text,
+            template["why_it_matters"] if use_template else item.why_it_matters,
+            template["priority"] if use_template else priority,
             related,
             internal_intent=(template or {}).get("internal_intent", item.internal_intent),
-            question_type=(template or {}).get("question_type", item.question_type),
-            options=(template or {}).get("options", item.options),
-            help_text=(template or {}).get("help_text", item.help_text),
+            question_type=(template.get("question_type", item.question_type)
+                           if use_template or template_supplies_choices else item.question_type),
+            options=(template.get("options", item.options)
+                     if use_template or template_supplies_choices else item.options),
+            help_text=(template.get("help_text", item.help_text)
+                       if use_template or template_supplies_choices else item.help_text),
         ))
     for requirement in requirements:
         if requirement["identity_key"] not in unresolved:
@@ -609,7 +627,8 @@ def build_questions(
                 not uncertainty, not contextual, generic, not consequential,
                 item["text"].casefold())
 
-    return sorted(questions, key=question_rank)[:limit]
+    ranked_questions = sorted(questions, key=question_rank)
+    return ranked_questions if limit is None else ranked_questions[:max(0, limit)]
 
 
 def requirement_read(row) -> RequirementRead:

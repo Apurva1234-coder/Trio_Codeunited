@@ -18,6 +18,7 @@ from app.services.discovery import (
     add_source_backed_responsibility_facts,
     add_time_selection_confirmation_dependency,
     assign_implementation_decision_owners,
+    breadth_exploration_plan,
     candidate_gap_targets,
     contextualize_quality_questions,
     contextualize_question_batch,
@@ -784,6 +785,26 @@ def test_supplemental_merge_replaces_generic_question_for_same_decision():
     assert merged.questions[0].related_titles == [
         "Order confirmation method", "Pickup date selection"
     ]
+
+
+def test_supplemental_merge_does_not_replace_contextual_question_with_longer_generic_text():
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [{"title": "Room booking conflict", "status": "missing", "kind": "decision"}],
+        "questions": [{
+            "text": "When two bands request the same rehearsal room, who decides which band gets it?",
+            "related_titles": ["Room booking conflict"],
+        }],
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "questions": [{
+            "text": "What should be included in the process for handling all booking conflicts across the business?",
+            "related_titles": ["Room booking conflict"],
+        }],
+    })
+
+    merged = merge_supplemental_candidate(initial, supplemental)
+
+    assert merged.questions[0].text == initial.questions[0].text
 
 
 def test_supplemental_merge_repairs_goal_evidence_without_duplicating_goal():
@@ -2173,18 +2194,23 @@ def test_supplemental_investigation_assessments_survive_candidate_merge():
 
 def test_investigation_reports_remain_reviewable_and_validate_decision_links():
     from app.services.discovery import investigation_report
-    targets = [{"supporting_requirement_titles": ["Review quotation"]}]
+    targets = [{"supporting_requirement_titles": ["Review quotation"],
+                "requirement_investigation": {
+                    "focus_requirement": "Review quotation",
+                    "investigation_lenses": ["state_transitions_and_handoffs"],
+                }}]
     candidate = AnalysisCandidate.model_validate({
         "requirements": [{"title": "Price acceptance", "kind": "decision", "status": "missing"}],
-        "investigation_assessments": [{"activity": "Review quotation", "concern": "Acceptance handover",
+        "investigation_assessments": [{"activity": "Review quotation", "concern": "state_transitions_and_handoffs",
             "status": "unresolved", "unknown": "Whether the customer accepts first", "impact": "Controls production start",
             "decision_title": "Price acceptance"},
-            {"activity": "Unrequested payments", "concern": "Payment gateway", "status": "answered"}]})
+            {"activity": "Review quotation", "concern": "payment_gateway", "status": "answered"}]})
     report = investigation_report(candidate, targets)
     assert report["assessments"][0]["review_state"] == "required"
     assert len(report["validation_issues"]) == 1
     assert investigation_report(AnalysisCandidate(), targets)["status"] == "unassessed"
     assert investigation_report(AnalysisCandidate(), targets)["unassessed_activity_count"] == 1
+    assert report["unassessed_concern_count"] == 0
 
 
 def test_explicit_assessment_maps_question_to_one_decision_without_word_guessing():
@@ -2199,3 +2225,39 @@ def test_explicit_assessment_maps_question_to_one_decision_without_word_guessing
             "decision_title": "Revision acceptance", "question": "Who must accept a revised request before work resumes?"}]})
     result = merge_supplemental_candidate(initial, supplemental)
     assert result.questions[0].related_titles == ["Revision acceptance"]
+
+
+def test_discovery_targets_retain_twenty_source_activities_for_depth_investigation():
+    source = " ".join(f"Customers can perform activity number {index}." for index in range(20))
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": f"Activity number {index}", "status": "confirmed",
+             "evidence": [{"quote": f"activity number {index}"}]}
+            for index in range(20)
+        ]
+    })
+
+    targets = candidate_gap_targets(candidate, source)
+    depth_targets = [target for target in targets if target["dimension"] == "requirement_depth"]
+
+    assert len(depth_targets) == 20
+    lenses = depth_targets[0]["requirement_investigation"]["investigation_lenses"]
+    assert "actors_and_responsibilities" in lenses
+    assert "exceptions_and_recovery" in lenses
+
+
+def test_breadth_plan_adds_design_lens_only_when_project_context_supports_it():
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Logo availability", "status": "confirmed",
+             "evidence": [{"quote": "I already have a fox mascot and logo."}]},
+            {"title": "Order request", "status": "confirmed",
+             "evidence": [{"quote": "Customers can submit custom orders."}]},
+        ]
+    })
+
+    plan = breadth_exploration_plan(candidate, "I already have a fox mascot and logo. Customers can submit custom orders.")
+    nodes = {node["label"]: node for layer in plan["layers"] for node in layer}
+
+    assert "design_assets_and_content" in nodes["Logo availability"]["investigation_lenses"]
+    assert "design_assets_and_content" not in nodes["Order request"]["investigation_lenses"]
