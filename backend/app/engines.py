@@ -119,6 +119,31 @@ def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str,
     return "included", None
 
 
+def restore_source_quotations(candidate: AnalysisCandidate, source_text: str) -> AnalysisCandidate:
+    """Restore source whitespace while preserving every quoted word and punctuation mark."""
+    data = candidate.model_dump(mode="json")
+    changed = False
+
+    def restore(value) -> None:
+        nonlocal changed
+        if isinstance(value, dict):
+            quote = value.get("quote")
+            if isinstance(quote, str) and quote.strip() and quote.strip() not in source_text:
+                pattern = r"\s+".join(re.escape(token) for token in quote.split())
+                match = re.search(pattern, source_text)
+                if match:
+                    value["quote"] = source_text[match.start():match.end()]
+                    changed = True
+            for child in value.values():
+                restore(child)
+        elif isinstance(value, list):
+            for child in value:
+                restore(child)
+
+    restore(data)
+    return AnalysisCandidate.model_validate(data) if changed else candidate
+
+
 def verified_deliverables(candidate: AnalysisCandidate, source_text: str) -> list[str]:
     verified: list[str] = []
     seen: set[str] = set()

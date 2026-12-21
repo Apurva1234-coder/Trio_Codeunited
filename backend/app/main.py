@@ -30,6 +30,7 @@ from app.authentication import (
 from app.config import get_settings
 from app.database import get_db
 from app.engines import (
+    restore_source_quotations,
     SCHEMA_VERSION,
     build_questions,
     make_cache_key,
@@ -326,6 +327,7 @@ def _semantic_project_context(db: Session, project_id: str) -> dict:
 async def _run_targeted_gap_investigation(
     source_text: str, candidate: AnalysisCandidate, project_context: dict
 ) -> tuple[AnalysisCandidate, dict, int, int, int]:
+    candidate = restore_source_quotations(candidate, source_text)
     targets = candidate_gap_targets(candidate, source_text)
     metadata = {
         "status": "not_needed",
@@ -366,6 +368,7 @@ async def _run_targeted_gap_investigation(
     )
     before = sum(len(getattr(candidate, field)) for field in fields)
     try:
+        supplemental = restore_source_quotations(supplemental, source_text)
         merged = merge_supplemental_candidate(candidate, supplemental, source_text)
         merged = propose_evidence_linked_user_workflow(merged, source_text)
     except ValueError as exc:
@@ -2186,6 +2189,7 @@ async def analyze_project(
             }
             for row in prior_requirements
         }
+        candidate = restore_source_quotations(candidate, source_text)
         candidate = add_source_backed_responsibility_facts(candidate, source_text)
         candidate = contextualize_quality_questions(candidate, source_text)
         registry_result = augment_analysis_candidate(

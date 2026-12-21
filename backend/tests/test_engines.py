@@ -360,3 +360,24 @@ def test_contextual_information_question_survives_selection():
     rows = [{"id": "damage", "identity_key": "damage report content", "title": title, "disposition": "included",
              "status": "missing", "kind": "decision", "description": ""}]
     assert build_questions(candidate, rows)[0]["text"] == candidate.questions[0].text
+
+
+def test_whitespace_quote_recovery_preserves_exact_source_and_rejects_rewording():
+    from app.engines import restore_source_quotations, verify_requirements
+    source = "People submit reference photos and\nmeasurements. Ready within\nfive weeks."
+    source = source.replace("\\n", "\n")
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Photo submission", "status": "confirmed", "evidence": [{"quote": "People submit reference photos and measurements."}]},
+            {"title": "Invented import", "status": "confirmed", "evidence": [{"quote": "People import reference photos and measurements."}]},
+        ],
+        "goals": [{"key": "submit", "description": "Submit reference material", "evidence": [{"quote": "People submit reference photos and measurements."}]}],
+    })
+    repaired = restore_source_quotations(candidate, source)
+    assert repaired.goals[0].evidence[0].quote in source
+    accepted, rejected = verify_requirements(repaired, "source", source)
+    assert len(accepted) == 1
+    evidence = accepted[0]["evidence"][0]
+    assert source[evidence["start_offset"]:evidence["end_offset"]] == evidence["quote"]
+    assert rejected[0]["title"] == "Invented import"
+    assert candidate.requirements[0].evidence[0].quote == "People submit reference photos and measurements."
