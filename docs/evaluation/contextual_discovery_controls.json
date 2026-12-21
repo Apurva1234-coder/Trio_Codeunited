@@ -1,0 +1,57 @@
+[
+  {
+    "id": "control_static_hours",
+    "category": "static website",
+    "domain": "general",
+    "source": "A small repair shop needs a single page with opening hours, our address and a phone number. No forms, customer accounts, online ordering or payments. I will provide all text and pictures.",
+    "expected_requirement_terms": [],
+    "expected_component_terms": [],
+    "expected_question_terms": [],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": []
+  },
+  {
+    "id": "control_existing_identity",
+    "category": "existing brand website",
+    "domain": "general",
+    "source": "Our charity needs a public donation-information website following the supplied identity guide, logo and illustration files. Donations happen on an existing external site; link to it. Our volunteer edits news today. No new visual identity or payment processing.",
+    "expected_requirement_terms": [],
+    "expected_component_terms": [],
+    "expected_question_terms": [],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": []
+  },
+  {
+    "id": "control_offline_music",
+    "category": "offline creative utility",
+    "domain": "general",
+    "source": "Musicians need an offline desktop tool to label takes in local recordings, trim selected regions and export them without changing the original files. No accounts, cloud storage or uploads.",
+    "expected_requirement_terms": [],
+    "expected_component_terms": [],
+    "expected_question_terms": [],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": []
+  },
+  {
+    "id": "control_equipment_booking",
+    "category": "booking and approval",
+    "domain": "general",
+    "source": "Staff reserve shared laboratory equipment. A supervisor must approve hazardous equipment reservations. If approval is refused the slot should be available again. We have no decided policy for late returns.",
+    "expected_requirement_terms": [],
+    "expected_component_terms": [],
+    "expected_question_terms": [],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": []
+  },
+  {
+    "id": "control_shared_subscription",
+    "category": "collaborative subscription",
+    "domain": "general",
+    "source": "Small teams create shared workspaces, invite colleagues and pay monthly for additional storage. Owners can remove members. We have not chosen how to charge customers or what happens to files when a paid plan expires.",
+    "expected_requirement_terms": [],
+    "expected_component_terms": [],
+    "expected_question_terms": [],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": []
+  }
+]

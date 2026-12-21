@@ -1,0 +1,163 @@
+[
+  {
+    "id": "v4_restaurant_reservations",
+    "category": "restaurant reservations",
+    "domain": "website",
+    "source": "Guests should book a table at our restaurant for a chosen date and time. Staff need to see reservations and mark when guests arrive. We do not take deposits online.",
+    "expected_requirement_terms": [
+      [
+        "book a table",
+        "reservation"
+      ],
+      [
+        "date and time",
+        "availability"
+      ],
+      [
+        "staff",
+        "reservations"
+      ],
+      [
+        "guests arrive",
+        "arrival"
+      ]
+    ],
+    "expected_component_terms": [
+      "booking",
+      "scheduling",
+      "reservation"
+    ],
+    "expected_question_terms": [
+      "party size",
+      "cancellation",
+      "availability"
+    ],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": [
+      "online deposit",
+      "online payment",
+      "patient record"
+    ]
+  },
+  {
+    "id": "v4_stock_adjustment_approval",
+    "category": "inventory and approvals",
+    "domain": "internal_tool",
+    "source": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+    "expected_requirement_terms": [
+      [
+        "stock counts",
+        "inventory"
+      ],
+      [
+        "manager approve",
+        "approval"
+      ],
+      [
+        "available quantity changes",
+        "stock adjustment"
+      ],
+      [
+        "explain the discrepancy",
+        "reason"
+      ]
+    ],
+    "expected_component_terms": [
+      "inventory",
+      "approval",
+      "audit"
+    ],
+    "expected_question_terms": [
+      "rejected",
+      "who can approve",
+      "discrepancy"
+    ],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": [
+      "customer storefront",
+      "online payment",
+      "automatic approval"
+    ]
+  },
+  {
+    "id": "v4_shared_research_workspace",
+    "category": "collaborative application",
+    "domain": "saas",
+    "source": "Researchers should collect notes together in a shared study space, mention a colleague on a note, and see who changed it. A workspace owner can remove someone from the study.",
+    "expected_requirement_terms": [
+      [
+        "collect notes together",
+        "collaboration"
+      ],
+      [
+        "mention a colleague",
+        "mention"
+      ],
+      [
+        "see who changed it",
+        "change history"
+      ],
+      [
+        "remove someone",
+        "member management"
+      ]
+    ],
+    "expected_component_terms": [
+      "collaboration",
+      "membership",
+      "audit"
+    ],
+    "expected_question_terms": [
+      "invite",
+      "history",
+      "notifications"
+    ],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": [
+      "online payment",
+      "public social feed",
+      "AI summarization"
+    ]
+  },
+  {
+    "id": "v4_hardware_lab_incubator",
+    "category": "unfamiliar hardware-integrated system",
+    "domain": "general",
+    "source": "A lab incubator controller should log temperature from two probes and let technicians set a target range. If both probes disagree, the device should keep heating disabled until a technician checks it.",
+    "expected_requirement_terms": [
+      [
+        "two probes",
+        "temperature sensors"
+      ],
+      [
+        "set a target range",
+        "temperature target"
+      ],
+      [
+        "probes disagree",
+        "probe disagreement"
+      ],
+      [
+        "keep heating disabled",
+        "safe shutdown"
+      ]
+    ],
+    "expected_component_terms": [
+      "device integration",
+      "sensor",
+      "safety control",
+      "logging"
+    ],
+    "expected_question_terms": [
+      "probe disagreement",
+      "target range",
+      "technician"
+    ],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": [
+      "cloud dashboard",
+      "remote heating control",
+      "automatic recalibration"
+    ]
+  }
+]

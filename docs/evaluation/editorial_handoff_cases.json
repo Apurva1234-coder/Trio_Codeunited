@@ -1,0 +1,20 @@
+[
+  {
+    "id": "oral_history_release",
+    "category": "freelance oral history",
+    "domain": "general",
+    "source": "I send edited interview transcripts to narrators for corrections. After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+    "expected_requirement_terms": [["corrections"], ["signs off", "approval"], ["excerpt"]],
+    "expected_question_terms": [["edit", "revision", "correction"], ["excerpt"]],
+    "forbidden_assumptions": ["full transcript publishing"]
+  },
+  {
+    "id": "costume_fitting_alterations",
+    "category": "wardrobe alterations",
+    "domain": "general",
+    "source": "Our dresser records alterations at each fitting. The costume supervisor accepts the alterations before the cutter starts. We have old measurement cards. We do not sell costumes.",
+    "expected_requirement_terms": [["alterations"], ["supervisor"], ["fitting"]],
+    "expected_question_terms": [["decline", "reject", "change"], ["cards", "measurement"]],
+    "forbidden_assumptions": ["costume storefront"]
+  }
+]

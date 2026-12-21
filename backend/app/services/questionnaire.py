@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.models import ClarificationQuestion, Project, QuestionnaireDraft
 
+CLIENT_QUESTION_BATCH_SIZE = 12
+
 
 def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:
     """Count distinct affected components per unresolved decision for question ranking."""
@@ -20,32 +22,76 @@ def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:
 
 
 def select_question_batch(
-    generated: list[dict], existing: list[dict] | None = None, limit: int = 5
+    generated: list[dict], existing: list[dict] | None = None,
+    limit: int = CLIENT_QUESTION_BATCH_SIZE,
 ) -> list[dict]:
-    """Keep manually reviewed questions and refill the remaining slots by current rank."""
+    """Publish project discovery plus standard budget/timing questions.
+
+    The project-specific limit does not hide standard commercial constraints.
+    Unselected decisions remain in the generated backlog for later batches.
+    """
     existing = existing or []
     if limit <= 0:
         return []
+
+    standard_by_id = {
+        rid: keys[0]
+        for item in generated
+        if len(keys := item.get("related_identity_keys", [])) == 1 and keys[0] in {"budget", "timeline"}
+        for rid in item.get("related_requirement_ids", [])
+    }
+
+    def standard_constraint(item: dict) -> str | None:
+        ids = item.get("related_requirement_ids", [])
+        return standard_by_id.get(ids[0]) if len(ids) == 1 else None
+
     manual = [item for item in existing if item.get("manually_reviewed")]
-    selected = list(manual[:limit])
-    if len(selected) >= limit:
-        return selected
+    # Review is an explicit developer action. Preserve every reviewed question
+    # even if a prior draft already exceeds today's display batch size.
+    selected_project = [item for item in manual if not standard_constraint(item)]
+    selected_standard = []
+    standard_keys = set()
+    for item in manual:
+        constraint = standard_constraint(item)
+        if constraint and constraint not in standard_keys:
+            selected_standard.append(item)
+            standard_keys.add(constraint)
     selected_keys = {
         (tuple(sorted(item.get("related_requirement_ids", []))), item.get("internal_intent", "").strip())
-        for item in selected
+        for item in selected_project + selected_standard
     }
-    covered = {requirement_id for item in selected for requirement_id in item.get("related_requirement_ids", [])}
+    project_count = len(selected_project)
     for item in generated:
         related = sorted(set(item.get("related_requirement_ids", [])))
         key = (tuple(related), item.get("internal_intent", "").strip())
-        if key in selected_keys or covered.intersection(related):
+        # A cross-requirement question can share an existing decision with a
+        # narrower question while resolving a distinct dependency. Suppress exact
+        # duplicates; do not discard it merely because one linked decision overlaps.
+        if key in selected_keys:
             continue
-        selected.append(item)
+        # Recalculation has no new semantic wording. Keep the existing contextual
+        # question for the same decision while applying the newly computed rank.
+        previous = next((old for old in existing if
+            sorted(set(old.get("related_requirement_ids", []))) == related
+            and not old.get("manually_reviewed")
+        ), None)
+        if previous and item.get("text", "").startswith("What should be included in "):
+            item = {**item, **{field: previous[field] for field in (
+                "text", "why_it_matters", "internal_intent", "question_type", "options", "help_text"
+            ) if field in previous}}
+        constraint = standard_constraint(item)
+        if constraint:
+            if constraint in standard_keys:
+                continue
+            selected_standard.append(item)
+            standard_keys.add(constraint)
+        else:
+            if project_count >= limit:
+                continue
+            selected_project.append(item)
+            project_count += 1
         selected_keys.add(key)
-        covered.update(related)
-        if len(selected) >= limit:
-            break
-    return selected
+    return selected_project + selected_standard
 
 
 def _signature(row: ClarificationQuestion) -> str:
@@ -59,6 +105,7 @@ def _signature(row: ClarificationQuestion) -> str:
             "options": row.options or [],
             "help": row.help_text,
             "requirements": row.related_requirement_ids or [],
+            "stable_key": row.stable_key,
             "position": row.position,
             "active": row.active,
             "reviewed": row.manually_reviewed,
@@ -90,9 +137,29 @@ def reconcile_questionnaire_draft(
     for position, item in enumerate(questions):
         related_ids = sorted(set(item.get("related_requirement_ids", [])))
         internal_intent = item.get("internal_intent", "").strip()
-        stable_key = sha256(("|".join(related_ids) + ":" + internal_intent).encode()).hexdigest()
+        # A decision may get better wording after a written answer or reanalysis.
+        # Keep that wording on the existing question row instead of creating a new
+        # identity for the same underlying decision.
+        stable_key = sha256("|".join(related_ids).encode()).hexdigest()
         seen.add(stable_key)
         row = existing.get(stable_key)
+        if row is None:
+            matches = [
+                (key, old)
+                for key, old in existing.items()
+                if sorted(set(old.related_requirement_ids or [])) == related_ids
+            ]
+            matches.sort(key=lambda pair: (
+                not pair[1].manually_reviewed,
+                not pair[1].active,
+                pair[1].position,
+                pair[1].id,
+            ))
+            prior_key, row = matches[0] if matches else (None, None)
+            if row is not None and stable_key not in existing:
+                existing.pop(prior_key, None)
+                row.stable_key = stable_key
+                existing[stable_key] = row
         if row is None:
             row = ClarificationQuestion(
                 id=str(uuid5(NAMESPACE_URL, f"briefready:{project.id}:question:{stable_key}")),

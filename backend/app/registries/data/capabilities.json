@@ -1,22 +1,1563 @@
 {
-  "registry_version": "2.6.0",
+  "registry_version": "3.1.0",
   "capabilities": [
-    {"key":"accounts","label":"User accounts","aliases":["user accounts","accounts","sign in","sign-in","login","log in","registration","register an account"],"description":"Personal access for people who need an account.","activation_conditions":[{"decision_identity":"user account","operator":"equals","value":"accounts_required"}],"generated_requirement_slots":[{"key":"account_recovery","identity":"account recovery","title":"Account recovery","description":"How people regain access if they cannot sign in.","category":"accounts","importance":"medium","decision_owner":"client"},{"key":"sign_in_method","identity":"sign in method","title":"Sign-in method","description":"How account holders should sign in to the product.","category":"accounts","kind":"decision","importance":"high","decision_owner":"client"}],"proposed_components":["authentication"]},
-    {"key": "cross_device_sync", "label": "Cross-device synchronization", "aliases": ["sync across devices", "synchronize across devices", "access on another device", "share data between devices", "changes appear on other devices"], "description": "Keep user information available across devices.", "activation_conditions": [{"decision_identity": "use across device", "operator": "equals", "value": "sync_required"}], "generated_requirement_slots": [{"key": "data_recovery", "identity": "data recovery", "title": "Data recovery", "description": "How people recover saved work after changing or losing a device.", "category": "data", "importance": "high", "decision_owner": "client"}, {"key": "sync_behavior", "identity": "synchronization behavior", "title": "Synchronization behavior", "description": "When changes should become available on other devices.", "category": "data", "importance": "medium", "decision_owner": "client"}], "proposed_components": ["api_server", "database"]},
-    {"key": "image_editing", "label": "Image editing", "aliases": ["edit images", "image editing", "edit photos", "photo editing", "create stickers", "sticker creation", "sticker editor"]},
-    {"key":"manual_image_editing","label":"Manual image editing","aliases":["manual image editing","edit images manually","upload a picture and edit it"],"description":"People make changes to images themselves rather than generating them from a written description.","supported_domains":["mobile_application","website"],"activation_conditions":[{"decision_identity":"image editing approach","operator":"equals","value":"manual_editing"}],"generated_requirement_slots":[{"key":"sticker_editing_tools","identity":"sticker editing tools","title":"Sticker editing tools","description":"Which changes people can make while editing a sticker.","category":"creative","importance":"medium","decision_owner":"client"},{"key":"sticker_saving_behavior","identity":"sticker saving behavior","title":"Saving created stickers","description":"Where people should find stickers after creating them.","category":"data","importance":"medium","decision_owner":"client"}],"proposed_components":["image_processing"]},
-    {"key": "online_payments", "label": "Online payments", "aliases": ["online payments", "pay online", "online payment", "card payment", "payment gateway"], "description": "Accept payments through an online payment flow.", "activation_conditions": [{"decision_identity": "payment method", "operator": "equals", "value": "online"}], "generated_requirement_slots": [{"key": "accepted_payment_methods", "identity": "accepted payment methods", "title": "Accepted payment methods", "description": "Which online payment methods customers can use.", "category": "payments", "importance": "high", "decision_owner": "client"}, {"key": "payment_failure_handling", "identity": "payment failure handling", "title": "Payment failure handling", "description": "What customers should see if a payment does not complete.", "category": "payments", "importance": "high", "decision_owner": "joint"}, {"key": "refund_handling", "identity": "refund handling", "title": "Refund handling", "description": "How customers request or receive refunds.", "category": "payments", "importance": "medium", "decision_owner": "joint"}], "proposed_components": ["payment_integration"]},
-    {"key": "checkout", "label": "Checkout", "aliases": ["checkout", "place an order", "complete an order", "shopping cart", "cart"]},
-    {"key": "shipping_fulfillment", "label": "Shipping and fulfilment", "aliases": ["shipping", "delivery", "fulfillment", "fulfilment", "collect the order", "pick up the order"]},
-    {"key": "inventory_management", "label": "Inventory management", "aliases": ["inventory", "stock levels", "manage stock", "stock management"]},
-    {"key":"recurring_billing","label":"Recurring billing","aliases":["pay monthly","paid monthly","monthly charge","monthly fee","subscription billing","recurring payments","monthly subscription","annual subscription"],"description":"Collect payment on a repeating schedule and maintain the corresponding paid access.","generated_requirement_slots":[{"key":"billing_collection_method","identity":"billing collection method","title":"Billing collection method","description":"How recurring charges should be collected from customers or teams.","category":"commercial","kind":"decision","importance":"high","decision_owner":"joint"}]},
-    {"key": "reporting", "label": "Reporting", "aliases": ["reports", "reporting", "analytics dashboard", "business reports"]},
-    {"key": "external_integrations", "label": "External integrations", "aliases": ["integrate with", "connect to", "integration with", "external api"]},
-    {"key": "notifications", "label": "Notifications", "aliases": ["notifications", "send notifications", "reminders", "alert users"]},
-    {"key": "on_device_storage", "label": "On-device storage", "aliases": ["save on the device", "stored on this phone", "local storage", "keep work on the current phone"]},
-    {"key": "content_sharing", "label": "Content sharing", "aliases": ["share stickers", "share on whatsapp", "sharing to whatsapp", "whatsapp sharing", "send stickers", "share content"]},
-    {"key": "image_generation", "label": "Image generation from a description", "aliases": ["generate stickers from a description", "create stickers from a description", "describe a sticker and have the app create it", "create images from a written description", "ai image generation"], "description": "Create images from a person's written description.", "generated_requirement_slots": [{"key": "generation_style", "identity": "generated image style", "title": "Generated image style", "description": "Visual direction or examples for generated images.", "category": "design", "importance": "medium", "decision_owner": "client"}, {"key": "generation_review", "identity": "review generated image", "title": "Reviewing generated images", "description": "Whether people can adjust generated output before saving it.", "category": "workflow", "importance": "medium", "decision_owner": "client"}], "proposed_components": ["ai_generation_service"]},
-    {"key": "appointment_booking", "label": "Appointment booking", "aliases": ["appointment booking", "book appointments", "booking appointments", "schedule appointments", "appointment scheduling", "reserve an appointment"], "description": "Let people find and reserve an available appointment time.", "supported_domains": ["website", "mobile_application", "saas", "internal_tool"], "generated_requirement_slots": [{"key": "appointment_availability", "identity": "appointment availability", "title": "Appointment availability", "description": "When appointments can be booked and how available times are determined.", "category": "scheduling", "importance": "high", "decision_owner": "client"}, {"key": "appointment_changes", "identity": "appointment changes", "title": "Changing or cancelling appointments", "description": "Whether and how people can reschedule or cancel a booking.", "category": "scheduling", "importance": "medium", "decision_owner": "client"}], "proposed_components": ["booking_management"]},
-    {"key": "storage_entitlements", "label": "Storage entitlement management", "aliases": ["storage entitlement", "storage allowance", "storage quota", "additional storage", "extra storage", "storage upgrade"], "description": "Grant, track, and enforce the amount of storage available to a person or workspace.", "generated_requirement_slots": [{"key": "storage_limit_behavior", "identity": "storage limit behavior", "title": "Storage limit behavior", "description": "What people can do when their workspace reaches its storage allowance.", "category": "storage", "kind": "decision", "importance": "high", "decision_owner": "joint"}], "proposed_components": ["storage_entitlement_management"]}
+    {
+      "key": "accounts",
+      "label": "User accounts",
+      "aliases": [
+        "user accounts",
+        "accounts",
+        "sign in",
+        "sign-in",
+        "login",
+        "log in",
+        "registration",
+        "register an account"
+      ],
+      "description": "Personal access for people who need an account.",
+      "activation_conditions": [
+        {
+          "decision_identity": "user account",
+          "operator": "equals",
+          "value": "accounts_required"
+        }
+      ],
+      "generated_requirement_slots": [
+        {
+          "key": "account_recovery",
+          "identity": "account recovery",
+          "title": "Account recovery",
+          "description": "How people regain access if they cannot sign in.",
+          "category": "accounts",
+          "importance": "medium",
+          "decision_owner": "client"
+        },
+        {
+          "key": "sign_in_method",
+          "identity": "sign in method",
+          "title": "Sign-in method",
+          "description": "How account holders should sign in to the product.",
+          "category": "accounts",
+          "kind": "decision",
+          "importance": "high",
+          "decision_owner": "client"
+        }
+      ],
+      "proposed_components": [
+        "authentication"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "main_behavior",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "main_behavior": [
+          "sign in method"
+        ],
+        "exceptions": [
+          "account recovery"
+        ],
+        "permissions": [
+          "sign in method"
+        ],
+        "recovery": [
+          "account recovery"
+        ]
+      }
+    },
+    {
+      "key": "cross_device_sync",
+      "label": "Cross-device synchronization",
+      "aliases": [
+        "sync across devices",
+        "synchronize across devices",
+        "access on another device",
+        "share data between devices",
+        "changes appear on other devices"
+      ],
+      "description": "Keep user information available across devices.",
+      "activation_conditions": [
+        {
+          "decision_identity": "use across device",
+          "operator": "equals",
+          "value": "sync_required"
+        }
+      ],
+      "generated_requirement_slots": [
+        {
+          "key": "data_recovery",
+          "identity": "data recovery",
+          "title": "Data recovery",
+          "description": "How people recover saved work after changing or losing a device.",
+          "category": "data",
+          "importance": "high",
+          "decision_owner": "client"
+        },
+        {
+          "key": "sync_behavior",
+          "identity": "synchronization behavior",
+          "title": "Synchronization behavior",
+          "description": "When changes should become available on other devices.",
+          "category": "data",
+          "importance": "medium",
+          "decision_owner": "client"
+        }
+      ],
+      "proposed_components": [
+        "api_server",
+        "database"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "quality_expectations",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "main_behavior": [
+          "synchronization behavior"
+        ],
+        "state_transitions": [
+          "synchronization behavior"
+        ],
+        "recovery": [
+          "data recovery"
+        ]
+      }
+    },
+    {
+      "key": "image_editing",
+      "label": "Image editing",
+      "aliases": [
+        "edit images",
+        "image editing",
+        "edit photos",
+        "photo editing",
+        "create stickers",
+        "sticker creation",
+        "sticker editor"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "completion",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "manual_image_editing",
+      "label": "Manual image editing",
+      "aliases": [
+        "manual image editing",
+        "edit images manually",
+        "upload a picture and edit it"
+      ],
+      "description": "People make changes to images themselves rather than generating them from a written description.",
+      "supported_domains": [
+        "mobile_application",
+        "website"
+      ],
+      "activation_conditions": [
+        {
+          "decision_identity": "image editing approach",
+          "operator": "equals",
+          "value": "manual_editing"
+        }
+      ],
+      "generated_requirement_slots": [
+        {
+          "key": "sticker_editing_tools",
+          "identity": "sticker editing tools",
+          "title": "Sticker editing tools",
+          "description": "Which changes people can make while editing a sticker.",
+          "category": "creative",
+          "importance": "medium",
+          "decision_owner": "client"
+        },
+        {
+          "key": "sticker_saving_behavior",
+          "identity": "sticker saving behavior",
+          "title": "Saving created stickers",
+          "description": "Where people should find stickers after creating them.",
+          "category": "data",
+          "importance": "medium",
+          "decision_owner": "client"
+        }
+      ],
+      "proposed_components": [
+        "image_processing"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "data_lifecycle",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "main_behavior": [
+          "sticker editing tools"
+        ],
+        "data_lifecycle": [
+          "sticker saving behavior"
+        ],
+        "completion": [
+          "sticker saving behavior"
+        ],
+        "recovery": [
+          "sticker saving behavior"
+        ]
+      }
+    },
+    {
+      "key": "online_payments",
+      "label": "Online payments",
+      "aliases": [
+        "online payments",
+        "pay online",
+        "online payment",
+        "card payment",
+        "payment gateway"
+      ],
+      "description": "Accept payments through an online payment flow.",
+      "activation_conditions": [
+        {
+          "decision_identity": "payment method",
+          "operator": "any_of",
+          "value": [
+            "online"
+          ]
+        }
+      ],
+      "generated_requirement_slots": [
+        {
+          "key": "accepted_payment_methods",
+          "identity": "accepted payment methods",
+          "title": "Accepted payment methods",
+          "description": "Which online payment methods customers can use.",
+          "category": "payments",
+          "importance": "high",
+          "decision_owner": "client"
+        },
+        {
+          "key": "payment_failure_handling",
+          "identity": "payment failure handling",
+          "title": "Payment failure handling",
+          "description": "What customers should see if a payment does not complete.",
+          "category": "payments",
+          "importance": "high",
+          "decision_owner": "joint"
+        },
+        {
+          "key": "refund_handling",
+          "identity": "refund handling",
+          "title": "Refund handling",
+          "description": "How customers request or receive refunds.",
+          "category": "payments",
+          "importance": "medium",
+          "decision_owner": "joint"
+        }
+      ],
+      "proposed_components": [
+        "payment_integration"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "inputs": [
+          "accepted payment methods"
+        ],
+        "exceptions": [
+          "payment failure handling"
+        ],
+        "state_transitions": [
+          "payment failure handling",
+          "refund handling"
+        ],
+        "business_rules": [
+          "accepted payment methods"
+        ],
+        "dependencies": [
+          "billing collection method"
+        ],
+        "recovery": [
+          "refund handling"
+        ]
+      }
+    },
+    {
+      "key": "checkout",
+      "label": "Checkout",
+      "aliases": [
+        "checkout",
+        "place an order",
+        "complete an order",
+        "shopping cart",
+        "cart",
+        "order food online",
+        "online ordering",
+        "orders online"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "preconditions",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "shipping_fulfillment",
+      "label": "Shipping and fulfilment",
+      "aliases": [
+        "shipping",
+        "delivery",
+        "fulfillment",
+        "fulfilment",
+        "collect the order",
+        "pick up the order"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "preconditions",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "integrations",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "inventory_management",
+      "label": "Inventory management",
+      "aliases": [
+        "inventory",
+        "stock levels",
+        "manage stock",
+        "stock management"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "preconditions",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "recurring_billing",
+      "label": "Recurring billing",
+      "aliases": [
+        "pay monthly",
+        "paid monthly",
+        "monthly charge",
+        "monthly fee",
+        "subscription billing",
+        "recurring payments",
+        "monthly subscription",
+        "annual subscription"
+      ],
+      "description": "Collect payment on a repeating schedule and maintain the corresponding paid access.",
+      "generated_requirement_slots": [
+        {
+          "key": "billing_collection_method",
+          "identity": "billing collection method",
+          "title": "Billing collection method",
+          "description": "How recurring charges should be collected from customers or teams.",
+          "category": "commercial",
+          "kind": "decision",
+          "importance": "high",
+          "decision_owner": "joint"
+        }
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "preconditions",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "business_rules": [
+          "billing collection method"
+        ],
+        "state_transitions": [
+          "billing collection method"
+        ],
+        "recovery": [
+          "billing collection method"
+        ]
+      }
+    },
+    {
+      "key": "reporting",
+      "label": "Reporting",
+      "aliases": [
+        "reports",
+        "reporting",
+        "analytics dashboard",
+        "business reports"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "operational_constraints",
+        "quality_expectations",
+        "completion",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "external_integrations",
+      "label": "External integrations",
+      "aliases": [
+        "integrate with",
+        "connect to",
+        "integration with",
+        "external api"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "integrations",
+        "operational_constraints",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "notifications",
+      "label": "Notifications",
+      "aliases": [
+        "notifications",
+        "send notifications",
+        "reminders",
+        "alert users"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "integrations",
+        "quality_expectations",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "on_device_storage",
+      "label": "On-device storage",
+      "aliases": [
+        "save on the device",
+        "stored on this phone",
+        "local storage",
+        "keep work on the current phone"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "quality_expectations",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "content_sharing",
+      "label": "Content sharing",
+      "aliases": [
+        "share stickers",
+        "share on whatsapp",
+        "sharing to whatsapp",
+        "whatsapp sharing",
+        "send stickers",
+        "share content"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "integrations",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {}
+    },
+    {
+      "key": "image_generation",
+      "label": "Image generation from a description",
+      "aliases": [
+        "generate stickers from a description",
+        "create stickers from a description",
+        "describe a sticker and have the app create it",
+        "create images from a written description",
+        "ai image generation"
+      ],
+      "description": "Create images from a person's written description.",
+      "generated_requirement_slots": [
+        {
+          "key": "generation_style",
+          "identity": "generated image style",
+          "title": "Generated image style",
+          "description": "Visual direction or examples for generated images.",
+          "category": "design",
+          "importance": "medium",
+          "decision_owner": "client"
+        },
+        {
+          "key": "generation_review",
+          "identity": "review generated image",
+          "title": "Reviewing generated images",
+          "description": "Whether people can adjust generated output before saving it.",
+          "category": "workflow",
+          "importance": "medium",
+          "decision_owner": "client"
+        }
+      ],
+      "proposed_components": [
+        "ai_generation_service"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "quality_expectations",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "business_rules": [
+          "generated image style"
+        ],
+        "quality_expectations": [
+          "generated image style"
+        ],
+        "completion": [
+          "review generated image"
+        ]
+      }
+    },
+    {
+      "key": "appointment_booking",
+      "label": "Appointment booking",
+      "aliases": [
+        "appointment booking",
+        "book appointments",
+        "booking appointments",
+        "schedule appointments",
+        "appointment scheduling",
+        "reserve an appointment",
+        "reserve tables",
+        "reserve a table",
+        "table booking",
+        "room booking",
+        "book rooms"
+      ],
+      "description": "Let people find and reserve an available appointment time.",
+      "supported_domains": [
+        "website",
+        "mobile_application",
+        "saas",
+        "internal_tool"
+      ],
+      "generated_requirement_slots": [
+        {
+          "key": "appointment_availability",
+          "identity": "appointment availability",
+          "title": "Appointment availability",
+          "description": "When appointments can be booked and how available times are determined.",
+          "category": "scheduling",
+          "importance": "high",
+          "decision_owner": "client"
+        },
+        {
+          "key": "appointment_changes",
+          "identity": "appointment changes",
+          "title": "Changing or cancelling appointments",
+          "description": "Whether and how people can reschedule or cancel a booking.",
+          "category": "scheduling",
+          "importance": "medium",
+          "decision_owner": "client"
+        },
+        {
+          "key": "appointment_booking_capacity",
+          "identity": "appointment booking capacity",
+          "title": "Appointment booking capacity",
+          "description": "Whether a time slot can serve multiple customers or must be reserved for one booking.",
+          "category": "scheduling",
+          "kind": "decision",
+          "importance": "high",
+          "decision_owner": "client"
+        },
+        {
+          "key": "booking_confirmation_behavior",
+          "identity": "booking confirmation behavior",
+          "title": "Booking confirmation behavior",
+          "description": "How customers and staff know that an appointment has been confirmed.",
+          "category": "scheduling",
+          "kind": "decision",
+          "importance": "medium",
+          "decision_owner": "joint"
+        }
+      ],
+      "proposed_components": [
+        "booking_management"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "preconditions",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "dependencies",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "business_rules": [
+          "appointment availability",
+          "appointment booking capacity"
+        ],
+        "state_transitions": [
+          "appointment changes",
+          "booking confirmation process"
+        ],
+        "recovery": [
+          "appointment changes"
+        ]
+      }
+    },
+    {
+      "key": "storage_entitlements",
+      "label": "Storage entitlement management",
+      "aliases": [
+        "storage entitlement",
+        "storage allowance",
+        "storage quota",
+        "additional storage",
+        "extra storage",
+        "storage upgrade"
+      ],
+      "description": "Grant, track, and enforce the amount of storage available to a person or workspace.",
+      "generated_requirement_slots": [
+        {
+          "key": "storage_limit_behavior",
+          "identity": "storage limit behavior",
+          "title": "Storage limit behavior",
+          "description": "What people can do when their workspace reaches its storage allowance.",
+          "category": "storage",
+          "kind": "decision",
+          "importance": "high",
+          "decision_owner": "joint"
+        }
+      ],
+      "proposed_components": [
+        "storage_entitlement_management"
+      ],
+      "analysis_dimensions": [
+        "purpose",
+        "actor_responsibility",
+        "trigger",
+        "inputs",
+        "main_behavior",
+        "alternatives",
+        "exceptions",
+        "state_transitions",
+        "business_rules",
+        "data_lifecycle",
+        "permissions",
+        "dependencies",
+        "operational_constraints",
+        "completion",
+        "recovery",
+        "acceptance_criteria"
+      ],
+      "dimension_decisions": {
+        "business_rules": [
+          "storage limit behavior"
+        ],
+        "state_transitions": [
+          "storage limit behavior"
+        ],
+        "dependencies": [
+          "billing collection method"
+        ]
+      }
+    },
+    {
+      "key": "existing_brand_materials",
+      "label": "Use of existing brand materials",
+      "aliases": [
+        "use of existing brand materials"
+      ],
+      "description": "Conditional design discovery only when the client selects existing_materials for the brand direction decision. No branding service is assumed.",
+      "activation_conditions": [
+        {
+          "decision_identity": "brand direction",
+          "operator": "equals",
+          "value": "existing_materials"
+        }
+      ],
+      "generated_requirement_slots": [
+        {
+          "key": "brand_asset_usage",
+          "identity": "brand asset usage",
+          "title": "Brand asset usage",
+          "description": "Which existing brand files should be supplied and what usage constraints apply.",
+          "category": "design",
+          "kind": "decision",
+          "importance": "high",
+          "decision_owner": "client"
+        }
+      ],
+      "analysis_dimensions": [
+        "main_behavior"
+      ],
+      "dimension_decisions": {
+        "main_behavior": [
+          "brand asset usage"
+        ]
+      }
+    },
+    {
+      "key": "new_identity_scope",
+      "label": "New visual identity scope",
+      "aliases": [
+        "new visual identity scope"
+      ],
+      "description": "Conditional design discovery only when the client selects new_identity for the brand direction decision. No branding service is assumed.",
+      "activation_conditions": [
+        {
+          "decision_identity": "brand direction",
+          "operator": "equals",
+          "value": "new_identity"
+        }
+      ],
+      "generated_requirement_slots": [
+        {
+          "key": "identity_design_deliverable",
+          "identity": "identity design deliverable",
+          "title": "Identity design deliverable",
+          "description": "Whether new identity design is part of this project or will be supplied separately.",
+          "category": "design",
+          "kind": "decision",
+          "importance": "high",
+          "decision_owner": "client"
+        }
+      ],
+      "analysis_dimensions": [
+        "main_behavior"
+      ],
+      "dimension_decisions": {
+        "main_behavior": [
+          "identity design deliverable"
+        ]
+      }
+    },
+    {
+      "key": "product_customization",
+      "label": "Product customization",
+      "aliases": [
+        "product customization",
+        "customize furniture",
+        "customise furniture",
+        "customizable products",
+        "customise products"
+      ],
+      "description": "Customers select or change product specifications."
+    },
+    {
+      "key": "video_editing",
+      "label": "Video editing",
+      "aliases": [
+        "video editing",
+        "edit videos",
+        "video editor"
+      ],
+      "description": "Users edit and export video projects."
+    },
+    {
+      "key": "profiles",
+      "label": "User profiles",
+      "aliases": [
+        "user profiles",
+        "customer profiles"
+      ],
+      "description": "People maintain personal profile information."
+    },
+    {
+      "key": "role_permissions",
+      "label": "Role permissions",
+      "aliases": [
+        "role permissions",
+        "role-based access",
+        "user roles"
+      ],
+      "description": "Access varies by assigned role."
+    },
+    {
+      "key": "catalogue",
+      "label": "Product catalogue",
+      "aliases": [
+        "product catalogue",
+        "product catalog",
+        "browse products"
+      ],
+      "description": "People browse available products."
+    },
+    {
+      "key": "refund_processing",
+      "label": "Refund processing",
+      "aliases": [
+        "process refunds",
+        "issue refunds",
+        "refund payments"
+      ],
+      "description": "An authorized actor processes refunds."
+    },
+    {
+      "key": "order_management",
+      "label": "Order management",
+      "aliases": [
+        "manage orders",
+        "order management",
+        "track orders"
+      ],
+      "description": "Staff or customers manage orders."
+    },
+    {
+      "key": "messaging",
+      "label": "Messaging",
+      "aliases": [
+        "direct messaging",
+        "in-app messaging",
+        "chat between users"
+      ],
+      "description": "People exchange messages."
+    },
+    {
+      "key": "file_uploads",
+      "label": "File uploads",
+      "aliases": [
+        "file uploads",
+        "upload files",
+        "upload documents"
+      ],
+      "description": "People upload files for a requested activity."
+    },
+    {
+      "key": "offline",
+      "label": "Offline functionality",
+      "aliases": [
+        "work offline",
+        "offline mode",
+        "works offline"
+      ],
+      "description": "People use selected functions without a connection."
+    },
+    {
+      "key": "location_services",
+      "label": "Location services",
+      "aliases": [
+        "location services",
+        "share location",
+        "location tracking"
+      ],
+      "description": "A workflow uses location information."
+    },
+    {
+      "key": "approval_workflows",
+      "label": "Approval workflows",
+      "aliases": [
+        "approval workflow",
+        "approval process",
+        "approve requests"
+      ],
+      "description": "An actor reviews a request before it proceeds."
+    },
+    {
+      "key": "data_exchange",
+      "label": "Data import and export",
+      "aliases": [
+        "import data",
+        "export data",
+        "data import",
+        "data export"
+      ],
+      "description": "Users exchange project data with other systems."
+    }
+  ],
+  "complexity_nodes": [
+    {
+      "key": "booking_cancel",
+      "capability_key": "appointment_booking",
+      "decision": {
+        "key": "appointment_changes",
+        "identity": "appointment changes",
+        "title": "Changing or cancelling appointments",
+        "description": "Whether and how people can reschedule or cancel a booking.",
+        "category": "scheduling",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "Should people be able to change or cancel an appointment after booking it?",
+      "children": [
+        "booking_refund"
+      ],
+      "conditions": [],
+      "required_context": [
+        "appointment_booking"
+      ],
+      "blocking_components": [
+        "booking_management"
+      ]
+    },
+    {
+      "key": "booking_refund",
+      "capability_key": "appointment_booking",
+      "decision": {
+        "key": "booking_refund",
+        "identity": "booking refund eligibility",
+        "title": "Booking refund eligibility",
+        "description": "When should a cancelled booking qualify for a refund?",
+        "category": "appointment_booking",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "When should a cancelled booking qualify for a refund?",
+      "children": [
+        "booking_refund_amount"
+      ],
+      "conditions": [
+        {
+          "decision_identity": "appointment changes",
+          "operator": "any_of",
+          "value": [
+            "change_or_cancel",
+            "cancel_only"
+          ]
+        }
+      ],
+      "required_context": [
+        "appointment_booking"
+      ],
+      "blocking_components": [
+        "booking_management"
+      ],
+      "any_context_capabilities": [
+        "online_payments",
+        "refund_processing",
+        "recurring_billing"
+      ]
+    },
+    {
+      "key": "booking_refund_amount",
+      "capability_key": "appointment_booking",
+      "decision": {
+        "key": "booking_refund_amount",
+        "identity": "booking refund amount",
+        "title": "Booking refund amount",
+        "description": "How should the refund amount be calculated for an eligible booking?",
+        "category": "appointment_booking",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "How should the refund amount be calculated for an eligible booking?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "booking refund eligibility",
+          "operator": "equals",
+          "value": "refundable"
+        }
+      ],
+      "required_context": [
+        "appointment_booking"
+      ],
+      "blocking_components": [
+        "booking_management"
+      ]
+    },
+    {
+      "key": "order_cancel",
+      "capability_key": "checkout",
+      "decision": {
+        "key": "order_cancel",
+        "identity": "order cancellation policy",
+        "title": "Order cancellation policy",
+        "description": "Can customers cancel an order after placing it?",
+        "category": "checkout",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "Can customers cancel an order after placing it?",
+      "children": [
+        "order_cancel_refund"
+      ],
+      "conditions": [],
+      "required_context": [
+        "checkout"
+      ]
+    },
+    {
+      "key": "order_cancel_refund",
+      "capability_key": "checkout",
+      "decision": {
+        "key": "order_cancel_refund",
+        "identity": "order cancellation refund policy",
+        "title": "Order cancellation refund policy",
+        "description": "When should a cancelled order qualify for a refund?",
+        "category": "checkout",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "When should a cancelled order qualify for a refund?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "order cancellation policy",
+          "operator": "equals",
+          "value": "allowed"
+        }
+      ],
+      "required_context": [
+        "checkout"
+      ],
+      "any_context_capabilities": [
+        "online_payments",
+        "refund_processing",
+        "recurring_billing"
+      ]
+    },
+    {
+      "key": "subscription_cancel",
+      "capability_key": "recurring_billing",
+      "decision": {
+        "key": "subscription_cancel",
+        "identity": "subscription cancellation policy",
+        "title": "Subscription cancellation policy",
+        "description": "Can subscribers cancel their subscription before the next renewal?",
+        "category": "recurring_billing",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "Can subscribers cancel their subscription before the next renewal?",
+      "children": [
+        "subscription_access"
+      ],
+      "conditions": [],
+      "required_context": [
+        "recurring_billing"
+      ],
+      "blocking_components": [
+        "recurring_billing_management"
+      ]
+    },
+    {
+      "key": "subscription_access",
+      "capability_key": "recurring_billing",
+      "decision": {
+        "key": "subscription_access",
+        "identity": "subscription cancellation access",
+        "title": "Subscription cancellation access",
+        "description": "When should access end after a subscription is cancelled?",
+        "category": "recurring_billing",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "When should access end after a subscription is cancelled?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "subscription cancellation policy",
+          "operator": "equals",
+          "value": "allowed"
+        }
+      ],
+      "required_context": [
+        "recurring_billing"
+      ],
+      "blocking_components": [
+        "recurring_billing_management"
+      ]
+    },
+    {
+      "key": "custom_material",
+      "capability_key": "product_customization",
+      "decision": {
+        "key": "custom_material",
+        "identity": "customization material options",
+        "title": "Customization material options",
+        "description": "Which materials should customers be able to select when customizing a product?",
+        "category": "product_customization",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "Which materials should customers be able to select when customizing a product?",
+      "children": [
+        "custom_price"
+      ],
+      "conditions": [],
+      "required_context": [
+        "product_customization"
+      ]
+    },
+    {
+      "key": "custom_price",
+      "capability_key": "product_customization",
+      "decision": {
+        "key": "custom_price",
+        "identity": "customization material pricing",
+        "title": "Customization material pricing",
+        "description": "Should the selected material change the product price?",
+        "category": "product_customization",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "Should the selected material change the product price?",
+      "children": [
+        "custom_price_rule"
+      ],
+      "conditions": [
+        {
+          "decision_identity": "customization material options",
+          "operator": "known"
+        }
+      ],
+      "required_context": [
+        "product_customization"
+      ]
+    },
+    {
+      "key": "custom_price_rule",
+      "capability_key": "product_customization",
+      "decision": {
+        "key": "custom_price_rule",
+        "identity": "customization price calculation",
+        "title": "Customization price calculation",
+        "description": "How should the price change for each material?",
+        "category": "product_customization",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "How should the price change for each material?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "customization material pricing",
+          "operator": "equals",
+          "value": "changes_price"
+        }
+      ],
+      "required_context": [
+        "product_customization"
+      ]
+    },
+    {
+      "key": "video_export",
+      "capability_key": "video_editing",
+      "decision": {
+        "key": "video_export",
+        "identity": "video export formats",
+        "title": "Video export formats",
+        "description": "Which video formats should people be able to export?",
+        "category": "video_editing",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "Which video formats should people be able to export?",
+      "children": [
+        "video_resolution"
+      ],
+      "conditions": [],
+      "required_context": [
+        "video_editing"
+      ]
+    },
+    {
+      "key": "video_resolution",
+      "capability_key": "video_editing",
+      "decision": {
+        "key": "video_resolution",
+        "identity": "video export resolution",
+        "title": "Video export resolution",
+        "description": "Which resolutions should video exports support?",
+        "category": "video_editing",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "Which resolutions should video exports support?",
+      "children": [
+        "video_failure"
+      ],
+      "conditions": [
+        {
+          "decision_identity": "video export formats",
+          "operator": "known"
+        }
+      ],
+      "required_context": [
+        "video_editing"
+      ]
+    },
+    {
+      "key": "video_failure",
+      "capability_key": "video_editing",
+      "decision": {
+        "key": "video_failure",
+        "identity": "video export recovery",
+        "title": "Video export recovery",
+        "description": "What should happen to an edited project if its video export fails?",
+        "category": "video_editing",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "What should happen to an edited project if its video export fails?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "video export resolution",
+          "operator": "known"
+        }
+      ],
+      "required_context": [
+        "video_editing"
+      ]
+    },
+    {
+      "key": "cod_eligibility",
+      "capability_key": "checkout",
+      "decision": {
+        "key": "cod_eligibility",
+        "identity": "cash on delivery eligibility",
+        "title": "Cash on delivery eligibility",
+        "description": "Which orders can be paid for on delivery?",
+        "category": "checkout",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "Which orders can be paid for on delivery?",
+      "children": [
+        "cod_collection"
+      ],
+      "conditions": [
+        {
+          "decision_identity": "payment method",
+          "operator": "any_of",
+          "value": [
+            "delivery"
+          ]
+        }
+      ],
+      "required_context": [
+        "checkout"
+      ]
+    },
+    {
+      "key": "cod_collection",
+      "capability_key": "checkout",
+      "decision": {
+        "key": "cod_collection",
+        "identity": "cash on delivery collection",
+        "title": "Cash on delivery collection",
+        "description": "Who collects the cash when an order is delivered?",
+        "category": "checkout",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "Who collects the cash when an order is delivered?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "cash on delivery eligibility",
+          "operator": "known"
+        }
+      ],
+      "required_context": [
+        "checkout"
+      ]
+    },
+    {
+      "key": "delivery_failure",
+      "capability_key": "shipping_fulfillment",
+      "decision": {
+        "key": "delivery_failure",
+        "identity": "failed delivery handling",
+        "title": "Failed delivery handling",
+        "description": "What should happen to an order if delivery cannot be completed?",
+        "category": "shipping_fulfillment",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "What should happen to an order if delivery cannot be completed?",
+      "children": [
+        "delivery_retry"
+      ],
+      "conditions": [],
+      "required_context": [
+        "shipping_fulfillment"
+      ]
+    },
+    {
+      "key": "delivery_retry",
+      "capability_key": "shipping_fulfillment",
+      "decision": {
+        "key": "delivery_retry",
+        "identity": "delivery retry limit",
+        "title": "Delivery retry limit",
+        "description": "How many delivery attempts should be made before the order is returned?",
+        "category": "shipping_fulfillment",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "How many delivery attempts should be made before the order is returned?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "failed delivery handling",
+          "operator": "known"
+        }
+      ],
+      "required_context": [
+        "shipping_fulfillment"
+      ]
+    },
+    {
+      "key": "approval_rejection",
+      "capability_key": "approval_workflows",
+      "decision": {
+        "key": "approval_rejection",
+        "identity": "rejected request handling",
+        "title": "Rejected request handling",
+        "description": "What should happen to a request when its approver rejects it?",
+        "category": "approval_workflows",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "What should happen to a request when its approver rejects it?",
+      "children": [],
+      "conditions": [],
+      "required_context": [
+        "approval_workflows"
+      ]
+    },
+    {
+      "key": "upload_failure",
+      "capability_key": "file_uploads",
+      "decision": {
+        "key": "upload_failure",
+        "identity": "file upload recovery",
+        "title": "File upload recovery",
+        "description": "What should happen to the user's work if a file upload fails?",
+        "category": "file_uploads",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "What should happen to the user's work if a file upload fails?",
+      "children": [],
+      "conditions": [],
+      "required_context": [
+        "file_uploads"
+      ]
+    },
+    {
+      "key": "offline_sync",
+      "capability_key": "offline",
+      "decision": {
+        "key": "offline_sync",
+        "identity": "offline changes synchronization",
+        "title": "Offline changes synchronization",
+        "description": "When should changes made offline be synchronized after reconnecting?",
+        "category": "offline",
+        "importance": "medium",
+        "decision_owner": "client"
+      },
+      "question": "When should changes made offline be synchronized after reconnecting?",
+      "children": [
+        "offline_conflict"
+      ],
+      "conditions": [],
+      "required_context": [
+        "offline"
+      ]
+    },
+    {
+      "key": "offline_conflict",
+      "capability_key": "offline",
+      "decision": {
+        "key": "offline_conflict",
+        "identity": "offline conflict handling",
+        "title": "Offline conflict handling",
+        "description": "Which changes should be kept when the same record was edited on two devices?",
+        "category": "offline",
+        "importance": "high",
+        "decision_owner": "client"
+      },
+      "question": "Which changes should be kept when the same record was edited on two devices?",
+      "children": [],
+      "conditions": [
+        {
+          "decision_identity": "offline changes synchronization",
+          "operator": "known"
+        }
+      ],
+      "required_context": [
+        "offline"
+      ]
+    }
   ]
 }

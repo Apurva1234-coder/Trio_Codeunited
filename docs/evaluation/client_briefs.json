@@ -1,0 +1,62 @@
+[
+  {
+    "id": "client_portfolio_website",
+    "category": "professional portfolio website",
+    "domain": "website",
+    "source": "I am an interior designer and need a website to showcase my completed projects. I want separate Home, About, Portfolio and Contact pages. I will provide all the photographs, written content and logo. Visitors should contact me through WhatsApp. I don't need a contact form, accounts or online payments.",
+    "expected_requirement_terms": [["interior designer", "designer"], ["completed projects", "portfolio"], ["Home", "About", "Portfolio", "Contact"], ["photographs", "photos"], ["written content", "copy"], ["logo"], ["WhatsApp"]],
+    "expected_component_terms": ["portfolio", "website"],
+    "expected_question_terms": [["WhatsApp"], ["project information", "portfolio"], ["budget"], ["ready", "timeline"]],
+    "forbidden_assumptions": ["contact form", "online payment", "user account", "booking"]
+  },
+  {
+    "id": "client_rehearsal_studio",
+    "category": "rehearsal room scheduling",
+    "domain": "general",
+    "source": "I run a rehearsal studio with three rooms. Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates. Sometimes bands need extra time, and sometimes bookings get cancelled at the last minute. My receptionist currently manages everything on paper.",
+    "expected_requirement_terms": [["three rooms", "3 rooms"], ["book a room", "booking"], ["equipment"], ["hourly rates", "rates"], ["extra time", "extend"], ["cancelled", "cancellation"], ["receptionist", "paper"]],
+    "expected_component_terms": ["booking", "room", "schedule"],
+    "expected_question_terms": [["available", "availability"], ["extra time", "extend"], ["cancel", "cancellation"], ["paper", "receptionist"], ["budget"], ["ready", "timeline"]],
+    "forbidden_assumptions": ["online payment", "deposit", "calendar integration", "cancellation fee"]
+  },
+  {
+    "id": "client_equipment_lending",
+    "category": "college equipment lending",
+    "domain": "general",
+    "source": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late. We already have a spreadsheet containing all our equipment.",
+    "expected_requirement_terms": [["cameras", "tripods", "microphones"], ["students", "request equipment"], ["faculty", "approves"], ["before collection", "collection"], ["damaged", "damage"], ["late", "overdue"], ["spreadsheet"]],
+    "expected_component_terms": ["inventory", "approval", "loan"],
+    "expected_question_terms": [["availability", "available"], ["late", "overdue"], ["damaged", "damage"], ["spreadsheet", "inventory"], ["budget"], ["ready", "timeline"]],
+    "forbidden_assumptions": ["late fee", "damage fee", "barcode", "online payment"]
+  },
+  {
+    "id": "client_editorial_platform",
+    "category": "editorial review and version history",
+    "domain": "general",
+    "source": "I manage a small magazine. Writers submit articles, editors suggest changes, and the chief editor approves articles before publication. Writers should be able to revise their articles. We need to keep track of older versions. Publication itself happens on a separate website.",
+    "expected_requirement_terms": [["writers submit", "article submission"], ["editors suggest changes", "editorial suggestions"], ["chief editor approves", "approval"], ["writers revise", "revise articles"], ["older versions", "version history"], ["separate website", "external publishing"]],
+    "expected_component_terms": ["editorial", "article"],
+    "expected_question_terms": [["approval", "approve"], ["older versions", "history"], ["separate website", "handoff", "deliver"], ["budget"], ["ready", "timeline"]],
+    "forbidden_assumptions": ["publish to the external website", "publishing integration", "online payment", "reader account"]
+  },
+  {
+    "id": "client_smart_irrigation",
+    "category": "greenhouse irrigation control",
+    "domain": "general",
+    "source": "I need a system that monitors soil moisture in my greenhouse and automatically starts irrigation when the soil becomes too dry. I also want to switch the pump on manually. Internet connectivity is unreliable. Different plants need different amounts of water.",
+    "expected_requirement_terms": [["soil moisture", "moisture"], ["automatically starts irrigation", "automatic watering"], ["too dry", "threshold"], ["pump on manually", "manual control"], ["unreliable", "offline"], ["different plants", "per plant"]],
+    "expected_component_terms": ["sensor", "irrigation", "pump"],
+    "expected_question_terms": [["threshold", "too dry"], ["manual", "pump"], ["offline", "internet"], ["different plants", "watering needs"], ["budget"], ["ready", "timeline"]],
+    "forbidden_assumptions": ["cloud dashboard", "weather service", "remote mobile control", "automatic plant recognition"]
+  },
+  {
+    "id": "client_seed_library",
+    "category": "community seed library",
+    "domain": "general",
+    "source": "We run a community seed library where members take seeds to grow plants and can donate seeds back after harvesting. Some seeds are rare, so we want to limit how many people can take. Volunteers manage the collection. This is a community initiative, and we don't sell seeds.",
+    "expected_requirement_terms": [["community seed library", "seed library"], ["members take seeds", "borrow seeds"], ["donate seeds", "donations"], ["rare", "limit"], ["volunteers manage", "volunteer"], ["don't sell", "not sell"]],
+    "expected_component_terms": ["inventory", "seed", "collection"],
+    "expected_question_terms": [["limit", "rare"], ["donate", "harvest"], ["volunteer", "manage"], ["budget"], ["ready", "timeline"]],
+    "forbidden_assumptions": ["sell seeds", "seed sales", "online payment", "shipping"]
+  }
+]

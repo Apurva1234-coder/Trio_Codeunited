@@ -1,0 +1,22 @@
+[
+  {
+    "answer": "Around 4000 USD",
+    "note": "That includes design.",
+    "status": "confirmed",
+    "question_still_active": false,
+    "previous_confirmations_preserved": true,
+    "evidence": [
+      "Around 4000 USD: That includes design."
+    ]
+  },
+  {
+    "answer": "I have not decided yet",
+    "note": "I need to consult the committee.",
+    "status": "missing",
+    "question_still_active": true,
+    "previous_confirmations_preserved": true,
+    "evidence": [
+      "I have not decided yet: I need to consult the committee."
+    ]
+  }
+]

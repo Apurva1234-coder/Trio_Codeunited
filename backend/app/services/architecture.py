@@ -1,3 +1,4 @@
+import re
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import select
@@ -19,7 +20,7 @@ from app.registries.service import (
     COMPONENT_REGISTRY,
     capabilities_for_requirements,
 )
-from app.schemas import AnalysisCandidate
+from app.schemas import AnalysisCandidate, ArchitectureComponentCandidate
 
 
 def _edge_key(edge: dict) -> tuple:
@@ -115,6 +116,8 @@ def verify_architecture_candidates(
     source_id: str,
     source_text: str,
     candidate_to_requirement: dict[str, str],
+    *,
+    excluded_ids: frozenset[str] = frozenset(),
 ) -> tuple[list[dict], list[dict[str, str]]]:
     """Validate Gemini component proposals against source and canonical project references."""
     registry_keys = {item.key for item in COMPONENT_REGISTRY.components}
@@ -141,6 +144,12 @@ def verify_architecture_candidates(
             review.append({
                 "title": item.label,
                 "reason": "The proposal did not link exclusively to validated project requirements and was not persisted.",
+            })
+            continue
+        if excluded_ids.intersection(support_ids):
+            review.append({
+                "title": item.label,
+                "reason": "The proposal relies on an explicitly excluded requirement.",
             })
             continue
         evidence = []
@@ -196,6 +205,62 @@ def verify_architecture_candidates(
             "dependencies": [],
             "review_issues": component_issues,
         }
+
+    # A source-backed staff maintenance responsibility is enough to propose a
+    # reviewable content-management component even when Gemini omits one.
+    maintenance_pattern = re.compile(
+        r"\b(manager|staff|administrator|employee|owner)\b.{0,70}"
+        r"\b(updates?|maintains?|manages?|edits?|replaces?)\b.{0,70}"
+        r"\b(photo|image|picture|content|catalog|file|material)s?\b",
+        re.IGNORECASE,
+    )
+    if not any(
+        re.search(r"\b(content|photo|image)\b", f"{item['label']} {item['description']}", re.IGNORECASE)
+        and re.search(r"\b(manage|maintain|update|edit)\b", item["description"], re.IGNORECASE)
+        for item in accepted.values()
+    ):
+        for requirement in candidate.requirements:
+            if requirement.status.value != "confirmed" or requirement.disposition != "included":
+                continue
+            requirement_id = candidate_to_requirement.get(requirement_identity(requirement.title))
+            if not requirement_id or requirement_id in excluded_ids:
+                continue
+            citation = next((
+                evidence for evidence in requirement.evidence
+                if evidence.quote.strip() in source_text and maintenance_pattern.search(
+                    f"{requirement.title} {requirement.description} {evidence.quote}"
+                )
+            ), None)
+            if citation is None:
+                continue
+            raw = ArchitectureComponentCandidate(
+                key="project_content_management",
+                label="Content management",
+                description="Allow designated staff to update the project content and materials named in the client request.",
+                category="application_service",
+                supporting_requirement_titles=[requirement.title],
+                evidence=[{"quote": citation.quote.strip()}],
+            )
+            offset = source_text.find(citation.quote.strip())
+            accepted[raw.key] = {
+                "key": raw.key,
+                "label": raw.label,
+                "description": raw.description,
+                "category": raw.category,
+                "requirement_ids": [requirement_id],
+                "required_decision_ids": [],
+                "evidence": [{
+                    "source_id": source_id,
+                    "quote": citation.quote.strip(),
+                    "start_offset": offset,
+                    "end_offset": offset + len(citation.quote.strip()),
+                    "verified": True,
+                }],
+                "dependencies": [],
+                "review_issues": [],
+            }
+            raw_by_key[raw.key] = raw
+            break
 
     # Candidate-to-candidate prerequisite cycles are not persisted. Keep the component
     # suggestions themselves available for human review.
@@ -280,6 +345,7 @@ def resolve_project_architecture(
         select(Requirement).where(Requirement.project_id == project.id)
     ).all()
     canonical_by_id = {row.id: row for row in requirements}
+    excluded_ids = {row.id for row in requirements if row.disposition == "excluded"}
     req_by_identity: dict[str, list[Requirement]] = {}
     for row in requirements:
         identity = row.identity_key or requirement_identity(row.title)
@@ -349,6 +415,7 @@ def resolve_project_architecture(
                         "label": row.label or row.capability_key.replace("_", " ").title(),
                         "description": row.description,
                         "requirement_ids": sorted(supported),
+                        "decision_proposals": row.decision_proposals or [],
                         "evidence": row.evidence or [],
                         "provenance": row.provenance,
                         "review_state": row.review_state,
@@ -404,6 +471,7 @@ def resolve_project_architecture(
                 description=display_description,
                 evidence=semantic.get("evidence", []) if semantic else [],
                 requirement_ids=support_ids,
+                decision_proposals=semantic.get("decision_proposals", []) if semantic else [],
                 provenance=semantic.get("provenance", "evidence") if semantic else "evidence",
                 review_state=semantic.get("review_state", "clear") if semantic else "clear",
             )
@@ -414,6 +482,11 @@ def resolve_project_architecture(
         elif (
             not row.active
             or sorted(row.requirement_ids or []) != support_ids
+            or (
+                semantic
+                and sorted(set(row.decision_proposals or []))
+                != sorted(set(semantic.get("decision_proposals", [])))
+            )
             or (semantic and (
                 row.label != display_label
                 or row.description != display_description
@@ -423,8 +496,14 @@ def resolve_project_architecture(
             ))
         ):
             row.requirement_ids = support_ids
-            row.active = True
+            # Reanalysis can rediscover the same semantic candidate, but only a
+            # developer may reverse a rejection. Keep the proposal inactive even
+            # while refreshing its historical support links.
+            row.active = not (
+                row.provenance.startswith("ai_") and row.review_state == "rejected"
+            )
             if semantic:
+                row.decision_proposals = sorted(set(semantic.get("decision_proposals", [])))
                 reviewed = row.review_state in {"approved", "rejected"}
                 if not reviewed:
                     row.label = display_label
@@ -500,7 +579,46 @@ def resolve_project_architecture(
                 row.category = definition.category
     custom_rows: dict[str, ArchitectureComponent] = {}
     refreshed_custom_ids: set[str] = set()
-    for candidate in component_candidates or []:
+    reviewable_component_candidates = [
+        item for item in component_candidates or []
+        if not excluded_ids.intersection(item["requirement_ids"])
+    ]
+    existing_candidate_keys = {item.get("key") for item in reviewable_component_candidates}
+    for capability in semantic_by_key.values():
+        capability_key = capability.get("key", "")
+        capability_tokens = set(requirement_identity(capability_key).split()) - {"project"}
+        requirement_ids = sorted(
+            set(capability.get("requirement_ids", [])) & active_requirement_ids
+        )
+        if excluded_ids.intersection(capability.get("requirement_ids", [])):
+            continue
+        represented_by_proposal = any(
+            len(capability_tokens.intersection(
+                set(requirement_identity(" ".join(str(item.get(field, "")) for field in (
+                    "key", "label", "description"
+                ))).split())
+            )) >= 2
+            for item in reviewable_component_candidates
+        )
+        if (
+            not capability_key.startswith("project_")
+            or capability.get("provenance") not in {"ai_explicit", "ai_inferred"}
+            or capability.get("review_state") == "rejected"
+            or not requirement_ids
+            or capability_key in existing_candidate_keys
+            or represented_by_proposal
+        ):
+            continue
+        reviewable_component_candidates.append({
+            "key": f"capability_{capability_key}",
+            "label": capability.get("label") or capability_key.replace("_", " ").title(),
+            "description": capability.get("description") or "Project-specific behavior supported by client requirements.",
+            "category": "application_service",
+            "requirement_ids": requirement_ids,
+            "evidence": capability.get("evidence", []),
+            "review_issues": [],
+        })
+    for candidate in reviewable_component_candidates:
         key = f"custom_{candidate['key']}"
         row = existing_components.get(key)
         if row is None:
@@ -579,6 +697,14 @@ def resolve_project_architecture(
             custom_rows[candidate["key"]] = row
     for key, row in existing_components.items():
         if row.provenance == "ai":
+            support = row.active_requirement_ids or row.requirement_ids or []
+            if excluded_ids.intersection(support):
+                # Keep the original support available for review. Dropping only
+                # the excluded ID would reactivate a mixed proposal next refresh.
+                if row.active:
+                    row.active = False
+                    changed_ids.append(row.id)
+                continue
             active_support = any(
                 requirement_id in canonical_by_id
                 and canonical_by_id[requirement_id].applicability == "applicable"
@@ -611,6 +737,8 @@ def resolve_project_architecture(
     edge_values: dict[tuple, dict] = {}
     for key, ids in requirement_ids_by_capability.items():
         capability = existing_capabilities[key]
+        if not capability.active:
+            continue
         for requirement_id in ids:
             requirement = req_by_id[requirement_id]
             derived = key in (requirement.active_parent_capability_keys or [])
@@ -634,6 +762,22 @@ def resolve_project_architecture(
                     "target_type": "component", "target_id": component.id,
                     "relationship_type": "enables", "blocking": False,
                     "explanation": "The requested capability calls for this logical component.", "provenance": "registry",
+                }
+                edge_values[_edge_key(edge)] = edge
+
+        for complexity in getattr(CAPABILITY_REGISTRY, "complexity_nodes", []):
+            if key not in complexity.blocking_components:
+                continue
+            identity = requirement_identity(complexity.decision.identity)
+            for requirement in req_by_identity.get(identity, []):
+                if not _is_unresolved_prerequisite(requirement):
+                    continue
+                edge = {
+                    "source_type": "requirement", "source_id": requirement.id,
+                    "target_type": "component", "target_id": component.id,
+                    "relationship_type": "blocks", "blocking": True,
+                    "explanation": f"Resolve “{requirement.title}” before finalizing {component.label}.",
+                    "provenance": "registry",
                 }
                 edge_values[_edge_key(edge)] = edge
     for candidate in component_candidates or []:
@@ -1028,6 +1172,7 @@ def project_graph(db: Session, project_id: str) -> dict:
          "status": "proposed", "review_status": row.review_state,
          "description": row.description or "A proposed capability inferred from linked project information; it is not a client-approved requirement.",
          "evidence": row.evidence or [], "provenance": row.provenance,
+         "decision_proposals": row.decision_proposals or [],
          "source_requirement_ids": row.requirement_ids}
         for row in capabilities
     ] + [

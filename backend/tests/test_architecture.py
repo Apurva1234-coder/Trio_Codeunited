@@ -198,6 +198,12 @@ def test_semantic_capability_proposal_is_evidence_linked_and_persisted_as_review
         node = next(item for item in graph["nodes"] if item["id"] == persisted.id)
         assert node["label"] == "Shared workspace management"
         assert node["review_status"] == "required"
+        proposed_component = next(
+            item for item in graph["nodes"]
+            if item["type"] == "component" and item["label"] == "Shared workspace management"
+        )
+        assert proposed_component["status"] == "awaiting_developer_review"
+        assert proposed_component["review_status"] == "proposed"
         assert any(
             edge["source"] == requirement.id and edge["target"] == persisted.id
             for edge in graph["edges"]
@@ -235,6 +241,68 @@ def test_semantic_capability_cannot_activate_from_an_explicitly_excluded_require
     assert verified == []
     assert review
     assert "not persisted" in review[-1]["reason"]
+
+
+def test_registered_capability_requires_source_support_for_its_meaning():
+    source = "Customers should choose a pickup date."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Pickup date selection",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }],
+        "capabilities": [{
+            "key": "appointment_booking",
+            "registry_key": "appointment_booking",
+            "label": "Appointment booking",
+            "description": "Let people reserve an available appointment time.",
+            "supporting_requirement_titles": ["Pickup date selection"],
+            "evidence": [{"quote": source}],
+            "origin": "inferred",
+        }],
+    })
+
+    verified, review = verify_capability_candidates(
+        candidate,
+        "source-1",
+        source,
+        {requirement_identity("Pickup date selection"): "requirement-1"},
+    )
+
+    assert len(verified) == 1
+    assert verified[0]["key"] == "project_appointment_booking"
+    assert verified[0]["label"] == "Pickup date selection"
+    assert "appointment" not in verified[0]["description"].casefold()
+    assert any("project-specific capability" in item["reason"] for item in review)
+
+
+def test_existing_resource_does_not_support_a_required_usage_capability():
+    source = "I already have a logo and fox mascot."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Existing brand materials",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }],
+        "capabilities": [{
+            "key": "brand_asset_usage",
+            "label": "Brand asset use",
+            "description": "Incorporate the logo and mascot into the design.",
+            "supporting_requirement_titles": ["Existing brand materials"],
+            "evidence": [{"quote": source}],
+            "origin": "inferred",
+        }],
+    })
+
+    verified, review = verify_capability_candidates(
+        candidate,
+        "source-1",
+        source,
+        {requirement_identity("Existing brand materials"): "requirement-1"},
+    )
+
+    assert verified == []
+    assert any("does not request that it be used" in item["reason"] for item in review)
 
 
 def test_component_blocker_uses_stable_requirement_identity_after_title_edit():
@@ -495,6 +563,94 @@ def test_unresolved_custom_dependencies_and_decisions_persist_as_component_issue
     issues = {issue["kind"] for issue in accepted[0]["review_issues"]}
     assert issues == {"unknown_decision", "unresolved_dependency"}
     assert all(issue["status"] == "open" for issue in accepted[0]["review_issues"])
+
+
+def test_source_backed_staff_content_updates_propose_reviewable_management_component():
+    source = "I’ll provide cake photos, but my manager will update them."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Manager updates cake photos",
+            "description": "The manager updates cake photos.",
+            "status": "confirmed",
+            "evidence": [{"quote": source}],
+        }],
+    })
+
+    accepted, _ = verify_architecture_candidates(
+        candidate,
+        "source-1",
+        source,
+        {requirement_identity("Manager updates cake photos"): "requirement-manager-photos"},
+    )
+
+    component = next(item for item in accepted if item["key"] == "project_content_management")
+    assert component["label"] == "Content management"
+    assert component["requirement_ids"] == ["requirement-manager-photos"]
+    assert component["evidence"][0]["quote"] == source
+
+
+def test_semantic_capability_does_not_duplicate_matching_component_proposal():
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Staff content maintenance")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(
+            project_id=project.id,
+            identity_key="manager updates cake photos",
+            title="Manager updates cake photos",
+            description="The manager updates cake photos.",
+            category="responsibility",
+            status="confirmed",
+            importance="medium",
+            decision_owner="client",
+            evidence=[],
+            origin="ai",
+            disposition="included",
+            review_state="clear",
+        )
+        db.add(requirement)
+        db.flush()
+
+        resolve_project_architecture(
+            db,
+            project,
+            domain_keys=["general"],
+            include_registry_components=False,
+            component_candidates=[{
+                "key": "content_management_interface",
+                "label": "Manager Content Update Interface",
+                "description": "An interface that lets the manager update cake photos.",
+                "category": "application_service",
+                "requirement_ids": [requirement.id],
+                "required_decision_ids": [],
+                "evidence": [{"source_id": "source-1", "quote": "The manager updates cake photos."}],
+                "dependencies": [],
+                "review_issues": [],
+            }],
+            semantic_capabilities=[{
+                "key": "project_content_management",
+                "label": "Content management",
+                "description": "Manage and update content for the website.",
+                "requirement_ids": [requirement.id],
+                "decision_proposals": [],
+                "evidence": [],
+                "provenance": "ai_explicit",
+                "review_state": "required",
+            }],
+        )
+        db.flush()
+
+        content_components = db.scalars(
+            select(ArchitectureComponent).where(
+                ArchitectureComponent.project_id == project.id,
+                ArchitectureComponent.provenance == "ai",
+            )
+        ).all()
+        assert len(content_components) == 1
+        assert content_components[0].label == "Manager Content Update Interface"
+    engine.dispose()
 
 
 def test_unassessed_hard_prerequisite_blocks_downstream_and_readiness_counts_it():
@@ -826,3 +982,19 @@ def test_analysis_schema_rejects_duplicate_custom_component_keys():
 
 def test_gemini_schema_requires_explicit_architecture_discovery_result():
     assert "architecture_components" in analysis_response_schema()["required"]
+
+
+def test_seed_bank_proposal_cannot_mix_permitted_catalogue_and_excluded_sales():
+    candidate = AnalysisCandidate.model_validate({"architecture_components": [{
+        "key": "seed_store", "label": "Seed storefront",
+        "description": "Show seed entries and sell samples.",
+        "supporting_requirement_titles": ["Seed catalogue", "Sample sales"],
+        "evidence": [{"quote": "Catalogue seeds. No sample sales."}],
+    }]})
+    accepted, review = verify_architecture_candidates(
+        candidate, "source", "Catalogue seeds. No sample sales.",
+        {"seed catalogue": "catalogue", requirement_identity("Sample sales"): "sales"},
+        excluded_ids=frozenset({"sales"}),
+    )
+    assert not accepted
+    assert "explicitly excluded" in review[0]["reason"]

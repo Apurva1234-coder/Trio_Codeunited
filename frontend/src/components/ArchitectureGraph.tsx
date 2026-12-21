@@ -194,9 +194,10 @@ async function layoutNodes(nodes: ProjectNode[], edges: ProjectGraph["edges"]): 
   }));
 }
 
-export default function ArchitectureGraph({ graph, onReview }: {
+export default function ArchitectureGraph({ graph, onReview, onReviewCapability }: {
   graph: ProjectGraph;
   onReview: (id: string, status?: "approved" | "rejected", acknowledgeIssueKeys?: string[]) => Promise<void>;
+  onReviewCapability: (id: string, reviewState: "approved" | "rejected") => Promise<void>;
 }) {
   const [mode, setMode] = useState<ViewMode>("architecture");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -298,9 +299,11 @@ export default function ArchitectureGraph({ graph, onReview }: {
           <h3>{selected?.label ?? "Project structure"}</h3>
           <p>{selected?.description ?? "Select a component to inspect its purpose, evidence and open decisions."}</p>
           {selected?.type === "component" && <div className="proposal-note">Logical component · {selected.readiness_status?.replaceAll("_", " ") ?? selected.status} · review: {selected.review_status ?? "pending"}</div>}
-          {selected?.type === "capability" && <div className="proposal-note">Proposed capability · review: {selected.review_status ?? "pending"} · not a client-approved requirement</div>}
+          {selected?.type === "capability" && <div className="proposal-note">Project capability · review: {selected.review_status ?? "pending"} · not a client-approved requirement</div>}
+          {selected?.type === "capability" && selected.decision_proposals?.length ? <div className="architecture-blockers"><strong>Potential decisions after approval</strong>{selected.decision_proposals.map((decision) => <p key={decision}>{decision}</p>)}</div> : null}
           {selected?.type === "component" && !focusId && <button className="icon-button" onClick={() => setFocusId(selected.id)}>Focus this component</button>}
           {selected?.type === "component" && selected.review_status !== "approved" && selected.review_status !== "rejected" && <div className="architecture-review-actions"><button onClick={() => onReview(selected.id, "approved")}>Approve component</button><button onClick={() => onReview(selected.id, "rejected")}>Reject component</button></div>}
+          {selected?.type === "capability" && selected.review_status !== "approved" && selected.review_status !== "rejected" && <div className="architecture-review-actions"><button onClick={() => onReviewCapability(selected.id, "approved")}>Approve capability</button><button onClick={() => onReviewCapability(selected.id, "rejected")}>Reject capability</button></div>}
           {selected?.type === "component" && selected.review_issues?.length ? <div className="architecture-blockers"><strong>Architecture review issues</strong>{selected.review_issues.filter((issue) => issue.status === "open").map((issue) => <div key={issue.key}><strong>{issue.title}</strong><p>{issue.reason}</p><button className="icon-button" onClick={() => onReview(selected.id, undefined, [issue.key])}>Mark reviewed as non-blocking</button></div>)}</div> : null}
           {(selected?.type === "component" || selected?.type === "capability") && selected.evidence?.length ? <div className="architecture-sources"><strong>Source evidence</strong>{selected.evidence.map((item, index) => <span key={`${item.source_id}-${index}`}>“{item.quote}”</span>)}</div> : null}
           {selected?.source_requirement_ids.length ? <div className="architecture-sources"><strong>Related requirements</strong>{selected.source_requirement_ids.map((id) => <span key={id}>{graph.nodes.find((item) => item.id === id)?.label ?? id}</span>)}</div> : null}

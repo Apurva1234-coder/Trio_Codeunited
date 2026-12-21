@@ -32,6 +32,7 @@ import {
   listProjects,
   updateBrief,
   updateArchitectureComponent,
+  updateProjectCapability,
   updateRequirement,
   updateWorkflow,
   updateQuestion,
@@ -43,12 +44,6 @@ import {
   getProjectReadiness,
   revokeQuestionnaireLink,
   revokeApprovalLink,
-  loginAccount,
-  getCurrentAccount,
-  registerAccount,
-  logoutAccount,
-  storedAccessToken,
-  storeAccessToken,
   type Brief,
   type Project,
   type ProjectGraph,
@@ -91,14 +86,6 @@ export default function Home() {
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [authReady, setAuthReady] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
-  const [localWorkspace, setLocalWorkspace] = useState(false);
-  const [authMode, setAuthMode] = useState<"login" | "register">("login");
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [authError, setAuthError] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
   const [clientLink, setClientLink] = useState("");
   const [clientLinkId, setClientLinkId] = useState("");
   const [approvalLink, setApprovalLink] = useState("");
@@ -128,73 +115,13 @@ export default function Home() {
   }
 
   useEffect(() => {
-    const token = storedAccessToken();
-    const loadWorkspace = () => Promise.all([listProjects(), getCurrentAccount()]);
-    async function initializeWorkspace() {
-      let usesLocalWorkspace = !token;
-      try {
-        let result: Awaited<ReturnType<typeof loadWorkspace>>;
-        try {
-          result = await loadWorkspace();
-        } catch (cause) {
-          if (!token) throw cause;
-          storeAccessToken(null);
-          usesLocalWorkspace = true;
-          result = await loadWorkspace();
-        }
-        const [items, account] = result;
+    void listProjects()
+      .then((items) => {
         setProjects(items);
-        setAuthEmail(account.email);
         setApiOnline(true);
-        setAuthenticated(true);
-        setLocalWorkspace(usesLocalWorkspace);
-      } catch {
-        setApiOnline(false);
-      } finally {
-        setAuthReady(true);
-      }
-    }
-    void initializeWorkspace();
+      })
+      .catch(() => setApiOnline(false));
   }, []);
-
-  async function submitAuth(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAuthBusy(true);
-    setAuthError("");
-    try {
-      const session = authMode === "register"
-        ? await registerAccount(authEmail, authPassword)
-        : await loginAccount(authEmail, authPassword);
-      storeAccessToken(session.access_token);
-      setAuthEmail(session.user.email);
-      setAuthenticated(true);
-      setLocalWorkspace(false);
-      setApiOnline(true);
-      setAuthPassword("");
-      setProjects(await listProjects());
-    } catch (cause) {
-      setAuthError(cause instanceof Error ? cause.message : "Unable to sign in.");
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function signOut() {
-    try { await logoutAccount(); } catch { /* Expired sessions are cleared locally. */ }
-    storeAccessToken(null);
-    try {
-      const [items, account] = await Promise.all([listProjects(), getCurrentAccount()]);
-      setProjects(items);
-      setAuthEmail(account.email);
-      setAuthenticated(true);
-      setApiOnline(true);
-      setLocalWorkspace(true);
-    } catch {
-      setAuthenticated(false);
-      setProjects([]);
-      startNewProject();
-    }
-  }
 
   const counts = useMemo(() => {
     const all = brief?.requirements ?? [];
@@ -331,6 +258,19 @@ export default function Home() {
     }
   }
 
+  async function reviewCapability(id: string, reviewState: "approved" | "rejected") {
+    try {
+      setArchitecture(await updateProjectCapability(id, reviewState));
+      if (activeProject) {
+        setBrief(await getProjectBrief(activeProject.id));
+        setReadiness(await getProjectReadiness(activeProject.id));
+      }
+      setNotice(reviewState === "approved" ? "Capability approved; its relevant decisions are now available for clarification." : "Capability rejected and excluded from the current project scope.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save this capability review.");
+    }
+  }
+
   async function saveQuestion(id: string, patch: { text?: string; why_it_matters?: string; priority?: string; active?: boolean; position?: number }) {
     try {
       const result = await updateQuestion(id, patch);
@@ -420,6 +360,12 @@ export default function Home() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to revoke this link."); }
   }
 
+  const responsibilityRequirements = brief?.requirements.filter((requirement) =>
+    requirement.status === "confirmed"
+    && requirement.evidence.some((evidence) => evidence.verified)
+    && /responsib|content|photograph|photo|image|material supply/i.test(`${requirement.title} ${requirement.category}`)
+  ) ?? [];
+
   const briefText = brief ? [
     `# ${activeProject?.name ?? (projectName || "Project brief")}`,
     "",
@@ -451,7 +397,7 @@ export default function Home() {
     ...(brief.requirements.some((r) => /audience|target user/i.test(`${r.category} ${r.title}`)) ? brief.requirements.filter((r) => /audience|target user/i.test(`${r.category} ${r.title}`)).map((r) => `- ${r.description || r.title}`) : ["To be confirmed."]),
     "",
     "## Confirmed requirements",
-    ...brief.requirements.filter((r) => r.status === "confirmed").map((r) => `- ${r.title}${r.description ? ` — ${r.description}` : ""}`),
+    ...brief.requirements.filter((r) => r.status === "confirmed" && r.disposition !== "excluded").map((r) => `- ${r.title}${r.description ? ` — ${r.description}` : ""}`),
     "",
     "## Scope exclusions",
     ...(brief.requirements.filter((r) => r.disposition === "excluded").map((r) => `- ${r.title}${r.description ? ` — ${r.description}` : ""}`) || ["- None stated"]),
@@ -467,7 +413,9 @@ export default function Home() {
     ...(brief.requirements.some((r) => /acceptance|success criteria/i.test(`${r.category} ${r.title}`)) ? brief.requirements.filter((r) => /acceptance|success criteria/i.test(`${r.category} ${r.title}`)).map((r) => `- ${r.description || r.title}`) : ["- To be agreed with the project team"]),
     "",
     "## Responsibilities",
-    "- Client-provided content and materials: To be confirmed.",
+    ...(responsibilityRequirements.length
+      ? responsibilityRequirements.map((requirement) => `- ${requirement.title}: ${requirement.description || "Confirmed from client source."}`)
+      : ["- Client-provided content and materials: To be confirmed."]),
     "- Development and delivery responsibilities: To be agreed.",
     "",
     "## Open decisions",
@@ -477,7 +425,11 @@ export default function Home() {
     ...(architecture?.nodes.filter((node) => node.type === "component").map((node) => `- ${node.label} (${node.status})${node.description ? ` — ${node.description}` : ""}`) ?? ["- To be confirmed"]),
     "",
     "## Development blockers",
-    ...(architecture?.blockers.map((blocker) => `- ${blocker.explanation}`) ?? ["- None identified"]),
+    ...(architecture
+      ? architecture.blockers.length
+        ? architecture.blockers.map((blocker) => `- ${blocker.explanation}`)
+        : ["- None identified in the current proposed architecture."]
+      : ["- Blockers unassessed because the proposed architecture is unavailable."]),
     "",
     "## Clarification questions",
     ...brief.open_questions.map((q) => `- ${q.text}`),
@@ -491,9 +443,6 @@ export default function Home() {
     "",
     brief.completion_note,
   ].join("\n") : "";
-
-  if (!authReady) return <main className="auth-shell"><div className="auth-card"><Layers3 size={25} /><p>Loading your private workspace…</p></div></main>;
-  if (!authenticated) return <main className="auth-shell"><form className="auth-card" onSubmit={submitAuth}><div className="brand-mark"><Layers3 size={20} /></div><span className="brand-name">briefready</span><h1>{authMode === "login" ? "Welcome back" : "Create your workspace"}</h1><p>Sign in to access your private projects and client requirements.</p>{authError && <div className="alert alert-error" role="alert">{authError}</div>}<label>Email<input type="email" required autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} /></label><label>Password<input type="password" required minLength={authMode === "register" ? 12 : 1} autoComplete={authMode === "login" ? "current-password" : "new-password"} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} /></label>{authMode === "register" && <small>Use at least 12 characters.</small>}<button className="primary-button" disabled={authBusy}>{authBusy ? <LoaderCircle className="spin" size={16} /> : null}{authMode === "login" ? "Sign in" : "Create account"}</button><button type="button" className="auth-switch" onClick={() => { setAuthMode(authMode === "login" ? "register" : "login"); setAuthError(""); }}>{authMode === "login" ? "New to BriefReady? Create an account" : "Already have an account? Sign in"}</button></form></main>;
 
   return (
     <main className="app-shell">
@@ -518,11 +467,6 @@ export default function Home() {
         </div>
         <div className="sidebar-bottom">
           <div className="privacy-note"><ShieldCheck size={15} /><span>Your source stays attached to its project.</span></div>
-          {localWorkspace ? (
-            <div className="profile-row"><div className="avatar">{authEmail.slice(0, 1).toUpperCase() || "U"}</div><div className="profile-copy"><strong>{authEmail || "Personal account"}</strong><span>Local workspace</span></div></div>
-          ) : (
-            <button className="profile-row" onClick={signOut}><div className="avatar">{authEmail.slice(0, 1).toUpperCase() || "U"}</div><div className="profile-copy"><strong>{authEmail || "Personal account"}</strong><span>Sign out</span></div><ChevronDown size={15} /></button>
-          )}
         </div>
       </aside>
 
@@ -530,7 +474,7 @@ export default function Home() {
         <header className="topbar">
           <button className="icon-button menu-button" aria-label="Open navigation" onClick={() => setMobileNav(true)}><Menu size={19} /></button>
           <div className="breadcrumbs"><span>Workspace</span><span className="crumb-slash">/</span><strong>{activeProject?.name ?? "New project"}</strong></div>
-          <div className="topbar-right"><span className={`connection ${apiOnline === false ? "connection-offline" : ""}`}><span />{apiOnline === false ? "API offline" : "Private workspace"}</span><div className="help-wrap"><button className="help-button" aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen(!helpOpen)}><CircleHelp size={17} /></button>{helpOpen && <div className="help-popover"><strong>How BriefReady works</strong><p>Paste the client’s original request. Review every finding against its source, then edit or copy your brief, checklist, and clarification questions.</p><button onClick={() => setHelpOpen(false)}>Got it <Check size={12} /></button></div>}</div></div>
+          <div className="topbar-right"><span className={`connection ${apiOnline === false ? "connection-offline" : ""}`}><span />{apiOnline === false ? "API offline" : apiOnline ? "Workspace ready" : "Connecting…"}</span><div className="help-wrap"><button className="help-button" aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen(!helpOpen)}><CircleHelp size={17} /></button>{helpOpen && <div className="help-popover"><strong>How BriefReady works</strong><p>Paste the client’s original request. Review every finding against its source, then edit or copy your brief, checklist, and clarification questions.</p><button onClick={() => setHelpOpen(false)}>Got it <Check size={12} /></button></div>}</div></div>
         </header>
 
         <div className="content-wrap">
@@ -579,7 +523,7 @@ export default function Home() {
                 <button className={`summary-stat status-missing ${filter === "missing" ? "summary-selected" : ""}`} onClick={() => {setTab("requirements"); setFilter(filter === "missing" ? "all" : "missing");}}><strong>{counts.missing}</strong><span>Missing</span></button>
                 <div className="summary-last"><span className="live-dot" />Evidence checked</div>
               </div>
-              {readiness && <section className="readiness-strip" aria-label="Project readiness"><div><strong>{readiness.requirement_completeness}%</strong><span>Information complete</span></div><div><strong>{readiness.architecture_readiness === null ? "Unassessed" : `${readiness.architecture_readiness}%`}</strong><span>Architecture readiness</span></div><div><strong>{readiness.workflow_coverage === null ? "Unassessed" : `${readiness.workflow_coverage}%`}</strong><span>Workflow coverage</span></div><div><strong>{readiness.current_scope_approval.replaceAll("_", " ")}</strong><span>Client scope approval</span></div><p>{readiness.development_ready ? "Scope approved and no unresolved blockers remain." : `${readiness.unresolved_decisions.length} decisions and ${readiness.critical_blockers.length} component blockers remain.`}</p><details className="readiness-details"><summary>Score details</summary><div>{readiness.category_readiness.map((item) => <span key={item.category}>{item.category.replaceAll("_", " ")}: {item.completeness}%</span>)}<span>{readiness.reviewed_workflow_count} of {readiness.workflow_count} workflows reviewed</span>{Object.entries(readiness.architecture_component_states ?? {}).map(([state, count]) => <span key={state}>{count} components {state.replaceAll("_", " ")}</span>)}{readiness.critical_blockers.map((item, index) => <span key={`${item.component_id}-${index}`}>Blocker: {item.explanation}</span>)}</div></details></section>}
+              {readiness && <section className="readiness-strip" aria-label="Project readiness"><div><strong>{readiness.requirement_completeness}%</strong><span>Known requirements resolved</span></div><div><strong>{readiness.architecture_readiness === null ? "Unassessed" : `${readiness.architecture_readiness}%`}</strong><span>Architecture readiness</span></div><div><strong>{readiness.workflow_coverage === null ? "Unassessed" : `${readiness.workflow_coverage}%`}</strong><span>Workflow coverage</span></div><div><strong>{readiness.current_scope_approval.replaceAll("_", " ")}</strong><span>Client scope approval</span></div><p>{readiness.development_ready ? "Scope approved and no unresolved blockers remain." : `${readiness.unresolved_decisions.length} decisions and ${readiness.critical_blockers.length} component blockers remain.`}</p><details className="readiness-details"><summary>Score details</summary><div>{readiness.category_readiness.map((item) => <span key={item.category}>{item.category.replaceAll("_", " ")}: {item.completeness}%</span>)}<span>{readiness.reviewed_workflow_count} of {readiness.workflow_count} workflows reviewed</span>{Object.entries(readiness.architecture_component_states ?? {}).map(([state, count]) => <span key={state}>{count} components {state.replaceAll("_", " ")}</span>)}{readiness.critical_blockers.map((item, index) => <span key={`${item.component_id}-${index}`}>Blocker: {item.explanation}</span>)}</div></details></section>}
               <div className="results-tabs" role="tablist" aria-label="Project analysis views">
                 <button role="tab" aria-selected={tab === "brief"} className={tab === "brief" ? "tab-active" : ""} onClick={() => setTab("brief")}><FileText size={15} />Project brief</button>
                 <button role="tab" aria-selected={tab === "requirements"} className={tab === "requirements" ? "tab-active" : ""} onClick={() => setTab("requirements")}><Layers3 size={15} />Requirements <span>{brief.requirements.length}</span></button>
@@ -596,6 +540,7 @@ export default function Home() {
                 </div>
                 <aside className="brief-side"><div className="side-card"><div className="side-card-title"><span className="side-icon"><BookOpenText size={15} /></span><strong>Deliverables checklist</strong></div><p>Items mentioned in the request.</p>{brief.deliverables.length ? <ul className="checklist">{brief.deliverables.map((item, index) => <li key={`${item}-${index}`}><span className="check-box" />{item}</li>)}</ul> : <div className="empty-inline">No deliverables identified. Add them after clarifying scope.</div>}<button className="text-action" onClick={() => copy(brief.deliverables.map((d) => `- [ ] ${d}`).join("\n") || "No deliverables identified yet.", "Deliverables checklist")}>Copy checklist <ArrowRight size={14} /></button></div>
                   <div className="side-card"><div className="side-card-title"><span className="side-icon"><Check size={15} /></span><strong>Client scope review</strong></div><p>After reviewing the updated brief, send a link for the client to approve this version or request changes.</p><button className="secondary-button" onClick={makeApprovalLink} disabled={!activeProject}>Create review link</button>{approvalLink && <div className="share-result"><input aria-label="Client approval link" readOnly value={approvalLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(approvalLink, "Client approval link")}>Copy</button><button onClick={revokeClientApprovalLink}>Revoke</button></div>}</div>
+                  {brief.discovery_coverage && brief.discovery_coverage.summary.assessed_dimensions > 0 && <div className="side-card discovery-coverage-card"><div className="side-card-title"><span className="side-icon"><GitBranch size={15} /></span><strong>Discovery coverage</strong></div><p>Coverage is assessed only for capabilities identified in this project. Open gaps are areas to review, not automatically required features.</p><div className="coverage-summary"><span><b>{brief.discovery_coverage.summary.understood ?? 0}</b> understood</span><span><b>{brief.discovery_coverage.summary.open_gaps ?? 0}</b> open areas</span></div>{brief.discovery_coverage.gaps.length > 0 && <details className="coverage-gap-list"><summary>Inspect coverage gaps</summary>{brief.discovery_coverage.gaps.slice(0, 8).map((gap) => <article key={gap.id}><strong>{gap.dimension_label}</strong><span>{gap.capability_label} · {gap.owner === "client" ? "client clarification may help" : gap.owner === "joint" ? "client and developer decision" : gap.owner === "external_stakeholder" ? "external stakeholder input" : "developer review"}</span><p>{gap.reason}</p></article>)}{brief.discovery_coverage.gaps.length > 8 && <small>{brief.discovery_coverage.gaps.length - 8} more areas remain in the full assessment.</small>}</details>}</div>}
                   <div className="side-card source-card"><div className="side-card-title"><span className="side-icon side-icon-green"><ShieldCheck size={15} /></span><strong>Evidence first</strong></div><p>Confirmed claims include exact quotations from the source. Review unclear items before sharing.</p><button className="text-action" onClick={() => setTab("requirements")}>Review evidence <ArrowRight size={14} /></button></div></aside>
               </div>}
               {tab === "requirements" && <div className="requirement-panel"><div className="panel-heading"><div><h2>Requirement review</h2><p>Select a finding to inspect its source evidence. You can edit the title or status.</p></div><label className="filter-select"><span className="sr-only">Filter requirements by status</span><select value={filter} onChange={(e) => setFilter(e.target.value as Status | "all")}><option value="all">All statuses</option><option value="confirmed">Confirmed</option><option value="unclear">Unclear</option><option value="missing">Missing</option></select><ChevronDown size={14} /></label></div>
@@ -603,8 +548,8 @@ export default function Home() {
                 <div className="requirement-list">{filteredRequirements.map((item) => <RequirementCard key={item.id} requirement={item} goalDescription={brief.goals.find((goal) => goal.id === item.parent_goal_id)?.description} onSave={saveRequirement} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!filteredRequirements.length && <div className="empty-state"><Layers3 size={22} /><strong>No requirements in this filter</strong><span>Try another status or inspect the full list.</span></div>}</div>
               </div>}
               {tab === "workflows" && <div className="question-panel"><div className="panel-heading"><div><h2>User workflows</h2><p>Review the client journeys inferred from source material. Approve only the steps that match the intended experience.</p></div></div><div className="question-list">{brief.workflows.map((workflow) => <WorkflowCard key={workflow.id} workflow={workflow} goals={brief.goals} onSave={saveWorkflow} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!brief.workflows.length && <div className="empty-state"><GitBranch size={22} /><strong>No user workflows identified</strong><span>Workflow journeys will appear here when the request describes how people use the product.</span></div>}</div></div>}
-              {tab === "architecture" && <div className="architecture-panel"><div className="panel-heading"><div><h2>Proposed project architecture</h2><p>Logical components are derived from verified requirements. Select a node to inspect its links and unresolved blockers.</p></div></div>{architecture ? <ArchitectureGraph graph={architecture} onReview={reviewComponent} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
-              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review a short, prioritized draft in everyday client language.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><label className="filter-select"><span>Client language</span><select aria-label="Initial client questionnaire language" value={questionnaireLanguage} onChange={(event) => setQuestionnaireLanguage(event.target.value as QuestionnaireLanguage)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}>Create client link</button></div></div>{clientLink && <div className="share-result share-banner"><span>Share this secure link with your client</span><input aria-label="Client questionnaire link" readOnly value={clientLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(clientLink, "Client questionnaire link")}>Copy link</button><button onClick={revokeClientLink}>Revoke</button></div>}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>There are no unresolved requirements in this analysis.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
+              {tab === "architecture" && <div className="architecture-panel"><div className="panel-heading"><div><h2>Proposed project architecture</h2><p>Logical components are derived from verified requirements. Select a node to inspect its links and unresolved blockers.</p></div></div>{architecture ? <ArchitectureGraph graph={architecture} onReview={reviewComponent} onReviewCapability={reviewCapability} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
+              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review a short, prioritized draft in everyday client language.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><label className="filter-select"><span>Client language</span><select aria-label="Initial client questionnaire language" value={questionnaireLanguage} onChange={(event) => setQuestionnaireLanguage(event.target.value as QuestionnaireLanguage)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}>Create client link</button></div></div>{clientLink && <div className="share-result share-banner"><span>Share this secure link with your client</span><input aria-label="Client questionnaire link" readOnly value={clientLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(clientLink, "Client questionnaire link")}>Copy link</button><button onClick={revokeClientLink}>Revoke</button></div>}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>No questions are currently queued for the client.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
               {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Original client request</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />PASTED TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
               <div className="result-footnote"><ShieldCheck size={14} /><span>BriefReady can organize evidence, but the freelancer makes the final scope decisions.</span><span className="footnote-spacer" /><span>Analysis is saved to this project</span></div>
             </div>
@@ -627,10 +572,23 @@ function WorkflowCard({
   onViewSource: (sourceId: string, start: number, end: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const requiredInformation = workflow.required_information ?? [];
+  const businessRules = workflow.business_rules ?? [];
+  const stateTransitions = workflow.state_transitions ?? [];
+  const recoveryPaths = workflow.recovery_paths ?? [];
+  const acceptanceCriteria = workflow.acceptance_criteria ?? [];
   const [steps, setSteps] = useState(workflow.steps.join("\n"));
   const [failures, setFailures] = useState(workflow.failure_scenarios.join("\n"));
+  const [details, setDetails] = useState({
+    required_information: requiredInformation.join("\n"),
+    business_rules: businessRules.join("\n"),
+    state_transitions: stateTransitions.join("\n"),
+    recovery_paths: recoveryPaths.join("\n"),
+    acceptance_criteria: acceptanceCriteria.join("\n"),
+  });
   const stepItems = steps.split("\n").map((item) => item.trim()).filter(Boolean);
   const failureItems = failures.split("\n").map((item) => item.trim()).filter(Boolean);
+  const detailItems = Object.fromEntries(Object.entries(details).map(([key, value]) => [key, value.split("\n").map((item) => item.trim()).filter(Boolean)]));
   const relatedGoals = goals.filter((goal) => workflow.related_goal_ids.includes(goal.id));
   return (
     <article className="question-card workflow-card">
@@ -654,9 +612,14 @@ function WorkflowCard({
             <label>Possible user-facing problems, one per line
               <textarea aria-label="Workflow failure scenarios" rows={3} value={failures} onChange={(event) => setFailures(event.target.value)} />
             </label>
+            <details className="workflow-detail-editor"><summary>Other behavior details</summary>
+              {Object.entries(details).map(([key, value]) => <label key={key}>{key.replaceAll("_", " ")}, one per line
+                <textarea aria-label={key.replaceAll("_", " ")} rows={2} value={value} onChange={(event) => setDetails((current) => ({ ...current, [key]: event.target.value }))} />
+              </label>)}
+            </details>
             <div>
-              <button disabled={!stepItems.length} onClick={async () => { if (await onSave(workflow.id, { steps: stepItems, failure_scenarios: failureItems })) setEditing(false); }}>Save workflow</button>
-              <button onClick={() => { setSteps(workflow.steps.join("\n")); setFailures(workflow.failure_scenarios.join("\n")); setEditing(false); }}>Cancel</button>
+              <button disabled={!stepItems.length} onClick={async () => { if (await onSave(workflow.id, { steps: stepItems, failure_scenarios: failureItems, ...detailItems })) setEditing(false); }}>Save workflow</button>
+              <button onClick={() => { setSteps(workflow.steps.join("\n")); setFailures(workflow.failure_scenarios.join("\n")); setDetails({ required_information: requiredInformation.join("\n"), business_rules: businessRules.join("\n"), state_transitions: stateTransitions.join("\n"), recovery_paths: recoveryPaths.join("\n"), acceptance_criteria: acceptanceCriteria.join("\n") }); setEditing(false); }}>Cancel</button>
             </div>
           </div>
         ) : (
@@ -665,6 +628,7 @@ function WorkflowCard({
             {workflow.expected_outcome && <p><strong>Expected outcome:</strong> {workflow.expected_outcome}</p>}
             {workflow.alternatives.length > 0 && <p><strong>Other paths:</strong> {workflow.alternatives.join("; ")}</p>}
             {workflow.failure_scenarios.length > 0 && <p><strong>Possible problems to review:</strong> {workflow.failure_scenarios.join("; ")}</p>}
+            {(requiredInformation.length + businessRules.length + stateTransitions.length + recoveryPaths.length + acceptanceCriteria.length) > 0 && <details className="workflow-detail-view"><summary>Detailed behavior and decisions</summary>{requiredInformation.length > 0 && <p><strong>Information needed:</strong> {requiredInformation.join("; ")}</p>}{businessRules.length > 0 && <p><strong>Business rules:</strong> {businessRules.join("; ")}</p>}{stateTransitions.length > 0 && <p><strong>State changes:</strong> {stateTransitions.join("; ")}</p>}{recoveryPaths.length > 0 && <p><strong>Recovery:</strong> {recoveryPaths.join("; ")}</p>}{acceptanceCriteria.length > 0 && <p><strong>Acceptance criteria:</strong> {acceptanceCriteria.join("; ")}</p>}</details>}
             {workflow.uncertainty_reason && <p className="uncertainty-note">{workflow.uncertainty_reason}</p>}
           </>
         )}

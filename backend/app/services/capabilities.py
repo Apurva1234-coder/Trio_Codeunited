@@ -101,12 +101,74 @@ def verify_capability_candidates(
             })
             continue
 
+        resource_availability_only = re.compile(
+            r"\b(?:already have|have|own|available|existing)\b.{0,80}"
+            r"\b(?:logo|mascot|asset|photo|image|picture|file|material|template|document|data)s?\b",
+            re.IGNORECASE,
+        )
+        explicit_use = re.compile(
+            r"\b(?:use|incorporate|display|include|apply|show|feature|integrate|place)"
+            r"(?:s|d|ed|ing)?\b",
+            re.IGNORECASE,
+        )
+        if any(resource_availability_only.search(quote) for quote in (e["quote"] for e in evidence)) and not any(
+            explicit_use.search(quote) for quote in (e["quote"] for e in evidence)
+        ) and explicit_use.search(f"{item.label} {item.description}"):
+            review.append({
+                "title": item.label,
+                "reason": (
+                    "The source confirms that a resource exists but does not request that it be used; "
+                    "the capability remains a review proposal and was not persisted."
+                ),
+            })
+            continue
+
+        definition = registered.get(canonical) if canonical else None
+        project_specific_label = None
+        project_specific_description = None
+        if definition:
+            supported_text = " ".join(
+                f"{requirements_by_identity[identity].title} "
+                + " ".join(evidence.quote for evidence in requirements_by_identity[identity].evidence
+                           if evidence.quote.strip() in source_text)
+                for identity, requirement_id in (
+                    (requirement_identity(title), candidate_to_requirement.get(requirement_identity(title)))
+                    for title in item.supporting_requirement_titles
+                )
+                if requirement_id in requirement_ids and identity in requirements_by_identity
+            ).casefold()
+            definition_terms = [definition.label, *definition.aliases]
+            if not any(
+                re.search(rf"(?<![a-z0-9]){re.escape(term.casefold())}(?![a-z0-9])", supported_text)
+                for term in definition_terms if term.strip()
+            ):
+                review.append({
+                    "title": item.label,
+                    "reason": (
+                        f"The source-backed activity does not establish the registered meaning "
+                        f"'{definition.label}'. Kept as a project-specific capability for review."
+                    ),
+                })
+                related = [
+                    requirements_by_identity[requirement_identity(title)]
+                    for title in item.supporting_requirement_titles
+                    if requirement_identity(title) in requirements_by_identity
+                ]
+                if related:
+                    project_specific_label = related[0].title
+                    project_specific_description = related[0].description or related[0].title
+                canonical = None
+
         key = canonical or f"project_{re.sub(r'[^a-z0-9]+', '_', item.key.casefold()).strip('_')}"
         definition = registered.get(canonical) if canonical else None
         record = by_key.setdefault(key, {
             "key": key,
-            "label": definition.label if definition else item.label.strip(),
-            "description": definition.description if definition else item.description.strip(),
+            "label": definition.label if definition else project_specific_label or item.label.strip(),
+            "description": (
+                definition.description
+                if definition
+                else project_specific_description or item.description.strip()
+            ),
             "requirement_ids": [],
             "evidence": [],
             "provenance": (
@@ -117,6 +179,10 @@ def verify_capability_candidates(
             "review_state": "required",
         })
         record["requirement_ids"] = sorted(set(record["requirement_ids"]) | set(requirement_ids))
+        record["decision_proposals"] = sorted(
+            set(record.get("decision_proposals", []))
+            | {" ".join(value.split()).strip() for value in item.unresolved_decisions if value.strip()}
+        )
         evidence_by_marker = {
             (entry["source_id"], entry["quote"]): entry for entry in record["evidence"]
         }

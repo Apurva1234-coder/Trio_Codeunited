@@ -135,4 +135,26 @@ Current implementation and verification details are recorded in [IMPLEMENTATION_
 - [x] Run PostgreSQL concurrency/rollback, fresh migration/schema checks, frontend lint/typecheck/build, and Playwright verification for this slice.
 - [ ] Build a held-out, human-reviewed evaluation for requirement, capability, component, question, and dependency quality before claiming general semantic improvement.
 
+## Requirement Intelligence V4 — deep discovery (in progress)
+
+- [x] Add explicit applicability-aware capability analysis dimensions and stable, explainable coverage-gap reads.
+- [x] Persist expanded workflow behavior detail and preserve manual edits during reconciliation.
+- [x] Add one bounded backend-guided supplemental Gemini pass for high-impact capability gaps; keep proposals non-authoritative and preserve the initial candidate on failure or state races.
+- [x] Surface coverage and open analysis areas in the brief API and workspace without treating unexplored areas as requirements.
+- [x] Persist unresolved decisions proposed by unfamiliar capabilities; require developer approval before creating stable project decisions and client clarification questions.
+- [x] Reconcile those decisions and the graph after capability review, source analysis, client answers, requirement edits, and workflow edits; preserve inactive decision history.
+- [x] Keep developer-owned and external-stakeholder decisions out of client questionnaires and preserve project-specific question wording.
+- [x] Verify the additive workflow migration on fresh PostgreSQL, and add success/failure, persistence, and UI compatibility regression tests.
+- [x] Prepare a distinct 15-case V4 held-out corpus spanning familiar, compositional, excluded, contradictory, and unfamiliar project requests; annotations are not yet independently human-reviewed.
+- [ ] Run a V4 live held-out semantic comparison and human review. No Gemini credential is configured in this checkout; V3 lexical results are not evidence of V4 semantic quality.
+- [ ] Validate improvement on unseen client requests, including question usefulness and client-answer adaptation, before marking V4 complete.
+
+Current implementation notes and evaluation limits: [Requirement Discovery V4](docs/evaluation/REQUIREMENT_DISCOVERY_V4.md).
+
 Multilingual, multimodal, and pricing work remain deferred until the text workflow’s semantic and persistence quality is evaluated more broadly.
+
+## Contextual discovery checkpoint (2026-12-20)
+
+Implemented context-sensitive harness instructions, bounded breadth/depth targeting, safer question refresh and reviewed conditional design follow-ups. Evaluated actual persisted outputs for five development briefs plus five contrasting controls. [Results and failures](docs/evaluation/CONTEXTUAL_DISCOVERY_REVIEW.md) distinguish observed improvement from semantic-quality claims.
+
+Next bounded work is independent output review and refinement of cross-title duplicate decisions and respondent ownership. Do not start a new intelligence architecture: current results still vary for bakery/booking requests, and similar subscription billing questions can remain. Multilingual and multimodal expansion should not be used as substitutes for this quality check.

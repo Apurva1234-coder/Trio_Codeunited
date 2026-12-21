@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.3.4",
+  "registry_version": "1.7.0",
   "templates": [
     {
       "requirement_identity": "supported mobile platform",
@@ -438,6 +438,58 @@
       ]
     },
     {
+      "requirement_identity": "appointment booking capacity",
+      "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+      "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+      "why_it_matters": "This changes how available times are shown and prevents the booking flow from accepting more people than the appointment can serve.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "one_customer",
+          "label": "One customer per time slot"
+        },
+        {
+          "value": "multiple_customers",
+          "label": "Several customers can book the same time"
+        },
+        {
+          "value": "varies_by_appointment",
+          "label": "It depends on the appointment"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "booking confirmation behavior",
+      "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+      "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+      "why_it_matters": "The answer changes whether the booking is final immediately or waits for your team to review it.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "automatic",
+          "label": "Confirm it straight away"
+        },
+        {
+          "value": "staff_approval",
+          "label": "A staff member should approve it first"
+        },
+        {
+          "value": "varies_by_appointment",
+          "label": "It depends on the appointment"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    },
+    {
       "requirement_identity": "sign in method",
       "internal_intent": "Identify how account holders will sign in; the client chooses the experience while the developer selects the protocol.",
       "text": "How should people sign in to their account?",
@@ -446,12 +498,30 @@
       "question_type": "single_choice",
       "help_text": "The development team can recommend a secure implementation for the option you choose.",
       "options": [
-        {"value": "email_password", "label": "Email address and password"},
-        {"value": "phone_code", "label": "Phone number and verification code"},
-        {"value": "google_account", "label": "Google account"},
-        {"value": "apple_account", "label": "Apple account"},
-        {"value": "other", "label": "Something else"},
-        {"value": "undecided", "label": "I'm not sure yet"}
+        {
+          "value": "email_password",
+          "label": "Email address and password"
+        },
+        {
+          "value": "phone_code",
+          "label": "Phone number and verification code"
+        },
+        {
+          "value": "google_account",
+          "label": "Google account"
+        },
+        {
+          "value": "apple_account",
+          "label": "Apple account"
+        },
+        {
+          "value": "other",
+          "label": "Something else"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
       ]
     },
     {
@@ -462,10 +532,22 @@
       "priority": "high",
       "question_type": "single_choice",
       "options": [
-        {"value": "warn_and_offer_more", "label": "Warn the team and let an owner add more storage"},
-        {"value": "warn_and_stop_uploads", "label": "Warn the team and stop new uploads until space is freed"},
-        {"value": "allow_overage", "label": "Let the team keep uploading and review extra usage later"},
-        {"value": "undecided", "label": "I'm not sure yet"}
+        {
+          "value": "warn_and_offer_more",
+          "label": "Warn the team and let an owner add more storage"
+        },
+        {
+          "value": "warn_and_stop_uploads",
+          "label": "Warn the team and stop new uploads until space is freed"
+        },
+        {
+          "value": "allow_overage",
+          "label": "Let the team keep uploading and review extra usage later"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
       ]
     },
     {
@@ -476,11 +558,302 @@
       "priority": "high",
       "question_type": "single_choice",
       "options": [
-        {"value": "automatic_online_charge", "label": "Charge a saved payment method automatically"},
-        {"value": "send_invoice", "label": "Send an invoice for each billing period"},
-        {"value": "manual_collection", "label": "Collect payment another way outside the app"},
-        {"value": "undecided", "label": "I'm not sure yet"}
+        {
+          "value": "automatic_online_charge",
+          "label": "Charge a saved payment method automatically"
+        },
+        {
+          "value": "send_invoice",
+          "label": "Send an invoice for each billing period"
+        },
+        {
+          "value": "manual_collection",
+          "label": "Collect payment another way outside the app"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
       ]
+    },
+    {
+      "requirement_identity": "brand direction",
+      "internal_intent": "Determine whether design follows existing materials, needs identity work, or remains simple.",
+      "text": "Should the design follow existing brand materials, include a new visual identity, or keep things simple?",
+      "why_it_matters": "This separates use of supplied assets from additional identity-design work.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "existing_materials",
+          "label": "Use our existing logo, colours or other brand materials"
+        },
+        {
+          "value": "new_identity",
+          "label": "We need a new visual identity"
+        },
+        {
+          "value": "simple_design",
+          "label": "A simple design is enough"
+        },
+        {
+          "value": "undecided",
+          "label": "Not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "brand asset usage",
+      "internal_intent": "Identify supplied visual assets and constraints on their use.",
+      "text": "Which brand files can you provide, and are there rules for how they should appear?",
+      "why_it_matters": "The developer needs the usable files and any restrictions before applying the existing identity.",
+      "priority": "high",
+      "question_type": "long_text"
+    },
+    {
+      "requirement_identity": "identity design deliverable",
+      "internal_intent": "Clarify responsibility and scope for new visual identity work.",
+      "text": "Should creating the new visual identity be included in this project, or will someone else provide it?",
+      "why_it_matters": "This determines whether identity design is an additional deliverable.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "included",
+          "label": "Include identity design in this project"
+        },
+        {
+          "value": "provided_separately",
+          "label": "Someone else will supply it"
+        },
+        {
+          "value": "undecided",
+          "label": "Not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "booking refund eligibility",
+      "internal_intent": "When should a cancelled booking qualify for a refund?",
+      "text": "When should a cancelled booking qualify for a refund?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "refundable",
+          "label": "Eligible for a refund"
+        },
+        {
+          "value": "not_refundable",
+          "label": "No refund"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "booking refund amount",
+      "internal_intent": "How should the refund amount be calculated for an eligible booking?",
+      "text": "How should the refund amount be calculated for an eligible booking?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "order cancellation policy",
+      "internal_intent": "Can customers cancel an order after placing it?",
+      "text": "Can customers cancel an order after placing it?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "allowed",
+          "label": "Yes"
+        },
+        {
+          "value": "not_allowed",
+          "label": "No"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "order cancellation refund policy",
+      "internal_intent": "When should a cancelled order qualify for a refund?",
+      "text": "When should a cancelled order qualify for a refund?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "subscription cancellation policy",
+      "internal_intent": "Can subscribers cancel their subscription before the next renewal?",
+      "text": "Can subscribers cancel their subscription before the next renewal?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "high",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "allowed",
+          "label": "Yes"
+        },
+        {
+          "value": "not_allowed",
+          "label": "No"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "subscription cancellation access",
+      "internal_intent": "When should access end after a subscription is cancelled?",
+      "text": "When should access end after a subscription is cancelled?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "customization material options",
+      "internal_intent": "Which materials should customers be able to select when customizing a product?",
+      "text": "Which materials should customers be able to select when customizing a product?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "high",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "customization material pricing",
+      "internal_intent": "Should the selected material change the product price?",
+      "text": "Should the selected material change the product price?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "changes_price",
+          "label": "Yes"
+        },
+        {
+          "value": "same_price",
+          "label": "No"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ]
+    },
+    {
+      "requirement_identity": "customization price calculation",
+      "internal_intent": "How should the price change for each material?",
+      "text": "How should the price change for each material?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "video export formats",
+      "internal_intent": "Which video formats should people be able to export?",
+      "text": "Which video formats should people be able to export?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "high",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "video export resolution",
+      "internal_intent": "Which resolutions should video exports support?",
+      "text": "Which resolutions should video exports support?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "video export recovery",
+      "internal_intent": "What should happen to an edited project if its video export fails?",
+      "text": "What should happen to an edited project if its video export fails?",
+      "why_it_matters": "This decision affects the behavior of the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "cash on delivery collection",
+      "internal_intent": "Who collects the cash when an order is delivered?",
+      "text": "Who collects the cash when an order is delivered?",
+      "why_it_matters": "This decision affects the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "failed delivery handling",
+      "internal_intent": "What should happen to an order if delivery cannot be completed?",
+      "text": "What should happen to an order if delivery cannot be completed?",
+      "why_it_matters": "This decision affects the related workflow.",
+      "priority": "high",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "delivery retry limit",
+      "internal_intent": "How many delivery attempts should be made before the order is returned?",
+      "text": "How many delivery attempts should be made before the order is returned?",
+      "why_it_matters": "This decision affects the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "rejected request handling",
+      "internal_intent": "What should happen to a request when its approver rejects it?",
+      "text": "What should happen to a request when its approver rejects it?",
+      "why_it_matters": "This decision affects the related workflow.",
+      "priority": "high",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "file upload recovery",
+      "internal_intent": "What should happen to the user's work if a file upload fails?",
+      "text": "What should happen to the user's work if a file upload fails?",
+      "why_it_matters": "This decision affects the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "offline changes synchronization",
+      "internal_intent": "When should changes made offline be synchronized after reconnecting?",
+      "text": "When should changes made offline be synchronized after reconnecting?",
+      "why_it_matters": "This decision affects the related workflow.",
+      "priority": "medium",
+      "question_type": "short_text",
+      "options": []
+    },
+    {
+      "requirement_identity": "offline conflict handling",
+      "internal_intent": "Which changes should be kept when the same record was edited on two devices?",
+      "text": "Which changes should be kept when the same record was edited on two devices?",
+      "why_it_matters": "This decision affects the related workflow.",
+      "priority": "high",
+      "question_type": "short_text",
+      "options": []
     }
   ]
 }

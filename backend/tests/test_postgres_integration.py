@@ -61,6 +61,12 @@ def _candidate():
             "project_type": "mobile app",
             "requirements": [
                 {
+                    "title": "Supported mobile platforms",
+                    "kind": "decision",
+                    "status": "unclear",
+                    "evidence": [{"quote": "We have not chosen between iOS and Android."}],
+                },
+                {
                     "title": "User accounts",
                     "status": "confirmed",
                     "evidence": [{"quote": "user accounts"}],
@@ -99,7 +105,7 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
 
     monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
     path = f"/api/v1/projects/{project_id}/analyses"
-    body = {"source_text": "The product requires user accounts."}
+    body = {"source_text": "The mobile app requires user accounts. We have not chosen between iOS and Android."}
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
             futures = [pool.submit(_post, path, body) for _ in range(2)]

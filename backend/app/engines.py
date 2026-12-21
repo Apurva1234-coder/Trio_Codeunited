@@ -2,12 +2,12 @@ import re
 import unicodedata
 from hashlib import sha256
 
+from app.ai.prompts import HARNESS_VERSION
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-HARNESS_VERSION = "0.10.0"
-SCHEMA_VERSION = "0.10.0"
+SCHEMA_VERSION = "0.11.3"
 UNCERTAINTY_PATTERN = re.compile(
-    r"\b(?:not sure|unsure|undecided|unclear|not decided|not specified|not clear|maybe|might|possibly|whether)\b",
+    r"\b(?:not sure|unsure|undecided|unclear|not decided|not chosen|not agreed|not specified|not clear|no (?:decided|agreed|defined|clear|chosen|established) (?:policy|rule|method)|maybe|might|possibly|whether)\b",
     re.IGNORECASE,
 )
 NEGATION_PATTERN = re.compile(
@@ -55,26 +55,48 @@ def make_cache_key(
 
 
 def _title_mentioned(title: str, clause: str) -> bool:
-    title_tokens = [t for t in requirement_identity(title).split() if len(t) > 2]
+    qualifiers = {"no", "not", "online", "customer", "customers", "user", "users", "existing", "current"}
+    title_tokens = [
+        token for token in requirement_identity(title).split()
+        if len(token) > 2 and token not in qualifiers
+    ]
     clause_tokens = {requirement_identity(t) for t in re.findall(r"[\w'-]+", clause)}
     if not title_tokens:
         return False
-    matches = sum(token in clause_tokens for token in title_tokens)
-    return matches >= max(1, (len(title_tokens) + 1) // 2)
+    return all(token in clause_tokens for token in title_tokens)
 
 
 def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str, str | None]:
     mentions: list[str] = []
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text):
-        for clause in CONTRAST_PATTERN.split(sentence):
-            if not _title_mentioned(title, clause):
-                continue
-            if UNCERTAINTY_PATTERN.search(clause):
-                mentions.append("uncertain")
-            elif NEGATION_PATTERN.search(clause):
-                mentions.append("excluded")
-            else:
-                mentions.append("included")
+        # Commas often separate items governed by one verb: "I don't need a
+        # form, accounts or payments." Keep that negation in scope across the
+        # coordinated list while allowing contrast words to reset its scope.
+        for clause in re.split(
+            r"\b(?:but|however|whereas|although|while)\b|\band\s+(?=(?:(?:we|they|users?|it)\s+)?(?:do|does|must|should|allow|need|want|provide|require)\b)", sentence, flags=re.IGNORECASE
+        ):
+            inherited_negation = False
+            for part in re.split(r",\s*", clause):
+                negation = NEGATION_PATTERN.search(part)
+                if negation:
+                    inherited_negation = True
+                elif re.search(
+                    r"\b(?:want|need|require|include|use|offer|provide|must|should)\b",
+                    part,
+                    re.IGNORECASE,
+                ):
+                    inherited_negation = False
+                if not _title_mentioned(title, part):
+                    continue
+                if UNCERTAINTY_PATTERN.search(part):
+                    mentions.append("uncertain")
+                elif inherited_negation and (
+                    not negation or _title_mentioned(title, part[negation.end():])
+                    or negation.group().casefold() in {"not required", "not included"}
+                ):
+                    mentions.append("excluded")
+                else:
+                    mentions.append("included")
 
     distinct = set(mentions)
     if "included" in distinct and "excluded" in distinct:
@@ -88,9 +110,38 @@ def infer_disposition(title: str, source_text: str, proposed: str) -> tuple[str,
         return "excluded", "The client explicitly excludes this feature from scope."
     if distinct == {"included"}:
         return "included", None
+    if proposed == "conflicting":
+        # Conflict is a claim about source evidence, so do not retain it when no
+        # source clause actually connects this decision to both states.
+        return "included", None
     if proposed in {"excluded", "uncertain", "conflicting"}:
         return proposed, None
     return "included", None
+
+
+def restore_source_quotations(candidate: AnalysisCandidate, source_text: str) -> AnalysisCandidate:
+    """Restore source whitespace while preserving every quoted word and punctuation mark."""
+    data = candidate.model_dump(mode="json")
+    changed = False
+
+    def restore(value) -> None:
+        nonlocal changed
+        if isinstance(value, dict):
+            quote = value.get("quote")
+            if isinstance(quote, str) and quote.strip() and quote.strip() not in source_text:
+                pattern = r"\s+".join(re.escape(token) for token in quote.split())
+                match = re.search(pattern, source_text)
+                if match:
+                    value["quote"] = source_text[match.start():match.end()]
+                    changed = True
+            for child in value.values():
+                restore(child)
+        elif isinstance(value, list):
+            for child in value:
+                restore(child)
+
+    restore(data)
+    return AnalysisCandidate.model_validate(data) if changed else candidate
 
 
 def verified_deliverables(candidate: AnalysisCandidate, source_text: str) -> list[str]:
@@ -120,13 +171,9 @@ def verify_requirements(
     accepted: dict[str, dict] = {}
     rejected: list[dict] = []
     for item in candidate.requirements:
-        identity_key = requirement_identity(item.title)
-        if not identity_key:
-            rejected.append(
-                {"title": item.title, "reason": "The requirement has no usable identity."}
-            )
-            continue
-
+        title = item.title.strip()
+        description = item.description.strip()
+        kind = item.kind
         evidence = []
         rejected_quotes = []
         if item.status.value != "missing":
@@ -154,12 +201,69 @@ def verify_requirements(
                 )
                 continue
 
-        disposition, semantic_note = infer_disposition(item.title, source_text, item.disposition)
+        resource_availability = re.compile(
+            r"\b(?:already have|have|own|available|existing)\s+(?:a\s+|an\s+|the\s+)?"
+            r"(?P<resources>[^.!?\n]{1,100}?)\s*[.!?]",
+            re.IGNORECASE,
+        )
+        explicit_asset_use = re.compile(
+            r"\b(?:use|display|place|incorporate|include|feature)\b.{0,80}"
+            r"\b(logo|mascot|asset|photo|image|picture|file|material)s?\b",
+            re.IGNORECASE,
+        )
+        availability_match = next(
+            (
+                resource_availability.search(record["quote"])
+                for record in evidence
+                if resource_availability.search(record["quote"])
+                and re.search(
+                    r"\b(logo|mascot|asset|photo|image|picture|file|material|template|document)\b",
+                    record["quote"],
+                    re.IGNORECASE,
+                )
+            ),
+            None,
+        )
+        confirmed_asset_availability = bool(
+            availability_match
+            and not any(explicit_asset_use.search(sentence) for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text))
+        )
+        if (
+            confirmed_asset_availability
+        ):
+            resources = " ".join(availability_match.group("resources").split()).strip(" ,")
+            original_title = title
+            title = f"Existing {resources} available"
+            description = f"The client already has {resources.casefold()}."
+            kind = "requirement"
+            status = "confirmed"
+            disposition = "included"
+            semantic_note = ""
+            rejected.append({
+                "title": original_title,
+                "reason": (
+                    "The source confirms that the assets exist but does not ask for them to be used. "
+                    "Recorded their availability as a fact and left intended use for client clarification."
+                ),
+            })
+
+        identity_key = requirement_identity(title)
+        if not identity_key:
+            rejected.append(
+                {"title": item.title, "reason": "The requirement has no usable identity."}
+            )
+            continue
+
+        disposition, semantic_note = infer_disposition(title, source_text, item.disposition)
         status = item.status.value
+        if confirmed_asset_availability:
+            disposition = "included"
+            status = "confirmed"
+            semantic_note = ""
         if disposition == "conflicting" or disposition == "uncertain" and status == "confirmed":
             status = "unclear"
         evidence_text = " ".join(
-            [item.title, item.description]
+            [title, description]
             + [citation.quote for citation in item.evidence]
         ).casefold()
         if status == "confirmed" and any(
@@ -170,9 +274,18 @@ def verify_requirements(
                 "The client stated a general quality preference, but its observable behavior "
                 "or acceptance criteria are not yet defined."
             )
+        importance = item.importance
+        if status == "unclear" and (
+            any(phrase in evidence_text for phrase in VAGUE_QUALITY_PHRASES)
+            or re.search(
+                r"\b(simple|easy|ease of use|user friendly|intuitive|straightforward)\b",
+                evidence_text,
+            )
+        ):
+            importance = "medium"
 
         canonical_value = item.canonical_value if status == "confirmed" else None
-        if item.kind != "decision":
+        if kind != "decision":
             canonical_value = None
         elif canonical_value is not None:
             quote_text = " ".join(record["quote"] for record in evidence).casefold()
@@ -190,23 +303,26 @@ def verify_requirements(
 
         row = {
             "identity_key": identity_key,
-            "title": item.title.strip(),
-            "description": item.description.strip(),
+            "title": title,
+            "description": description,
             "category": item.category.strip().lower() or "general",
             "status": status,
-            "kind": item.kind,
+            "kind": kind,
             "canonical_value": canonical_value,
-            "importance": item.importance
-            if item.importance in {"low", "medium", "high", "critical"}
+            "importance": importance
+            if importance in {"low", "medium", "high", "critical"}
             else "medium",
             "decision_owner": item.decision_owner
-            if item.decision_owner in {"client", "developer", "shared"}
+            if item.decision_owner in {"client", "developer", "joint", "external_stakeholder"}
             else "client",
             "evidence": evidence,
             "uncertainty_reason": semantic_note or item.uncertainty_reason,
             "origin": "ai",
             "disposition": disposition,
-            "review_state": "required" if disposition == "conflicting" else "clear",
+            "review_state": "required" if (
+                disposition == "conflicting"
+                or disposition != item.disposition and "excluded" in {disposition, item.disposition}
+            ) else "clear",
             "parent_goal_id": goal_ids.get(item.parent_goal_key) if item.parent_goal_key else None,
         }
         if item.parent_goal_key and item.parent_goal_key not in goal_ids:
@@ -243,6 +359,52 @@ def verify_requirements(
     ordered = sorted(
         accepted.values(), key=lambda r: (r["status"] != "confirmed", r["title"].casefold())
     )
+    resource_availability = re.compile(
+        r"\b(?:already have|have|own|available|existing)\s+(?:a\s+|an\s+|the\s+)?"
+        r"(?P<resources>[^.!?\n]{1,100}?)\s*[.!?]",
+        re.IGNORECASE,
+    )
+    explicit_asset_use = re.compile(
+        r"\b(?:use|display|place|incorporate|include|feature)\b.{0,80}"
+        r"\b(logo|mascot|asset|photo|image|picture|file|material)s?\b",
+        re.IGNORECASE,
+    )
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text):
+        availability = resource_availability.search(sentence)
+        if not availability or not re.search(
+            r"\b(logo|mascot|asset|photo|image|picture|file|material)\b",
+            availability.group("resources"), re.IGNORECASE,
+        ) or explicit_asset_use.search(sentence):
+            continue
+        resources = " ".join(availability.group("resources").split()).strip(" ,")
+        identity = requirement_identity(f"{resources} intended use")
+        if any(
+            identity == item["identity_key"]
+            or (
+                item["status"] in {"missing", "unclear"}
+                and re.search(r"\b(use|usage|placement|display|appear|incorporate)\b", f"{item['title']} {item['description']}", re.IGNORECASE)
+                and re.search(r"\b(logo|mascot|asset|photo|image|picture|file|material)\b", f"{item['title']} {item['description']}", re.IGNORECASE)
+            )
+            for item in ordered
+        ):
+            continue
+        ordered.append({
+            "identity_key": identity,
+            "title": f"{resources.title()} intended use",
+            "description": f"Clarify whether and where the existing {resources.casefold()} should be used.",
+            "category": "project_specific_decision",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": None,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source confirms that the resource exists but does not establish its intended use.",
+            "origin": "ai",
+            "disposition": "uncertain",
+            "review_state": "clear",
+            "parent_goal_id": None,
+        })
     return ordered, rejected
 
 
@@ -260,7 +422,7 @@ def build_questions(
     candidate_to_requirement: dict[str, str] | None = None,
     question_templates: list[dict] | None = None,
     blocker_counts: dict[str, int] | None = None,
-    limit: int = 5,
+    limit: int | None = None,
 ) -> list[dict]:
     candidate_to_requirement = candidate_to_requirement or {}
     unresolved = {
@@ -269,6 +431,7 @@ def build_questions(
         if r["status"] in {"unclear", "missing"}
         and r.get("applicability", "applicable") == "applicable"
         and r["disposition"] != "excluded"
+        and r.get("decision_owner", "client") in {"client", "joint"}
     }
     id_to_requirement = {r.get("id"): r for r in requirements if r.get("id")}
     title_to_requirement = {r["title"].casefold(): r for r in requirements}
@@ -300,12 +463,21 @@ def build_questions(
         ranked = "critical" if blocked >= 2 or importance == "critical" else (
             "high" if blocked or importance == "high" or priority == "high" else priority
         )
-        identifier = sha256(("|".join(ids) + ":" + intent).encode()).hexdigest()[:16]
+        # The underlying decision, not the current wording, owns question identity.
+        identifier = sha256("|".join(ids).encode()).hexdigest()[:16]
+        if question_type in {"single_choice", "multiple_choice"} and len(options or []) < 2:
+            # An incomplete choice set would force an answer into options the client
+            # never agreed were exhaustive. Keep the same decision as a written prompt.
+            question_type = "short_text"
+            options = []
         return {
             "id": identifier,
             "text": text.strip(),
             "why_it_matters": why.strip(),
-            "priority": ranked if ranked in {"low", "medium", "high", "critical"} else "medium",
+            "priority": (
+                "medium" if text.casefold().startswith("which task should be easiest for ")
+                else ranked if ranked in {"low", "medium", "high", "critical"} else "medium"
+            ),
             "related_requirement_ids": ids,
             "related_identity_keys": [r["identity_key"] for r in related],
             "internal_intent": intent,
@@ -318,30 +490,74 @@ def build_questions(
         related = []
         for title in item.related_titles:
             requirement_id = candidate_to_requirement.get(requirement_identity(title))
-            requirement = id_to_requirement.get(requirement_id) or title_to_requirement.get(
-                title.casefold()
-            )
+            mapped = id_to_requirement.get(requirement_id)
+            exact = title_to_requirement.get(title.casefold())
+            requirement = mapped if mapped and mapped["identity_key"] in unresolved else exact
             if requirement and requirement["identity_key"] in unresolved:
                 related.append(requirement)
-        if not related:
+        related = list({row.get("id") or row["identity_key"]: row for row in related}.values())
+        if len(related) > 1:
+            # Model outputs sometimes attach one sentence to every nearby
+            # requirement. Keep it only when its wording clearly names one
+            # decision; otherwise the per-decision fallback can produce separate
+            # questions without allowing one answer to update several decisions.
+            words = set(requirement_identity(item.text).split()) - {
+                "what", "should", "how", "who", "when", "where", "may", "can", "the", "a", "an",
+                "for", "from", "with", "this", "that", "does", "your", "their", "project",
+            }
+            scored = []
+            for requirement in related:
+                title_words = set(requirement_identity(requirement["title"]).split()) - {
+                    "what", "should", "how", "who", "when", "where", "may", "can", "the", "a", "an",
+                    "for", "from", "with", "this", "that", "does", "your", "their", "project",
+                }
+                scored.append((len(words & title_words), requirement))
+            best = max((score for score, _ in scored), default=0)
+            winners = [requirement for score, requirement in scored if score == best and score > 0]
+            related = winners if len(winners) == 1 else []
+        if len(related) != 1:
             continue
-        normalized = re.sub(r"\W+", " ", item.text.casefold()).strip()
-        if not normalized or normalized in seen:
+        if re.search(r"\brequesting .+ requirement\?$", item.text.strip(), re.IGNORECASE):
             continue
-        seen.add(normalized)
+        decision_key = related[0]["identity_key"]
+        if not item.text.strip() or decision_key in seen:
+            continue
+        seen.add(decision_key)
         priority = (
             item.priority if item.priority in {"low", "medium", "high", "critical"} else "medium"
         )
         template = templates.get(related[0]["identity_key"]) if len(related) == 1 else None
+        generic_model_wording = bool(re.match(
+            r"\s*(?:what should be included in|which features should|what features should|"
+            r"how should (?:this|the system|the application|the app) work|"
+            r"how should (?:orders?|requests?|bookings?|appointments?) be "
+            r"(?:confirmed|handled|managed|processed))\b",
+            item.text,
+            re.IGNORECASE,
+        ))
+        # A template may supply a clearer default when the model returned a
+        # generic placeholder. Otherwise preserve the model's project wording
+        # and answer format; a canonical key match alone is not permission to
+        # erase actor, resource, or workflow context. A validated template may
+        # still provide canonical choices when the model omitted them.
+        use_template = bool(template and generic_model_wording)
+        template_supplies_choices = bool(
+            template
+            and len(template.get("options", [])) >= 2
+            and len(item.options) < 2
+        )
         questions.append(make_question(
-            template["text"] if template else item.text,
-            template["why_it_matters"] if template else item.why_it_matters,
-            template["priority"] if template else priority,
+            template["text"] if use_template else item.text,
+            template["why_it_matters"] if use_template else item.why_it_matters,
+            template["priority"] if use_template else priority,
             related,
             internal_intent=(template or {}).get("internal_intent", item.internal_intent),
-            question_type=(template or {}).get("question_type", item.question_type),
-            options=(template or {}).get("options", item.options),
-            help_text=(template or {}).get("help_text", item.help_text),
+            question_type=(template.get("question_type", item.question_type)
+                           if use_template or template_supplies_choices else item.question_type),
+            options=(template.get("options", item.options)
+                     if use_template or template_supplies_choices else item.options),
+            help_text=(template.get("help_text", item.help_text)
+                       if use_template or template_supplies_choices else item.help_text),
         ))
     for requirement in requirements:
         if requirement["identity_key"] not in unresolved:
@@ -350,17 +566,36 @@ def build_questions(
             continue
         title = requirement["title"]
         template = templates.get(requirement["identity_key"], {})
+        if not template and any(
+            phrase in f"{title} {requirement.get('description', '')}".casefold()
+            for phrase in ("easy to use", "user friendly", "user-friendly", "intuitive")
+        ):
+            template = templates.get(requirement_identity("ease of use"), {})
+        semantic_decision = requirement.get("activation_reason", "").startswith(
+            "semantic_capability:"
+        )
         workflow_exception = requirement.get("activation_reason", "").startswith("workflow_failure:")
         exception_text = requirement.get("description", "")
         if exception_text.startswith("Determine what should happen if "):
             exception_question = f"What should happen if {exception_text.removeprefix('Determine what should happen if ').rstrip('.')}?"
         else:
             exception_question = f"What should happen in {title.lower()}?"
-        text = template.get(
-            "text",
-            exception_question if workflow_exception else f"What should be included in {title.lower()}?",
-        )
+        if template.get("text"):
+            text = template["text"]
+        elif semantic_decision and title.rstrip().endswith("?"):
+            text = title
+        elif workflow_exception:
+            text = exception_question
+        elif title.casefold().endswith(" intended use"):
+            text = f"Where, if anywhere, would you like the existing {title.removesuffix(' intended use').casefold()} to be used?"
+        else:
+            # A missing decision remains in the analysis and can be asked in a
+            # later batch, but a mechanically formed title is not a client-ready
+            # question.
+            continue
         why = template.get("why_it_matters") or (
+            "This keeps an available resource from becoming an assumed design requirement."
+            if title.casefold().endswith(" intended use") else
             "This is an exception in a reviewed user journey; the expected response is still undecided."
             if workflow_exception else "This decision is still unresolved in the project request."
         )
@@ -375,7 +610,25 @@ def build_questions(
             help_text=template.get("help_text", ""),
         ))
     priority_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-    return sorted(questions, key=lambda item: (priority_rank[item["priority"]], item["text"].casefold()))[:limit]
+
+    def question_rank(item: dict) -> tuple:
+        related = [id_to_requirement[value] for value in item["related_requirement_ids"]]
+        conflicts = any(row.get("disposition") == "conflicting" for row in related)
+        uncertainty = any(row.get("status") == "unclear" for row in related)
+        impact = max(((blocker_counts or {}).get(row.get("id"), 0) for row in related), default=0)
+        # At equal importance, a contextual decision with an articulated
+        # consequence precedes an empty intake slot. Commercial constraints stay
+        # eligible and can still be promoted explicitly by the developer.
+        contextual = any(row.get("kind") == "decision" and row.get("uncertainty_reason")
+                         for row in related)
+        generic = item["text"].casefold().startswith("what should be included in ")
+        consequential = bool(item.get("why_it_matters", "").strip())
+        return (not conflicts, priority_rank[item["priority"]], -impact,
+                not uncertainty, not contextual, generic, not consequential,
+                item["text"].casefold())
+
+    ranked_questions = sorted(questions, key=question_rank)
+    return ranked_questions if limit is None else ranked_questions[:max(0, limit)]
 
 
 def requirement_read(row) -> RequirementRead:

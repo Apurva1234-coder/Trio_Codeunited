@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,9 +12,12 @@ class Settings(BaseSettings):
     gemini_default_model: str = "gemini-3.5-flash-lite"
     gemini_advanced_model: str = "gemini-pro-latest"
     ai_max_input_tokens: int = 12_000
-    ai_max_output_tokens: int = 4_000
+    ai_max_output_tokens: int = 8_000
+    ai_recovery_output_tokens: int = 12_000
     ai_max_retries: int = 1
     ai_request_timeout_ms: int = 60_000
+    complexity_max_depth: int = Field(default=3, ge=1, le=8)
+    complexity_max_nodes: int = Field(default=48, ge=1, le=256)
     translation_provider: str = "disabled"
     translation_model_version: str | None = None
     translation_en_indic_model_path: str | None = None

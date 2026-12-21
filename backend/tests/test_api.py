@@ -14,7 +14,16 @@ from app.authentication import get_current_user
 from app.database import Base, get_db
 from app.engines import build_questions
 from app.main import app
-from app.models import ClarificationQuestion, Project, Requirement, TranslationCache, User
+from app.models import (
+    AnalysisRun,
+    ClarificationQuestion,
+    Project,
+    ProjectCapability,
+    QuestionnaireDraft,
+    Requirement,
+    TranslationCache,
+    User,
+)
 from app.schemas import AnalysisCandidate, QuestionnaireAnswerInput
 from app.services.public_questionnaire import _display_answer, _requirement_answer
 from app.translation.service import translate_project_texts
@@ -61,6 +70,79 @@ def test_create_and_list_projects():
         assert any(item["id"] == project["id"] for item in listed.json())
 
 
+def test_capability_review_persists_project_decisions_and_refreshes_questionnaire():
+    with TestClient(app) as client:
+        created = client.post("/api/v1/projects", json={"name": "Shared workspaces"})
+        assert created.status_code == 201
+        project_id = created.json()["id"]
+        with TestingSession() as db:
+            project = db.get(Project, project_id)
+            assert project is not None
+            parent = Requirement(
+                project_id=project_id,
+                identity_key="shared workspace request",
+                title="Teams can create shared workspaces",
+                description="Team members collaborate in a shared area.",
+                category="collaboration",
+                status="confirmed",
+                decision_owner="client",
+                evidence=[],
+                origin="client",
+                disposition="included",
+                review_state="clear",
+            )
+            db.add(parent)
+            db.flush()
+            capability = ProjectCapability(
+                project_id=project_id,
+                capability_key="project_team_workspaces_test",
+                label="Team workspaces",
+                description="Shared work areas.",
+                evidence=[],
+                requirement_ids=[parent.id],
+                decision_proposals=["Who can invite members?"],
+                provenance="ai_inferred",
+                review_state="required",
+                active=True,
+            )
+            draft = QuestionnaireDraft(project_id=project_id, project_revision=0, revision=0)
+            db.add_all([capability, draft])
+            db.commit()
+            capability_id = capability.id
+
+        reviewed = client.patch(
+            f"/api/v1/capabilities/{capability_id}",
+            json={"review_state": "approved"},
+        )
+        assert reviewed.status_code == 200, reviewed.text
+        assert any(
+            node["id"] == capability_id
+            and node["review_status"] == "approved"
+            and node["decision_proposals"] == ["Who can invite members?"]
+            for node in reviewed.json()["nodes"]
+        )
+        with TestingSession() as db:
+            decisions = db.scalars(
+                select(Requirement).where(
+                    Requirement.project_id == project_id,
+                    Requirement.identity_key.like("semantic_capability_decision_%"),
+                )
+            ).all()
+            active_questions = db.scalars(
+                select(ClarificationQuestion).where(
+                    ClarificationQuestion.draft_id == db.scalar(
+                        select(QuestionnaireDraft.id).where(QuestionnaireDraft.project_id == project_id)
+                    ),
+                    ClarificationQuestion.active.is_(True),
+                )
+            ).all()
+            assert len(decisions) == 1
+            assert decisions[0].status == "missing"
+            assert len(active_questions) == 1
+            assert active_questions[0].text == "Who can invite members?"
+            assert decisions[0].id in active_questions[0].related_requirement_ids
+
+
 def test_local_auth_bypass_reuses_existing_workspace_user(monkeypatch):
     monkeypatch.setattr(
         "app.authentication.get_settings",
@@ -91,12 +173,13 @@ def test_local_auth_bypass_is_disabled_outside_development(monkeypatch):
     assert error.value.status_code == 401
 
 
-def test_cors_preflight_allows_questionnaire_idempotency_header():
+@pytest.mark.parametrize("origin", ["http://localhost:3000", "http://127.0.0.1:3000"])
+def test_cors_preflight_allows_questionnaire_idempotency_header(origin):
     with TestClient(app) as client:
         response = client.options(
             "/api/v1/public/questionnaires/example/responses",
             headers={
-                "Origin": "http://localhost:3000",
+                "Origin": origin,
                 "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "content-type,idempotency-key",
             },
@@ -173,6 +256,23 @@ def test_specific_sounding_but_nonresponsive_payment_answer_stays_unclear():
     assert mapped["status"] == "unclear"
     assert mapped["disposition"] == "uncertain"
     assert mapped["review_state"] == "required"
+
+
+def test_unfamiliar_written_decision_answer_stays_unresolved_without_semantic_support():
+    question = ClarificationQuestion(id="approval-path", question_type="long_text", options=[])
+    requirement = Requirement(
+        id="approval-path-requirement",
+        identity_key="approval path",
+        title="Approval path",
+        status="missing",
+        kind="decision",
+    )
+    answer = QuestionnaireAnswerInput(
+        question_id=question.id, value="The team can review it on Mondays", note=""
+    )
+    mapped = _requirement_answer(requirement, question, answer, answer.value)
+    assert mapped["status"] == "unclear"
+    assert mapped["disposition"] == "uncertain"
 
 
 def test_relevant_written_payment_answer_resolves_payment_method():
@@ -262,6 +362,117 @@ def test_analysis_without_key_returns_configuration_error(monkeypatch):
         assert "GEMINI_API_KEY" in response.json()["detail"]
 
 
+def test_bakery_analysis_recovers_from_truncated_initial_response(monkeypatch):
+    from app.ai import provider
+
+    source = (
+        "I want a website for my bakery where customers can browse cakes, customize their cakes "
+        "and place orders online. Customers should also be able to book cake-making workshops. "
+        "I want an admin dashboard to manage orders and bookings. Customers should receive "
+        "notifications about their orders. The website should be mobile-friendly and easy to use."
+    )
+    budgets = []
+
+    class Models:
+        def generate_content(self, **kwargs):
+            budgets.append(kwargs["config"].max_output_tokens)
+            finish = "MAX_TOKENS" if len(budgets) == 1 else "STOP"
+            payload = {
+                "requirements": [{
+                    "title": "Cake browsing", "status": "confirmed",
+                    "evidence": [{"quote": "customers can browse cakes"}],
+                }],
+                "goals": [], "workflows": [], "questions": [],
+                "architecture_components": [], "capabilities": [], "project_type": "website",
+            }
+            return SimpleNamespace(
+                parsed=payload, candidates=[SimpleNamespace(finish_reason=finish)],
+                usage_metadata=None,
+            )
+
+    settings = provider.get_settings().model_copy(update={
+        "gemini_api_key": "test", "ai_max_retries": 1,
+        "ai_max_output_tokens": 8000, "ai_recovery_output_tokens": 12000,
+    })
+    monkeypatch.setattr(provider, "get_settings", lambda: settings)
+    monkeypatch.setattr(provider.genai, "Client", lambda **kwargs: SimpleNamespace(models=Models()))
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Bakery verification"}).json()
+        response = client.post(
+            f"/api/v1/projects/{project['id']}/analyses", json={"source_text": source}
+        )
+    assert response.status_code == 200, response.text
+    assert budgets[:2] == [8000, 12000]
+    assert len(budgets) == 3
+    assert any(r["title"] == "Cake browsing" for r in response.json()["brief"]["requirements"])
+
+
+def test_retry_discovery_preserves_initial_analysis(monkeypatch):
+    from app.ai.provider import ProviderFailure
+
+    calls = {"initial": 0, "gap": 0}
+
+    async def initial(_source):
+        calls["initial"] += 1
+        return AnalysisCandidate.model_validate({"requirements": [{
+            "title": "Cake browsing", "status": "confirmed",
+            "evidence": [{"quote": "customers can browse cakes"}],
+        }]}), "test-model", 1, 1, 1
+
+    async def gap(*_args):
+        calls["gap"] += 1
+        if calls["gap"] == 1:
+            raise ProviderFailure("Unavailable", category="unavailable")
+        return AnalysisCandidate(), "test-model", 1, 1, 1, 1
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", initial)
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", gap)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Retry discovery"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        first = client.post(base + "/analyses", json={
+            "source_text": "I want a bakery website where customers can browse cakes and place orders online."
+        })
+        assert first.status_code == 200, first.text
+        assert any(r["title"] == "Cake browsing" for r in first.json()["brief"]["requirements"])
+        retry_path = base + f"/sources/{first.json()['source_id']}/retry-discovery"
+        retried = client.post(retry_path)
+        assert retried.status_code == 200, retried.text
+        assert calls == {"initial": 1, "gap": 2}
+        assert client.post(retry_path).status_code == 409
+
+
+def test_long_request_recovery_verifies_evidence_from_later_section(monkeypatch):
+    from app.ai import provider
+
+    source = "Customers browse products in the shop.\n" * 180 + "Staff manage workshop bookings."
+    calls = []
+
+    async def extract(part):
+        calls.append(part)
+        if len(calls) == 1:
+            raise provider.ProviderFailure("Truncated", attempts=2, category="truncated")
+        quote = "Staff manage workshop bookings." if "Staff manage workshop bookings." in part else "Customers browse products in the shop."
+        return AnalysisCandidate.model_validate({"requirements": [{
+            "title": "Workshop management" if quote.startswith("Staff") else "Product browsing",
+            "status": "confirmed", "evidence": [{"quote": quote}],
+        }]}), "test-model", 1, 1, 1, 1
+
+    async def gap(*_args):
+        return AnalysisCandidate(), "test-model", 0, 0, 0, 1
+
+    monkeypatch.setattr(provider, "_extract_source", extract)
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", gap)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Long source recovery"}).json()
+        result = client.post(f"/api/v1/projects/{project['id']}/analyses", json={"source_text": source})
+    assert result.status_code == 200, result.text
+    requirements = result.json()["brief"]["requirements"]
+    workshop = next(row for row in requirements if row["title"] == "Workshop management")
+    assert workshop["evidence"][0]["quote"] == "Staff manage workshop bookings."
+    assert workshop["evidence"][0]["start_offset"] == source.index("Staff manage workshop bookings.")
+
+
 def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
     calls = 0
 
@@ -289,7 +500,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
                             "status": "confirmed",
                             "evidence": [{"quote": "pay online"}],
                         },
-                        {"title": "Launch date", "status": "missing"},
+                        {"title": "Launch date", "status": "missing", "importance": "critical"},
                     ],
                     "deliverables": [
                         {"title": "Online store", "evidence": [{"quote": "online store"}]},
@@ -320,9 +531,13 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert data["cache_hit"] is False
         assert data["brief"]["requirements"][0]["status"] == "confirmed"
         assert data["brief"]["requirements"][0]["evidence"][0]["quote"] == "pay online"
+        assert data["brief"]["discovery_coverage"]["records"]
+        assert "open_gaps" in data["brief"]["discovery_coverage"]["summary"]
         assert data["brief"]["deliverables"] == ["Online store"]
         assert any(
-            question["text"] == "Is there a date or event you need the first version ready for?"
+            "launch" in question["text"].casefold()
+            and question["internal_intent"]
+            == "Capture the requested completion date as a client constraint."
             for question in data["brief"]["open_questions"]
         )
         missing = next(
@@ -341,7 +556,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         timeline_question = next(
             question
             for question in data["brief"]["open_questions"]
-            if "date or event" in question["text"]
+            if question["related_requirement_ids"] == [launch_requirement["id"]]
         )
         question_requirement_id = timeline_question["related_requirement_ids"][0]
         assert question_requirement_id == launch_requirement["id"]
@@ -354,7 +569,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         reloaded_timeline_question = next(
             question
             for question in reloaded_brief["open_questions"]
-            if "date or event" in question["text"]
+            if question["related_requirement_ids"] == [question_requirement_id]
         )
         assert reloaded_timeline_question["related_requirement_ids"] == [question_requirement_id]
         edited_text = "# Reviewed brief\n\nThe client approved this draft."
@@ -736,7 +951,26 @@ def test_appointment_booking_capability_expands_client_decisions_and_architectur
             1,
         )
 
+    async def fake_gap(source_text, _candidate, gaps, _project_context):
+        target = next(
+            (item for item in gaps if item.get("gap_type") == "client_answer_interpretation"),
+            None,
+        )
+        if not target:
+            return AnalysisCandidate(), "test-model", 0, 0, 0, 1
+        answer_quote = "Staff publish the available hours each week."
+        assert answer_quote in source_text
+        return AnalysisCandidate.model_validate({"requirements": [{
+            "title": "Appointment availability",
+            "description": answer_quote,
+            "category": "scheduling",
+            "kind": "decision",
+            "status": "confirmed",
+            "evidence": [{"quote": answer_quote}],
+        }]}), "test-model", 0, 0, 0, 1
+
     monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_gap)
     with TestClient(app) as client:
         project = client.post("/api/v1/projects", json={"name": "Appointment site"}).json()
         analyzed = client.post(
@@ -959,9 +1193,9 @@ def test_verified_workflow_persists_with_requirement_trace_and_stable_identity(m
         original_expand = main_module.expand_capability_requirements
         original_resolve = main_module.resolve_project_architecture
 
-        def expand_spy(db, project_id):
+        def expand_spy(db, project_id, **kwargs):
             recalculation_calls["capabilities"] += 1
-            return original_expand(db, project_id)
+            return original_expand(db, project_id, **kwargs)
 
         def resolve_spy(db, project, **kwargs):
             recalculation_calls["architecture"] += 1
@@ -1671,7 +1905,7 @@ def test_client_manual_editing_answer_activates_adaptive_sticker_questions(monke
         editing_question = next(
             question
             for question in analyzed.json()["brief"]["open_questions"]
-            if question["text"] == "How should people create or customize their stickers?"
+            if question["text"] == "How should people create or customize their images or stickers?"
         )
         link = client.post(
             f"/api/v1/projects/{project['id']}/questionnaire-links",
@@ -2007,9 +2241,10 @@ def test_reanalysis_preserves_manual_state_evidence_and_cache_draft_isolation(mo
         assert payment["title"] == "Client-approved payments"
         assert len(payment["evidence"]) == 2
         launch = next(item for item in requirements if item["title"] == "Timeline")
-        assert second.json()["brief"]["open_questions"][0]["related_requirement_ids"] == [
-            launch["id"]
-        ]
+        assert any(
+            question["related_requirement_ids"] == [launch["id"]]
+            for question in second.json()["brief"]["open_questions"]
+        )
 
         from app.models import AnalysisCache
 
@@ -2119,11 +2354,14 @@ def test_analysis_provider_failure_does_not_change_existing_requirements(monkeyp
         async def failure(_source_text):
             from app.ai.provider import ProviderFailure
 
-            raise ProviderFailure("temporary failure")
+            raise ProviderFailure(
+                "provider returned 403", public_detail="Gemini access needs attention."
+            )
 
         monkeypatch.setattr("app.main.analyze_with_gemini", failure)
         failed = client.post(path, json={"source_text": "A new source says the app needs reports."})
         assert failed.status_code == 502
+        assert failed.json()["detail"] == "Gemini access needs attention."
         after = client.get(f"/api/v1/projects/{project['id']}/brief").json()["requirements"]
         assert after == before
 
@@ -2183,3 +2421,272 @@ def test_cross_source_conflict_requires_review_until_a_person_resolves_it(monkey
         ).json()
         assert resolved["review_state"] == "clear"
         assert resolved["disposition"] == "included"
+
+
+def test_equivalent_questions_for_one_decision_are_not_published_twice(monkeypatch):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({
+            "requirements": [{"title": "Invitation responsibility", "kind": "decision", "status": "missing", "decision_owner": "client"}],
+            "questions": [
+                {"text": "Who should be allowed to invite colleagues?", "related_titles": ["Invitation responsibility"]},
+                {"text": "Which people may add someone to the workspace?", "related_titles": ["Invitation responsibility"]},
+            ],
+        }), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Invitation deduplication"}).json()
+        result = client.post(f"/api/v1/projects/{project['id']}/analyses", json={"source_text": "Researchers collect shared notes and invite colleagues."})
+        assert result.status_code == 200
+        questions = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft").json()["questions"]
+        standard = [q for q in questions if "budget" in q["text"].casefold() or "ready for" in q["text"].casefold()]
+        project_questions = [q for q in questions if q not in standard]
+        assert len(project_questions) == 1
+        assert len(project_questions[0]["related_requirement_ids"]) == 1
+        assert len(standard) == 2
+
+
+def test_answered_platform_stays_resolved_after_cached_and_new_source_analysis(monkeypatch):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({"project_type": "mobile app", "requirements": [{
+            "title": "Sticker creation", "status": "confirmed", "evidence": [{"quote": "create stickers"}],
+        }]}), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Resolved platform lifecycle"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        source = "People create stickers in a mobile app."
+        assert client.post(base + "/analyses", json={"source_text": source}).status_code == 200
+        draft = client.get(base + "/questionnaire-draft").json()
+        question = next(q for q in draft["questions"] if "Android" in q["text"])
+        requirement_id = question["related_requirement_ids"][0]
+        link = client.post(base + "/questionnaire-links", json={"expires_in_days": 1})
+        assert link.status_code == 201
+        token = link.json()["url"].rstrip("/").split("/")[-1]
+        submitted = client.post(f"/api/v1/public/questionnaires/{token}/responses", headers={"Idempotency-Key": "platform-lifecycle"}, json={"answers": [{"question_id": question["id"], "value": "android"}]})
+        assert submitted.status_code == 200
+        for text in (source, "People create stickers in a mobile app. Add more editing tools."):
+            analyzed = client.post(base + "/analyses", json={"source_text": text})
+            assert analyzed.status_code == 200
+            requirement = next(r for r in analyzed.json()["brief"]["requirements"] if r["id"] == requirement_id)
+            assert requirement["status"] == "confirmed"
+            assert requirement["canonical_value"] == "android"
+            questions = client.get(base + "/questionnaire-draft").json()["questions"]
+            assert not any(requirement_id in q["related_requirement_ids"] for q in questions)
+
+
+def test_answer_refill_keeps_questionnaire_bounded_and_avoids_duplicate_rows(monkeypatch):
+    titles = [
+        "Invitation permission", "Export formats", "Cancellation policy", "Retention duration",
+        "Brand assets", "Content owner", "Approval responsibility", "Recovery behavior",
+        "Data deletion", "Import formats", "Member removal", "Search behavior",
+        "Booking capacity", "Confirmation process", "Failed operation behavior",
+    ]
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({
+            "requirements": [{"title": title, "kind": "decision", "status": "missing"} for title in titles],
+            "questions": [{"text": f"What should we establish about {title.lower()}?", "related_titles": [title]} for title in titles],
+        }), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Bounded question refill"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        result = client.post(base + "/analyses", json={"source_text": "We need to clarify several independent product decisions."})
+        assert result.status_code == 200
+        initial = client.get(base + "/questionnaire-draft").json()["questions"]
+        standard = [q for q in initial if "budget" in q["text"].casefold() or "ready for" in q["text"].casefold()]
+        project_specific = [q for q in initial if q not in standard]
+        assert len(project_specific) <= 12
+        assert project_specific
+        assert len(standard) == 2
+        with TestingSession() as db:
+            analysis = db.scalar(
+                select(AnalysisRun)
+                .where(AnalysisRun.project_id == project["id"])
+                .order_by(AnalysisRun.created_at.desc())
+            )
+            assert len(analysis.result["question_backlog"]) == len(titles) + 2
+        req_id = initial[0]["related_requirement_ids"][0]
+        backlog = next(r for r in result.json()["brief"]["requirements"] if r["title"] == "Recovery behavior")
+        promoted = client.patch(f"/api/v1/requirements/{backlog["id"]}", json={"importance": "critical"})
+        assert promoted.status_code == 200
+        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) <= 14
+        changed = client.patch(f"/api/v1/requirements/{req_id}", json={"disposition": "excluded"})
+        assert changed.status_code == 200
+        refreshed = client.get(base + "/questionnaire-draft").json()["questions"]
+        assert len(refreshed) <= 14
+        assert not any(req_id in q["related_requirement_ids"] for q in refreshed)
+        assert len({tuple(q["related_requirement_ids"]) for q in refreshed}) == len(refreshed)
+
+
+def test_question_rewording_keeps_identity_for_the_same_decision(monkeypatch):
+    async def fake_analysis(source_text):
+        wording = (
+            "Who should maintain the public catalogue?"
+            if "first" in source_text
+            else "Who will keep the public catalogue up to date?"
+        )
+        return AnalysisCandidate.model_validate({
+            "requirements": [{
+                "title": "Catalogue maintenance responsibility",
+                "status": "missing",
+                "kind": "decision",
+                "importance": "high",
+            }],
+            "questions": [{
+                "text": wording,
+                "related_titles": ["Catalogue maintenance responsibility"],
+                "internal_intent": "Who maintains the catalogue?" if "first" in source_text else "Who updates catalogue content?",
+                "question_type": "short_text",
+            }],
+        }), "test-model", 0, 0, 0
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    async def fake_gap(*_args):
+        return AnalysisCandidate(), "test-model", 0, 0, 0, 1
+
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_gap)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Question decision identity"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        first = client.post(base + "/analyses", json={"source_text": "The first note is incomplete."})
+        assert first.status_code == 200, first.text
+        first_questions = client.get(base + "/questionnaire-draft").json()["questions"]
+        first_question = next(q for q in first_questions if "catalogue" in q["text"].casefold())
+        second = client.post(base + "/analyses", json={"source_text": "A second source adds detail."})
+        assert second.status_code == 200, second.text
+        questions = client.get(base + "/questionnaire-draft").json()["questions"]
+        catalogue_question = next(q for q in questions if "catalogue" in q["text"].casefold())
+        assert catalogue_question["id"] == first_question["id"]
+        assert catalogue_question["text"] == "Who will keep the public catalogue up to date?"
+
+
+@pytest.mark.parametrize(('answer', 'expected_title', 'forbidden_title'), [
+    ('existing_materials', 'Brand asset usage', 'Identity design deliverable'),
+    ('new_identity', 'Identity design deliverable', 'Brand asset usage'),
+    ('simple_design', None, 'Brand asset usage'),
+    ('undecided', None, 'Brand asset usage'),
+])
+def test_design_direction_answers_activate_only_the_relevant_followup(monkeypatch, answer, expected_title, forbidden_title):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({'requirements': [{
+            'title': 'Brand direction', 'kind': 'decision', 'status': 'missing',
+            'description': 'Clarify whether the public website follows existing materials or needs separate identity work.',
+            'category': 'brand', 'importance': 'high',
+        }]}), 'test-model', 0, 0, 0
+
+    monkeypatch.setattr('app.main.analyze_with_gemini', fake_analysis)
+    with TestClient(app) as client:
+        project = client.post('/api/v1/projects', json={'name': 'Design direction branches'}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        analyzed = client.post(base + '/analyses', json={'source_text': 'We need a public website for our small business.'})
+        assert analyzed.status_code == 200
+        draft = client.get(base + '/questionnaire-draft').json()
+        question = next(q for q in draft['questions'] if q['question_type'] == 'single_choice')
+        req_id = question['related_requirement_ids'][0]
+        link = client.post(base + '/questionnaire-links', json={'expires_in_days': 1})
+        assert link.status_code == 201
+        token = link.json()['url'].rstrip('/').split('/')[-1]
+        submitted = client.post(f'/api/v1/public/questionnaires/{token}/responses', headers={'Idempotency-Key': 'brand-' + answer}, json={'answers': [{'question_id': question['id'], 'value': answer}]})
+        assert submitted.status_code == 200
+        brief = client.get(base + '/brief').json()
+        active = [r for r in brief['requirements'] if r['applicability'] == 'applicable']
+        assert forbidden_title not in {r['title'] for r in active}
+        if expected_title:
+            assert expected_title in {r['title'] for r in active}
+        questions = client.get(base + '/questionnaire-draft').json()['questions']
+        assert len(questions) <= 12
+        if answer == 'undecided':
+            assert next(r for r in active if r['id'] == req_id)['status'] == 'unclear'
+        else:
+            assert not any(req_id in q['related_requirement_ids'] for q in questions)
+        # Reanalysis of the original incomplete source must preserve the choice.
+        repeated = client.post(base + '/analyses', json={'source_text': 'We need a public website for our small business.'})
+        assert repeated.status_code == 200
+        resolved = next(r for r in repeated.json()['brief']['requirements'] if r['id'] == req_id)
+        assert resolved['canonical_value'] == answer
+        assert resolved['status'] == ('unclear' if answer == 'undecided' else 'confirmed')
+
+
+def test_written_client_answer_resolves_target_and_creates_contextual_followup(monkeypatch):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({"requirements": [{
+            "title": "Brand direction",
+            "description": "Clarify whether to use supplied brand assets, include identity work, or keep the design simple.",
+            "category": "design",
+            "status": "missing",
+            "kind": "decision",
+            "importance": "high",
+        }]}), "test-model", 0, 0, 0
+
+    async def fake_gap(source_text, _candidate, gaps, _project_context):
+        if not any(item.get("gap_type") == "client_answer_interpretation" for item in gaps):
+            return AnalysisCandidate(), "test-model", 0, 0, 0, 1
+        assert source_text == "We have a mascot and logo."
+        return AnalysisCandidate.model_validate({
+            "requirements": [
+                {
+                    "title": "Brand direction",
+                    "description": "Use the bakery's existing mascot and logo.",
+                    "category": "design",
+                    "status": "confirmed",
+                    "kind": "decision",
+                    "canonical_value": "existing_materials",
+                    "evidence": [{"quote": "We have a mascot and logo."}],
+                },
+                {
+                    "title": "Brand asset usage",
+                    "description": "Which supplied identity assets should appear on the website and where.",
+                    "category": "design",
+                    "status": "missing",
+                    "kind": "decision",
+                    "importance": "high",
+                    "decision_owner": "client",
+                },
+            ],
+            "questions": [{
+                "text": "Which logo and mascot files should we use, and where should each appear?",
+                "why_it_matters": "This tells the designer which supplied materials to follow on the site.",
+                "priority": "high",
+                "related_titles": ["Brand asset usage"],
+                "internal_intent": "brand_asset_usage",
+                "question_type": "long_text",
+            }],
+        }), "test-model", 0, 0, 0, 1
+
+    monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
+    monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_gap)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Written brand clarification"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        analyzed = client.post(base + "/analyses", json={"source_text": "We need a bakery website."})
+        assert analyzed.status_code == 200, analyzed.text
+        draft = client.get(base + "/questionnaire-draft").json()
+        direction_id = next(
+            item["id"] for item in analyzed.json()["brief"]["requirements"]
+            if item["title"] == "Brand direction"
+        )
+        question = next(
+            item for item in draft["questions"]
+            if direction_id in item["related_requirement_ids"]
+        )
+        link = client.post(base + "/questionnaire-links", json={"expires_in_days": 7})
+        token = link.json()["url"].rstrip("/").split("/")[-1]
+        submitted = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "written-brand-followup"},
+            json={"answers": [{"question_id": question["id"], "value": "undecided", "note": "We have a mascot and logo."}]},
+        )
+        assert submitted.status_code == 200, submitted.text
+        brief = client.get(base + "/brief").json()
+        direction = next(item for item in brief["requirements"] if item["id"] == direction_id)
+        assert direction["status"] == "confirmed"
+        assert direction["canonical_value"] == "existing_materials"
+        assert any(item["title"] == "Brand asset usage" for item in brief["requirements"])
+        next_draft = client.get(base + "/questionnaire-draft").json()
+        assert any(
+            item["text"] == "Which logo and mascot files should we use, and where should each appear?"
+            for item in next_draft["questions"]
+        )

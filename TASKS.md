@@ -23,22 +23,32 @@
 - [x] Prioritize unresolved decisions by criticality and affected components.
 - [x] Add client-friendly question templates, technical intent, canonical answer values, and validated choice definitions.
 - [x] Add developer question review, editing, ordering, removal, and persisted draft revisioning.
-- [ ] Add deterministic conditional follow-up branches for structured answers.
-- [ ] Keep public link issuance disabled until Milestone D authentication, authorization, and token controls pass.
+- [x] Add bounded deterministic conditional follow-up branches for supported structured answers.
+- [x] Implement authenticated, scoped, expiring and revocable client links.
 
 ## Milestone D — Authenticated client loop
 
-- [ ] Add authentication, memberships, project authorization, rate limits, and private data isolation.
-- [ ] Add secure hashed share tokens with expiry and revocation.
-- [ ] Add mobile-friendly client questionnaire and progress/submission states.
-- [ ] Reconcile structured and open-text answers idempotently and transactionally.
+- [x] Add authentication, memberships, project authorization, and private data isolation.
+- [ ] Add distributed rate limits for public endpoints.
+- [x] Add secure hashed share tokens with expiry and revocation.
+- [x] Add mobile-friendly client questionnaire and progress/submission states.
+- [x] Reconcile structured and open-text answers idempotently and transactionally.
 
 ## Milestone E — Readiness, approval, brief, and E2E
 
-- [ ] Recalculate affected graph, blockers, and explainable readiness after answers.
-- [ ] Generate revision-bound editable briefs with evidence and proposed architecture clearly distinguished.
-- [ ] Add explicit scope approval and stale-approval handling.
-- [ ] Add Playwright coverage for the full developer/client/developer journey and reload persistence.
+- [x] Recalculate graph, blockers, and readiness after answers.
+- [x] Generate revision-bound editable briefs with evidence and proposed architecture clearly distinguished.
+- [x] Add explicit scope approval and stale-approval handling.
+- [ ] Verify the full developer/client/developer journey and reload persistence against a running backend.
+
+## Complexity discovery
+
+- [x] Extend the active domain registry and validate shared capability references.
+- [x] Add bounded breadth-first complexity traversal with conditional branches and discovery paths.
+- [x] Validate source-linked Gemini relevance assessments within the existing supplemental call.
+- [x] Reevaluate affected complexity branches after client answers and link selected decisions to component blockers.
+- [x] Add deterministic regression tests and an offline eight-scenario comparison.
+- [ ] Run live Gemini comparisons and independent semantic review of question usefulness.
 
 ## Deferred
 

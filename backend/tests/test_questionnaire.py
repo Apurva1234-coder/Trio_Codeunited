@@ -66,7 +66,79 @@ def test_full_manual_batch_does_not_append_generated_questions():
     assert len(selected) == 5
 
 
+def test_reviewed_questions_are_not_removed_when_existing_batch_exceeds_display_limit():
+    reviewed = [
+        {
+            "text": f"Reviewed project decision {index}",
+            "internal_intent": f"decision {index}",
+            "related_requirement_ids": [f"requirement-{index}"],
+            "manually_reviewed": True,
+        }
+        for index in range(14)
+    ]
+
+    selected = select_question_batch([], reviewed, limit=12)
+
+    assert selected == reviewed
+
+
 def test_nonpositive_question_batch_limit_returns_no_questions():
     generated = [{"text": "Do not select this", "internal_intent": "x"}]
 
     assert select_question_batch(generated, limit=0) == []
+
+
+def test_refresh_preserves_contextual_wording_for_same_unresolved_decision():
+    existing = [{
+        'text': 'Who may invite a researcher into this study?',
+        'why_it_matters': 'This determines who controls access to private study notes.',
+        'internal_intent': 'Study invitation responsibility',
+        'related_requirement_ids': ['invitation'],
+        'priority': 'medium',
+        'question_type': 'short_text',
+    }]
+    regenerated = [{
+        'text': 'What should be included in invitation responsibility?',
+        'internal_intent': 'invitation responsibility',
+        'related_requirement_ids': ['invitation'],
+        'priority': 'high',
+    }]
+    selected = select_question_batch(regenerated, existing)
+    assert selected[0]['text'] == existing[0]['text']
+    assert selected[0]['internal_intent'] == existing[0]['internal_intent']
+    assert selected[0]['priority'] == 'high'
+
+
+def test_distinct_cross_requirement_question_survives_shared_decision_overlap():
+    generated = [
+        {
+            "text": "Should orders be confirmed automatically?",
+            "internal_intent": "Order confirmation method",
+            "related_requirement_ids": ["confirmation"],
+            "priority": "high",
+        },
+        {
+            "text": "Should the selected pickup date be held when the order request is submitted, or only after confirmation?",
+            "internal_intent": "Pickup date reservation timing",
+            "related_requirement_ids": ["confirmation", "pickup-date", "reservation-timing"],
+            "priority": "high",
+        },
+    ]
+
+    selected = select_question_batch(generated)
+
+    assert len(selected) == 2
+    assert "held when the order request" in selected[1]["text"]
+
+
+def test_application_deadline_leaves_both_commercial_slots_available():
+    generated = [
+        {"related_requirement_ids": [key], "related_identity_keys": [key],
+         "text": text, "internal_intent": text}
+        for key, text in [
+            ("submission deadline", "When is the application submission deadline?"),
+            ("budget", "What can you spend?"),
+            ("timeline", "When should we deliver?"),
+        ]
+    ]
+    assert select_question_batch(generated, limit=1) == generated

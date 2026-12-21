@@ -197,6 +197,17 @@ test("developer can edit and approve an evidence-backed workflow", async ({ page
 
 test("architecture graph switches between a compact overview and requirement traceability", async ({ page }) => {
   const projectId = "architecture-project";
+  let capabilityReviewed = false;
+  const graph = {
+    nodes: [
+      { id: "req-sightings", type: "requirement", label: "Record sightings", status: "confirmed", description: "Rangers record sightings.", provenance: "client_stated", source_requirement_ids: ["req-sightings"] },
+      { id: "req-sync", type: "requirement", label: "When to sync records", status: "missing", description: "Sync timing is undecided.", provenance: "rule_derived", source_requirement_ids: ["req-sync"] },
+      { id: "component-offline", type: "component", label: "Offline record capture", status: "blocked", readiness_status: "blocked", review_status: "proposed", description: "Stores field records while offline.", category: "data", provenance: "ai", source_requirement_ids: ["req-sightings"] },
+      { id: "cap-workspaces", type: "capability", label: "Workspace membership", status: "proposed", review_status: "required", description: "Owners invite and remove members.", provenance: "ai_inferred", source_requirement_ids: ["req-sightings"], decision_proposals: ["Who can invite members?"] },
+    ],
+    edges: [{ id: "edge-requirement-component", source: "req-sightings", target: "component-offline", source_type: "requirement", target_type: "component", type: "enables", blocking: false, explanation: "The request needs field recording." }],
+    blockers: [{ component_id: "component-offline", requirement_id: "req-sync", explanation: "Clarify the sync behavior.", dependency_path: ["component-offline"], questions: [{ id: "question-sync", text: "When should saved records upload?" }] }],
+  };
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { id: "local-user", email: "local@briefready.test" } }));
   await page.route("**/api/v1/projects", (route) => route.fulfill({ json: [{ id: projectId, name: "Field mapper", created_at: "2026-12-18T00:00:00Z", state_revision: 4 }] }));
   await page.route(`**/api/v1/projects/${projectId}/brief`, (route) => route.fulfill({ json: {
@@ -210,15 +221,13 @@ test("architecture graph switches between a compact overview and requirement tra
     architecture_readiness: 0, development_ready: false, confirmed_count: 1, unclear_count: 0,
     missing_count: 1, critical_blockers: [], unresolved_decisions: [], current_scope_approval: "Pending client review",
   } }));
-  await page.route(`**/api/v1/projects/${projectId}/architecture`, (route) => route.fulfill({ json: {
-    nodes: [
-      { id: "req-sightings", type: "requirement", label: "Record sightings", status: "confirmed", description: "Rangers record sightings.", provenance: "client_stated", source_requirement_ids: ["req-sightings"] },
-      { id: "req-sync", type: "requirement", label: "When to sync records", status: "missing", description: "Sync timing is undecided.", provenance: "rule_derived", source_requirement_ids: ["req-sync"] },
-      { id: "component-offline", type: "component", label: "Offline record capture", status: "blocked", readiness_status: "blocked", review_status: "proposed", description: "Stores field records while offline.", category: "data", provenance: "ai", source_requirement_ids: ["req-sightings"] },
-    ],
-    edges: [{ id: "edge-requirement-component", source: "req-sightings", target: "component-offline", source_type: "requirement", target_type: "component", type: "enables", blocking: false, explanation: "The request needs field recording." }],
-    blockers: [{ component_id: "component-offline", requirement_id: "req-sync", explanation: "Clarify the sync behavior.", dependency_path: ["component-offline"], questions: [{ id: "question-sync", text: "When should saved records upload?" }] }],
-  } }));
+  await page.route(`**/api/v1/projects/${projectId}/architecture`, (route) => route.fulfill({ json: graph }));
+  await page.route("**/api/v1/capabilities/cap-workspaces", async (route) => {
+    expect(route.request().method()).toBe("PATCH");
+    expect(route.request().postDataJSON()).toEqual({ review_state: "approved" });
+    capabilityReviewed = true;
+    await route.fulfill({ json: graph });
+  });
 
   await page.goto("/");
   await page.getByRole("button", { name: "Field mapper" }).click();
@@ -229,6 +238,12 @@ test("architecture graph switches between a compact overview and requirement tra
   await expect(page.getByText("Record sightings")).toBeVisible();
   await page.getByText("Offline record capture").click();
   await expect(page.getByText("When should saved records upload?")).toBeVisible();
+  await page.getByRole("tab", { name: "Traceability" }).click();
+  await page.getByText("Workspace membership").click();
+  await expect(page.getByText("Who can invite members?")).toBeVisible();
+  await page.getByRole("button", { name: "Approve capability" }).click();
+  await expect(page.getByText("Capability approved; its relevant decisions are now available for clarification.")).toBeVisible();
+  expect(capabilityReviewed).toBe(true);
 });
 
 test("ELK keeps branching architecture layouts distinct from 5 through 55 components", async ({ page }) => {

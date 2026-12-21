@@ -16,6 +16,16 @@ from app.schemas import AnalysisCandidate
 
 DATA_DIR = Path(__file__).parent / "data"
 
+# Commercial and project-wide context is useful when it is in scope, but adding
+# these questions to every domain turns the first client questionnaire into a
+# generic intake form. Source signals or explicit candidate decisions activate
+# them instead. Budget and delivery timing are standard project constraints and
+# are added for every project when the client has not already supplied them.
+OPTIONAL_CONTEXT_SLOT_KEYS = {
+    "scope_boundaries",
+    "acceptance_criteria",
+}
+
 
 @dataclass(frozen=True)
 class RegistryAugmentation:
@@ -24,6 +34,7 @@ class RegistryAugmentation:
     domain_keys: tuple[str, ...]
     capability_keys: tuple[str, ...]
     review_items: tuple[dict[str, str], ...]
+    domain_assessments: tuple[dict, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -46,8 +57,17 @@ def load_registries() -> LoadedRegistries:
     )
     RegistryBundle(domains=domains, capabilities=capabilities)
     component_keys = {item.key for item in components.components}
+    for node in capabilities.complexity_nodes:
+        if set(node.blocking_components) - component_keys:
+            raise ValueError(f"Complexity {node.key} refers to an unknown component.")
     capability_keys = {item.key for item in capabilities.capabilities}
     domain_keys = {item.key for item in domains.domains}
+    for domain in domains.domains:
+        if set(domain.associated_capabilities) - capability_keys:
+            raise ValueError(f"Domain {domain.key} refers to an unknown capability.")
+        node_keys = {node.key for node in capabilities.complexity_nodes}
+        if set(domain.hidden_complexity_refs) - node_keys:
+            raise ValueError(f"Domain {domain.key} refers to an unknown complexity.")
     for component in components.components:
         if set(component.trigger_domains) - domain_keys:
             raise ValueError(f"Component {component.key} refers to an unknown domain.")
@@ -105,7 +125,38 @@ def canonical_domain_key(project_type: str) -> str:
             return domain.key
         if any(normalized == _normalize(alias) for alias in domain.aliases):
             return domain.key
+    # Model labels often combine a business context with a product format,
+    # such as "bakery website" or "research mobile app". Keep the recognized
+    # format while leaving the unfamiliar business context project-specific.
+    specific_domains = [
+        domain for domain in DOMAIN_REGISTRY.domains if domain.key != DOMAIN_REGISTRY.fallback_domain
+    ]
+    specific_domains.sort(
+        key=lambda domain: max(
+            (len(_normalize(value)) for value in [domain.key, domain.label, *domain.aliases]),
+            default=0,
+        ),
+        reverse=True,
+    )
+    for domain in specific_domains:
+        phrases = [domain.key, domain.label, *domain.aliases]
+        if any(_contains_phrase(normalized, _normalize(phrase)) for phrase in phrases):
+            return domain.key
     return DOMAIN_REGISTRY.fallback_domain
+
+
+def evidence_backed_domain_key(project_type: str, source_text: str) -> str:
+    """Use a recognized product format only when the client actually named it."""
+    key = canonical_domain_key(project_type)
+    if key == DOMAIN_REGISTRY.fallback_domain:
+        return key
+    domain = next(item for item in DOMAIN_REGISTRY.domains if item.key == key)
+    signals = [domain.label, domain.key, *domain.aliases]
+    if not any(_contains_phrase(source_text, signal) for signal in signals):
+        return DOMAIN_REGISTRY.fallback_domain
+    if infer_disposition(domain.label, source_text, "included")[0] == "excluded":
+        return DOMAIN_REGISTRY.fallback_domain
+    return key
 
 
 def _recognized_domain_key(domain_name: str) -> str | None:
@@ -124,33 +175,40 @@ def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
     """Map evidence-backed, non-excluded requirements to known capabilities."""
     detected: set[str] = set()
     for requirement in requirements:
-        if (
-            requirement.get("status") != "confirmed"
-            or requirement.get("applicability", "applicable") != "applicable"
-        ):
-            continue
-        if requirement.get("disposition") in {"excluded", "uncertain", "conflicting"}:
-            continue
-        text = " ".join(
-            str(requirement.get(field, ""))
-            for field in ("title", "description", "category")
-        )
-        evidence = requirement.get("evidence", [])
-        if isinstance(evidence, list):
-            text += " " + " ".join(
-                str(item.get("quote", "")) for item in evidence if isinstance(item, dict)
-            )
-        for capability in CAPABILITY_REGISTRY.capabilities:
-            if any(_contains_phrase(text, alias) for alias in [capability.label, *capability.aliases]):
-                detected.add(capability.key)
+        detected.update(capability_keys_for_requirement(requirement))
     return detected
+
+
+def capability_keys_for_requirement(
+    requirement: dict, *, evidence_only: bool = False
+) -> set[str]:
+    """Resolve reviewed capability aliases supported by one eligible requirement."""
+    if (
+        requirement.get("status") != "confirmed"
+        or requirement.get("applicability", "applicable") != "applicable"
+        or requirement.get("disposition") in {"excluded", "uncertain", "conflicting"}
+    ):
+        return set()
+    text = "" if evidence_only else " ".join(
+        str(requirement.get(field, "")) for field in ("title", "description", "category")
+    )
+    evidence = requirement.get("evidence", [])
+    if isinstance(evidence, list):
+        text += " " + " ".join(
+            str(item.get("quote", "")) for item in evidence if isinstance(item, dict)
+        )
+    return {
+        capability.key
+        for capability in CAPABILITY_REGISTRY.capabilities
+        if any(_contains_phrase(text, alias) for alias in [capability.label, *capability.aliases])
+    }
 
 
 def _candidate_mentions_slot(candidate_item, slot) -> bool:
     # Match the semantic title, not incidental words in a description. For example,
     # "customers can book appointments" must not be mistaken for the Target users slot
     # just because the description contains the word "customers".
-    title = f"{candidate_item.title} {candidate_item.category}"
+    title = candidate_item.title
     aliases = (slot.title, slot.key.replace("_", " "), *slot.aliases)
     return any(_contains_phrase(title, alias) for alias in aliases)
 
@@ -225,7 +283,17 @@ def augment_analysis_candidate(
     the source that was not captured as a requirement becomes a review item instead of being
     incorrectly labelled missing.
     """
-    domain_key = canonical_domain_key(candidate.project_type)
+    proposed_domain_key = canonical_domain_key(candidate.project_type)
+    domain_key = evidence_backed_domain_key(candidate.project_type, source_text)
+    if domain_key == DOMAIN_REGISTRY.fallback_domain and any(
+        requirement_identity(slot.title) in (existing_requirement_details or {})
+        for domain in DOMAIN_REGISTRY.domains
+        if domain.key == proposed_domain_key
+        for slot in domain.slots
+    ):
+        # A new message may answer a platform decision without repeating the
+        # already established product format. Keep the prior format in context.
+        domain_key = proposed_domain_key
     candidate_data = candidate.model_dump(mode="json")
     domain_keys = [domain_key]
     verified_domain_candidates = []
@@ -255,18 +323,79 @@ def augment_analysis_candidate(
         if not any(
             _contains_phrase(quote, alias)
             for quote in quotes
-            for alias in (domain_definition.label, *domain_definition.aliases)
+            for alias in (domain_definition.label, *domain_definition.aliases,
+                          *domain_definition.semantic_signals)
         ):
             review_items.append({
                 "title": domain_candidate.domain_id,
                 "reason": "The evidence quote does not contain a reviewed signal for this domain; it remains a review suggestion.",
             })
             continue
+        if infer_disposition(domain_definition.label, source_text, "included")[0] in {
+            "excluded", "conflicting"
+        }:
+            review_items.append({
+                "title": domain_candidate.domain_id,
+                "reason": "The source excludes or conflicts with this domain.",
+            })
+            continue
         if candidate_domain_key not in domain_keys:
             domain_keys.append(candidate_domain_key)
         verified_domain_candidates.append(domain_candidate.model_dump(mode="json"))
+    # Explicit product signals in verified requirement evidence can recover a
+    # domain omitted by the model. Shared capabilities alone never activate it.
+    for item in candidate.requirements:
+        if item.status.value != "confirmed" or item.disposition != "included":
+            continue
+        if infer_disposition(item.title, source_text, item.disposition)[0] != "included":
+            continue
+        quotes = [e.quote.strip() for e in item.evidence
+                  if e.quote.strip() and e.quote.strip() in source_text]
+        for domain in DOMAIN_REGISTRY.domains:
+            if domain.key in domain_keys or domain.key == DOMAIN_REGISTRY.fallback_domain:
+                continue
+            if not any(_contains_phrase(quote, signal) for quote in quotes
+                       for signal in domain.semantic_signals):
+                continue
+            if infer_disposition(domain.label, source_text, "included")[0] in {
+                "excluded", "conflicting"
+            }:
+                continue
+            domain_keys.append(domain.key)
     candidate_data["domain_candidates"] = verified_domain_candidates
     ordered_domain_keys = [domain_key, *sorted(set(domain_keys) - {domain_key})]
+    domain_assessments = []
+    for proposed in candidate.domain_candidates:
+        recognized = _recognized_domain_key(proposed.domain_id)
+        quotes = [
+            item.quote.strip() for item in proposed.supporting_evidence
+            if item.quote.strip() and item.quote.strip() in source_text
+        ]
+        definition = next((d for d in DOMAIN_REGISTRY.domains if d.key == recognized), None)
+        has_signal = bool(definition and any(
+            _contains_phrase(quote, signal) for quote in quotes
+            for signal in (definition.label, *definition.aliases, *definition.semantic_signals)
+        ))
+        domain_assessments.append({
+            "domain_id": recognized or proposed.domain_id,
+            "status": "confirmed" if recognized in ordered_domain_keys and has_signal
+            else "possible" if quotes and recognized else "unsupported",
+            "evidence": quotes,
+        })
+    for key in ordered_domain_keys:
+        if key == DOMAIN_REGISTRY.fallback_domain or any(
+            item["domain_id"] == key and item["status"] == "confirmed"
+            for item in domain_assessments
+        ):
+            continue
+        domain = next(item for item in DOMAIN_REGISTRY.domains if item.key == key)
+        signals = [
+            signal for signal in domain.semantic_signals
+            if _contains_phrase(source_text, signal)
+        ]
+        domain_assessments.append({
+            "domain_id": key, "status": "confirmed", "matched_signals": signals,
+        })
     domains = [
         next(item for item in DOMAIN_REGISTRY.domains if item.key == key)
         for key in ordered_domain_keys
@@ -332,7 +461,7 @@ def augment_analysis_candidate(
             if slot.decision_value_aliases:
                 values, quotes, ambiguous_choice = _decision_value_evidence(source_text, slot)
                 disposition, uncertainty = infer_disposition(
-                    slot.title, source_text, source_item.disposition
+                    source_item.title, source_text, source_item.disposition
                 )
                 if disposition in {"excluded", "conflicting"}:
                     output_item["status"] = "confirmed" if disposition == "excluded" else "unclear"
@@ -371,6 +500,11 @@ def augment_analysis_candidate(
             title_aliases.get(_normalize(title), title)
             for title in question.get("related_titles", [])
         ]
+    for capability in candidate_data["capabilities"]:
+        capability["supporting_requirement_titles"] = [
+            title_aliases.get(_normalize(title), title)
+            for title in capability.get("supporting_requirement_titles", [])
+        ]
 
     for slot in applicable_slots:
         if not slot.decision_value_aliases:
@@ -403,6 +537,18 @@ def augment_analysis_candidate(
         ):
             continue
         if any(_candidate_mentions_slot(item, slot) for item in candidate.requirements):
+            continue
+        if slot.key in OPTIONAL_CONTEXT_SLOT_KEYS and not _source_mentions_slot(source_text, slot):
+            continue
+        if slot.key == "business_objective" and (
+            candidate.goals
+            or candidate.workflows
+            or candidate.requirements
+        ):
+            continue
+        if slot.key == "target_users" and (
+            candidate.goals or candidate.workflows or candidate.requirements
+        ):
             continue
         if slot.key == "business_objective" and candidate.objective.strip():
             objective = candidate.objective.strip()
@@ -514,4 +660,5 @@ def augment_analysis_candidate(
         domain_keys=tuple(ordered_domain_keys),
         capability_keys=tuple(sorted(capability_keys)),
         review_items=tuple(review_items),
+        domain_assessments=tuple(domain_assessments),
     )

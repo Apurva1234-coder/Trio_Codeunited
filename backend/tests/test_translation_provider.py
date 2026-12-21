@@ -74,10 +74,14 @@ def test_structured_output_validation_gets_one_bounded_retry(monkeypatch):
     class Models:
         def generate_content(self, **_kwargs):
             calls.append(1)
+            valid = {
+                "requirements": [], "goals": [], "workflows": [], "questions": [],
+                "architecture_components": [], "capabilities": [],
+            }
             candidate = (
-                {"requirements": [{"title": "Launch date", "status": "not-a-valid-status"}]}
+                {**valid, "requirements": [{"title": "Launch date", "status": "not-a-valid-status"}]}
                 if len(calls) == 1
-                else {"overview": "A useful product."}
+                else {**valid, "overview": "A useful product."}
             )
             return SimpleNamespace(
                 parsed=candidate,
@@ -104,7 +108,8 @@ def test_structured_output_validation_gets_one_bounded_retry(monkeypatch):
         return None
 
     monkeypatch.setattr(ai_provider.asyncio, "sleep", no_wait)
-    result = asyncio.run(ai_provider.analyze_with_gemini("A synthetic request"))
+    result = asyncio.run(ai_provider.analyze_with_gemini_detailed("A synthetic request"))
     assert len(calls) == 2
     assert result[0].overview == "A useful product."
     assert result[1:4] == ("test-lite", 2, 3)
+    assert result[5] == 2

@@ -10,6 +10,7 @@ from app.registries import (
     augment_analysis_candidate,
     canonical_domain_key,
     capabilities_for_requirements,
+    evidence_backed_domain_key,
 )
 from app.registries.schemas import CapabilityRegistry, ComponentRegistry, RegistryBundle
 from app.schemas import AnalysisCandidate
@@ -41,6 +42,15 @@ def test_versioned_registries_validate_all_expected_domains_and_capabilities():
         "e_commerce",
         "saas",
         "internal_tool",
+        "booking",
+        "marketplace",
+        "education",
+        "healthcare",
+        "social_networking",
+        "content_management",
+        "ai_application",
+        "financial_application",
+        "logistics",
     }
     assert "accounts" in {capability.key for capability in CAPABILITY_REGISTRY.capabilities}
 
@@ -106,11 +116,53 @@ def test_component_registry_rejects_dependency_cycles():
 def test_domain_aliases_are_normalized_and_unknown_types_fall_back_to_general():
     assert canonical_domain_key("Mobile App") == "mobile_application"
     assert canonical_domain_key("online shop") == "e_commerce"
+    assert canonical_domain_key("bakery website") == "website"
+    assert canonical_domain_key("scientific research mobile app") == "mobile_application"
     assert canonical_domain_key("a niche new product type") == "general"
 
 
+def test_model_product_format_is_ignored_unless_the_client_named_it():
+    assert evidence_backed_domain_key("website", "We need one place to track this process.") == "general"
+    assert evidence_backed_domain_key("website", "I need a website for the studio.") == "website"
+
+
+def test_prior_product_format_is_preserved_when_a_followup_only_answers_its_platform():
+    result = augment_analysis_candidate(
+        _candidate("mobile app", [{"title": "Target platform", "status": "confirmed", "evidence": [{"quote": "Android only"}]}]),
+        "The client says Android only.",
+        existing_requirement_details={"supported mobile platform": {"title": "Supported mobile platforms", "category": "platform"}},
+    )
+    assert result.domain_key == "mobile_application"
+
+
+def test_registry_requirement_renaming_updates_capability_links():
+    source = "My manager will update cake photos on the bakery website."
+    candidate = AnalysisCandidate.model_validate({
+        "project_type": "bakery website",
+        "requirements": [{
+            "title": "Content Maintenance Responsibility",
+            "status": "confirmed",
+            "evidence": [{"quote": "My manager will update cake photos"}],
+        }],
+        "capabilities": [{
+            "key": "cake_photo_management",
+            "label": "Cake photo management",
+            "description": "Staff can update cake photos.",
+            "supporting_requirement_titles": ["Content Maintenance Responsibility"],
+            "evidence": [{"quote": "My manager will update cake photos"}],
+            "origin": "explicit",
+        }],
+    })
+
+    result = augment_analysis_candidate(candidate, source)
+
+    assert result.domain_key == "website"
+    canonical_title = result.candidate.requirements[0].title
+    assert result.candidate.capabilities[0].supporting_requirement_titles == [canonical_title]
+
+
 def test_mobile_sticker_request_gets_relevant_missing_decisions_not_assumed_components():
-    source = "People can create stickers and share them on WhatsApp."
+    source = "People can create stickers in a mobile app and share them on WhatsApp."
     candidate = _candidate(
         "mobile app",
         [
@@ -135,8 +187,42 @@ def test_mobile_sticker_request_gets_relevant_missing_decisions_not_assumed_comp
     )
 
 
+def test_domain_augmentation_adds_standard_budget_and_timing_constraints():
+    source = (
+        "Build a website where neighbors can reserve places in weekend workshops. "
+        "Organizers need to see who is coming."
+    )
+    candidate = _candidate("website", [
+        _requirement("Workshop reservations", "reserve places in weekend workshops", "booking"),
+        _requirement("Attendee list", "see who is coming", "attendees"),
+    ])
+
+    result = augment_analysis_candidate(candidate, source)
+
+    titles = {item.title for item in result.candidate.requirements}
+    assert {"Budget", "Timeline"}.issubset(titles)
+    assert not titles.intersection({"Scope boundaries", "Completion expectations", "Target users"})
+    assert any("budget range" in question.text.casefold() for question in result.candidate.questions)
+    assert any("date or event" in question.text.casefold() for question in result.candidate.questions)
+
+
+def test_explicitly_identified_timeline_decision_is_preserved():
+    source = "Build a website for my bakery."
+    candidate = _candidate("website", [{
+        "title": "Timeline",
+        "description": "The requested launch date is not known yet.",
+        "category": "timeline",
+        "status": "missing",
+    }])
+
+    result = augment_analysis_candidate(candidate, source)
+
+    timeline = next(item for item in result.candidate.requirements if item.title == "Timeline")
+    assert timeline.status.value == "missing"
+
+
 def test_explicitly_excluded_capability_does_not_activate_dependent_questions():
-    source = "We do not want online payments for this store."
+    source = "We do not want online payments for this online store."
     candidate = _candidate(
         "ecommerce",
         [
@@ -252,7 +338,7 @@ def test_broad_mobile_product_category_never_confirms_supported_platforms():
 
 
 def test_platform_choice_with_or_remains_unresolved():
-    source = "The app should work on Android or iPhone."
+    source = "The mobile app should work on Android or iPhone."
     result = augment_analysis_candidate(_candidate("mobile app"), source)
     platform = next(
         item for item in result.candidate.requirements
@@ -312,3 +398,16 @@ def test_capability_aliases_normalize_without_accepting_excluded_or_missing_item
     ]
 
     assert capabilities_for_requirements(requirements) == {"accounts"}
+
+
+def test_shared_scope_category_does_not_merge_independent_exclusions_into_one_slot():
+    source = 'No forms, customer accounts, online ordering or payments.'
+    candidate = _candidate('website', [
+        _requirement('No customer accounts', 'customer accounts', 'scope', 'excluded'),
+        _requirement('No online ordering', 'online ordering', 'scope', 'excluded'),
+    ])
+    result = augment_analysis_candidate(candidate, source)
+    titles = {item.title for item in result.candidate.requirements}
+    assert 'No customer accounts' in titles
+    assert 'No online ordering' in titles
+    assert 'Scope boundaries' not in titles

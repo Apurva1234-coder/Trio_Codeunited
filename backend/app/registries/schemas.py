@@ -2,6 +2,28 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+ANALYSIS_DIMENSIONS = {
+    "purpose",
+    "actor_responsibility",
+    "trigger",
+    "preconditions",
+    "inputs",
+    "main_behavior",
+    "alternatives",
+    "exceptions",
+    "state_transitions",
+    "business_rules",
+    "data_lifecycle",
+    "permissions",
+    "integrations",
+    "operational_constraints",
+    "quality_expectations",
+    "acceptance_criteria",
+    "dependencies",
+    "completion",
+    "recovery",
+}
+
 
 class RegistryModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -60,6 +82,8 @@ class CapabilityDefinition(RegistryModel):
     proposed_components: list[str] = Field(default_factory=list)
     workflow_templates: list[str] = Field(default_factory=list)
     quality_checks: list[str] = Field(default_factory=list)
+    analysis_dimensions: list[str] = Field(default_factory=list)
+    dimension_decisions: dict[str, list[str]] = Field(default_factory=dict)
 
     @field_validator("aliases")
     @classmethod
@@ -71,10 +95,39 @@ class CapabilityDefinition(RegistryModel):
             raise ValueError("Capability aliases must be unique within a definition.")
         return cleaned
 
+    @model_validator(mode="after")
+    def validate_analysis_dimensions(self):
+        dimensions = set(self.analysis_dimensions)
+        if len(dimensions) != len(self.analysis_dimensions):
+            raise ValueError("Analysis dimensions must be unique within a capability.")
+        unknown = dimensions - ANALYSIS_DIMENSIONS
+        if unknown:
+            raise ValueError(f"Unknown analysis dimensions: {', '.join(sorted(unknown))}.")
+        if set(self.dimension_decisions) - dimensions:
+            raise ValueError("Decision mappings must refer to declared analysis dimensions.")
+        if any(not identity.strip() for values in self.dimension_decisions.values() for identity in values):
+            raise ValueError("Dimension decision identities cannot be blank.")
+        return self
+
+
+class ComplexityNode(RegistryModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    capability_key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    decision: CapabilityRequirementSlot
+    question: str = Field(min_length=5, max_length=500)
+    children: list[str] = Field(default_factory=list)
+    conditions: list[ActivationCondition] = Field(default_factory=list)
+    required_context: list[str] = Field(default_factory=list)
+    any_context_capabilities: list[str] = Field(default_factory=list)
+    dependencies: list[str] = Field(default_factory=list)
+    blocking_components: list[str] = Field(default_factory=list)
+    origin: Literal["registry"] = "registry"
+
 
 class CapabilityRegistry(RegistryModel):
     registry_version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
     capabilities: list[CapabilityDefinition]
+    complexity_nodes: list[ComplexityNode] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def unique_keys(self):
@@ -82,6 +135,33 @@ class CapabilityRegistry(RegistryModel):
         if len(keys) != len(set(keys)):
             raise ValueError("Capability keys must be unique.")
         known = set(keys)
+        nodes = {node.key: node for node in self.complexity_nodes}
+        if len(nodes) != len(self.complexity_nodes):
+            raise ValueError("Complexity node keys must be unique.")
+        for node in nodes.values():
+            if node.capability_key not in known:
+                raise ValueError(f"Unknown complexity capability: {node.capability_key}.")
+            if set(node.any_context_capabilities) - known:
+                raise ValueError(f"Unknown complexity context capability: {node.key}.")
+            for child in (*node.children, *node.dependencies):
+                if child not in nodes:
+                    raise ValueError(f"Unknown complexity reference: {child}.")
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def visit(key: str) -> None:
+            if key in visiting:
+                raise ValueError("Complexity references contain a cycle.")
+            if key in visited:
+                return
+            visiting.add(key)
+            for child in (*nodes[key].children, *nodes[key].dependencies):
+                visit(child)
+            visiting.remove(key)
+            visited.add(key)
+
+        for key in nodes:
+            visit(key)
         slots_by_identity: dict[str, CapabilityRequirementSlot] = {}
         for capability in self.capabilities:
             for related in (*capability.related_capabilities, *capability.incompatible_capabilities):
@@ -132,6 +212,14 @@ class DomainDefinition(RegistryModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     label: str = Field(min_length=2, max_length=120)
     aliases: list[str] = Field(default_factory=list)
+    description: str = Field(default="", max_length=800)
+    semantic_signals: list[str] = Field(default_factory=list)
+    associated_capabilities: list[str] = Field(default_factory=list)
+    common_requirements: list[str] = Field(default_factory=list)
+    common_workflows: list[str] = Field(default_factory=list)
+    common_decisions: list[str] = Field(default_factory=list)
+    hidden_complexity_refs: list[str] = Field(default_factory=list)
+    applicability_conditions: list[str] = Field(default_factory=list)
     slots: list[RequirementSlot]
 
     @model_validator(mode="after")
