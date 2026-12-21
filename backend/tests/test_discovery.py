@@ -2066,3 +2066,68 @@ def test_supplemental_review_withdraws_unsupported_claim_and_unifies_missing_dec
     result = merge_supplemental_candidate(initial, review, source)
     assert {item.title for item in result.requirements} == {"Existing card index", "Approve requests"}
     assert result.questions[0].related_titles == ["Approve requests"]
+
+
+def test_breadth_plan_visits_shared_unfamiliar_proposals_once_and_keeps_unclear_roots():
+    from app.services.discovery import breadth_exploration_plan
+    source = "Track resonance measurements. Make calibration easy. Do not include accounts."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Resonance measurements", "status": "confirmed", "evidence": [{"quote": "Track resonance measurements."}]},
+            {"title": "Calibration", "status": "unclear", "evidence": [{"quote": "Make calibration easy."}]},
+            {"title": "Accounts", "status": "confirmed", "disposition": "excluded", "evidence": [{"quote": "Do not include accounts."}]},
+            {"title": "Measurement format", "kind": "decision", "status": "confirmed", "evidence": [{"quote": "Track resonance measurements."}]},
+        ],
+        "capabilities": [{"key": "resonance", "label": "Resonance capture", "description": "Capture instrument readings.",
+            "supporting_requirement_titles": ["Resonance measurements", "Calibration"],
+            "unresolved_decisions": ["Calibration limits", "Measurement format", "Accounts"]}],
+    })
+    before = candidate.model_dump()
+    plan = breadth_exploration_plan(candidate, source)
+    assert [n["label"] for n in plan["layers"][0]][:2] == ["Resonance measurements", "Calibration"]
+    assert len(plan["layers"][1]) == 1
+    assert len(plan["layers"][1][0]["parent_ids"]) == 2
+    assert [n["label"] for n in plan["layers"][2]] == ["Calibration limits"]
+    assert candidate.model_dump() == before
+    assert "breadth_first_exploration" in next(t for t in candidate_gap_targets(candidate, source)
+                                             if t["target_id"] == "project_context:breadth")
+
+
+def test_breadth_plan_bounds_independent_roots_before_proposals():
+    from app.services.discovery import breadth_exploration_plan
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{"title": f"Activity {i}", "status": "unclear", "evidence": [{"quote": "Requested work"}]} for i in range(55)],
+    })
+    plan = breadth_exploration_plan(candidate, "Requested work")
+    assert plan["visited_count"] == 48
+    assert plan["truncated"]
+    assert len(plan["layers"][0]) == 48
+    assert plan["layers"][1:] == [[], []]
+
+
+def test_breadth_plan_explores_all_proposals_before_shared_decisions_and_skips_owned_branches():
+    from app.services.discovery import breadth_exploration_plan
+    source = "Track measurements."
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Measurements", "status": "confirmed", "evidence": [{"quote": source}]},
+            {"title": "Storage choice", "kind": "decision", "status": "missing", "decision_owner": "developer"},
+            {"title": "Reviewed format", "kind": "decision", "status": "confirmed", "evidence": [{"quote": source}]},
+        ],
+        "capabilities": [
+            {"key": f"capture_{i}", "label": f"Capture {i}", "description": "Capture measurements.",
+             "supporting_requirement_titles": ["Measurements"],
+             "unresolved_decisions": ["Review responsibility", "Storage choice", "Reviewed format"]}
+            for i in range(3)
+        ],
+    })
+    plan = breadth_exploration_plan(candidate, source)
+    assert len(plan["layers"][1]) == 3
+    assert len(plan["layers"][2]) == 1
+    assert len(plan["layers"][2][0]["parent_ids"]) == 3
+    candidate.capabilities.extend([
+        item.model_copy(update={"key": f"extra_{i}"}) for i, item in enumerate(candidate.capabilities * 20)
+    ])
+    bounded = breadth_exploration_plan(candidate, source)
+    assert bounded["visited_count"] == 48
+    assert bounded["layers"][2] == []

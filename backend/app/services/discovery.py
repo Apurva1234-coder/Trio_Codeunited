@@ -1,6 +1,7 @@
 """Deterministic, bounded expansion of capability-specific decisions."""
 
 import re
+from collections import deque
 import unicodedata
 from dataclasses import dataclass
 from hashlib import sha256
@@ -156,6 +157,109 @@ def reconcile_project_capability_decisions(db: Session, project_id: str) -> tupl
             row.review_state = "required"
         changed.add(row.id)
     return tuple(sorted(changed))
+
+
+def breadth_exploration_plan(candidate: AnalysisCandidate, source_text: str | None) -> dict:
+    """Build a temporary investigation plan from source anchors and proposal links."""
+    nodes: dict[str, dict] = {}
+    edges: dict[str, list[str]] = {}
+    roots = []
+
+    def add(key: str, level: int, label: str, **details) -> str:
+        nodes.setdefault(key, {"id": key, "level": level, "label": label, **details})
+        return key
+
+    def connect(parent: str, child: str) -> None:
+        children = edges.setdefault(parent, [])
+        if child not in children:
+            children.append(child)
+
+    def quotes(item) -> list[str]:
+        return [e.quote.strip() for e in item.evidence
+                if e.quote.strip() and source_text is not None and e.quote.strip() in source_text
+                and infer_disposition(e.quote, source_text, "included")[0] not in {"excluded", "conflicting"}]
+
+    def applicable(item) -> bool:
+        return item.disposition not in {"excluded", "conflicting"} and (
+            source_text is None or infer_disposition(item.title, source_text, item.disposition)[0]
+            not in {"excluded", "conflicting"}
+        )
+
+    for item in candidate.requirements:
+        if item.status.value not in {"confirmed", "unclear"} or not applicable(item) or not quotes(item):
+            continue
+        key = add("requirement:" + requirement_identity(item.title), 1, item.title,
+                  status=item.status.value, kind=item.kind, evidence=quotes(item))
+        if key not in roots:
+            roots.append(key)
+    root_by_title = {requirement_identity(nodes[key]["label"]): key for key in roots}
+    proposals = [
+        ("capability", item.key, item.label, item.supporting_requirement_titles,
+         item.related_user_activities, item.unresolved_decisions, quotes(item))
+        for item in candidate.capabilities
+    ] + [
+        ("workflow", item.key, item.goal, item.related_requirement_titles,
+         item.steps, [], quotes(item))
+        for item in candidate.workflows
+    ]
+    proposal_titles: dict[str, list[str]] = {}
+    for kind, key, label, titles, activities, leads, evidence in proposals:
+        parents = [root_by_title[identity] for title in titles
+                   if (identity := requirement_identity(title)) in root_by_title]
+        if not parents:
+            continue
+        node = add(kind + ":" + key, 2, label, state="proposal",
+                   activities=activities, evidence=evidence)
+        proposal_titles[node] = titles
+        for parent in parents:
+            connect(parent, node)
+        for title in leads:
+            identity = requirement_identity(title)
+            decision = next((r for r in candidate.requirements
+                             if requirement_identity(r.title) == identity), None)
+            if decision and (decision.status.value == "confirmed" or not applicable(decision)
+                             or decision.decision_owner not in {"client", "joint"}):
+                continue
+            lead = add("decision:" + identity, 3, title, state="investigation_lead")
+            connect(node, lead)
+
+    for decision in candidate.requirements:
+        if (decision.kind != "decision" or decision.status.value not in {"missing", "unclear"}
+                or not applicable(decision) or decision.decision_owner not in {"client", "joint"}):
+            continue
+        identity = requirement_identity(decision.title)
+        parents = [node for node, titles in proposal_titles.items()
+                   if any(requirement_identity(title) == identity for title in titles)]
+        for question in candidate.questions:
+            if any(requirement_identity(t) == identity for t in question.related_titles):
+                parents.extend(root_by_title[requirement_identity(t)] for t in question.related_titles
+                               if requirement_identity(t) in root_by_title
+                               and requirement_identity(t) != identity)
+        for parent in dict.fromkeys(parents):
+            lead = add("decision:" + identity, 3, decision.title,
+                       state="unresolved_decision", uncertainty=decision.uncertainty_reason)
+            connect(parent, lead)
+
+    visited = set()
+    layers = [[], [], []]
+    for level in range(1, 4):
+        frontier = roots if level == 1 else [
+            child for parent in nodes if parent in visited for child in edges.get(parent, [])
+            if nodes[child]["level"] == level
+        ]
+        queue = deque(dict.fromkeys(frontier))
+        while queue and len(visited) < 48:
+            key = queue.popleft()
+            if key in visited:
+                continue
+            visited.add(key)
+            layers[level - 1].append(nodes[key])
+    for layer in layers:
+        for node in layer:
+            node["parent_ids"] = [parent for parent, children in edges.items()
+                                  if parent in visited and node["id"] in children]
+    return {"max_levels": 3, "max_nodes": 48, "visited_count": len(visited),
+            "truncated": len(nodes) > len(visited), "layers": layers}
 
 
 def candidate_gap_targets(
@@ -414,7 +518,8 @@ def candidate_gap_targets(
         ][:8]
     # Share the investigation across targets so a busy registry cannot crowd
     # out independent requirements or create a separate request per feature.
-    if supported_titles or responsibility_excerpts:
+    exploration = breadth_exploration_plan(candidate, source_text)
+    if supported_titles or responsibility_excerpts or exploration["visited_count"]:
         targets[("project_context", "breadth")] = {
             "target_id": "project_context:breadth",
             "capability_key": None,
@@ -424,6 +529,7 @@ def candidate_gap_targets(
             "supporting_requirement_titles": supported_titles,
         }
         first = targets[("project_context", "breadth")]
+        first["breadth_first_exploration"] = exploration
         first["requirement_investigation"] = {
             "examine_each": supported_titles,
             "responsibility_source_excerpts": responsibility_excerpts,

@@ -1,0 +1,791 @@
+{
+  "client_portfolio_website": {
+    "max_levels": 3,
+    "max_nodes": 48,
+    "visited_count": 6,
+    "truncated": false,
+    "layers": [
+      [
+        {
+          "id": "requirement:home about portfolio and contact page",
+          "level": 1,
+          "label": "Home, About, Portfolio and Contact pages",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "I want separate Home, About, Portfolio and Contact pages."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:client provided content and asset",
+          "level": 1,
+          "label": "Client-provided content and assets",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "I will provide all the photographs, written content and logo."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:contact via whatsapp",
+          "level": 1,
+          "label": "Contact via WhatsApp",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Visitors should contact me through WhatsApp."
+          ],
+          "parent_ids": []
+        }
+      ],
+      [
+        {
+          "id": "capability:content_sharing",
+          "level": 2,
+          "label": "Content sharing",
+          "state": "proposal",
+          "activities": [
+            "Browse portfolio projects",
+            "View about and home information"
+          ],
+          "evidence": [
+            "I am an interior designer and need a website to showcase my completed projects.",
+            "I will provide all the photographs, written content and logo."
+          ],
+          "parent_ids": [
+            "requirement:home about portfolio and contact page",
+            "requirement:client provided content and asset"
+          ]
+        },
+        {
+          "id": "workflow:contact_designer_workflow",
+          "level": 2,
+          "label": "Contact the interior designer",
+          "state": "proposal",
+          "activities": [
+            "Visitor navigates to the Contact page",
+            "Visitor clicks the WhatsApp contact option",
+            "Visitor initiates a chat via WhatsApp"
+          ],
+          "evidence": [
+            "Visitors should contact me through WhatsApp."
+          ],
+          "parent_ids": [
+            "requirement:contact via whatsapp"
+          ]
+        }
+      ],
+      [
+        {
+          "id": "decision:brand direction",
+          "level": 3,
+          "label": "Brand direction",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:content_sharing"
+          ]
+        }
+      ]
+    ]
+  },
+  "client_rehearsal_studio": {
+    "max_levels": 3,
+    "max_nodes": 48,
+    "visited_count": 9,
+    "truncated": false,
+    "layers": [
+      [
+        {
+          "id": "requirement:room booking",
+          "level": 1,
+          "label": "Room booking",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Musicians should be able to book a room for a particular time."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:room specification",
+          "level": 1,
+          "label": "Room specifications",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Each room has different equipment and hourly rates."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:extended time handling",
+          "level": 1,
+          "label": "Extended time handling",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Sometimes bands need extra time"
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:last minute cancellation",
+          "level": 1,
+          "label": "Last minute cancellations",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "and sometimes bookings get cancelled at the last minute."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:digital reservation management",
+          "level": 1,
+          "label": "Digital reservation management",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "My receptionist currently manages everything on paper."
+          ],
+          "parent_ids": []
+        }
+      ],
+      [
+        {
+          "id": "capability:appointment_booking",
+          "level": 2,
+          "label": "Appointment booking",
+          "state": "proposal",
+          "activities": [
+            "Select room",
+            "Choose time slot",
+            "Book room"
+          ],
+          "evidence": [
+            "Musicians should be able to book a room for a particular time."
+          ],
+          "parent_ids": [
+            "requirement:room booking"
+          ]
+        },
+        {
+          "id": "workflow:musician_books_room",
+          "level": 2,
+          "label": "Book a rehearsal room for a specific time slot",
+          "state": "proposal",
+          "activities": [
+            "Musician selects a room with desired equipment and rate",
+            "Musician chooses a specific time slot",
+            "Booking is recorded"
+          ],
+          "evidence": [
+            "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates."
+          ],
+          "parent_ids": [
+            "requirement:room booking",
+            "requirement:room specification"
+          ]
+        }
+      ],
+      [
+        {
+          "id": "decision:cancellation policy and fee structure",
+          "level": 3,
+          "label": "Cancellation policy and fee structure",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:appointment_booking"
+          ]
+        },
+        {
+          "id": "decision:booking extension workflow",
+          "level": 3,
+          "label": "Booking extension workflow",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:appointment_booking"
+          ]
+        }
+      ]
+    ]
+  },
+  "client_equipment_lending": {
+    "max_levels": 3,
+    "max_nodes": 48,
+    "visited_count": 10,
+    "truncated": false,
+    "layers": [
+      [
+        {
+          "id": "requirement:student equipment request capability",
+          "level": 1,
+          "label": "Student equipment request capability",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Our college department lends cameras, tripods and microphones to students. Students request equipment"
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:faculty approval requirement",
+          "level": 1,
+          "label": "Faculty approval requirement",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "a faculty member approves the request before collection."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:existing spreadsheet import or migration",
+          "level": 1,
+          "label": "Existing spreadsheet import or migration",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "We already have a spreadsheet containing all our equipment."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:damage and late return tracking",
+          "level": 1,
+          "label": "Damage and late return tracking",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Equipment sometimes returns damaged or late."
+          ],
+          "parent_ids": []
+        }
+      ],
+      [
+        {
+          "id": "capability:equipment_catalog",
+          "level": 2,
+          "label": "Equipment Catalog",
+          "state": "proposal",
+          "activities": [
+            "Browse equipment",
+            "Import spreadsheet data"
+          ],
+          "evidence": [],
+          "parent_ids": [
+            "requirement:student equipment request capability",
+            "requirement:existing spreadsheet import or migration"
+          ]
+        },
+        {
+          "id": "capability:lending_requests_and_approvals",
+          "level": 2,
+          "label": "Lending Requests and Approvals",
+          "state": "proposal",
+          "activities": [
+            "Submit request",
+            "Approve request"
+          ],
+          "evidence": [
+            "Students request equipment, and a faculty member approves the request before collection."
+          ],
+          "parent_ids": [
+            "requirement:student equipment request capability",
+            "requirement:faculty approval requirement"
+          ]
+        },
+        {
+          "id": "workflow:request_and_collect_equipment",
+          "level": 2,
+          "label": "Request college equipment and collect it after faculty approval",
+          "state": "proposal",
+          "activities": [
+            "Student submits an equipment request",
+            "Faculty member reviews and approves the request",
+            "Student collects the equipment"
+          ],
+          "evidence": [
+            "Students request equipment, and a faculty member approves the request before collection."
+          ],
+          "parent_ids": [
+            "requirement:student equipment request capability",
+            "requirement:faculty approval requirement"
+          ]
+        },
+        {
+          "id": "capability:return_condition_tracking",
+          "level": 2,
+          "label": "Return Condition Tracking",
+          "state": "proposal",
+          "activities": [
+            "Record return status",
+            "Flag damaged or late items"
+          ],
+          "evidence": [
+            "Equipment sometimes returns damaged or late."
+          ],
+          "parent_ids": [
+            "requirement:damage and late return tracking"
+          ]
+        }
+      ],
+      [
+        {
+          "id": "decision:software interface selection",
+          "level": 3,
+          "label": "Software interface selection",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:lending_requests_and_approvals"
+          ]
+        },
+        {
+          "id": "decision:damage and late return handling proces",
+          "level": 3,
+          "label": "Damage and late return handling process",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:return_condition_tracking"
+          ]
+        }
+      ]
+    ]
+  },
+  "client_editorial_platform": {
+    "max_levels": 3,
+    "max_nodes": 48,
+    "visited_count": 11,
+    "truncated": false,
+    "layers": [
+      [
+        {
+          "id": "requirement:article submission",
+          "level": 1,
+          "label": "Article submission",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Writers submit articles"
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:editor change suggestion",
+          "level": 1,
+          "label": "Editor change suggestions",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "editors suggest changes"
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:writer revision capability",
+          "level": 1,
+          "label": "Writer revision capability",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Writers should be able to revise their articles."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:chief editor approval",
+          "level": 1,
+          "label": "Chief editor approval",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "the chief editor approves articles before publication."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:version history tracking",
+          "level": 1,
+          "label": "Version history tracking",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "We need to keep track of older versions."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:external publication target",
+          "level": 1,
+          "label": "External publication target",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Publication itself happens on a separate website."
+          ],
+          "parent_ids": []
+        }
+      ],
+      [
+        {
+          "id": "capability:article_submission",
+          "level": 2,
+          "label": "Article Submission",
+          "state": "proposal",
+          "activities": [
+            "Submit article"
+          ],
+          "evidence": [
+            "Writers submit articles"
+          ],
+          "parent_ids": [
+            "requirement:article submission"
+          ]
+        },
+        {
+          "id": "workflow:article_submission_and_approval",
+          "level": 2,
+          "label": "Submit, review, revise, and approve an article for publication",
+          "state": "proposal",
+          "activities": [
+            "Writer submits articles",
+            "Editors suggest changes",
+            "Writers revise their articles",
+            "Chief editor approves articles before publication"
+          ],
+          "evidence": [
+            "Writers submit articles, editors suggest changes, and the chief editor approves articles before publication. Writers should be able to revise their articles."
+          ],
+          "parent_ids": [
+            "requirement:article submission",
+            "requirement:editor change suggestion",
+            "requirement:writer revision capability",
+            "requirement:chief editor approval"
+          ]
+        },
+        {
+          "id": "capability:editorial_review",
+          "level": 2,
+          "label": "Editorial Review and Revision",
+          "state": "proposal",
+          "activities": [
+            "Suggest changes",
+            "Revise article"
+          ],
+          "evidence": [],
+          "parent_ids": [
+            "requirement:editor change suggestion",
+            "requirement:writer revision capability"
+          ]
+        },
+        {
+          "id": "capability:article_approval",
+          "level": 2,
+          "label": "Article Approval",
+          "state": "proposal",
+          "activities": [
+            "Approve article"
+          ],
+          "evidence": [
+            "the chief editor approves articles before publication."
+          ],
+          "parent_ids": [
+            "requirement:chief editor approval"
+          ]
+        },
+        {
+          "id": "capability:version_tracking",
+          "level": 2,
+          "label": "Version History Tracking",
+          "state": "proposal",
+          "activities": [
+            "View past versions"
+          ],
+          "evidence": [
+            "We need to keep track of older versions."
+          ],
+          "parent_ids": [
+            "requirement:version history tracking"
+          ]
+        }
+      ],
+      []
+    ]
+  },
+  "client_smart_irrigation": {
+    "max_levels": 3,
+    "max_nodes": 48,
+    "visited_count": 12,
+    "truncated": false,
+    "layers": [
+      [
+        {
+          "id": "requirement:automatic soil moisture monitoring",
+          "level": 1,
+          "label": "Automatic soil moisture monitoring",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "monitors soil moisture in my greenhouse"
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:automatic irrigation trigger",
+          "level": 1,
+          "label": "Automatic irrigation trigger",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "automatically starts irrigation when the soil becomes too dry."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:manual pump switch",
+          "level": 1,
+          "label": "Manual pump switch",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "I also want to switch the pump on manually."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:offline resilience for unreliable internet",
+          "level": 1,
+          "label": "Offline resilience for unreliable internet",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Internet connectivity is unreliable."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:plant specific watering requirement",
+          "level": 1,
+          "label": "Plant-specific watering requirements",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Different plants need different amounts of water."
+          ],
+          "parent_ids": []
+        }
+      ],
+      [
+        {
+          "id": "capability:soil_moisture_monitoring",
+          "level": 2,
+          "label": "Soil moisture monitoring",
+          "state": "proposal",
+          "activities": [
+            "Monitor soil dryness"
+          ],
+          "evidence": [
+            "monitors soil moisture in my greenhouse"
+          ],
+          "parent_ids": [
+            "requirement:automatic soil moisture monitoring"
+          ]
+        },
+        {
+          "id": "workflow:automatic_irrigation_trigger",
+          "level": 2,
+          "label": "Trigger automated watering when soil moisture drops below required levels",
+          "state": "proposal",
+          "activities": [
+            "Sensor continuously monitors soil moisture",
+            "System evaluates moisture against the specific plant requirement",
+            "System automatically starts irrigation pump if soil is too dry"
+          ],
+          "evidence": [
+            "monitors soil moisture in my greenhouse and automatically starts irrigation when the soil becomes too dry.",
+            "Different plants need different amounts of water."
+          ],
+          "parent_ids": [
+            "requirement:automatic soil moisture monitoring",
+            "requirement:plant specific watering requirement"
+          ]
+        },
+        {
+          "id": "capability:automated_irrigation",
+          "level": 2,
+          "label": "Automated irrigation control",
+          "state": "proposal",
+          "activities": [
+            "Automatic watering"
+          ],
+          "evidence": [
+            "automatically starts irrigation when the soil becomes too dry.",
+            "Different plants need different amounts of water."
+          ],
+          "parent_ids": [
+            "requirement:automatic irrigation trigger",
+            "requirement:plant specific watering requirement"
+          ]
+        },
+        {
+          "id": "capability:manual_pump_control",
+          "level": 2,
+          "label": "Manual pump control",
+          "state": "proposal",
+          "activities": [
+            "Switch pump on manually"
+          ],
+          "evidence": [
+            "I also want to switch the pump on manually."
+          ],
+          "parent_ids": [
+            "requirement:manual pump switch"
+          ]
+        },
+        {
+          "id": "workflow:manual_pump_activation",
+          "level": 2,
+          "label": "Manually switch on the water pump",
+          "state": "proposal",
+          "activities": [
+            "Operator initiates manual pump activation",
+            "System overrides automatic schedule and starts the pump"
+          ],
+          "evidence": [
+            "I also want to switch the pump on manually."
+          ],
+          "parent_ids": [
+            "requirement:manual pump switch"
+          ]
+        }
+      ],
+      [
+        {
+          "id": "decision:local controller autonomy",
+          "level": 3,
+          "label": "Local controller autonomy",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:soil_moisture_monitoring",
+            "capability:automated_irrigation"
+          ]
+        },
+        {
+          "id": "decision:manual override mechanism",
+          "level": 3,
+          "label": "Manual override mechanism",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:manual_pump_control"
+          ]
+        }
+      ]
+    ]
+  },
+  "client_seed_library": {
+    "max_levels": 3,
+    "max_nodes": 48,
+    "visited_count": 7,
+    "truncated": false,
+    "layers": [
+      [
+        {
+          "id": "requirement:seed taking and donation tracking",
+          "level": 1,
+          "label": "Seed taking and donation tracking",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "We run a community seed library where members take seeds to grow plants and can donate seeds back after harvesting."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:rare seed quantity restriction",
+          "level": 1,
+          "label": "Rare seed quantity restriction",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Some seeds are rare, so we want to limit how many people can take."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:volunteer collection management responsibility",
+          "level": 1,
+          "label": "Volunteer collection management responsibility",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "Volunteers manage the collection."
+          ],
+          "parent_ids": []
+        },
+        {
+          "id": "requirement:non commercial operation",
+          "level": 1,
+          "label": "Non-commercial operation",
+          "status": "confirmed",
+          "kind": "requirement",
+          "evidence": [
+            "This is a community initiative, and we don't sell seeds."
+          ],
+          "parent_ids": []
+        }
+      ],
+      [
+        {
+          "id": "capability:inventory_management",
+          "level": 2,
+          "label": "Inventory Management",
+          "state": "proposal",
+          "activities": [
+            "Taking seeds",
+            "Donating seeds",
+            "Managing collection"
+          ],
+          "evidence": [
+            "We run a community seed library where members take seeds to grow plants and can donate seeds back after harvesting. Some seeds are rare, so we want to limit how many people can take. Volunteers manage the collection."
+          ],
+          "parent_ids": [
+            "requirement:seed taking and donation tracking",
+            "requirement:rare seed quantity restriction",
+            "requirement:volunteer collection management responsibility"
+          ]
+        },
+        {
+          "id": "workflow:member_take_and_donate_seeds",
+          "level": 2,
+          "label": "Take seeds to grow plants and return harvested seeds back to the library",
+          "state": "proposal",
+          "activities": [
+            "Member selects seeds to take for growing plants",
+            "Member checks out seeds subject to rare item limits",
+            "Member harvests plants and donates seeds back to the library"
+          ],
+          "evidence": [
+            "We run a community seed library where members take seeds to grow plants and can donate seeds back after harvesting. Some seeds are rare, so we want to limit how many people can take."
+          ],
+          "parent_ids": [
+            "requirement:seed taking and donation tracking",
+            "requirement:rare seed quantity restriction"
+          ]
+        }
+      ],
+      [
+        {
+          "id": "decision:rare seed limit threshold",
+          "level": 3,
+          "label": "Rare seed limit threshold",
+          "state": "investigation_lead",
+          "parent_ids": [
+            "capability:inventory_management"
+          ]
+        }
+      ]
+    ]
+  }
+}
