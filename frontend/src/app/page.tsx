@@ -57,6 +57,8 @@ import {
   type QuestionnaireResponse,
 } from "@/lib/api";
 
+import { MediaInput, type Attachment, prepare, selected, References } from "@/components/MediaInput";
+
 const ArchitectureGraph = dynamic(() => import("@/components/ArchitectureGraph"), { ssr: false });
 
 type Tab = "brief" | "requirements" | "workflows" | "architecture" | "questions" | "source";
@@ -72,6 +74,10 @@ export default function Home() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectName, setProjectName] = useState("");
   const [sourceText, setSourceText] = useState("");
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const pending = files.some(item => !item.parts);
+  const excerpts = selected(files);
+  const length = [sourceText, ...excerpts.map(item => item.text)].filter(Boolean).join("\n\n").trim().length;
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [originalSource, setOriginalSource] = useState("");
@@ -101,6 +107,7 @@ export default function Home() {
     setActiveProject(null);
     setProjectName("");
     setSourceText("");
+    setFiles([]);
     setOriginalSource("");
     setProjectSources([]);
     setArchitecture(null);
@@ -181,7 +188,12 @@ export default function Home() {
         setActiveProject(project);
         setProjects((current) => [project, ...current]);
       }
-      const result = await analyzeProject(project.id, sourceText);
+      if (pending) {
+        await prepare(project.id, files, setFiles);
+        return;
+      }
+      const result = await analyzeProject(project.id, sourceText, excerpts);
+      setFiles([]);
       setActiveProject(result.project);
       setBrief(result.brief);
       setBriefEdits(result.brief.edited_text ?? null);
@@ -203,6 +215,8 @@ export default function Home() {
   }
 
   async function openProject(project: Project) {
+    setFiles([]);
+    setSourceText("");
     setError("");
     setNotice("");
     setBusy(true);
@@ -497,13 +511,13 @@ export default function Home() {
           <button className="icon-button mobile-close" aria-label="Close navigation" onClick={() => setMobileNav(false)}><X size={18} /></button>
         </div>
         <div className="workspace-label">WORKSPACE</div>
-        <button className={`nav-item ${!brief ? "nav-active" : ""}`} onClick={startNewProject}>
+        <button disabled={busy} className={`nav-item ${!brief ? "nav-active" : ""}`} onClick={startNewProject}>
           <Plus size={16} /><span>New project brief</span>
         </button>
         <div className="project-heading"><span>RECENT PROJECTS</span><span className="project-count">{projects.length}</span></div>
         <div className="project-list">
           {projects.map((project) => (
-            <button key={project.id} className={`project-link ${activeProject?.id === project.id ? "project-link-active" : ""}`} onClick={() => openProject(project)}>
+            <button disabled={busy} key={project.id} className={`project-link ${activeProject?.id === project.id ? "project-link-active" : ""}`} onClick={() => openProject(project)}>
               <FolderKanban size={15} /><span>{project.name}</span>
             </button>
           ))}
@@ -534,17 +548,18 @@ export default function Home() {
               </section>
             <div className="composer-layout">
               <div className="composer-main">
-                <div className="intake-heading"><div><div className="section-kicker">PROJECT INTAKE</div><h2>Create a project brief</h2><p>Add the original client request to start your analysis.</p></div><button className="sample-button" type="button" onClick={() => { setProjectName("Northstar Storefront"); setSourceText("I need an online store for my handmade ceramics. Customers should be able to browse products and pay online. I will provide product photos. We want to launch before the spring market, but I am not sure how many pages we need yet."); }}><FileText size={14} /> Use sample</button></div>
+                <div className="intake-heading"><div><div className="section-kicker">PROJECT INTAKE</div><h2>{activeProject ? "Add project information" : "Create a project brief"}</h2><p>Add the original client request to start your analysis.</p></div><button disabled={!!activeProject || busy} className="sample-button" type="button" onClick={() => { setProjectName("Northstar Storefront"); setSourceText("I need an online store for my handmade ceramics. Customers should be able to browse products and pay online. I will provide product photos. We want to launch before the spring market, but I am not sure how many pages we need yet."); }}><FileText size={14} /> Use sample</button></div>
 
                 <form className="intake-card" onSubmit={handleAnalyze}>
                   <div className="field-heading"><label htmlFor="project-name">Project name</label><span>Required</span></div>
-                  <input id="project-name" className="text-input" value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Northstar storefront" minLength={2} maxLength={160} required />
+                  <input id="project-name" readOnly={!!activeProject || busy} className="text-input" value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Northstar storefront" minLength={2} maxLength={160} required />
                   <div className="field-heading source-label"><label htmlFor="source-text">Client request</label><span>Paste a message, email, or project note</span></div>
-                  <textarea id="source-text" value={sourceText} onChange={(e) => setSourceText(e.target.value)} placeholder={'“I need a modern online store for my handmade ceramics. I want people to browse products and pay online. I’m hoping to launch before the spring market. I’ll provide product photos, but I’m not sure how many pages we need yet.”'} minLength={20} maxLength={30000} required />
-                  <div className="input-foot"><span>{sourceText.length.toLocaleString()} / 30,000 characters</span><span><ShieldCheck size={13} /> Original wording is preserved</span></div>
+                  <textarea id="source-text" value={sourceText} onChange={(e) => setSourceText(e.target.value)} placeholder={'“I need a modern online store for my handmade ceramics. I want people to browse products and pay online. I’m hoping to launch before the spring market. I’ll provide product photos, but I’m not sure how many pages we need yet.”'} minLength={files.length ? undefined : 20} maxLength={30000} required={!files.length} readOnly={busy} />
+                  <MediaInput files={files} change={setFiles} busy={busy} />
+                  <div className="input-foot"><span>{length.toLocaleString()} / 30,000 characters</span><span><ShieldCheck size={13} /> Original wording is preserved</span></div>
                   {error && <div className="alert alert-error" role="alert"><X size={15} />{error}</div>}
                   {notice && <div className="alert alert-success" role="status"><Check size={15} />{notice}</div>}
-                  <div className="submit-row"><span className="submit-hint"><BadgeCheck size={15} /> Evidence is checked before it becomes a requirement.</span><button className="primary-button" type="submit" disabled={busy || sourceText.trim().length < 20 || projectName.trim().length < 2}>{busy ? <><LoaderCircle size={16} className="spin" /> Analyzing</> : <>Analyze request <ArrowRight size={16} /></>}</button></div>
+                  <div className="submit-row"><span className="submit-hint"><BadgeCheck size={15} /> Evidence is checked before it becomes a requirement.</span><button className="primary-button" type="submit" disabled={busy || (!pending && length < 20) || projectName.trim().length < 2}>{busy ? <><LoaderCircle size={16} className="spin" /> {pending ? "Processing" : "Analyzing"}</> : <>{pending ? "Extract and review" : "Analyze request"} <ArrowRight size={16} /></>}</button></div>
                 </form>
                 {apiOnline === false && <div className="backend-hint"><span className="pulse-dot" /><div><strong>Connect your local API</strong><p>Start the FastAPI service on port 8000, then add a Gemini API key to the project’s <code>.env</code>.</p></div></div>}
               </div>
@@ -602,7 +617,8 @@ export default function Home() {
               {tab === "workflows" && <div className="question-panel"><div className="panel-heading"><div><h2>User workflows</h2><p>Review the client journeys inferred from source material. Approve only the steps that match the intended experience.</p></div></div><div className="question-list">{brief.workflows.map((workflow) => <WorkflowCard key={workflow.id} workflow={workflow} goals={brief.goals} onSave={saveWorkflow} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) setOriginalSource(source.original_text); setSourceRange([start, end]); setTab("source"); }} />)}{!brief.workflows.length && <div className="empty-state"><GitBranch size={22} /><strong>No user workflows identified</strong><span>Workflow journeys will appear here when the request describes how people use the product.</span></div>}</div></div>}
               {tab === "architecture" && <div className="architecture-panel"><div className="panel-heading"><div><h2>Proposed project architecture</h2><p>Logical components are derived from verified requirements. Select a node to inspect its links and unresolved blockers.</p></div></div>{architecture ? <ArchitectureGraph graph={architecture} onReview={reviewComponent} onReviewCapability={reviewCapability} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
               {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review the current open questions before sharing the next client link.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><label className="filter-select"><span>Client language</span><select aria-label="Initial client questionnaire language" value={questionnaireLanguage} onChange={(event) => setQuestionnaireLanguage(event.target.value as QuestionnaireLanguage)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}>Create client link</button></div></div>{clientLink && <div className="share-result share-banner"><span>Share this secure link with your client</span><input aria-label="Client questionnaire link" readOnly value={clientLink} onFocus={(event) => event.currentTarget.select()} /><button onClick={() => copy(clientLink, "Client questionnaire link")}>Copy link</button><button onClick={revokeClientLink}>Revoke</button></div>}{questionnaireResponses[0] && <QuestionHistory response={questionnaireResponses[0]} openQuestions={brief.open_questions} />}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>No questions are currently queued for the client.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
-              {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Original client request</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />PASTED TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
+              {tab === "source" && <div className="source-review"><div className="panel-heading"><div><h2>Reviewed source</h2><p>Preserved as submitted. Evidence excerpts link back to this source.</p></div><button className="secondary-button" onClick={() => copy(originalSource, "Original request")}><Clipboard size={14} />Copy source</button></div><References project={activeProject?.id} source={projectSources.find(item => item.original_text === originalSource)} range={sourceRange} /><div className="source-document"><div className="source-document-top"><span><span className="source-type-dot" />SOURCE TEXT</span><span>{originalSource.length.toLocaleString()} characters · preserved</span></div><pre>{sourceRange ? <><span>{originalSource.slice(0, sourceRange[0])}</span><mark className="source-highlight">{originalSource.slice(sourceRange[0], sourceRange[1])}</mark><span>{originalSource.slice(sourceRange[1])}</span></> : originalSource}</pre></div></div>}
+              {tab === "source" && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setBrief(null); setSourceText(""); setNotice(""); setError(""); }}>Add information to this project</button>}
               <div className="result-footnote"><ShieldCheck size={14} /><span>BriefReady can organize evidence, but the freelancer makes the final scope decisions.</span><span className="footnote-spacer" /><span>Analysis is saved to this project</span></div>
             </div>
           )}

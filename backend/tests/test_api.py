@@ -58,6 +58,140 @@ app.dependency_overrides[get_db] = override_get_db
 app.dependency_overrides[get_current_user] = lambda: TEST_USER
 
 
+def test_invalid_file_status_and_size_limit(tmp_path, monkeypatch):
+    from app import uploads
+
+    monkeypatch.setattr(uploads.get_settings(), "upload_root", str(tmp_path))
+    monkeypatch.setattr(uploads, "LIMIT", 12)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Invalid media"}).json()
+        base = "/api/v1/projects/" + project["id"] + "/uploads"
+        url = base + "?filename=test.png"
+        assert client.post(url, content=bytes(13)).status_code == 413
+        assert not list(tmp_path.rglob("original"))
+        job = client.post(url, content=b"fake")
+        assert job.status_code == 202
+        status = client.get(base + "/" + job.json()["id"]).json()
+        assert status["status"] == "failed" and status["error"]
+
+
+def test_media_roundtrip(tmp_path, monkeypatch):
+    from app import uploads
+
+    monkeypatch.setattr(uploads.get_settings(), "upload_root", str(tmp_path))
+    monkeypatch.setattr(uploads, "extract", lambda *_args: [
+        {"kind": "ocr", "text": "Pay onl1ne", "page": 3},
+        {"kind": "interpretation", "text": "Checkout flow", "page": 3},
+    ])
+    calls = []
+
+    async def analyze(text):
+        calls.append(text)
+        candidate = AnalysisCandidate.model_validate({
+            "project_type": "ecommerce", "overview": "Shop", "objective": "Sell goods",
+            "requirements": [{"title": "Online payments", "status": "confirmed",
+                              "evidence": [{"quote": "Pay online"}]}],
+            "deliverables": [], "questions": [],
+        })
+        return candidate, "mock", 10, 5, 1
+
+    monkeypatch.setattr(main_module, "analyze_with_gemini", analyze)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Media store"}).json()
+        base = "/api/v1/projects/" + project["id"]
+        url = base + "/uploads?filename="
+        assert client.post(url + "file.exe", content=b"x").status_code == 415
+        assert client.post(url + "file.pdf", content=b"").status_code == 422
+        identifiers = [client.post(url + name, content=b"pdf").json()["id"]
+                       for name in ("first.pdf", "second.pdf")]
+        path = base + "/uploads/" + identifiers[0]
+        assert client.get(path + "/original").content == b"pdf"
+        assert client.get(path).json()["status"] == "ready"
+        other = client.post("/api/v1/projects", json={"name": "Other store"}).json()
+        assert client.get(path.replace(project["id"], other["id"])).status_code == 404
+        body = {"source_text": "An online shop", "excerpts": [
+            {"upload_id": identifier, "index": 0, "text": "Pay online"}
+            for identifier in identifiers
+        ]}
+        response = client.post(base + "/analyses", json=body)
+        assert response.status_code == 200, response.text
+        assert calls == ["An online shop\n\nPay online"]
+        source = client.get(base + "/sources").json()[0]
+        assert len(source["media_refs"]) == 2
+        for ref in source["media_refs"]:
+            assert ref["page"] == 3 and ref["edited"]
+            assert source["original_text"][ref["start"]:ref["end"]] == "Pay online"
+        body["excerpts"][0]["index"] = 1
+        assert client.post(base + "/analyses", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("mime", [None, "application/octet-stream", "audio/ogg", "audio/mpeg"])
+def test_add_recording_to_project(tmp_path, monkeypatch, mime):
+    from test_recordings import recording
+
+    from app import uploads
+    from app.services import media
+
+    monkeypatch.setattr(uploads.get_settings(), "upload_root", str(tmp_path))
+    monkeypatch.setattr(media.provider, "extract_media", lambda *_args: media.Transcript(
+        segments=[{"start": 0.1, "end": 0.8, "text": "Support online payment", "uncertain": True}]
+    ))
+    calls = []
+
+    async def analyze(text):
+        calls.append(text)
+        title = "Online payments" if "payments" in text else "Online store"
+        return AnalysisCandidate.model_validate({
+            "project_type": "ecommerce", "overview": "Shop", "objective": "Sell goods",
+            "requirements": [{"title": title, "status": "confirmed", "evidence": [{"quote": text}]}],
+            "deliverables": [], "questions": [],
+        }), "mock", 10, 5, 1
+
+    monkeypatch.setattr(main_module, "analyze_with_gemini", analyze)
+    with TestClient(app) as client:
+        policy = client.get("/api/v1/upload-policy").json()
+        assert set(policy["extensions"]) == uploads.FORMATS
+        assert policy["max_bytes"] == uploads.LIMIT
+        project = client.post("/api/v1/projects", json={"name": "Voice notes"}).json()
+        base = "/api/v1/projects/" + project["id"]
+        analysis = base + "/analyses"
+        first = "We need an online store."
+        assert client.post(analysis, json={"source_text": first}).status_code == 200
+        data = recording("ogg", "libopus")
+        headers = {"content-type": mime} if mime else {}
+        excerpts = []
+        for name in ("WhatsApp Ptt - Copy.ogg", "Telegram.opus"):
+            response = client.post(base + "/uploads", params={"filename": name},
+                                   content=data, headers=headers)
+            identifier = response.json()["id"]
+            path = base + "/uploads/" + identifier
+            status = client.get(path).json()
+            assert status["status"] == "ready" and status["codec"] == "opus"
+            assert bool(status.get("mime_mismatch")) == (mime == "audio/mpeg")
+            assert status["parts"][0]["text"] == "Support online payment"
+            assert client.get(path + "/original").content == data
+            assert client.get(path + "/preview").content.startswith(b"RIFF")
+            other = client.post("/api/v1/projects", json={"name": "Other"}).json()
+            assert client.get(path.replace(project["id"], other["id"]) + "/preview").status_code == 404
+            excerpts.append({"upload_id": identifier, "index": 0, "text": "Support online payments"})
+        body = {"source_text": "", "excerpts": excerpts}
+        assert client.post(analysis, json=body).status_code == 422
+        for excerpt in excerpts:
+            excerpt["verified"] = True
+        result = client.post(analysis, json=body)
+        assert result.status_code == 200
+        assert calls == [first, "Support online payments"]
+        sources = client.get(base + "/sources").json()
+        assert len(sources) == 2
+        refs = sources[-1]["media_refs"]
+        assert len(refs) == 2
+        assert all(ref["edited"] and ref["start_s"] == 0.1 and ref["end_s"] == 0.8 for ref in refs)
+        assert any(evidence["source_id"] == sources[-1]["id"]
+                   for item in result.json()["brief"]["requirements"] for evidence in item["evidence"])
+        for endpoint in ("brief", "architecture", "readiness"):
+            assert client.get(base + "/" + endpoint).status_code == 200
+
+
 def test_create_and_list_projects():
     with TestClient(app) as client:
         created = client.post("/api/v1/projects", json={"name": "Ceramics shop"})

@@ -124,6 +124,7 @@ class ProjectChange(Base):
 
 class Source(Base):
     __tablename__ = "sources"
+    media_refs: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     project_id: Mapped[str] = mapped_column(

@@ -405,6 +405,7 @@ class ProjectChangeRead(BaseModel):
 
 
 class SourceRead(BaseModel):
+    media_refs: list[dict] | None = None
     id: str
     source_type: str
     original_text: str
@@ -412,14 +413,22 @@ class SourceRead(BaseModel):
     created_at: datetime
 
 
+class ReviewedExcerpt(BaseModel):
+    verified: bool = False
+    upload_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    index: int = Field(ge=0)
+    text: str = Field(min_length=1, max_length=30000)
+
+
 class AnalysisRequest(BaseModel):
-    source_text: str = Field(min_length=20, max_length=30000)
+    excerpts: list[ReviewedExcerpt] = Field(default_factory=list, max_length=500)
+    source_text: str = Field(max_length=30000)
     source_type: str = "text"
 
     @field_validator("source_text")
     @classmethod
-    def require_non_whitespace_source(cls, value: str) -> str:
-        if len(value.strip()) < 20:
+    def require_non_whitespace_source(cls, value: str, info) -> str:
+        if not info.data.get("excerpts") and len(value.strip()) < 20:
             raise ValueError(
                 "The client request must contain at least 20 non-whitespace characters."
             )

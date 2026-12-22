@@ -2,9 +2,26 @@
 
 **From scattered conversations to development-ready clarity.** BriefReady turns an informal client request into source-backed requirements, prioritized clarification questions, and an editable brief.
 
-## Current milestone
+## Multimodal project intake
 
-The first vertical slice is being built around pasted text:
+Run `uv sync --dev` and `uv run alembic upgrade head` from `backend` before
+starting the API. Use the existing Gemini key. PyAV wheels provide FFmpeg libraries.
+Keep `UPLOAD_ROOT` (default `backend/var/uploads` when running from backend)
+on a private persistent volume outside the web root. Back it up with the database.
+
+Name a project, optionally paste text, drop files, then choose **Extract and review**.
+Check the OCR and speech against the original. Edit any errors or clear unwanted
+excerpts. **Analyze request** submits the reviewed text to the existing V4 workflow.
+For an existing project open **Source** and choose **Add information to this project**.
+Evidence links show the associated page or approximate time and original download.
+Visual interpretations are review notes only. Confirm inferred details with the client
+before adding them as source text. A file with only visual notes needs additional text.
+
+See [media processing and limits](docs/MULTIMODAL.md) before handling client files.
+
+## Text workflow
+
+Pasted text still follows the original workflow:
 
 1. Create a project and preserve the original client text.
 2. Ask Gemini for structured candidate requirements and questions.

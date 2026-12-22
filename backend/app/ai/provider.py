@@ -349,6 +349,25 @@ async def _generate_candidate(
     )
 
 
+def extract_media(payload: bytes, mime: str, instruction: str, schema):
+    settings = get_settings()
+    if not settings.gemini_api_key:
+        raise ProviderNotConfigured("Set GEMINI_API_KEY to process media.")
+    with genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=settings.ai_request_timeout_ms),
+    ) as client:
+        result = client.models.generate_content(
+            model=settings.gemini_default_model,
+            contents=[instruction, types.Part.from_bytes(data=payload, mime_type=mime)],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json", response_schema=schema,
+                max_output_tokens=settings.ai_max_output_tokens,
+            ),
+        )
+        return schema.model_validate_json(result.text)
+
+
 async def analyze_with_gemini_detailed(
     source_text: str,
 ) -> tuple[AnalysisCandidate, str, int, int, int, int]:

@@ -8,6 +8,7 @@ export default defineConfig({
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
+    channel: process.env.PLAYWRIGHT_CHANNEL,
   },
   webServer: {
     command: "pnpm dev --hostname 127.0.0.1 --port 3000",

@@ -148,6 +148,8 @@ from app.services.workflows import (
 from app.translation.languages import normalize_language_code
 from app.translation.provider import TranslationError, configured_provider
 from app.translation.service import translate_project_texts
+from app.uploads import FORMATS, LIMIT, normalize_input
+from app.uploads import router as upload_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("briefready")
@@ -182,6 +184,7 @@ def _enforce_translation_request_limit(request: Request, operation: str) -> None
                 _translation_request_attempts.pop(item_key, None)
 
 app = FastAPI(title="BriefReady API", version="0.2.0")
+app.include_router(upload_router)
 allowed_origins = {settings.frontend_url.rstrip("/")}
 if settings.app_env.casefold() == "development":
     allowed_origins.update({"http://localhost:3000", "http://127.0.0.1:3000"})
@@ -685,6 +688,12 @@ def _load_live_approval_link(db: Session, token: str):
             "The project scope changed after this link was created. Ask the project owner for an updated brief.",
         )
     return link, project, draft
+
+
+@app.get("/api/v1/upload-policy")
+def upload_policy():
+    return {"extensions": sorted(FORMATS), "max_bytes": LIMIT,
+            "max_seconds": settings.recording_max_seconds}
 
 
 @app.get("/api/v1/health")
@@ -2009,7 +2018,7 @@ async def analyze_project(
     if not project:
         raise HTTPException(404, "Project not found.")
 
-    source_text = body.source_text
+    source_text, references = normalize_input(project_id, body)
     digest = sha256(source_text.encode("utf-8")).hexdigest()
     source = db.scalar(
         select(Source).where(Source.project_id == project_id, Source.content_hash == digest)
@@ -2017,7 +2026,8 @@ async def analyze_project(
     if source is None:
         source = Source(
             project_id=project_id,
-            source_type=body.source_type,
+            source_type="multimodal" if references else body.source_type,
+            media_refs=references or None,
             original_text=source_text,
             content_hash=digest,
         )
@@ -2029,11 +2039,14 @@ async def analyze_project(
             origin="developer",
             operation_type="source_added",
             affected_ids=[source.id],
-            summary="Added a text source to the project.",
+            summary="Added a reviewed media source." if references else "Added a text source to the project.",
         )
         db.commit()
         db.refresh(source)
     else:
+        if references:
+            previous = source.media_refs or []
+            source.media_refs = previous + [item for item in references if item not in previous]
         db.commit()
 
     cache_key = make_cache_key(

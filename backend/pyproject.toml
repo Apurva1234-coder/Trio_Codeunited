@@ -14,6 +14,9 @@ dependencies = [
   "httpx>=0.28,<1",
   "pwdlib[argon2]>=0.2,<1",
   "email-validator>=2,<3",
+  "av>=15,<19",
+  "pillow>=11.3,<14",
+  "pypdf>=6,<8",
 ]
 
 [dependency-groups]

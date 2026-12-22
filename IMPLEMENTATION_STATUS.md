@@ -1,5 +1,22 @@
 # Implementation status
 
+## Recording compatibility
+
+- Expanded media intake to 34 tested recording extensions. PyAV detects audio-only
+  containers, validates decoding before transcription and generates a first-minute
+  WAV preview. No application database change or new provider is required.
+- Added recording tests with real codecs, mocked Gemini, corrections and repeat
+  analysis on the same project. See [the format matrix](docs/MULTIMODAL.md).
+- Live speech quality, device-specific exports and PostgreSQL remain separate checks.
+
+## Multimodal intake
+
+- Added mixed-file review, project-scoped original storage, page and time references,
+  Gemini media extraction and reuse of the existing analyses endpoint.
+- Automated media checks use local codecs with mocked Gemini. Live accuracy,
+  production worker recovery and hosted storage remain unverified.
+- See [usage and limitations](docs/MULTIMODAL.md).
+
 ## Question counts after client submissions
 
 - The Questions badge counts the current open draft. Submitted answers can resolve decisions and reduce that count.

@@ -10,7 +10,11 @@ export type ProjectChange = {
   summary: string;
   created_at: string;
 };
-export type Source = { id: string; source_type: string; original_text: string; content_hash: string; created_at: string };
+export type MediaLocation = { kind: string; page?: number; start_s?: number; end_s?: number; speaker?: string; uncertain?: boolean; clip_start_s?: number };
+export type MediaRef = MediaLocation & { upload_id: string; filename: string; start: number; end: number; edited: boolean };
+export type Source = { id: string; source_type: string; original_text: string; content_hash: string; created_at: string; media_refs?: MediaRef[] | null };
+export type Excerpt = { upload_id: string; index: number; text: string; verified?: boolean };
+export type Upload = { id: string; status: string; error?: string; preview?: boolean; media_type?: string; mime_mismatch?: boolean; codec?: string; parts?: (MediaLocation & { text: string; verified?: boolean })[] };
 export type Evidence = { source_id: string; quote: string; start_offset: number; end_offset: number; verified: boolean };
 export type Requirement = {
   id: string;
@@ -146,10 +150,42 @@ export function createProject(name: string) {
   return request<Project>("/api/v1/projects", { method: "POST", body: JSON.stringify({ name }) });
 }
 
-export function analyzeProject(projectId: string, sourceText: string) {
+export function uploadPath(project: string) {
+  return `/api/v1/projects/${project}/uploads`;
+}
+
+export function uploadPolicy() {
+  return request<{extensions: string[]; max_bytes: number; max_seconds: number}>("/api/v1/upload-policy");
+}
+
+export function previewUrl(project: string, id: string) {
+  return API + uploadPath(project) + "/" + id + "/preview";
+}
+
+export function originalUrl(project: string, id: string) {
+  return API + uploadPath(project) + "/" + id + "/original";
+}
+
+export function uploadStatus(project: string, id: string) {
+  return request<Upload>(uploadPath(project) + "/" + id);
+}
+
+export function sendFile(project: string, file: File, progress: (message: string) => void) {
+  return new Promise<Upload>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", API + uploadPath(project) + "?filename=" + encodeURIComponent(file.name));
+    xhr.responseType = "json";
+    xhr.upload.onprogress = event => progress("Uploading " + Math.round(100 * event.loaded / file.size) + "%");
+    xhr.onerror = () => reject(new Error("Upload connection failed."));
+    xhr.onload = () => xhr.status === 202 ? resolve(xhr.response) : reject(new Error(responseError(xhr.response?.detail, xhr.status)));
+    xhr.send(file);
+  });
+}
+
+export function analyzeProject(projectId: string, sourceText: string, excerpts: Excerpt[] = []) {
   return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief }>(
     `/api/v1/projects/${projectId}/analyses`,
-    { method: "POST", body: JSON.stringify({ source_text: sourceText, source_type: "text" }) },
+    { method: "POST", body: JSON.stringify({ source_text: sourceText, source_type: "text", ...(excerpts.length ? { excerpts } : {}) }) },
   );
 }
 
