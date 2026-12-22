@@ -1,0 +1,1036 @@
+{
+  "run_at_utc": "2026-12-20T20:28:31.292522+00:00",
+  "dataset": "docs/evaluation/editorial_handoff_cases.json",
+  "held_out": false,
+  "harness_version": "0.17.0",
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 5,
+    "initial_analysis_provider_requests": 3,
+    "supplemental_provider_requests": 2,
+    "evaluation_case_failures": 1,
+    "mean_latency_ms": 7188,
+    "input_tokens": 4479,
+    "output_tokens": 2659,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 3,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "oral_history_release",
+      "category": "freelance oral history",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7188,
+      "input_tokens": 4479,
+      "output_tokens": 2659,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Collect edited interview transcript corrections from narrators before further processing.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "excerpt release control",
+              "title": "Excerpt release control",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "After the narrator signs off, the archivist may release an excerpt.",
+                  "start_offset": 66,
+                  "end_offset": 133,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "full transcript publication prohibition",
+              "title": "Full transcript publication prohibition",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "A full transcript must never be published.",
+                  "start_offset": 134,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "transcript correction workflow",
+              "title": "Transcript correction workflow",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "narrator sign off verification method",
+              "title": "Narrator sign-off verification method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "transcript delivery and return channel",
+              "title": "Transcript delivery and return channel",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "staff member narrator archivist review interview transcript obtain narrator sign off and safely release excerpt without publishing full transcript",
+              "actor": "Staff member, narrator, archivist",
+              "goal": "Review interview transcripts, obtain narrator sign-off, and safely release excerpts without publishing full transcripts.",
+              "trigger": "Transcript draft is ready for narrator review",
+              "preconditions": [
+                "Edited interview transcript exists"
+              ],
+              "required_information": [
+                "Transcript content",
+                "Narrator corrections",
+                "Sign-off status"
+              ],
+              "steps": [
+                "Send edited interview transcripts to narrators for corrections",
+                "Narrator reviews and provides corrections or signs off",
+                "Archivist decides whether to release an excerpt after sign-off"
+              ],
+              "expected_outcome": "An excerpt is safely released only after narrator sign-off, while full transcripts remain unpublished.",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Full transcript is accidentally published",
+                "Archivist attempts to release material before narrator sign-off"
+              ],
+              "business_rules": [
+                "After the narrator signs off, the archivist may release an excerpt",
+                "A full transcript must never be published"
+              ],
+              "state_transitions": [
+                "Draft transcript -> Sent to narrator -> Signed off -> Excerpt released"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "No full transcript is ever published"
+              ],
+              "related_requirement_ids": [
+                "2b097708-f0ec-456f-91bf-bf2b2c8ac478",
+                "457ba312-3114-4482-8d3b-fae3be15cf8e",
+                "7d670d05-5330-4353-9bf0-196604f6a76b"
+              ],
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "I send edited interview transcripts to narrators for corrections. After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                  "start_offset": 0,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "dea2beb5-fca1-4ac2-99f4-0b33b302651c",
+              "key": "custom_capability_project_transcript_review_and_correction",
+              "label": "Transcript Review and Correction",
+              "description": "Distribute edited interview transcripts to narrators and collect their requested corrections.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "2b097708-f0ec-456f-91bf-bf2b2c8ac478"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "9cf1f7eb-0d01-44b8-9162-b944473ce699",
+              "key": "custom_capability_project_controlled_excerpt_release",
+              "label": "Controlled Excerpt Release",
+              "description": "Enable archivist release of transcript excerpts only after narrator sign-off while preventing full transcript publication.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                  "start_offset": 66,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "457ba312-3114-4482-8d3b-fae3be15cf8e"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "3665c236-4f95-46a8-83e9-36a3740660ea",
+              "key": "project_controlled_excerpt_release",
+              "label": "Controlled Excerpt Release",
+              "description": "Enable archivist release of transcript excerpts only after narrator sign-off while preventing full transcript publication.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "457ba312-3114-4482-8d3b-fae3be15cf8e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                  "start_offset": 66,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "0db3f070-d17f-4503-94d7-47552b27bf2a",
+              "key": "project_transcript_review_and_correction",
+              "label": "Transcript Review and Correction",
+              "description": "Distribute edited interview transcripts to narrators and collect their requested corrections.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "2b097708-f0ec-456f-91bf-bf2b2c8ac478"
+              ],
+              "evidence": [
+                {
+                  "source_id": "4f249ca2-0ef6-41db-bcac-a20d4abf0793",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_controlled_excerpt_release",
+            "custom_capability_project_transcript_review_and_correction"
+          ],
+          "final_question_coverage_proxy": 1.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "How is narrator sign-off formally recorded or verified before an excerpt can be released?",
+              "priority": "high",
+              "internal_intent": "Establish the authorization gate between narrator sign-off and archivist release.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "narrator sign off verification method"
+              ]
+            },
+            {
+              "text": "How do you currently send transcripts to narrators and receive their corrections?",
+              "priority": "medium",
+              "internal_intent": "Clarify the transmission mechanism for transcript reviews.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "transcript delivery and return channel"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 54.5,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [],
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "goal_coverage_proxy": null,
+          "persisted_goals": [
+            {
+              "description": "Collect edited interview transcript corrections from narrators before further processing.",
+              "status": "confirmed",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "excerpt release control",
+              "title": "Excerpt release control",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "After the narrator signs off, the archivist may release an excerpt.",
+                  "start_offset": 66,
+                  "end_offset": 133,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "full transcript publication prohibition",
+              "title": "Full transcript publication prohibition",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "A full transcript must never be published.",
+                  "start_offset": 134,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "transcript correction workflow",
+              "title": "Transcript correction workflow",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "identity": "narrator sign off verification method",
+              "title": "Narrator sign-off verification method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear",
+              "evidence": []
+            },
+            {
+              "identity": "transcript delivery and return channel",
+              "title": "Transcript delivery and return channel",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "evidence": []
+            }
+          ],
+          "persisted_workflows": [
+            {
+              "identity": "staff member narrator archivist review interview transcript obtain narrator sign off and safely release excerpt without publishing full transcript",
+              "actor": "Staff member, narrator, archivist",
+              "goal": "Review interview transcripts, obtain narrator sign-off, and safely release excerpts without publishing full transcripts.",
+              "trigger": "Transcript draft is ready for narrator review",
+              "preconditions": [
+                "Edited interview transcript exists"
+              ],
+              "required_information": [
+                "Transcript content",
+                "Narrator corrections",
+                "Sign-off status"
+              ],
+              "steps": [
+                "Send edited interview transcripts to narrators for corrections",
+                "Narrator reviews and provides corrections or signs off",
+                "Archivist decides whether to release an excerpt after sign-off"
+              ],
+              "expected_outcome": "An excerpt is safely released only after narrator sign-off, while full transcripts remain unpublished.",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Full transcript is accidentally published",
+                "Archivist attempts to release material before narrator sign-off"
+              ],
+              "business_rules": [
+                "After the narrator signs off, the archivist may release an excerpt",
+                "A full transcript must never be published"
+              ],
+              "state_transitions": [
+                "Draft transcript -> Sent to narrator -> Signed off -> Excerpt released"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "No full transcript is ever published"
+              ],
+              "related_requirement_ids": [
+                "9023fbf6-87d7-4001-9ea9-6ad5271fec18",
+                "962412a7-00bd-4121-b8a8-f9c7c74429dc",
+                "e5a51b5f-eb00-46b7-ae99-bf24d634d874"
+              ],
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "I send edited interview transcripts to narrators for corrections. After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                  "start_offset": 0,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ],
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "ae07842d-f7c3-4e49-834d-dad1939eace7",
+              "key": "custom_capability_project_transcript_review_and_correction",
+              "label": "Transcript Review and Correction",
+              "description": "Distribute edited interview transcripts to narrators and collect their requested corrections.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "9023fbf6-87d7-4001-9ea9-6ad5271fec18"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "37d83818-25e9-4ec5-bf03-432e30c2e00b",
+              "key": "custom_capability_project_controlled_excerpt_release",
+              "label": "Controlled Excerpt Release",
+              "description": "Enable archivist release of transcript excerpts only after narrator sign-off while preventing full transcript publication.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                  "start_offset": 66,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "e5a51b5f-eb00-46b7-ae99-bf24d634d874"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "bb037dd0-0597-4bda-82fb-5b76c9e7a577",
+              "key": "project_controlled_excerpt_release",
+              "label": "Controlled Excerpt Release",
+              "description": "Enable archivist release of transcript excerpts only after narrator sign-off while preventing full transcript publication.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "e5a51b5f-eb00-46b7-ae99-bf24d634d874"
+              ],
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                  "start_offset": 66,
+                  "end_offset": 176,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "39d33253-8cb5-458a-817f-681c1ab9593e",
+              "key": "project_transcript_review_and_correction",
+              "label": "Transcript Review and Correction",
+              "description": "Distribute edited interview transcripts to narrators and collect their requested corrections.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "9023fbf6-87d7-4001-9ea9-6ad5271fec18"
+              ],
+              "evidence": [
+                {
+                  "source_id": "6eaacb2d-ee4b-4594-9553-280a5bf4a81e",
+                  "quote": "I send edited interview transcripts to narrators for corrections.",
+                  "start_offset": 0,
+                  "end_offset": 65,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_capability_project_controlled_excerpt_release",
+            "custom_capability_project_transcript_review_and_correction"
+          ],
+          "final_question_coverage_proxy": 1.0,
+          "workflow_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "How is narrator sign-off formally recorded or verified before an excerpt can be released?",
+              "priority": "high",
+              "internal_intent": "Establish the authorization gate between narrator sign-off and archivist release.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "narrator sign off verification method"
+              ]
+            },
+            {
+              "text": "How do you currently send transcripts to narrators and receive their corrections?",
+              "priority": "medium",
+              "internal_intent": "Clarify the transmission mechanism for transcript reviews.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "transcript delivery and return channel"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "multiple_target_question_count": 0,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 54.5,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "failed",
+              "target_count": 6,
+              "supplemental_count": 0,
+              "provider_requests": 2,
+              "error_type": "ProviderFailure"
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "transcript review and release management",
+        "domain_candidates": [],
+        "goals": [
+          {
+            "key": "collect_narrator_corrections",
+            "description": "Collect edited interview transcript corrections from narrators before further processing.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "I send edited interview transcripts to narrators for corrections.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "prevent_full_transcript_publication",
+            "description": "Ensure a full transcript is never published under any circumstances.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "A full transcript must never be published.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "transcript_review_and_release",
+            "actor": "Staff member, narrator, archivist",
+            "goal": "Review interview transcripts, obtain narrator sign-off, and safely release excerpts without publishing full transcripts.",
+            "trigger": "Transcript draft is ready for narrator review",
+            "preconditions": [
+              "Edited interview transcript exists"
+            ],
+            "required_information": [
+              "Transcript content",
+              "Narrator corrections",
+              "Sign-off status"
+            ],
+            "steps": [
+              "Send edited interview transcripts to narrators for corrections",
+              "Narrator reviews and provides corrections or signs off",
+              "Archivist decides whether to release an excerpt after sign-off"
+            ],
+            "expected_outcome": "An excerpt is safely released only after narrator sign-off, while full transcripts remain unpublished.",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Full transcript is accidentally published",
+              "Archivist attempts to release material before narrator sign-off"
+            ],
+            "business_rules": [
+              "After the narrator signs off, the archivist may release an excerpt",
+              "A full transcript must never be published"
+            ],
+            "state_transitions": [
+              "Draft transcript -> Sent to narrator -> Signed off -> Excerpt released"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "No full transcript is ever published"
+            ],
+            "related_goal_keys": [
+              "collect_narrator_corrections",
+              "prevent_full_transcript_publication"
+            ],
+            "related_requirement_titles": [
+              "Transcript correction workflow",
+              "Excerpt release control",
+              "Full transcript publication prohibition"
+            ],
+            "evidence": [
+              {
+                "quote": "I send edited interview transcripts to narrators for corrections. After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "A specialized editorial and archival workflow managing the review of interview transcripts by narrators and the controlled release of excerpts by an archivist.",
+        "objective": "Facilitate secure transcript review, narrator sign-off, and strictly controlled excerpt release while prohibiting full transcript publication.",
+        "requirements": [
+          {
+            "title": "Transcript correction workflow",
+            "description": "Send edited interview transcripts to narrators for corrections.",
+            "category": "workflow",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I send edited interview transcripts to narrators for corrections.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collect_narrator_corrections"
+          },
+          {
+            "title": "Excerpt release control",
+            "description": "Allow the archivist to release an excerpt after the narrator signs off.",
+            "category": "authorization",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "After the narrator signs off, the archivist may release an excerpt.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Full transcript publication prohibition",
+            "description": "Ensure a full transcript is never published.",
+            "category": "security_and_compliance",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "critical",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "A full transcript must never be published.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "prevent_full_transcript_publication"
+          },
+          {
+            "title": "Transcript delivery and return channel",
+            "description": "Choose the communication channel or software used to send transcripts to narrators and receive their corrections.",
+            "category": "integration",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source states that transcripts are sent to narrators for corrections, but does not specify whether this occurs via email, physical mail, a file-sharing service, or a dedicated platform.",
+            "disposition": "uncertain",
+            "parent_goal_key": "collect_narrator_corrections"
+          },
+          {
+            "title": "Narrator sign-off verification method",
+            "description": "Define how narrator sign-off is formally captured and verified before the archivist can release an excerpt.",
+            "category": "authorization",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing how sign-off is confirmed determines whether digital signatures, explicit approval emails, or manual status flags are required.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "transcript_review_management",
+            "label": "Transcript Review and Release Management",
+            "description": "Tracks transcript states, narrator corrections, sign-off status, and excerpt release permissions.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Transcript correction workflow",
+              "Excerpt release control",
+              "Full transcript publication prohibition"
+            ],
+            "required_decision_titles": [
+              "Transcript delivery and return channel",
+              "Narrator sign-off verification method"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "I send edited interview transcripts to narrators for corrections. After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "transcript_review_and_correction",
+            "label": "Transcript Review and Correction",
+            "description": "Distribute edited interview transcripts to narrators and collect their requested corrections.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Transcript correction workflow"
+            ],
+            "related_user_activities": [
+              "Sending transcripts",
+              "Reviewing and editing transcripts",
+              "Submitting corrections"
+            ],
+            "unresolved_decisions": [
+              "Transcript delivery and return channel"
+            ],
+            "evidence": [
+              {
+                "quote": "I send edited interview transcripts to narrators for corrections.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "controlled_excerpt_release",
+            "label": "Controlled Excerpt Release",
+            "description": "Enable archivist release of transcript excerpts only after narrator sign-off while preventing full transcript publication.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Excerpt release control",
+              "Full transcript publication prohibition"
+            ],
+            "related_user_activities": [
+              "Verifying narrator sign-off",
+              "Releasing excerpts",
+              "Restricting full transcripts"
+            ],
+            "unresolved_decisions": [
+              "Narrator sign-off verification method"
+            ],
+            "evidence": [
+              {
+                "quote": "After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Transcript correction workflow process specification",
+            "evidence": [
+              {
+                "quote": "I send edited interview transcripts to narrators for corrections.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Excerpt release and publication restriction guidelines",
+            "evidence": [
+              {
+                "quote": "After the narrator signs off, the archivist may release an excerpt. A full transcript must never be published.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How do you currently send transcripts to narrators and receive their corrections?",
+            "why_it_matters": "Determines whether the workflow requires automated file sharing, email coordination, or dedicated document review tooling.",
+            "priority": "medium",
+            "related_titles": [
+              "Transcript delivery and return channel"
+            ],
+            "internal_intent": "Clarify the transmission mechanism for transcript reviews.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Describe the current tools, files, or communication channels used."
+          },
+          {
+            "text": "How is narrator sign-off formally recorded or verified before an excerpt can be released?",
+            "why_it_matters": "Ensures the system or process correctly enforces the rule that archivist excerpt release depends on prior narrator approval.",
+            "priority": "high",
+            "related_titles": [
+              "Narrator sign-off verification method"
+            ],
+            "internal_intent": "Establish the authorization gate between narrator sign-off and archivist release.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "E.g., signed physical form, email confirmation, or platform status toggle."
+          }
+        ]
+      }
+    },
+    {
+      "id": "costume_fitting_alterations",
+      "category": "wardrobe alterations",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ProviderFailure: Gemini analysis failed validation: ClientError",
+      "approaches": [],
+      "provider_requests": 2
+    }
+  ]
+}
