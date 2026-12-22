@@ -583,7 +583,7 @@ def _questions_for_open_requirements(
         for row in requirements
         if row.status in {"unclear", "missing"}
         and row.applicability == "applicable"
-        and row.disposition not in {"excluded", "conflicting"}
+        and row.disposition != "excluded"
         and row.decision_owner in {"client", "joint"}
     }
     return [
@@ -600,7 +600,7 @@ def _merge_question_backlog(current: list[dict], backlog: list[dict], requiremen
         row.id for row in requirements
         if row.status in {"unclear", "missing"}
         and row.applicability == "applicable"
-        and row.disposition not in {"excluded", "conflicting"}
+        and row.disposition != "excluded"
         and row.decision_owner in {"client", "joint"}
     }
     old_by_ids = {
@@ -1348,7 +1348,8 @@ async def submit_public_questionnaire(
         generated_questions, previous_backlog, requirements
     )
     next_questions = select_question_batch(
-        generated_questions, active_questions, limit=CLIENT_QUESTION_BATCH_SIZE
+        generated_questions, active_questions, limit=CLIENT_QUESTION_BATCH_SIZE,
+        preserve_existing=True,
     )
     if latest_analysis:
         latest_analysis.result = {
@@ -1412,6 +1413,10 @@ def get_questionnaire_responses(
                 id=response.id,
                 client_name=response.client_name,
                 submitted_at=response.submitted_at,
+                shared_questions=[
+                    {"id": item["id"], "text": item.get("text", "")}
+                    for item in (share.question_snapshot if share else []) if item.get("id")
+                ],
                 answers=[
                     {
                         "id": answer.id,

@@ -24,6 +24,7 @@ def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:
 def select_question_batch(
     generated: list[dict], existing: list[dict] | None = None,
     limit: int = CLIENT_QUESTION_BATCH_SIZE,
+    *, preserve_existing: bool = False,
 ) -> list[dict]:
     """Publish project discovery plus standard budget/timing questions.
 
@@ -61,8 +62,14 @@ def select_question_batch(
         for item in selected_project + selected_standard
     }
     project_count = len(selected_project)
-    for item in generated:
+    selected_targets = {tuple(sorted(item.get("related_requirement_ids", [])))
+                        for item in selected_project + selected_standard}
+    # After a client submits, keep still-open questions from the shared draft
+    # ahead of newly ranked questions. Resolved questions have already been filtered.
+    for item in ([*existing, *generated] if preserve_existing else generated):
         related = sorted(set(item.get("related_requirement_ids", [])))
+        if preserve_existing and tuple(related) in selected_targets:
+            continue
         key = (tuple(related), item.get("internal_intent", "").strip())
         # A cross-requirement question can share an existing decision with a
         # narrower question while resolving a distinct dependency. Suppress exact
@@ -91,6 +98,7 @@ def select_question_batch(
             selected_project.append(item)
             project_count += 1
         selected_keys.add(key)
+        selected_targets.add(tuple(related))
     return selected_project + selected_standard
 
 

@@ -1,6 +1,24 @@
 from app.services.questionnaire import select_question_batch
 
 
+def test_submission_preserves_unanswered_questions_before_newly_ranked_items():
+    existing = [
+        {"text": "Who can invite members?", "internal_intent": "Invitations",
+         "related_requirement_ids": ["invites"]},
+        {"text": "How long is data retained?", "internal_intent": "Retention",
+         "related_requirement_ids": ["retention"]},
+    ]
+    generated = [
+        {"text": "Which payment provider?", "internal_intent": "Payments",
+         "related_requirement_ids": ["payments"]},
+        {"text": "Who can invite new members?", "internal_intent": "New wording",
+         "related_requirement_ids": ["invites"]},
+    ]
+    selected = select_question_batch(generated, existing, limit=2, preserve_existing=True)
+    assert selected == existing
+    assert select_question_batch(generated, existing, limit=2) == generated
+
+
 def test_new_ranked_questions_replace_unreviewed_draft_items_but_keep_manual_edits():
     existing = [
         {

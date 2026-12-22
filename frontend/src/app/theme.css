@@ -134,6 +134,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .project-list { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #58332a transparent; }
 .project-list .project-link { flex-shrink: 0; }
+.question-history { margin: 14px 0; padding: 16px; border: 1px solid #55352c; border-radius: 12px; background: #211816; }
+.history-kicker { color: #ff9874; font-size: 10px; font-weight: 750; letter-spacing: 1.2px; }
+.history-stats { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; color: var(--dim); }
+.history-stats b { color: var(--cream); font-size: 19px; }
+.question-history p, .question-history li small { color: var(--dim); font-size: 12px; }
+.question-history p { margin: 7px 0; }
+.question-history summary { color: #ff9874; cursor: pointer; font-size: 13px; }
+.question-history ul { display: grid; gap: 8px; padding-left: 18px; margin: 12px 0 0; }
+.question-history li small { display: block; margin-top: 3px; }
 .sidebar-bottom { flex-shrink: 0; }
 .copy-tab, .filter-select select { background: #261c19; color: #e5bba6; border-color: #50352c; }
 .editor-toolbar, .source-document-top, .coverage-gap-list, .coverage-gap-list article { border-color: var(--line-dark); }

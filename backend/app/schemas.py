@@ -110,6 +110,7 @@ class QuestionnaireResponseRead(BaseModel):
     client_name: str
     submitted_at: datetime
     answers: list[QuestionnaireResponseAnswerRead]
+    shared_questions: list[dict[str, str]] = Field(default_factory=list)
 
 
 class TranslationCorrection(BaseModel):

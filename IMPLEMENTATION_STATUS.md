@@ -1,5 +1,11 @@
 # Implementation status
 
+## Question counts after client submissions
+
+- The Questions badge counts the current open draft. Submitted answers can resolve decisions and reduce that count.
+- The questions view now shows the last submission's shared, answered, and still-open counts, with the original shared questions available for review.
+- Reconciliation retains still-open questions ahead of newly ranked questions after a submission, including conflicting decisions that need follow-up.
+
 ## Workspace dashboard refresh
 
 - Restyled the workspace and client views with a near-black, red, orange, and cream palette. Added a custom workflow illustration and a local sample intake action.

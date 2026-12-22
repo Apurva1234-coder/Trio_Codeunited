@@ -1548,6 +1548,12 @@ def test_client_questionnaire_submit_preserves_provenance_and_updates_readiness(
         )
         assert date_requirement["status"] == "confirmed"
         assert "2027-02-15" in date_requirement["evidence"][0]["quote"]
+        responses = client.get(f"/api/v1/projects/{project['id']}/questionnaire-responses").json()
+        assert {item["id"] for item in responses[0]["shared_questions"]} == {
+            item["id"] for item in draft["questions"]
+        }
+        assert [item["question_id"] for item in responses[0]["answers"]] == [question["id"]]
+        assert question["id"] not in {item["id"] for item in refreshed["open_questions"]}
 
 
 def test_translation_cache_is_persistent_and_project_scoped():
