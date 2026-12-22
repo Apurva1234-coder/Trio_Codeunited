@@ -118,7 +118,7 @@ export type QuestionnaireLanguage = "en" | "hi" | "mr" | "bn" | "ta" | "te";
 export type PublicQuestion = { id: string; text: string; question_type: string; options: { value: string; label: string }[]; help_text: string; required: boolean; translation_status: string };
 export type PublicQuestionnaire = { project_name: string; introduction: string; questionnaire_revision: number; language_code: QuestionnaireLanguage; translation_status: string; questions: PublicQuestion[] };
 export type QuestionnaireResponse = { id: string; client_name: string; submitted_at: string; shared_questions: { id: string; text: string }[]; answers: { id: string; question_id: string; question_text: string; answer_value: unknown; answer_text: string; language_code: string; translated_text: string | null; corrected_translation: string | null; translation_status: string; translation_model: string | null; source_id: string }[] };
-export type Readiness = { project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; workflow_coverage: number | null; workflow_count: number; reviewed_workflow_count: number; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string | null; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
+export type Readiness = { scores?: { overall: number | null; assessed_count: number; module_count: number; modules: { id: string; label: string; status: string; score: number | null; resolved_weight: number; total_weight: number; approved: boolean; reasons: string[] }[] }; project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; workflow_coverage: number | null; workflow_count: number; reviewed_workflow_count: number; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string | null; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
 export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -182,8 +182,27 @@ export function sendFile(project: string, file: File, progress: (message: string
   });
 }
 
+export type Reevaluation = {
+  previous_readiness: number | null; updated_readiness: number | null;
+  modules: {id: string; before: {label: string; score: number | null; reasons: string[]} | null; after: {label: string; score: number | null; reasons: string[]} | null}[];
+  requirements: {id: string; before: {title: string; status: string} | null; after: {title: string; status: string} | null}[];
+  components: {id: string; before: {label: string} | null; after: {label: string} | null}[];
+  relationships: {id: string}[];
+  resolved_blockers: {explanation: string}[];
+  current_blockers: {explanation: string}[];
+  new_blockers: {explanation: string}[];
+};
+
+export async function getReevaluation(projectId: string) {
+  const report = await request<Reevaluation | null>(`/api/v1/projects/${projectId}/reevaluation`);
+  return report && Array.isArray(report.modules) && Array.isArray(report.requirements)
+    && Array.isArray(report.components) && Array.isArray(report.resolved_blockers)
+    && Array.isArray(report.current_blockers) && Array.isArray(report.new_blockers)
+    && Array.isArray(report.relationships) ? report : null;
+}
+
 export function analyzeProject(projectId: string, sourceText: string, excerpts: Excerpt[] = []) {
-  return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief }>(
+  return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief; reevaluation?: Reevaluation | null }>(
     `/api/v1/projects/${projectId}/analyses`,
     { method: "POST", body: JSON.stringify({ source_text: sourceText, source_type: "text", ...(excerpts.length ? { excerpts } : {}) }) },
   );

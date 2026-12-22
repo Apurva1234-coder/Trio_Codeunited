@@ -3,7 +3,6 @@ from sqlalchemy.orm import Session
 from app.models import Project, ProjectChange, Requirement
 
 SCOPE_CHANGE_OPERATIONS = {
-    "source_added",
     "requirements_reconciled",
     "requirement_updated",
     "architecture_component_reviewed",

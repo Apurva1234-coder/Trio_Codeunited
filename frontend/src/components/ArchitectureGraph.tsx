@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import ELK from "elkjs/lib/elk.bundled.js";
 import {
   Background,
-  Controls,
+  useNodesState,
+  type Viewport,
+  type XYPosition,
   Handle,
   Position,
   ReactFlow,
@@ -25,10 +27,16 @@ import {
   Search,
   Workflow,
 } from "lucide-react";
+import { initialFilters, projectView, type DisplayItem, indexGraph, pair, pathOf, rootOf, trace, type Scope, type Highlight } from "./architecture/graph";
+import { Inspector, type TraceProps } from "./architecture/Inspector";
+import { Navigation } from "./architecture/Navigation";
+import "./architecture/explorer.css";
+import { connections, edgeTypes, relation, RelationshipInfo } from "./architecture/Relationship";
 import type { ProjectGraph } from "@/lib/api";
 
 type ProjectNode = ProjectGraph["nodes"][number];
 type CanvasNodeData = {
+  members?: ProjectNode[];
   label: string;
   kind: ProjectNode["type"];
   category?: string;
@@ -75,9 +83,9 @@ function ComponentNode({ data }: NodeProps<CanvasNode>) {
       <Handle type="target" position={Position.Left} />
       <div className="architecture-node-icon"><Icon size={16} aria-hidden="true" /></div>
       <div className="architecture-node-copy">
-        <span className="architecture-node-kind">{data.kind === "component" ? data.category?.replaceAll("_", " ") || "component" : data.kind}</span>
+        <span className="architecture-node-kind">{data.members ? "Module group" : data.kind === "component" ? data.category?.replaceAll("_", " ") || "component" : data.kind}</span>
         <strong>{data.label}</strong>
-        <span className="architecture-node-status">{data.status.replaceAll("_", " ")}</span>
+        <span className="architecture-node-status">{data.members ? "Select to expand" : data.status.replaceAll("_", " ")}</span>
       </div>
       <Handle type="source" position={Position.Right} />
     </div>
@@ -86,7 +94,7 @@ function ComponentNode({ data }: NodeProps<CanvasNode>) {
 
 const nodeTypes = { architecture: ComponentNode };
 
-function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", category = "all", focusId: string | null = null) {
+function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", category = "all", focused?: Set<string>) {
   const visibleIds = new Set<string>();
   if (mode === "architecture" || mode === "dependencies") {
     graph.nodes.filter((node) => node.type === "component").forEach((node) => visibleIds.add(node.id));
@@ -103,21 +111,14 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
 
   let nodes = graph.nodes.filter((node) => visibleIds.has(node.id));
   const query = searchText.trim().toLocaleLowerCase();
-  if (query && (mode === "architecture" || mode === "dependencies")) {
-    nodes = nodes.filter((node) => node.label.toLocaleLowerCase().includes(query)
+  if (query) {
+    nodes = nodes.filter((node) => node.label.toLocaleLowerCase().includes(query) || node.description.toLocaleLowerCase().includes(query)
       || (node.category ?? "").replaceAll("_", " ").toLocaleLowerCase().includes(query));
   }
-  if (category !== "all" && (mode === "architecture" || mode === "dependencies")) {
+  if (category !== "all") {
     nodes = nodes.filter((node) => node.category === category);
   }
-  if (focusId) {
-    const adjacent = new Set([focusId]);
-    for (const edge of graph.edges) {
-      if (edge.source === focusId) adjacent.add(edge.target);
-      if (edge.target === focusId) adjacent.add(edge.source);
-    }
-    nodes = nodes.filter((node) => adjacent.has(node.id));
-  }
+  if (focused) nodes = nodes.filter(node => focused.has(node.id));
   const nodeIds = new Set(nodes.map((node) => node.id));
   let edges = graph.edges.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
   if (mode === "architecture") {
@@ -152,12 +153,29 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
       }
       return result;
     });
-    edges = [...new Map(blockerEdges.map((edge) => [`${edge.source}|${edge.target}|${edge.explanation}`, edge])).values()];
+    edges = [...new Map(blockerEdges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target)).map(edge => [pair(edge.source, edge.target), edge])).values()];
   }
   return { nodes, edges };
 }
 
-async function layoutNodes(nodes: ProjectNode[], edges: ProjectGraph["edges"]): Promise<CanvasNode[]> {
+type Topology = { ids: string[]; links: [string, string, string][] };
+class Arrangement {
+  moved = new Map<string, XYPosition>();
+  viewport?: Viewport;
+  topology?: string;
+  layout?: Map<string, XYPosition>;
+  remember(topology: string, positions: Map<string, XYPosition>) {
+    this.topology = topology;
+    this.layout = positions;
+  }
+  pan(viewport: Viewport) { this.viewport = viewport; }
+  reset() {
+    this.moved.clear();
+    this.viewport = undefined;
+    this.layout = undefined;
+  }
+}
+async function layoutNodes({ ids, links }: Topology) {
   const nodeWidth = 228;
   const nodeHeight = 84;
   const graph = await elk.layout({
@@ -166,149 +184,297 @@ async function layoutNodes(nodes: ProjectNode[], edges: ProjectGraph["edges"]): 
       "elk.algorithm": "layered",
       "elk.direction": "RIGHT",
       "elk.edgeRouting": "ORTHOGONAL",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "92",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "168",
       "elk.spacing.nodeNode": "28",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
       "elk.padding": "[top=32,left=32,bottom=32,right=32]",
     },
-    children: nodes.map((node) => ({ id: node.id, width: nodeWidth, height: nodeHeight })),
-    edges: edges
-      .filter((edge) => nodes.some((node) => node.id === edge.source) && nodes.some((node) => node.id === edge.target))
-      .map((edge) => ({ id: edge.id, sources: [edge.source], targets: [edge.target] })),
+    children: ids.map(id => ({ id, width: nodeWidth, height: nodeHeight })),
+    edges: links.map(([id, source, target]) => ({ id, sources: [source], targets: [target] })),
   });
-  const positions = new Map((graph.children ?? []).map((node) => [node.id, { x: node.x ?? 0, y: node.y ?? 0 }]));
-  return nodes.map((node) => ({
-    id: node.id,
-    type: "architecture",
-    position: positions.get(node.id) ?? { x: 32, y: 32 },
-    data: {
-      label: node.label,
-      kind: node.type,
-      category: node.category,
-      status: node.readiness_status ?? node.status,
-      description: node.description,
-      provenance: node.provenance,
-    },
-    style: { width: nodeWidth, height: nodeHeight, background: stateColor[node.readiness_status ?? node.status] ?? stateColor.proposed },
-  }));
+  return new Map((graph.children ?? []).map(node => [node.id, { x: node.x ?? 0, y: node.y ?? 0 }]));
 }
 
-export default function ArchitectureGraph({ graph, onReview, onReviewCapability }: {
+function Diagram({ topology, items, edges, arrangement, select, inspect, highlights, selected }: {
+  selected?: string;
+  topology: string;
+  items: DisplayItem[];
+  edges: Edge[];
+  arrangement: Arrangement;
+  highlights: Map<string, Highlight>;
+  inspect: (id: string) => void;
+  select: (id: string) => void;
+}) {
+  const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>([]);
+  const [fallback, setFallback] = useState(false);
+  const [initial] = useState(() => topology === arrangement.topology ? arrangement.viewport : undefined);
+  const lookup = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  const displayed = useMemo(() => nodes.map(node => {
+    const item = lookup.get(node.id)!;
+    const status = item.readiness_status ?? item.status;
+    const role = highlights.get(node.id) ?? (highlights.size ? "muted" : "");
+    return {...node, ariaLabel: item.label + " · " + (status || "Expand group").replaceAll("_"," ") + (role ? " · " + role : ""), className: role ? "path-" + role : "", data: {...node.data, ...item, kind: item.type, status},
+      style: {width: 228, height: 84, background: stateColor[status] ?? stateColor.proposed}};
+  }), [nodes, lookup, highlights]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const shape: Topology = JSON.parse(topology);
+    const cached = arrangement.topology === topology && arrangement.layout;
+    const started = performance.now();
+    const pending = cached ? Promise.resolve(cached) : layoutNodes(shape);
+    pending.catch(() => {
+      if (!cancelled) setFallback(true);
+      return new Map(shape.ids.map((id, index) => [id, {x: (index % 3) * 270, y: Math.floor(index / 3) * 120}]));
+    }).then(positions => {
+      if (cancelled) return;
+      arrangement.remember(topology, positions);
+      if (!cached) performance.measure("BriefReady layout " + shape.ids.length, {start:started, end:performance.now()});
+      setNodes(shape.ids.map(id => ({
+        id, type: "architecture", position: arrangement.moved.get(id) ?? positions.get(id)!,
+        data: {label: "", kind: "component", description: "", provenance: "", status: ""},
+      })));
+    });
+    return () => { cancelled = true; };
+  }, [topology, arrangement, setNodes]);
+
+  if (!nodes.length) return <div role="status" className="graph-empty">Arranging modules…</div>;
+  return <>
+    {fallback && <div role="status">Automatic layout unavailable. Using a grid.</div>}
+    <ReactFlow<CanvasNode, Edge>
+      nodes={displayed} edges={edges} edgeTypes={edgeTypes} onEdgeClick={(_, edge) => inspect(edge.id)} nodeTypes={nodeTypes}
+      onNodesChange={onNodesChange}
+      onNodeDragStop={(_, node, moved) => {
+        for (const item of [node, ...moved]) arrangement.moved.set(item.id, item.position);
+      }}
+      defaultViewport={initial}
+      onMoveEnd={(_, viewport) => { arrangement.pan(viewport); }}
+      fitView={!initial} fitViewOptions={{padding: 0.16, minZoom: 0.01, maxZoom: 1.15}}
+      onNodeClick={(_, node) => select(node.id)}
+      nodesDraggable nodesConnectable={false} elementsSelectable deleteKeyCode={null}
+      minZoom={0.01} maxZoom={2}>
+      <Background color="#594942" gap={22} />
+      <Navigation selected={selected} count={items.length} />
+    </ReactFlow>
+  </>;
+}
+
+export default function ArchitectureGraph({ graph, onReview, onReviewCapability, onQuestion, ...traceProps }: TraceProps & {
   graph: ProjectGraph;
+  onQuestion: (id: string) => void;
   onReview: (id: string, status?: "approved" | "rejected", acknowledgeIssueKeys?: string[]) => Promise<void>;
   onReviewCapability: (id: string, reviewState: "approved" | "rejected") => Promise<void>;
 }) {
+  const [directory, setDirectory] = useState(false);
+  const [fullscreen,setFullscreen] = useState(false);
   const [mode, setMode] = useState<ViewMode>("architecture");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [edgeId, setEdgeId] = useState<string | null>(null);
+  function chooseNode(id: string) { setEdgeId(null); setSelectedId(id); setScope("Direct"); setFocus(false); }
+  function clear() { setSelectedId(null); setEdgeId(null); setScope("Direct"); setFocus(false); }
+  function chooseEdge(id: string) { clear(); setEdgeId(id); }
   const [searchText, setSearchText] = useState("");
   const [category, setCategory] = useState("all");
-  const [focusId, setFocusId] = useState<string | null>(null);
-  const [nodes, setNodes] = useState<CanvasNode[]>([]);
+  const [focus, setFocus] = useState(false);
+  const [scope, setScope] = useState<Scope>("Direct");
+  const index = useMemo(() => indexGraph(graph), [graph]);
+  const highlights = useMemo(() => trace(index, selectedId, scope, graph.blockers), [index, selectedId, scope, graph.blockers]);
+  const focused = useMemo(() => focus && highlights.nodes.size ? new Set(highlights.nodes.keys()) : undefined, [focus, highlights]);
+  const [arrangements] = useState(() => new Map<string, Arrangement>());
+  const [generation, setGeneration] = useState(0);
   const categories = useMemo(
     () => [...new Set(graph.nodes.filter((node) => node.type === "component").map((node) => node.category).filter((value): value is string => Boolean(value)))].sort(),
     [graph.nodes],
   );
-  const visible = useMemo(() => modeGraph(graph, mode, searchText, category, focusId), [graph, mode, searchText, category, focusId]);
-  const graphSignature = useMemo(
-    () => `${mode}|${focusId ?? ""}|${category}|${visible.nodes.map((node) => `${node.id}:${node.readiness_status ?? node.status}`).join(",")}|${visible.edges.map((edge) => edge.id).join(",")}`,
-    [mode, focusId, category, visible],
-  );
-  const edges = useMemo<Edge[]>(() => visible.edges.map((edge) => ({
-    id: edge.id,
-    source: edge.source,
-    target: edge.target,
-    label: mode === "traceability" ? edge.type.replaceAll("_", " ") : undefined,
-    animated: edge.blocking,
-    style: { stroke: edge.blocking ? "#c45d52" : "#929aa2", strokeWidth: edge.blocking ? 2.2 : 1.5 },
-    labelStyle: { fill: "#5e6771", fontSize: 9, fontWeight: 600 },
-    markerEnd: { type: "arrowclosed" as const, color: edge.blocking ? "#c45d52" : "#929aa2" },
-  })), [mode, visible.edges]);
+  const [filters, setFilters] = useState(initialFilters);
+  const [collapsed,setCollapsed] = useState(new Set<string>());
+  function toggleGroup(category: string) {
+    const next = new Set(collapsed);
+    if (next.has(category)) next.delete(category); else next.add(category);
+    setCollapsed(next);
+    clear();
+  }
+  function clearFilters() {
+    setFilters(initialFilters);
+    setSearchText("");
+    setCategory("all");
+    setCollapsed(new Set());
+    clear();
+  }
+  const base = useMemo(() => modeGraph(graph, mode, searchText, category, focused), [graph, mode, searchText, category, focused]);
+  const visible = useMemo(() => projectView(base,filters,graph.blockers,collapsed), [base,filters,graph.blockers,collapsed]);
+  const filterOptions = {
+    status: graph.nodes.map(node => node.readiness_status ?? node.status),
+    review: graph.nodes.flatMap(node => node.review_status ? [node.review_status] : []),
+    entity: graph.nodes.map(node => node.type),
+    relationship: base.edges.map(edge => edge.type),
+    blocking: ["affected","roots"],
+  };
+  const filtering = searchText || category !== "all" || Object.values(filters).some(Boolean);
+  const topology = useMemo(() => JSON.stringify({
+    ids: visible.nodes.map(node => node.id).sort(),
+    links: visible.edges.map(edge => [edge.id, edge.source, edge.target]).sort(),
+  }), [visible]);
+  const arrangement = useMemo<Arrangement>(() => arrangements.get(mode) ?? new Arrangement(), [arrangements, mode]);
+  useEffect(() => { arrangements.set(mode, arrangement); }, [arrangements, mode, arrangement]);
+  function autoLayout(reset: boolean) {
+    arrangement.reset();
+    if (reset) {
+      clearFilters();
+    }
+    setGeneration(value => value + 1);
+  }
+  const names = useMemo(() => new Map(graph.nodes.map(node => [node.id, node.label])), [graph.nodes]);
+  const edges = useMemo(() => connections(visible.edges, names, edgeId, highlights.links, visible.originals), [visible.edges, names, edgeId, highlights.links, visible.originals]);
+  const link = edgeId ? visible.originals.get(edgeId) : undefined;
+  const selected = selectedId && visible.nodes.some(item => item.id === selectedId) ? index.nodes.get(selectedId) : undefined;
+  const blockers = !selected ? [] : graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.requirement_id === selectedId || blocker.root_component_id === selectedId || blocker.dependency_path.includes(selectedId ?? ""));
+  const questions = new Map(selected ? blockers.flatMap(blocker => blocker.questions ?? []).map(question => [question.id, question.text]) : []);
+  function navigate(id: string) {
+    if (!visible.nodes.some(node => node.id === id)) { clearFilters(); setMode("traceability"); }
+    chooseNode(id);
+  }
+  function inspectOriginal(id: string) {
+    if (!visible.edges.some(edge => edge.id === id)) { clearFilters(); setMode("traceability"); }
+    chooseEdge(id);
+  }
 
-  useEffect(() => {
-    let cancelled = false;
-    void layoutNodes(visible.nodes, visible.edges).then((layout) => {
-      if (!cancelled) setNodes(layout);
-    }).catch(() => {
-      if (!cancelled) setNodes(visible.nodes.map((node, index) => ({
-        id: node.id,
-        type: "architecture",
-        position: { x: (index % 3) * 260, y: Math.floor(index / 3) * 108 },
-        data: {
-          label: node.label,
-          kind: node.type,
-          category: node.category,
-          status: node.readiness_status ?? node.status,
-          description: node.description,
-          provenance: node.provenance,
-        },
-        style: { width: 228, height: 84, background: stateColor[node.readiness_status ?? node.status] ?? stateColor.proposed },
-      })));
-    });
-    return () => { cancelled = true; };
-  }, [graphSignature, visible.nodes, visible.edges]);
-
-  const selected = graph.nodes.find((node) => node.id === selectedId);
-  const blockers = graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.requirement_id === selectedId || blocker.root_component_id === selectedId);
-  const questions = new Map(blockers.flatMap((blocker) => blocker.questions ?? []).map((question) => [question.id, question.text]));
-
+  function selectVisible(id: string) {
+    const group = visible.nodes.find(item => item.id === id && item.members);
+    if (group?.category) toggleGroup(group.category); else chooseNode(id);
+  }
+  const legend = new Map([...graph.edges,...visible.edges].map(item => [item.type,relation(item)]));
+  const statuses = [...new Set(filterOptions.status)];
   if (!graph.nodes.length) return <div className="graph-empty">Architecture proposals will appear after project requirements are analyzed.</div>;
 
   return (
-    <div className="architecture-workspace">
-      <div className="architecture-toolbar" role="tablist" aria-label="Architecture graph view">
+    <div onKeyDown={event => {
+      if (event.key === "Escape") {
+        if (selected || link || focus) clear(); else if (directory) setDirectory(false); else setFullscreen(false);
+      }
+    }} className={"architecture-workspace" + (fullscreen ? " explorer-full" : "")}>
+      <div className="architecture-toolbar">
+        <div role="tablist" aria-label="Architecture graph view" onKeyDown={event => {
+          const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+          const current = tabs.indexOf(event.target as HTMLButtonElement);
+          const next = {ArrowRight: (current + 1) % tabs.length, ArrowLeft: (current + tabs.length - 1) % tabs.length, Home:0, End:tabs.length-1}[event.key];
+          if (next !== undefined) { event.preventDefault(); tabs[next].focus(); tabs[next].click(); }
+        }}>
         {([
           ["architecture", "Architecture"],
           ["dependencies", "Dependencies"],
           ["blockers", "Blockers"],
           ["traceability", "Traceability"],
         ] as const).map(([value, label]) => (
-          <button key={value} role="tab" aria-selected={mode === value} className={mode === value ? "is-active" : ""} onClick={() => setMode(value)}>{label}</button>
+          <button key={value} role="tab" tabIndex={mode === value ? 0 : -1} aria-controls="diagram-panel" aria-selected={mode === value} className={mode === value ? "is-active" : ""} onClick={() => { clearFilters(); setMode(value); }}>{label}</button>
         ))}
-        <label className="architecture-search"><Search size={14} aria-hidden="true" /><span className="sr-only">Search architecture components</span><input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Find component" /></label>
-        {(mode === "architecture" || mode === "dependencies") && <label className="architecture-group"><span className="sr-only">Filter component group</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option value="all">All groups</option>{categories.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>}
-        {focusId && <button className="architecture-clear-focus" onClick={() => setFocusId(null)}>Show all</button>}
+        </div>
+        <label className="architecture-search"><Search size={14} aria-hidden="true" /><span className="sr-only">Search architecture components</span><input value={searchText} onChange={(event) => { clear(); setSearchText(event.target.value); }} placeholder="Find modules or entities" /></label>
+        {<label className="architecture-group"><span className="sr-only">Filter component group</span><select value={category} onChange={(event) => { clear(); setCategory(event.target.value); }}><option value="all">All groups</option>{categories.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>}
+        {focus && <button className="architecture-clear-focus" onClick={() => setFocus(false)}>Show all</button>}
         <span className="architecture-graph-count">{visible.nodes.length} nodes · {visible.edges.length} links</span>
       </div>
-      <div className="architecture-layout">
-        <div className="architecture-canvas" aria-label="Interactive project architecture graph">
-          {visible.nodes.length ? <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              fitView
-              fitViewOptions={{ padding: 0.16, minZoom: 0.35, maxZoom: 1.15 }}
-              onNodeClick={(_, node) => setSelectedId(node.id)}
-              nodesDraggable
-              nodesConnectable={false}
-              elementsSelectable
-              minZoom={0.2}
-              maxZoom={1.5}
-            >
-              <Background color="#e4e8eb" gap={22} />
-              <Controls showInteractive={false} />
-            </ReactFlow> : <div className="graph-empty">{mode === "blockers" ? "No active architecture blockers were identified." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
-        </div>
-        <aside className="architecture-details">
-          <div className="architecture-legend">
-            <span><i className="legend-green" />Ready to develop</span>
-            <span><i className="legend-amber" />Needs clarification</span>
-            <span><i className="legend-violet" />Proposed / review</span>
-            <span><i className="legend-red" />Blocked</span>
+      <div className="explorer-actions graph-filters">
+        {(Object.keys(filterOptions) as Array<keyof typeof filters>).map(key =>
+          <label key={key}>{key === "blocking" ? "Blockers" : key}
+            <select aria-label={"Filter " + key} value={filters[key]} onChange={event => {
+              clear(); setFilters({...filters, [key]:event.target.value});
+            }}>
+              <option value="">All</option>
+              {[...new Set([...filterOptions[key],filters[key]])].filter(Boolean).sort().map(value =>
+                <option key={value} value={value}>{value.replaceAll("_"," ")}</option>)}
+            </select>
+          </label>)}
+        <button onClick={clearFilters}>Clear filters</button>
+        {visible.groups.size > 0 && <details className="module-groups"><summary>Group modules ({visible.groups.size})</summary>
+          <div className="explorer-actions">
+            <button onClick={() => {clear(); setCollapsed(new Set(visible.groups.keys()));}}>Collapse groups</button>
+            <button onClick={() => setCollapsed(new Set())}>Expand all</button>
+            {[...visible.groups].map(([category, members]) => <button key={category} aria-pressed={collapsed.has(category)}
+              onClick={() => toggleGroup(category)}>{category.replaceAll("_"," ")} ({members.length})</button>)}
           </div>
+        </details>}
+      </div>
+      <div className="explorer-actions">
+        {selected && <>
+          {(["Direct","Upstream","Downstream","Connected"] as const).map(value =>
+            <button key={value} aria-pressed={scope === value} onClick={() => setScope(value)}>{value}</button>)}
+          <button aria-pressed={focus} onClick={() => setFocus(!focus)}>Focus chain</button>
+        </>}
+        {(selected || link) && <button onClick={clear}>Clear selection</button>}
+        <button aria-pressed={directory} onClick={() => setDirectory(!directory)}>Browse as list</button>
+        <button aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)}>{fullscreen ? "Exit fullscreen" : "Fullscreen"}</button>
+        <button onClick={() => autoLayout(false)}>Auto layout</button>
+        <button onClick={() => autoLayout(true)}>Reset layout</button>
+      </div>
+      {directory && <section className="explorer-directory" aria-label="Modules and relationships">
+        <div><strong>Entities</strong>{visible.nodes.map(item =>
+          <button key={item.id} onClick={() => selectVisible(item.id)}>{item.label} · {(item.readiness_status || item.status || "Expand").replaceAll("_"," ")}</button>)}</div>
+        <div><strong>Relationships</strong>{visible.edges.map(item => {
+          const actual = visible.originals.get(item.id)!;
+          return <button key={item.id} onClick={() => chooseEdge(item.id)}>
+            {names.get(actual.source)} · {relation(actual).label} → {names.get(actual.target)} · {actual.explanation}
+          </button>;
+        })}</div>
+      </section>}
+      <div className={"architecture-layout" + (link || selected ? " has-selection" : "")} id="diagram-panel" role="tabpanel" aria-label={mode}>
+        <div className="architecture-canvas" onKeyDown={event => {
+          if (!["Enter", " "].includes(event.key)) return;
+          const node = (event.target as Element).closest(".react-flow__node")?.getAttribute("data-id");
+          if (node) { event.preventDefault(); selectVisible(node); return; }
+          const id = (event.target as Element).closest(".react-flow__edge")?.getAttribute("data-id");
+          if (id) { event.preventDefault(); chooseEdge(id); }
+        }} aria-label="Interactive project architecture graph">
+          {visible.nodes.length ? <Diagram key={mode + generation + topology} topology={topology}
+              items={visible.nodes} selected={selected?.id} edges={edges} arrangement={arrangement} select={selectVisible} inspect={chooseEdge} highlights={highlights.nodes} /> : <div className="graph-empty" role="status">{filtering ? "No matches. Clear filters to restore the graph." : mode === "blockers" ? "No active architecture blockers were identified." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
+        </div>
+        <aside className="architecture-details" aria-label="Architecture inspector">
+          <details className="diagram-key"><summary>Legend &amp; direction</summary>
+            <p>Arrows point from a prerequisite to the module that needs it.</p>
+            <div className="architecture-legend">
+              {statuses.map(status => <span key={status} className={"architecture-node-" + status}><i />{status.replaceAll("_"," ")}</span>)}
+              {[...legend].map(([type,look]) => <span key={type}>
+                <svg width="32" height="8" aria-hidden="true"><path d="M0,4 H32" strokeWidth={2} stroke={look.color} strokeDasharray={look.dash}/></svg>
+                {look.label}</span>)}
+              <span>Orange outline · selected</span><span>Blue · upstream</span><span>Mint · downstream</span>
+              <span>Violet dashed · connected</span><span>Red dashed · blocker impact</span>
+            </div>
+          </details>
+          {(link || selected) && <button className="explore-link close-inspector" onClick={clear}>Close details</button>}
+          <div aria-live="polite" className="sr-only">{selected?.label ?? (link ? "Inspecting relationship" : "No selection")}</div>
+          {link ? <RelationshipInfo link={link} names={names} select={navigate} /> : <>
           <h3>{selected?.label ?? "Project structure"}</h3>
           <p>{selected?.description ?? "Select a component to inspect its purpose, evidence and open decisions."}</p>
           {selected?.type === "component" && <div className="proposal-note">Logical component · {selected.readiness_status?.replaceAll("_", " ") ?? selected.status} · review: {selected.review_status ?? "pending"}</div>}
           {selected?.type === "capability" && <div className="proposal-note">Project capability · review: {selected.review_status ?? "pending"} · not a client-approved requirement</div>}
           {selected?.type === "capability" && selected.decision_proposals?.length ? <div className="architecture-blockers"><strong>Potential decisions after approval</strong>{selected.decision_proposals.map((decision) => <p key={decision}>{decision}</p>)}</div> : null}
-          {selected?.type === "component" && !focusId && <button className="icon-button" onClick={() => setFocusId(selected.id)}>Focus this component</button>}
           {selected?.type === "component" && selected.review_status !== "approved" && selected.review_status !== "rejected" && <div className="architecture-review-actions"><button onClick={() => onReview(selected.id, "approved")}>Approve component</button><button onClick={() => onReview(selected.id, "rejected")}>Reject component</button></div>}
           {selected?.type === "capability" && selected.review_status !== "approved" && selected.review_status !== "rejected" && <div className="architecture-review-actions"><button onClick={() => onReviewCapability(selected.id, "approved")}>Approve capability</button><button onClick={() => onReviewCapability(selected.id, "rejected")}>Reject capability</button></div>}
           {selected?.type === "component" && selected.review_issues?.length ? <div className="architecture-blockers"><strong>Architecture review issues</strong>{selected.review_issues.filter((issue) => issue.status === "open").map((issue) => <div key={issue.key}><strong>{issue.title}</strong><p>{issue.reason}</p><button className="icon-button" onClick={() => onReview(selected.id, undefined, [issue.key])}>Mark reviewed as non-blocking</button></div>)}</div> : null}
-          {(selected?.type === "component" || selected?.type === "capability") && selected.evidence?.length ? <div className="architecture-sources"><strong>Source evidence</strong>{selected.evidence.map((item, index) => <span key={`${item.source_id}-${index}`}>“{item.quote}”</span>)}</div> : null}
-          {selected?.source_requirement_ids.length ? <div className="architecture-sources"><strong>Related requirements</strong>{selected.source_requirement_ids.map((id) => <span key={id}>{graph.nodes.find((item) => item.id === id)?.label ?? id}</span>)}</div> : null}
-          {blockers.length > 0 && <div className="architecture-blockers"><strong>Blockers ({blockers.length})</strong>{blockers.map((blocker) => <div key={`${blocker.requirement_id ?? blocker.root_component_id}-${blocker.component_id}`}><p>{blocker.explanation}</p><span>{blocker.requirement_id ? `Decision: ${graph.nodes.find((item) => item.id === blocker.requirement_id)?.label ?? blocker.requirement_id}` : `Prerequisite: ${graph.nodes.find((item) => item.id === blocker.root_component_id)?.label ?? "component review"}`}</span></div>)}</div>}
-          {questions.size > 0 && <div className="architecture-sources"><strong>Clarification questions</strong>{[...questions].map(([id, text]) => <span key={id}>{text}</span>)}</div>}
+          {selected && <Inspector {...traceProps} index={index} id={selected.id} select={navigate} inspect={inspectOriginal} />}
+          {selected && blockers.length > 0 && <div className="architecture-blockers">
+            <strong>Blocker impact</strong>
+            {[...new Set(blockers.map(rootOf))].map(root => {
+              if (!root) return null;
+              const affected = graph.blockers.filter(item => rootOf(item) === root);
+              return <div key={root}>
+                <strong>Root · {names.get(root) ?? "Unavailable source"}</strong>
+                <button className="explore-link" onClick={() => {
+                  clearFilters(); chooseNode(root); setMode("blockers"); setScope("Impact"); setFocus(true);
+                }}>Show impact ({new Set(affected.map(item => item.component_id)).size})</button>
+                {affected.map(item => <div key={item.component_id}>
+                  <strong>{pathOf(item).length > 2 ? "Indirect" : "Direct"}</strong>
+                  <div>{pathOf(item).map((id, position) => <span key={id}>{position > 0 && " → "}
+                    <button className="explore-link" onClick={() => {clearFilters(); setMode("blockers"); chooseNode(id);}}>{names.get(id) ?? "Unavailable"}</button>
+                  </span>)}</div>
+                  <p>{item.explanation}</p>
+                </div>)}
+              </div>;
+            })}
+          </div>}
+          {questions.size > 0 && <div className="architecture-sources"><strong>Clarification questions</strong>{[...questions].map(([id, text]) => <button className="explore-link" key={id} onClick={() => onQuestion(id)}>{text}</button>)}</div>}
+          </>}
         </aside>
       </div>
     </div>

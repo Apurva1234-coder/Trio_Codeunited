@@ -695,6 +695,8 @@ def test_unassessed_hard_prerequisite_blocks_downstream_and_readiness_counts_it(
         assert "unassessed" in blocker["explanation"]
         readiness = project_readiness(db, project)
         assert readiness["architecture_readiness"] == 0.0
+        scores = readiness["scores"]
+        assert next(item for item in scores["modules"] if item["id"] == downstream.id)["score"] == 0
         assert readiness["workflow_coverage"] == 50.0
         assert readiness["workflow_count"] == 2
     engine.dispose()

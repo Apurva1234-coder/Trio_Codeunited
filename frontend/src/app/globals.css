@@ -488,3 +488,18 @@ h1 span { color: #787e87; font-weight: 500; }
 .status-pill, .category-label, .importance, .question-meta, .priority { font-size: 11px; }
 .evidence-quote p { font-size: 13px; }
 .panel-heading h2 { font-size: 20px; }
+.readiness-details > div > article {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border, #46505a);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.readiness-details > div > article p,
+.readiness-details > div > article ul {
+  margin: 6px 0;
+}
+.readiness-details > div > article ul {
+  padding-left: 18px;
+}

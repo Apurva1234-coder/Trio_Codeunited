@@ -1,5 +1,27 @@
 # Implementation status
 
+## Project reevaluation
+
+- Added existing-project intake, persisted assessment change reports and
+  contextual extraction through the existing reconciliation pipeline.
+- See [reevaluation guide](docs/REEVALUATION.md) for manual checks and limitations.
+
+## Readiness score
+
+- Added explainable module and overall planning readiness to the existing
+  readiness response and project summary. See [method and manual checks](docs/READINESS_SCORE.md).
+
+## Architecture Visualization
+
+- All eight implementation and validation phases completed in the original workspace.
+- Interactive React Flow views now use cached ELK layouts, typed connections,
+  blocker paths, grouped filters, source references and keyboard navigation.
+- The existing backend graph, V4 engine, media pipeline and database remain unchanged.
+- Backend tests passed 313 with one opt-in PostgreSQL skip. Browser tests passed
+  29 distinct cases across the suite and a separate rejection check. No failures.
+- Manual review is pending. See the [guide and checklist](docs/ARCHITECTURE_VISUALIZATION.md)
+  for measurements, startup instructions and limitations.
+
 ## Recording compatibility
 
 - Expanded media intake to 34 tested recording extensions. PyAV detects audio-only

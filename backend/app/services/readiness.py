@@ -85,7 +85,10 @@ def project_readiness(db: Session, project: Project) -> dict:
             current_approval = "stale"
         else:
             current_approval = approval.decision
+    from app.services.readiness_scores import readiness_scores
+
     return {
+        "scores": readiness_scores(graph, requirements),
         "project_id": project.id,
         "project_revision": project.state_revision,
         "requirement_completeness": completeness,

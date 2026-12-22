@@ -18,6 +18,7 @@ from app.ai.provider import (
     ProviderFailure,
     ProviderNotConfigured,
     analyze_with_gemini,
+    extraction_context,
     investigate_gaps_with_gemini,
 )
 from app.authentication import (
@@ -138,6 +139,7 @@ from app.services.questionnaire import (
 )
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
+from app.services.reevaluation import assessment_changes, assessment_snapshot
 from app.services.workflows import (
     propose_evidence_linked_user_workflow,
     reconcile_project_workflows,
@@ -2121,6 +2123,7 @@ async def analyze_project(
             }
         cache_hit = True
     else:
+        context_token = extraction_context.set(project_context)
         try:
             (
                 candidate,
@@ -2142,6 +2145,8 @@ async def analyze_project(
                 502,
                 exc.public_detail or "Gemini could not complete this analysis. Try again shortly.",
             ) from exc
+        finally:
+            extraction_context.reset(context_token)
         base_candidate = candidate
         initial_usage = {
             "prompt_tokens": input_tokens or 0,
@@ -2217,6 +2222,8 @@ async def analyze_project(
         else:
             db.add(AnalysisCache(project_id=project_id, cache_key=cache_key, result=envelope))
 
+        prior_run = db.scalar(select(AnalysisRun.id).where(AnalysisRun.project_id == project_id).limit(1))
+        before_assessment = assessment_snapshot(db, project) if prior_run else None
         prior_requirements = db.scalars(
             select(Requirement).where(Requirement.project_id == project_id)
         ).all()
@@ -2420,6 +2427,11 @@ async def analyze_project(
             "discovery_coverage": discovery_coverage,
             "gap_investigation": gap_investigation,
         }
+        reevaluation = None
+        if before_assessment is not None:
+            db.flush()
+            reevaluation = assessment_changes(before_assessment, assessment_snapshot(db, project))
+            analysis_result["reevaluation"] = reevaluation
         analysis = AnalysisRun(
             project_id=project_id,
             source_id=source.id,
@@ -2446,6 +2458,7 @@ async def analyze_project(
         ) from exc
 
     return AnalysisResponse(
+        reevaluation=reevaluation,
         project=project_read(project),
         source_id=source.id,
         cache_hit=cache_hit,
@@ -2461,6 +2474,20 @@ async def analyze_project(
             discovery_coverage=discovery_coverage,
         ),
     )
+
+
+@app.get("/api/v1/projects/{project_id}/reevaluation")
+def get_latest_reevaluation(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
+    runs = db.scalars(select(AnalysisRun).where(
+        AnalysisRun.project_id == project_id
+    ).order_by(AnalysisRun.created_at.desc()))
+    for run in runs:
+        if "reevaluation" in (run.result or {}):
+            return run.result["reevaluation"]
+    return None
 
 
 @app.post(

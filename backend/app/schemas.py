@@ -117,7 +117,26 @@ class TranslationCorrection(BaseModel):
     translated_text: str = Field(min_length=1, max_length=2000)
 
 
+class ModuleReadinessScore(BaseModel):
+    id: str
+    label: str
+    status: str
+    score: float | None
+    resolved_weight: int
+    total_weight: int
+    approved: bool
+    reasons: list[str]
+
+
+class ReadinessScores(BaseModel):
+    overall: float | None
+    assessed_count: int
+    module_count: int
+    modules: list[ModuleReadinessScore]
+
+
 class ReadinessRead(BaseModel):
+    scores: ReadinessScores | None = None
     project_id: str
     project_revision: int
     requirement_completeness: float
@@ -637,6 +656,7 @@ class DiscoveryCoverageRead(BaseModel):
 
 
 class AnalysisResponse(BaseModel):
+    reevaluation: dict | None = None
     project: ProjectRead
     source_id: str
     cache_hit: bool

@@ -1596,6 +1596,14 @@ def test_client_followup_reconciles_domain_slot_to_the_same_stable_requirement(m
         assert matches[0]["id"] == platform["id"]
         assert matches[0]["status"] == "confirmed"
         assert matches[0]["evidence"][-1]["quote"] == "Android only"
+        report = second.json()["reevaluation"]
+        assert any(change["id"] == platform["id"] and change["after"]["status"] == "confirmed"
+                   for change in report["requirements"])
+        persisted = client.get(f"/api/v1/projects/{project['id']}/reevaluation").json()
+        assert persisted == report
+        repeated = client.post(path, json={"source_text": "The client says Android only."})
+        assert repeated.status_code == 200
+        assert sum(item["id"] == platform["id"] for item in repeated.json()["brief"]["requirements"]) == 1
         graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
         assert not any(
             "Supported mobile platforms" in blocker["explanation"] for blocker in graph["blockers"]
