@@ -4,17 +4,16 @@ Revision ID: c9a6b1704e21
 Revises: 04af9aadd50d
 Create Date: 2026-12-18
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
-
 revision: str = "c9a6b1704e21"
-down_revision: Union[str, None] = "04af9aadd50d"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "04af9aadd50d"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

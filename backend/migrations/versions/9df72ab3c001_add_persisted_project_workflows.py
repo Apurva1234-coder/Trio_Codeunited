@@ -4,16 +4,16 @@ Revision ID: 9df72ab3c001
 Revises: 5c5f9e2e1c74
 """
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "9df72ab3c001"
-down_revision: Union[str, Sequence[str], None] = "5c5f9e2e1c74"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "5c5f9e2e1c74"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
