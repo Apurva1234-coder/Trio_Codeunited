@@ -1,0 +1,1 @@
+Write concise, neutral client questions for unclear and missing decisions. Ask one decision per question. Prioritize questions that block a meaningful portion of work. Avoid asking clients to choose implementation details unless they own that decision. Do not repeat an answer already explicit in the source.

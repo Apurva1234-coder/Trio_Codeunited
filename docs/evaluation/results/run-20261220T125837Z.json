@@ -1,0 +1,3741 @@
+{
+  "run_at_utc": "2026-12-20T12:58:37.282492+00:00",
+  "dataset": "docs/evaluation/contextual_discovery_controls.json",
+  "held_out": true,
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 10,
+    "initial_analysis_provider_requests": 5,
+    "supplemental_provider_requests": 5,
+    "evaluation_case_failures": 0,
+    "mean_latency_ms": 6343,
+    "input_tokens": 34930,
+    "output_tokens": 10167,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 15,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "control_static_hours",
+      "category": "static website",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 3876,
+      "input_tokens": 3590,
+      "output_tokens": 1317,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "client provided text and picture",
+              "title": "Client-provided text and pictures",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "display opening hour addres and phone number",
+              "title": "Display opening hours, address, and phone number",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "exclusion of interactive customer feature",
+              "title": "Exclusion of interactive customer features",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "single page informative website",
+              "title": "Single-page informative website",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "hosting provider selection",
+              "title": "Hosting provider selection",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "8c724171-4f10-499a-ba20-457e4247ab9d",
+              "key": "project_business_information_display",
+              "label": "Business Information Display",
+              "description": "Display static business details such as address, phone number, and hours.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "9fb053b0-de12-41b2-ab7e-638a2a6efc9d"
+              ],
+              "evidence": [
+                {
+                  "source_id": "41579744-3bd9-4172-b155-6d5f9785eefe",
+                  "quote": "A small repair shop needs a single page with opening hours, our address and a phone number.",
+                  "start_offset": 0,
+                  "end_offset": 91,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "Where would you like the single-page website to be hosted, or do you need recommendations?",
+              "priority": "medium",
+              "internal_intent": "Clarify hosting and deployment ownership.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "hosting provider selection"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 81.8,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 4,
+          "persisted_requirements": [
+            {
+              "identity": "client provided text and picture",
+              "title": "Client-provided text and pictures",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "display opening hour addres and phone number",
+              "title": "Display opening hours, address, and phone number",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "hosting provider selection",
+              "title": "Hosting provider selection",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "scope boundary",
+              "title": "Scope boundaries",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "conflicting",
+              "review_state": "required"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "736eb8f8-4903-4986-b2ec-f24dea617fab",
+              "key": "project_business_information_display",
+              "label": "Business Information Display",
+              "description": "Display static business details such as address, phone number, and hours.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "caf97e67-2c9f-4dd5-9fe0-8fe83326c157"
+              ],
+              "evidence": [
+                {
+                  "source_id": "bebae58a-fef5-437e-a1d5-e6276e04c22b",
+                  "quote": "A small repair shop needs a single page with opening hours, our address and a phone number.",
+                  "start_offset": 0,
+                  "end_offset": 91,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What should be included in scope boundaries?",
+              "priority": "high",
+              "internal_intent": "scope boundary",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "scope boundary"
+              ]
+            },
+            {
+              "text": "Where would you like the single-page website to be hosted, or do you need recommendations?",
+              "priority": "medium",
+              "internal_intent": "Clarify hosting and deployment ownership.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "hosting provider selection"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 54.5,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 2830,
+            "output_tokens": 9,
+            "latency_ms": 1365,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 2,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 1365
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "informative web page",
+        "domain_candidates": [],
+        "goals": [],
+        "workflows": [],
+        "overview": "A small repair shop needs a single page containing basic informational details like opening hours, address, and phone number, with no interactive forms, accounts, ordering, or payments.",
+        "objective": "Provide a simple landing page for customers to view business details and contact the repair shop.",
+        "requirements": [
+          {
+            "title": "Single-page informative website",
+            "description": "Create a single page website for the repair shop.",
+            "category": "scope",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "A small repair shop needs a single page with opening hours, our address and a phone number.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "view_shop_info"
+          },
+          {
+            "title": "Display opening hours, address, and phone number",
+            "description": "Show business hours, physical location, and contact phone number on the page.",
+            "category": "content",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "with opening hours, our address and a phone number.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "view_shop_info"
+          },
+          {
+            "title": "Exclusion of interactive customer features",
+            "description": "No forms, customer accounts, online ordering, or payments will be included.",
+            "category": "scope",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "No forms, customer accounts, online ordering or payments.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "excluded",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Client-provided text and pictures",
+            "description": "The client will provide all text and pictures to be used on the page.",
+            "category": "content",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I will provide all text and pictures.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Hosting provider selection",
+            "description": "Choose where the single-page site will be hosted.",
+            "category": "infrastructure",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Without knowing the hosting preference, we cannot determine deployment prerequisites or domain configuration needs.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "web_frontend",
+            "label": "Website interface",
+            "description": "The single page displaying shop information, opening hours, address, and phone number.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Single-page informative website",
+              "Display opening hours, address, and phone number"
+            ],
+            "required_decision_titles": [
+              "Hosting provider selection"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "A small repair shop needs a single page with opening hours, our address and a phone number.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "business_information_display",
+            "label": "Business Information Display",
+            "description": "Display static business details such as address, phone number, and hours.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Display opening hours, address, and phone number"
+            ],
+            "related_user_activities": [
+              "View business hours",
+              "Look up address and phone number"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "A small repair shop needs a single page with opening hours, our address and a phone number.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Single-page website",
+            "evidence": [
+              {
+                "quote": "A small repair shop needs a single page with opening hours, our address and a phone number.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Where would you like the single-page website to be hosted, or do you need recommendations?",
+            "why_it_matters": "Determines deployment setup, domain connection requirements, and ongoing maintenance responsibilities.",
+            "priority": "medium",
+            "related_titles": [
+              "Hosting provider selection"
+            ],
+            "internal_intent": "Clarify hosting and deployment ownership.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Specify any existing web hosting service or if you need assistance choosing one."
+          }
+        ]
+      }
+    },
+    {
+      "id": "control_existing_identity",
+      "category": "existing brand website",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 4189,
+      "input_tokens": 3598,
+      "output_tokens": 1673,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "external donation link",
+              "title": "External donation link",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no new visual identity",
+              "title": "No new visual identity",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no payment processing",
+              "title": "No payment processing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "public donation information website",
+              "title": "Public donation-information website",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "use of supplied identity guide logo and illustration file",
+              "title": "Use of supplied identity guide logo and illustration files",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "new editing responsibility",
+              "title": "News editing responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "2263764a-6afe-49da-8919-f41e4a2ed11f",
+              "key": "existing_brand_materials",
+              "label": "Use of existing brand materials",
+              "description": "Conditional design discovery only when the client selects existing_materials for the brand direction decision. No branding service is assumed.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "9a09cb7b-030a-4649-bba3-fad88da497cb"
+              ],
+              "evidence": [
+                {
+                  "source_id": "bd02098b-d013-4c68-93b6-5046af988f89",
+                  "quote": "following the supplied identity guide, logo and illustration files.",
+                  "start_offset": 56,
+                  "end_offset": 123,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "bc9884f3-16c6-4b58-a851-d2fe07e9258f",
+              "key": "project_external_donation_linking",
+              "label": "External Donation Linking",
+              "description": "Provide a link to an external site where donations are processed.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "ed115ce9-04d8-45d5-8389-9d4ac57766c7"
+              ],
+              "evidence": [
+                {
+                  "source_id": "bd02098b-d013-4c68-93b6-5046af988f89",
+                  "quote": "Donations happen on an existing external site; link to it.",
+                  "start_offset": 124,
+                  "end_offset": 182,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "How should volunteers update and publish news content on the new website?",
+              "priority": "medium",
+              "internal_intent": "Clarify workflow and tooling for volunteer news content maintenance.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "new editing responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 81.8,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "external donation link",
+              "title": "External donation link",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no new visual identity",
+              "title": "No new visual identity",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no payment processing",
+              "title": "No payment processing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "scope boundary",
+              "title": "Scope boundaries",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "use of supplied identity guide logo and illustration file",
+              "title": "Use of supplied identity guide logo and illustration files",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "new editing responsibility",
+              "title": "News editing responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "08ea1031-aa9d-4f7c-b62c-dcdf47e57a97",
+              "key": "existing_brand_materials",
+              "label": "Use of existing brand materials",
+              "description": "Conditional design discovery only when the client selects existing_materials for the brand direction decision. No branding service is assumed.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "0c00b315-d77e-47cf-9555-eb7d425bf566"
+              ],
+              "evidence": [
+                {
+                  "source_id": "a88b67be-f505-4c5b-bf28-f56baf886f94",
+                  "quote": "following the supplied identity guide, logo and illustration files.",
+                  "start_offset": 56,
+                  "end_offset": 123,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "be42a0bb-0f57-45e9-a88c-8485de1cdd20",
+              "key": "project_external_donation_linking",
+              "label": "External Donation Linking",
+              "description": "Provide a link to an external site where donations are processed.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "e065a812-21fa-44cc-8a1a-721a669622b8"
+              ],
+              "evidence": [
+                {
+                  "source_id": "a88b67be-f505-4c5b-bf28-f56baf886f94",
+                  "quote": "Donations happen on an existing external site; link to it.",
+                  "start_offset": 124,
+                  "end_offset": 182,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "How should volunteers update and publish news content on the new website?",
+              "priority": "medium",
+              "internal_intent": "Clarify workflow and tooling for volunteer news content maintenance.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "new editing responsibility"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 81.8,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 3067,
+            "output_tokens": 17,
+            "latency_ms": 1401,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 2,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 1401
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "charity website",
+        "domain_candidates": [
+          {
+            "domain_id": "charity",
+            "supporting_evidence": [
+              {
+                "quote": "Our charity needs a public donation-information website",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [],
+        "workflows": [],
+        "overview": "A public donation-information website for a charity utilizing existing visual identity assets and linking to an external payment site, with news currently edited by volunteers.",
+        "objective": "Provide a public charity website that informs users about donations via an external link and features news content.",
+        "requirements": [
+          {
+            "title": "Public donation-information website",
+            "description": "A public website providing donation information and linking to an existing external donation site.",
+            "category": "product_scope",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Our charity needs a public donation-information website",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "provide_donation_info"
+          },
+          {
+            "title": "Use of supplied identity guide logo and illustration files",
+            "description": "Follow the supplied identity guide, logo, and illustration files.",
+            "category": "design",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "following the supplied identity guide, logo and illustration files.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "maintain_visual_identity"
+          },
+          {
+            "title": "External donation link",
+            "description": "Link to an existing external site where donations happen.",
+            "category": "integration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Donations happen on an existing external site; link to it.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "provide_donation_info"
+          },
+          {
+            "title": "No new visual identity",
+            "description": "Explicit exclusion of creating a new visual identity.",
+            "category": "design",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "No new visual identity",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "excluded",
+            "parent_goal_key": null
+          },
+          {
+            "title": "No payment processing",
+            "description": "Explicit exclusion of handling payment processing directly on the website.",
+            "category": "payments",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "or payment processing.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "excluded",
+            "parent_goal_key": null
+          },
+          {
+            "title": "News editing responsibility",
+            "description": "Determine how volunteers will edit and publish news content on the new website.",
+            "category": "content",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing who edits news and through what workflow determines whether a content management interface or specific publishing role is needed.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "web_frontend",
+            "label": "Public Website Interface",
+            "description": "The public-facing website presenting charity and donation information, brand assets, and news.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Public donation-information website",
+              "Use of supplied identity guide logo and illustration files",
+              "External donation link"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Our charity needs a public donation-information website following the supplied identity guide, logo and illustration files.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "content_publishing",
+            "label": "News and Content Publishing",
+            "description": "Publish and edit news updates for visitors.",
+            "registry_key": null,
+            "supporting_requirement_titles": [],
+            "related_user_activities": [
+              "Editing news"
+            ],
+            "unresolved_decisions": [
+              "News editing responsibility"
+            ],
+            "evidence": [
+              {
+                "quote": "Our volunteer edits news today.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "external_donation_linking",
+            "label": "External Donation Linking",
+            "description": "Provide a link to an external site where donations are processed.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "External donation link"
+            ],
+            "related_user_activities": [
+              "Navigating to external donation site"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Donations happen on an existing external site; link to it.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "existing_brand_materials",
+            "label": "Use of existing brand materials",
+            "description": "Apply supplied identity guide, logos, and illustration files.",
+            "registry_key": "existing_brand_materials",
+            "supporting_requirement_titles": [
+              "Use of supplied identity guide logo and illustration files"
+            ],
+            "related_user_activities": [
+              "Applying visual identity"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "following the supplied identity guide, logo and illustration files.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Public donation-information website",
+            "evidence": [
+              {
+                "quote": "Our charity needs a public donation-information website",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How should volunteers update and publish news content on the new website?",
+            "why_it_matters": "Determines whether a content management system or specific administrative interface is required for volunteer news editing.",
+            "priority": "medium",
+            "related_titles": [
+              "News editing responsibility"
+            ],
+            "internal_intent": "Clarify workflow and tooling for volunteer news content maintenance.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "control_offline_music",
+      "category": "offline creative utility",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 5227,
+      "input_tokens": 3586,
+      "output_tokens": 2182,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 8,
+          "persisted_requirements": [
+            {
+              "identity": "audio region trimming",
+              "title": "Audio region trimming",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "audio take labeling",
+              "title": "Audio take labeling",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no account restriction",
+              "title": "No accounts restriction",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no cloud storage or upload restriction",
+              "title": "No cloud storage or uploads restriction",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "non destructive export",
+              "title": "Non-destructive export",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "offline desktop tool format",
+              "title": "Offline desktop tool format",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported audio format",
+              "title": "Supported audio formats",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported operating system",
+              "title": "Supported operating systems",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "ac7075df-003c-452f-8f74-eaa0c9f4fc44",
+              "key": "custom_local_audio_editor_interface",
+              "label": "Desktop Audio Editor Interface",
+              "description": "Local desktop interface for musicians to view waveforms, label takes, and select regions for trimming.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "2419e1fd-76c1-425f-ac01-f5f3140f14fb",
+                  "quote": "Musicians need an offline desktop tool to label takes in local recordings, trim selected regions",
+                  "start_offset": 0,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "ba502a41-0b21-4d49-bfed-560029924aaa",
+                "c97b9243-302f-449f-8d1b-fa14d3fe46af",
+                "df6e81c4-4fec-4848-8279-f4d15e8d005e"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "6e05fff7-2a1b-4c21-b25c-90a830e73f01",
+              "key": "custom_audio_processing_engine",
+              "label": "Non-destructive Audio Processing Engine",
+              "description": "Local processing component that handles trimming and exporting audio without modifying the original source files.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "2419e1fd-76c1-425f-ac01-f5f3140f14fb",
+                  "quote": "trim selected regions and export them without changing the original files",
+                  "start_offset": 75,
+                  "end_offset": 148,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "ba502a41-0b21-4d49-bfed-560029924aaa",
+                "fd7ea567-5458-43c5-83be-e80228516099"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "04859999-1b88-4a14-b6af-8908c1c6d4dd",
+              "key": "project_offline_desktop_audio_processing",
+              "label": "Offline desktop audio processing",
+              "description": "Label and trim local audio recordings on a desktop without cloud uploads.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "ba502a41-0b21-4d49-bfed-560029924aaa",
+                "c97b9243-302f-449f-8d1b-fa14d3fe46af",
+                "dba26c1d-0bae-4101-84cf-94ddbf359f9b",
+                "df6e81c4-4fec-4848-8279-f4d15e8d005e",
+                "fd7ea567-5458-43c5-83be-e80228516099"
+              ],
+              "evidence": [
+                {
+                  "source_id": "2419e1fd-76c1-425f-ac01-f5f3140f14fb",
+                  "quote": "Musicians need an offline desktop tool to label takes in local recordings, trim selected regions and export them without changing the original files. No accounts, cloud storage or uploads.",
+                  "start_offset": 0,
+                  "end_offset": 188,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_audio_processing_engine",
+            "custom_local_audio_editor_interface"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What audio file formats must the tool be able to import and export?",
+              "priority": "high",
+              "internal_intent": "Identify necessary audio codec support.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "supported audio format"
+              ]
+            },
+            {
+              "text": "Which desktop operating systems must the tool support?",
+              "priority": "high",
+              "internal_intent": "Clarify target platforms for desktop distribution.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Windows",
+                  "value": "windows"
+                },
+                {
+                  "label": "macOS",
+                  "value": "macos"
+                },
+                {
+                  "label": "Linux",
+                  "value": "linux"
+                }
+              ],
+              "related_requirement_identities": [
+                "supported operating system"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_local_audio_editor_interface",
+              "prerequisite_label": "Desktop Audio Editor Interface",
+              "dependent_key": "custom_audio_processing_engine",
+              "dependent_label": "Non-destructive Audio Processing Engine",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 71.4,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 8,
+          "persisted_requirements": [
+            {
+              "identity": "audio region trimming",
+              "title": "Audio region trimming",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "audio take labeling",
+              "title": "Audio take labeling",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no account restriction",
+              "title": "No accounts restriction",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "no cloud storage or upload restriction",
+              "title": "No cloud storage or uploads restriction",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "non destructive export",
+              "title": "Non-destructive export",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "offline desktop tool format",
+              "title": "Offline desktop tool format",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported audio format",
+              "title": "Supported audio formats",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported operating system",
+              "title": "Supported operating systems",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "88b82736-c4c2-417e-9dcd-5c53d9ee7510",
+              "key": "custom_local_audio_editor_interface",
+              "label": "Desktop Audio Editor Interface",
+              "description": "Local desktop interface for musicians to view waveforms, label takes, and select regions for trimming.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "9aa956b5-6acd-430f-899b-bafa1f6fb069",
+                  "quote": "Musicians need an offline desktop tool to label takes in local recordings, trim selected regions",
+                  "start_offset": 0,
+                  "end_offset": 96,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "48a36170-f09d-4697-a234-eb4977da1eaf",
+                "e2d3359d-58f1-48c7-bf83-4ee81d72b5cf",
+                "eb2f3d01-e9f4-4ca2-b59f-80a30d3b279a"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "55d23d89-a53e-4562-8f62-17deba52a2d3",
+              "key": "custom_audio_processing_engine",
+              "label": "Non-destructive Audio Processing Engine",
+              "description": "Local processing component that handles trimming and exporting audio without modifying the original source files.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "9aa956b5-6acd-430f-899b-bafa1f6fb069",
+                  "quote": "trim selected regions and export them without changing the original files",
+                  "start_offset": 75,
+                  "end_offset": 148,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "176343eb-d548-4c1e-b8f5-f84307604dc5",
+                "e2d3359d-58f1-48c7-bf83-4ee81d72b5cf"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "6a962222-003a-41e1-882c-a9577de74102",
+              "key": "project_offline_desktop_audio_processing",
+              "label": "Offline desktop audio processing",
+              "description": "Label and trim local audio recordings on a desktop without cloud uploads.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "176343eb-d548-4c1e-b8f5-f84307604dc5",
+                "48a36170-f09d-4697-a234-eb4977da1eaf",
+                "6e64177c-e53b-4ab7-8e03-3b18ba703a7f",
+                "e2d3359d-58f1-48c7-bf83-4ee81d72b5cf",
+                "eb2f3d01-e9f4-4ca2-b59f-80a30d3b279a"
+              ],
+              "evidence": [
+                {
+                  "source_id": "9aa956b5-6acd-430f-899b-bafa1f6fb069",
+                  "quote": "Musicians need an offline desktop tool to label takes in local recordings, trim selected regions and export them without changing the original files. No accounts, cloud storage or uploads.",
+                  "start_offset": 0,
+                  "end_offset": 188,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_audio_processing_engine",
+            "custom_local_audio_editor_interface"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What audio file formats must the tool be able to import and export?",
+              "priority": "high",
+              "internal_intent": "Identify necessary audio codec support.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "supported audio format"
+              ]
+            },
+            {
+              "text": "Which desktop operating systems must the tool support?",
+              "priority": "high",
+              "internal_intent": "Clarify target platforms for desktop distribution.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Windows",
+                  "value": "windows"
+                },
+                {
+                  "label": "macOS",
+                  "value": "macos"
+                },
+                {
+                  "label": "Linux",
+                  "value": "linux"
+                }
+              ],
+              "related_requirement_identities": [
+                "supported operating system"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_local_audio_editor_interface",
+              "prerequisite_label": "Desktop Audio Editor Interface",
+              "dependent_key": "custom_audio_processing_engine",
+              "dependent_label": "Non-destructive Audio Processing Engine",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 71.4,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 3425,
+            "output_tokens": 17,
+            "latency_ms": 1353,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 2,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 1353
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "desktop_audio_utility",
+        "domain_candidates": [
+          {
+            "domain_id": "audio_editing",
+            "supporting_evidence": [
+              {
+                "quote": "label takes in local recordings, trim selected regions and export them without changing the original files",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [],
+        "workflows": [],
+        "overview": "An offline desktop tool for musicians to label takes, trim regions, and export local audio recordings without modifying original files or using cloud storage.",
+        "objective": "Provide musicians with a local desktop application to process and export audio takes safely.",
+        "requirements": [
+          {
+            "title": "Offline desktop tool format",
+            "description": "The product must be delivered as an offline desktop application.",
+            "category": "Platform",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": "desktop",
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "offline desktop tool",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "use_offline_desktop_tool"
+          },
+          {
+            "title": "Audio take labeling",
+            "description": "Musicians must be able to label takes in local recordings.",
+            "category": "Functionality",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "label takes in local recordings",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "label_and_trim_recordings"
+          },
+          {
+            "title": "Audio region trimming",
+            "description": "Musicians must be able to trim selected regions of audio.",
+            "category": "Functionality",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "trim selected regions",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "label_and_trim_recordings"
+          },
+          {
+            "title": "Non-destructive export",
+            "description": "Export processed audio without changing the original files.",
+            "category": "Functionality",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "export them without changing the original files",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "label_and_trim_recordings"
+          },
+          {
+            "title": "No accounts restriction",
+            "description": "The application must not require user accounts.",
+            "category": "Constraint",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "No accounts",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "use_offline_desktop_tool"
+          },
+          {
+            "title": "No cloud storage or uploads restriction",
+            "description": "The application must not use cloud storage or upload data.",
+            "category": "Constraint",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": false,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "cloud storage or uploads",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "use_offline_desktop_tool"
+          },
+          {
+            "title": "Supported operating systems",
+            "description": "Determine which desktop operating systems must be supported (e.g., Windows, macOS, Linux).",
+            "category": "Platform",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing the target operating systems determines the build stack and distribution packages required.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Supported audio formats",
+            "description": "Determine which local audio file formats and sample rates the tool can import and export.",
+            "category": "Data",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Different audio formats and codecs require specific decoding and encoding libraries in the desktop app.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "local_audio_editor_interface",
+            "label": "Desktop Audio Editor Interface",
+            "description": "Local desktop interface for musicians to view waveforms, label takes, and select regions for trimming.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Offline desktop tool format",
+              "Audio take labeling",
+              "Audio region trimming"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Musicians need an offline desktop tool to label takes in local recordings, trim selected regions",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "audio_processing_engine",
+            "label": "Non-destructive Audio Processing Engine",
+            "description": "Local processing component that handles trimming and exporting audio without modifying the original source files.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Audio region trimming",
+              "Non-destructive export"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [
+              {
+                "component_key": "local_audio_editor_interface",
+                "relationship_type": "depends_on",
+                "explanation": "Receives trim and export commands from the desktop user interface."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "trim selected regions and export them without changing the original files",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "offline_desktop_audio_processing",
+            "label": "Offline desktop audio processing",
+            "description": "Label and trim local audio recordings on a desktop without cloud uploads.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Offline desktop tool format",
+              "Audio take labeling",
+              "Audio region trimming",
+              "Non-destructive export",
+              "No accounts restriction",
+              "No cloud storage or uploads restriction"
+            ],
+            "related_user_activities": [
+              "Opening local audio files",
+              "Labeling takes",
+              "Trimming regions",
+              "Exporting edited audio"
+            ],
+            "unresolved_decisions": [
+              "Supported operating systems",
+              "Supported audio formats"
+            ],
+            "evidence": [
+              {
+                "quote": "Musicians need an offline desktop tool to label takes in local recordings, trim selected regions and export them without changing the original files. No accounts, cloud storage or uploads.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Offline desktop audio tool",
+            "evidence": [
+              {
+                "quote": "offline desktop tool to label takes in local recordings, trim selected regions and export them without changing the original files",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Which desktop operating systems must the tool support?",
+            "why_it_matters": "Determines the compilation targets, packaging format, and platform-specific testing required.",
+            "priority": "high",
+            "related_titles": [
+              "Supported operating systems",
+              "Offline desktop tool format"
+            ],
+            "internal_intent": "Clarify target platforms for desktop distribution.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "label": "Windows",
+                "value": "windows"
+              },
+              {
+                "label": "macOS",
+                "value": "macos"
+              },
+              {
+                "label": "Linux",
+                "value": "linux"
+              }
+            ],
+            "help_text": ""
+          },
+          {
+            "text": "What audio file formats must the tool be able to import and export?",
+            "why_it_matters": "Dictates which audio decoding and encoding libraries must be integrated into the application.",
+            "priority": "high",
+            "related_titles": [
+              "Supported audio formats",
+              "Non-destructive export"
+            ],
+            "internal_intent": "Identify necessary audio codec support.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "e.g., WAV, FLAC, MP3, AIFF"
+          }
+        ]
+      }
+    },
+    {
+      "id": "control_equipment_booking",
+      "category": "booking and approval",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 4846,
+      "input_tokens": 3586,
+      "output_tokens": 1654,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "slot release on refused approval",
+              "title": "Slot release on refused approval",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "staff reserve shared laboratory equipment",
+              "title": "Staff reserve shared laboratory equipment",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supervisor approval for hazardou equipment",
+              "title": "Supervisor approval for hazardous equipment",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "equipment inventory definition",
+              "title": "Equipment inventory definition",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "late return policy",
+              "title": "Late returns policy",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "68f4fea3-5b7d-48ac-97fc-4a8d7e2854db",
+              "key": "custom_approval_workflow_service",
+              "label": "Approval Workflow Service",
+              "description": "Handles supervisor review and state transitions for hazardous equipment reservations.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "6a6f3a7c-041b-4ae6-bf10-c6b64fb47da7",
+                  "quote": "A supervisor must approve hazardous equipment reservations.",
+                  "start_offset": 43,
+                  "end_offset": 102,
+                  "verified": true
+                },
+                {
+                  "source_id": "6a6f3a7c-041b-4ae6-bf10-c6b64fb47da7",
+                  "quote": "If approval is refused the slot should be available again.",
+                  "start_offset": 103,
+                  "end_offset": 161,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "0f1dcdc5-658c-4b7f-ace2-d657c92e9f1b",
+                "7b552870-b019-46d9-ab14-3915643581c1"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:booking_management",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'booking_management', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "2ad9f22f-1356-4fa6-b04d-85fba37e6c71",
+              "key": "appointment_booking",
+              "label": "Appointment booking",
+              "description": "Let people find and reserve an available appointment time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "3f4f3312-542e-4294-b9e2-fa1b45049e5c"
+              ],
+              "evidence": [
+                {
+                  "source_id": "6a6f3a7c-041b-4ae6-bf10-c6b64fb47da7",
+                  "quote": "Staff reserve shared laboratory equipment.",
+                  "start_offset": 0,
+                  "end_offset": 42,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "46d93af8-1ef8-4c0d-9c45-0549de0f354d",
+              "key": "project_approval_management",
+              "label": "Approval Management",
+              "description": "Enforce supervisor review and slot release for hazardous equipment reservations.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "0f1dcdc5-658c-4b7f-ace2-d657c92e9f1b",
+                "7b552870-b019-46d9-ab14-3915643581c1"
+              ],
+              "evidence": [
+                {
+                  "source_id": "6a6f3a7c-041b-4ae6-bf10-c6b64fb47da7",
+                  "quote": "A supervisor must approve hazardous equipment reservations.",
+                  "start_offset": 43,
+                  "end_offset": 102,
+                  "verified": true
+                },
+                {
+                  "source_id": "6a6f3a7c-041b-4ae6-bf10-c6b64fb47da7",
+                  "quote": "If approval is refused the slot should be available again.",
+                  "start_offset": 103,
+                  "end_offset": 161,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_approval_workflow_service"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "What should be included in equipment inventory definition?",
+              "priority": "high",
+              "internal_intent": "equipment inventory definition",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "equipment inventory definition"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 75.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "slot release on refused approval",
+              "title": "Slot release on refused approval",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "staff reserve shared laboratory equipment",
+              "title": "Staff reserve shared laboratory equipment",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supervisor approval for hazardou equipment",
+              "title": "Supervisor approval for hazardous equipment",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "late return policy",
+              "title": "Late returns policy",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "scope boundary",
+              "title": "Scope boundaries",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "0318c7d6-e70f-4351-8f45-1b49db3028c9",
+              "key": "booking_management",
+              "label": "Appointment management",
+              "description": "Keeps track of bookable times and confirmed appointments. Calendar and notification integrations remain separate decisions.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "92dc2da0-87f6-4b56-9bff-dfa13c3dcf68"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "079685dc-722f-467e-b8a1-c7b86d4def57",
+              "key": "custom_approval_workflow_service",
+              "label": "Approval Workflow Service",
+              "description": "Handles supervisor review and state transitions for hazardous equipment reservations.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "5cb929ec-c090-422d-ac21-4437a890be0e",
+                  "quote": "A supervisor must approve hazardous equipment reservations.",
+                  "start_offset": 43,
+                  "end_offset": 102,
+                  "verified": true
+                },
+                {
+                  "source_id": "5cb929ec-c090-422d-ac21-4437a890be0e",
+                  "quote": "If approval is refused the slot should be available again.",
+                  "start_offset": 103,
+                  "end_offset": 161,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "84a97db6-d861-4f78-b3e2-41704e5ae3c0",
+                "a990cbe2-ce78-4036-bbe6-a32b9617d15b"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "0f538c5a-d9a7-4096-8c61-505ae2d30b0a",
+              "key": "appointment_booking",
+              "label": "Appointment booking",
+              "description": "Let people find and reserve an available appointment time.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "92dc2da0-87f6-4b56-9bff-dfa13c3dcf68"
+              ],
+              "evidence": [
+                {
+                  "source_id": "5cb929ec-c090-422d-ac21-4437a890be0e",
+                  "quote": "Staff reserve shared laboratory equipment.",
+                  "start_offset": 0,
+                  "end_offset": 42,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "35a6eb9d-109b-4cce-ac47-95300c482255",
+              "key": "project_approval_management",
+              "label": "Approval Management",
+              "description": "Enforce supervisor review and slot release for hazardous equipment reservations.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "84a97db6-d861-4f78-b3e2-41704e5ae3c0",
+                "a990cbe2-ce78-4036-bbe6-a32b9617d15b"
+              ],
+              "evidence": [
+                {
+                  "source_id": "5cb929ec-c090-422d-ac21-4437a890be0e",
+                  "quote": "A supervisor must approve hazardous equipment reservations.",
+                  "start_offset": 43,
+                  "end_offset": 102,
+                  "verified": true
+                },
+                {
+                  "source_id": "5cb929ec-c090-422d-ac21-4437a890be0e",
+                  "quote": "If approval is refused the slot should be available again.",
+                  "start_offset": 103,
+                  "end_offset": 161,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "booking_management",
+            "custom_approval_workflow_service"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "What should be included in scope boundaries?",
+              "priority": "high",
+              "internal_intent": "scope boundary",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "scope boundary"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "booking_management",
+              "prerequisite_label": "Appointment management",
+              "dependent_key": "custom_approval_workflow_service",
+              "dependent_label": "Approval Workflow Service",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 75.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 3400,
+            "output_tokens": 379,
+            "latency_ms": 2042,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 6,
+              "supplemental_count": 1,
+              "provider_requests": 1,
+              "latency_ms": 2042
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "Laboratory Equipment Reservation System",
+        "domain_candidates": [],
+        "goals": [],
+        "workflows": [],
+        "overview": "A system for staff to reserve shared laboratory equipment with supervisor approval workflows for hazardous items.",
+        "objective": "Enable staff to book shared lab resources while enforcing safety and supervisor oversight for hazardous equipment.",
+        "requirements": [
+          {
+            "title": "Staff reserve shared laboratory equipment",
+            "description": "Staff must be able to reserve shared laboratory equipment.",
+            "category": "Reservations",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Staff reserve shared laboratory equipment.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "reserve_equipment"
+          },
+          {
+            "title": "Supervisor approval for hazardous equipment",
+            "description": "A supervisor must approve reservations for hazardous equipment.",
+            "category": "Workflows",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "A supervisor must approve hazardous equipment reservations.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "ensure_safe_reservations"
+          },
+          {
+            "title": "Slot release on refused approval",
+            "description": "If approval is refused the slot should be available again.",
+            "category": "Workflows",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "If approval is refused the slot should be available again.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "ensure_safe_reservations"
+          },
+          {
+            "title": "Late returns policy",
+            "description": "Determine the policy and system behavior for late equipment returns.",
+            "category": "Policies",
+            "status": "unclear",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "We have no decided policy for late returns.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "The client has not yet defined how late returns should be handled, which affects notification and availability rules.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Equipment inventory definition",
+            "description": "Define the specific equipment items, categories, and whether items are flagged as hazardous.",
+            "category": "Scope",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Without knowing what equipment exists and which items are hazardous, the reservation and approval rules cannot be fully implemented.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "booking_management",
+            "label": "Appointment management",
+            "description": "Keeps track of bookable times and confirmed appointments for lab equipment.",
+            "category": "application_service",
+            "supporting_requirement_titles": [
+              "Staff reserve shared laboratory equipment",
+              "Slot release on refused approval"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Staff reserve shared laboratory equipment.",
+                "source_id": null
+              },
+              {
+                "quote": "If approval is refused the slot should be available again.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "approval_workflow_service",
+            "label": "Approval Workflow Service",
+            "description": "Handles supervisor review and state transitions for hazardous equipment reservations.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Supervisor approval for hazardous equipment",
+              "Slot release on refused approval"
+            ],
+            "required_decision_titles": [
+              "Supervisor approval for hazardous equipment"
+            ],
+            "dependencies": [
+              {
+                "component_key": "booking_management",
+                "relationship_type": "depends_on",
+                "explanation": "Approval workflows directly modify and release reserved time slots."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "A supervisor must approve hazardous equipment reservations.",
+                "source_id": null
+              },
+              {
+                "quote": "If approval is refused the slot should be available again.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "appointment_booking",
+            "label": "Appointment booking",
+            "description": "Let staff find and reserve available equipment time slots.",
+            "registry_key": "appointment_booking",
+            "supporting_requirement_titles": [
+              "Staff reserve shared laboratory equipment"
+            ],
+            "related_user_activities": [
+              "Reserving equipment"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Staff reserve shared laboratory equipment.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "approval_management",
+            "label": "Approval Management",
+            "description": "Enforce supervisor review and slot release for hazardous equipment reservations.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Supervisor approval for hazardous equipment",
+              "Slot release on refused approval"
+            ],
+            "related_user_activities": [
+              "Approving hazardous equipment reservations"
+            ],
+            "unresolved_decisions": [
+              "Supervisor approval for hazardous equipment"
+            ],
+            "evidence": [
+              {
+                "quote": "A supervisor must approve hazardous equipment reservations.",
+                "source_id": null
+              },
+              {
+                "quote": "If approval is refused the slot should be available again.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [],
+        "questions": [
+          {
+            "text": "What policy should be implemented for late equipment returns?",
+            "why_it_matters": "Determines whether late returns trigger notifications, penalties, or booking blocks, which changes system behavior.",
+            "priority": "medium",
+            "related_titles": [
+              "Late returns policy"
+            ],
+            "internal_intent": "Clarify the undecided late returns policy mentioned by the client.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": ""
+          },
+          {
+            "text": "What criteria or categories determine which equipment is considered hazardous?",
+            "why_it_matters": "Enables the system to automatically route reservations for supervisor approval.",
+            "priority": "high",
+            "related_titles": [
+              "Supervisor approval for hazardous equipment"
+            ],
+            "internal_intent": "Identify how hazardous equipment is classified in the system.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "control_shared_subscription",
+      "category": "collaborative subscription",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 4726,
+      "input_tokens": 3591,
+      "output_tokens": 2044,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 8,
+          "persisted_requirements": [
+            {
+              "identity": "colleague invitation",
+              "title": "Colleague invitations",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "member removal by owner",
+              "title": "Member removal by owners",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "monthly storage payment",
+              "title": "Monthly storage payment",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "shared workspace creation",
+              "title": "Shared workspace creation",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "customer charging mechanism",
+              "title": "Customer charging mechanism",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "storage expiration policy",
+              "title": "Storage expiration policy",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "billing collection method",
+              "title": "Billing collection method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "storage limit behavior",
+              "title": "Storage limit behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "c65dbd5a-c6b7-46ec-9375-2093c61db6c7",
+              "key": "custom_workspace_management_service",
+              "label": "Workspace and Member Management Service",
+              "description": "Manages shared workspace creation, colleague invitations, and owner removal of members.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "0dedc925-7240-48fa-9ea3-bb92e42401dc",
+                  "quote": "Small teams create shared workspaces, invite colleagues and pay monthly for additional storage. Owners can remove members.",
+                  "start_offset": 0,
+                  "end_offset": 122,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "7a98b749-16b1-4bb2-a330-0720d2252e9e",
+                "cda41989-61af-449e-babf-be5a66faccdb",
+                "ce8a8990-1972-4371-ae9d-537bc4a72ff6"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "b9302b8e-a875-47a5-9ae8-b7f0847bd7e5",
+              "key": "project_membership_management",
+              "label": "Membership management",
+              "description": "Invite colleagues to a workspace and allow owners to remove members.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "7a98b749-16b1-4bb2-a330-0720d2252e9e",
+                "ce8a8990-1972-4371-ae9d-537bc4a72ff6"
+              ],
+              "evidence": [
+                {
+                  "source_id": "0dedc925-7240-48fa-9ea3-bb92e42401dc",
+                  "quote": "invite colleagues and pay monthly for additional storage. Owners can remove members.",
+                  "start_offset": 38,
+                  "end_offset": 122,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "87a100e5-2d90-4e39-b5a1-5e7116bf6f87",
+              "key": "project_workspace_creation",
+              "label": "Workspace creation",
+              "description": "Allow small teams to create shared workspaces.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "cda41989-61af-449e-babf-be5a66faccdb"
+              ],
+              "evidence": [
+                {
+                  "source_id": "0dedc925-7240-48fa-9ea3-bb92e42401dc",
+                  "quote": "Small teams create shared workspaces",
+                  "start_offset": 0,
+                  "end_offset": 36,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "471d0ba9-b6a3-4978-8b19-a2f4de2a5f58",
+              "key": "recurring_billing",
+              "label": "Recurring billing",
+              "description": "Collect payment on a repeating schedule and maintain the corresponding paid access.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "1a13621c-6c13-4dec-98c9-7cdbe7483f5e",
+                "dfa2a99c-0e35-585e-8d0e-d33bfe70e130"
+              ],
+              "evidence": [
+                {
+                  "source_id": "0dedc925-7240-48fa-9ea3-bb92e42401dc",
+                  "quote": "pay monthly for additional storage",
+                  "start_offset": 60,
+                  "end_offset": 94,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "ebc2f212-a609-4107-abd4-18d61c380ec0",
+              "key": "storage_entitlements",
+              "label": "Storage entitlement management",
+              "description": "Grant, track, and enforce the amount of storage available to a person or workspace.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "1a13621c-6c13-4dec-98c9-7cdbe7483f5e",
+                "3e7b151e-88b2-5667-9b67-2ed448b9cec3",
+                "e9b2b3a4-9e2d-40f3-bfe9-58c769a548fa"
+              ],
+              "evidence": [
+                {
+                  "source_id": "0dedc925-7240-48fa-9ea3-bb92e42401dc",
+                  "quote": "pay monthly for additional storage. Owners can remove members. We have not chosen how to charge customers or what happens to files when a paid plan expires.",
+                  "start_offset": 60,
+                  "end_offset": 216,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_workspace_management_service"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "How should recurring charges be collected?",
+              "priority": "high",
+              "internal_intent": "Determine how recurring charges should be collected without asking the client to select a payment provider or technical integration.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "automatic_online_charge",
+                  "label": "Charge a saved payment method automatically"
+                },
+                {
+                  "value": "send_invoice",
+                  "label": "Send an invoice for each billing period"
+                },
+                {
+                  "value": "manual_collection",
+                  "label": "Collect payment another way outside the app"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "billing collection method"
+              ]
+            },
+            {
+              "text": "How would you like to charge customers for monthly storage?",
+              "priority": "high",
+              "internal_intent": "Clarify payment processing method or provider.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "customer charging mechanism"
+              ]
+            },
+            {
+              "text": "What should happen to stored files when a paid storage plan expires?",
+              "priority": "high",
+              "internal_intent": "Establish data lifecycle rules upon subscription expiration.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "storage expiration policy"
+              ]
+            },
+            {
+              "text": "What should happen when a workspace reaches its storage limit?",
+              "priority": "high",
+              "internal_intent": "Determine the user-facing behavior when a person or workspace reaches its storage allowance.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "warn_and_offer_more",
+                  "label": "Warn the team and let an owner add more storage"
+                },
+                {
+                  "value": "warn_and_stop_uploads",
+                  "label": "Warn the team and stop new uploads until space is freed"
+                },
+                {
+                  "value": "allow_overage",
+                  "label": "Let the team keep uploading and review extra usage later"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "storage limit behavior"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 50.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 1,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": null,
+          "persisted_requirement_count": 8,
+          "persisted_requirements": [
+            {
+              "identity": "colleague invitation",
+              "title": "Colleague invitations",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "member removal by owner",
+              "title": "Member removal by owners",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "monthly storage payment",
+              "title": "Monthly storage payment",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "shared workspace creation",
+              "title": "Shared workspace creation",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "customer charging mechanism",
+              "title": "Customer charging mechanism",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "storage expiration policy",
+              "title": "Storage expiration policy",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "billing collection method",
+              "title": "Billing collection method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "storage limit behavior",
+              "title": "Storage limit behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 4,
+          "persisted_components": [
+            {
+              "id": "9c29e61b-1e18-4bee-9047-052a7bd5e43d",
+              "key": "api_server",
+              "label": "Application service",
+              "description": "A server-side service for shared behavior or integrations.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "4b26bc9d-6d27-4084-8624-d43cff203824",
+                "a640227f-5436-576d-945d-c433c2bdf29e"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "06163d2d-1d8c-4fb8-867e-e9e30cac6684",
+              "key": "storage_entitlement_management",
+              "label": "Storage allowance management",
+              "description": "Tracks and enforces how much storage is available to each person or workspace.",
+              "category": "storage",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "4b26bc9d-6d27-4084-8624-d43cff203824",
+                "95da373f-179f-4a4a-a8f0-b7fe38cd8533",
+                "d4ead8e0-5d17-5c83-9e8a-18c9aff85ab9"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "a315bfbe-c71f-4b0c-a34f-17d653d66707",
+              "key": "recurring_billing_management",
+              "label": "Recurring billing management",
+              "description": "Maintains recurring customer charges and the paid access associated with them without selecting a particular payment vendor.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "4b26bc9d-6d27-4084-8624-d43cff203824",
+                "a640227f-5436-576d-945d-c433c2bdf29e"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "3312be64-17b2-4c29-9081-eaf27cdf7846",
+              "key": "custom_workspace_management_service",
+              "label": "Workspace and Member Management Service",
+              "description": "Manages shared workspace creation, colleague invitations, and owner removal of members.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "77f63b86-29b1-4cd6-878d-5bbd3c1a6df5",
+                  "quote": "Small teams create shared workspaces, invite colleagues and pay monthly for additional storage. Owners can remove members.",
+                  "start_offset": 0,
+                  "end_offset": 122,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "2158113d-52f3-4677-a064-ed03eb3db706",
+                "4204d208-7e7f-4c84-b651-dc2beeffea4c",
+                "53305314-15ab-4d50-a23a-87a0aa949b7e"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": null,
+          "persisted_capabilities": [
+            {
+              "id": "3d3be631-6dd3-4e6f-a580-7d1f9ac62e9a",
+              "key": "project_membership_management",
+              "label": "Membership management",
+              "description": "Invite colleagues to a workspace and allow owners to remove members.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "2158113d-52f3-4677-a064-ed03eb3db706",
+                "53305314-15ab-4d50-a23a-87a0aa949b7e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "77f63b86-29b1-4cd6-878d-5bbd3c1a6df5",
+                  "quote": "invite colleagues and pay monthly for additional storage. Owners can remove members.",
+                  "start_offset": 38,
+                  "end_offset": 122,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "0813cb5b-2806-4877-8c4c-0d72564d259c",
+              "key": "project_workspace_creation",
+              "label": "Workspace creation",
+              "description": "Allow small teams to create shared workspaces.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "4204d208-7e7f-4c84-b651-dc2beeffea4c"
+              ],
+              "evidence": [
+                {
+                  "source_id": "77f63b86-29b1-4cd6-878d-5bbd3c1a6df5",
+                  "quote": "Small teams create shared workspaces",
+                  "start_offset": 0,
+                  "end_offset": 36,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "77be01c5-b816-439e-be95-d54a467d9910",
+              "key": "recurring_billing",
+              "label": "Recurring billing",
+              "description": "Collect payment on a repeating schedule and maintain the corresponding paid access.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "4b26bc9d-6d27-4084-8624-d43cff203824",
+                "a640227f-5436-576d-945d-c433c2bdf29e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "77f63b86-29b1-4cd6-878d-5bbd3c1a6df5",
+                  "quote": "pay monthly for additional storage",
+                  "start_offset": 60,
+                  "end_offset": 94,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "3b1fe5f8-518a-4cad-bff6-2b3835c59ace",
+              "key": "storage_entitlements",
+              "label": "Storage entitlement management",
+              "description": "Grant, track, and enforce the amount of storage available to a person or workspace.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "4b26bc9d-6d27-4084-8624-d43cff203824",
+                "95da373f-179f-4a4a-a8f0-b7fe38cd8533",
+                "d4ead8e0-5d17-5c83-9e8a-18c9aff85ab9"
+              ],
+              "evidence": [
+                {
+                  "source_id": "77f63b86-29b1-4cd6-878d-5bbd3c1a6df5",
+                  "quote": "pay monthly for additional storage. Owners can remove members. We have not chosen how to charge customers or what happens to files when a paid plan expires.",
+                  "start_offset": 60,
+                  "end_offset": 216,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "api_server",
+            "custom_workspace_management_service",
+            "recurring_billing_management",
+            "storage_entitlement_management"
+          ],
+          "final_question_coverage_proxy": null,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "How should recurring charges be collected?",
+              "priority": "high",
+              "internal_intent": "Determine how recurring charges should be collected without asking the client to select a payment provider or technical integration.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "automatic_online_charge",
+                  "label": "Charge a saved payment method automatically"
+                },
+                {
+                  "value": "send_invoice",
+                  "label": "Send an invoice for each billing period"
+                },
+                {
+                  "value": "manual_collection",
+                  "label": "Collect payment another way outside the app"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "billing collection method"
+              ]
+            },
+            {
+              "text": "How would you like to charge customers for monthly storage?",
+              "priority": "high",
+              "internal_intent": "Clarify payment processing method or provider.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "customer charging mechanism"
+              ]
+            },
+            {
+              "text": "What should happen to stored files when a paid storage plan expires?",
+              "priority": "high",
+              "internal_intent": "Establish data lifecycle rules upon subscription expiration.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "storage expiration policy"
+              ]
+            },
+            {
+              "text": "What should happen when a workspace reaches its storage limit?",
+              "priority": "high",
+              "internal_intent": "Determine the user-facing behavior when a person or workspace reaches its storage allowance.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "warn_and_offer_more",
+                  "label": "Warn the team and let an owner add more storage"
+                },
+                {
+                  "value": "warn_and_stop_uploads",
+                  "label": "Warn the team and stop new uploads until space is freed"
+                },
+                {
+                  "value": "allow_overage",
+                  "label": "Let the team keep uploading and review extra usage later"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "storage limit behavior"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 50.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 2,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 4,
+          "supplemental_usage": {
+            "input_tokens": 4257,
+            "output_tokens": 875,
+            "latency_ms": 2691,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 12,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 2691
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "subscription_workspace_application",
+        "domain_candidates": [
+          {
+            "domain_id": "workspace_collaboration",
+            "supporting_evidence": [
+              {
+                "quote": "Small teams create shared workspaces, invite colleagues",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "domain_id": "subscription_billing",
+            "supporting_evidence": [
+              {
+                "quote": "pay monthly for additional storage",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [],
+        "workflows": [],
+        "overview": "A collaboration and storage application for small teams featuring shared workspaces, member management, and paid monthly storage tiers.",
+        "objective": "Enable small teams to collaborate in shared workspaces with extensible storage funded by subscription fees.",
+        "requirements": [
+          {
+            "title": "Shared workspace creation",
+            "description": "Small teams can create shared workspaces.",
+            "category": "Workspace",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Small teams create shared workspaces",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "create_shared_workspace"
+          },
+          {
+            "title": "Colleague invitations",
+            "description": "Users can invite colleagues to join the shared workspace.",
+            "category": "Membership",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "invite colleagues",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "collaborate_in_workspace"
+          },
+          {
+            "title": "Monthly storage payment",
+            "description": "Users pay monthly for additional storage.",
+            "category": "Billing",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "pay monthly for additional storage",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "expand_storage"
+          },
+          {
+            "title": "Member removal by owners",
+            "description": "Workspace owners can remove members from the workspace.",
+            "category": "Membership",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Owners can remove members.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "manage_workspace_members"
+          },
+          {
+            "title": "Customer charging mechanism",
+            "description": "Choose how to charge customers for subscriptions or storage.",
+            "category": "Billing",
+            "status": "unclear",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "We have not chosen how to charge customers",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "The specific payment gateway, pricing model structure, or collection method is undecided.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Storage expiration policy",
+            "description": "Determine what happens to files when a paid plan expires.",
+            "category": "Billing",
+            "status": "unclear",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "what happens to files when a paid plan expires.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "Retention, deletion, or read-only restriction rules for files upon plan expiration are not defined.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "workspace_management_service",
+            "label": "Workspace and Member Management Service",
+            "description": "Manages shared workspace creation, colleague invitations, and owner removal of members.",
+            "category": "application_service",
+            "supporting_requirement_titles": [
+              "Shared workspace creation",
+              "Colleague invitations",
+              "Member removal by owners"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Small teams create shared workspaces, invite colleagues and pay monthly for additional storage. Owners can remove members.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "workspace_creation",
+            "label": "Workspace creation",
+            "description": "Allow small teams to create shared workspaces.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Shared workspace creation"
+            ],
+            "related_user_activities": [
+              "Creating a new shared workspace"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Small teams create shared workspaces",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "membership_management",
+            "label": "Membership management",
+            "description": "Invite colleagues to a workspace and allow owners to remove members.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Colleague invitations",
+              "Member removal by owners"
+            ],
+            "related_user_activities": [
+              "Inviting colleagues",
+              "Removing members"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "invite colleagues and pay monthly for additional storage. Owners can remove members.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "recurring_billing",
+            "label": "Recurring billing",
+            "description": "Collect payment on a repeating monthly schedule and maintain paid storage access.",
+            "registry_key": "recurring_billing",
+            "supporting_requirement_titles": [
+              "Monthly storage payment",
+              "Customer charging mechanism"
+            ],
+            "related_user_activities": [
+              "Paying monthly for storage"
+            ],
+            "unresolved_decisions": [
+              "Customer charging mechanism"
+            ],
+            "evidence": [
+              {
+                "quote": "pay monthly for additional storage",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "storage_entitlements",
+            "label": "Storage entitlement management",
+            "description": "Grant, track, and enforce additional storage available to workspaces based on paid plans.",
+            "registry_key": "storage_entitlements",
+            "supporting_requirement_titles": [
+              "Monthly storage payment",
+              "Storage expiration policy"
+            ],
+            "related_user_activities": [
+              "Allocating storage",
+              "Handling expired storage plans"
+            ],
+            "unresolved_decisions": [
+              "Storage expiration policy"
+            ],
+            "evidence": [
+              {
+                "quote": "pay monthly for additional storage. Owners can remove members. We have not chosen how to charge customers or what happens to files when a paid plan expires.",
+                "source_id": null
+              }
+            ],
+            "origin": "inferred"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Shared workspace application",
+            "evidence": [
+              {
+                "quote": "Small teams create shared workspaces, invite colleagues and pay monthly for additional storage.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How would you like to charge customers for monthly storage?",
+            "why_it_matters": "Determines the integration requirements for payment processors and billing logic.",
+            "priority": "high",
+            "related_titles": [
+              "Customer charging mechanism"
+            ],
+            "internal_intent": "Clarify payment processing method or provider.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": ""
+          },
+          {
+            "text": "What should happen to stored files when a paid storage plan expires?",
+            "why_it_matters": "Defines file retention, archiving, or deletion behaviors and warning grace periods.",
+            "priority": "high",
+            "related_titles": [
+              "Storage expiration policy"
+            ],
+            "internal_intent": "Establish data lifecycle rules upon subscription expiration.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": ""
+          }
+        ]
+      }
+    }
+  ]
+}

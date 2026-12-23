@@ -1,0 +1,41 @@
+{
+  "run_at_utc": "2026-12-23T10:29:21.759069+00:00",
+  "dataset": "/tmp/briefready-theatre-evaluation.json",
+  "held_out": false,
+  "harness_version": "0.23.0",
+  "model": null,
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 2,
+    "initial_analysis_provider_requests": 2,
+    "supplemental_provider_requests": 0,
+    "evaluation_case_failures": 1,
+    "mean_latency_ms": null,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 0,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "community_theatre_production",
+      "category": "community arts operations",
+      "model": null,
+      "latency_ms": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "error": "ProviderFailure: Gemini analysis failed validation: ServerError",
+      "approaches": [],
+      "provider_requests": 2
+    }
+  ]
+}

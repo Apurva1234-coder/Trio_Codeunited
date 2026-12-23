@@ -1,0 +1,1058 @@
+{
+  "run_at_utc": "2026-12-20T14:09:19.007760+00:00",
+  "dataset": "docs/evaluation/held_out_projects.json",
+  "held_out": true,
+  "harness_version": "0.15.0",
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": "../docs/evaluation/results/run-20261220T140715Z.json",
+  "totals": {
+    "provider_calls": 0,
+    "initial_analysis_provider_requests": 0,
+    "supplemental_provider_requests": 0,
+    "evaluation_case_failures": 0,
+    "mean_latency_ms": null,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "replayed_candidate_input_tokens": 4376,
+    "replayed_candidate_output_tokens": 2548,
+    "approach_runs": 3,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "mobile_sticker",
+      "category": "mobile content creation",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7154,
+      "input_tokens": 4376,
+      "output_tokens": 2548,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 0.667,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "sticker creation via photo editing",
+              "title": "Sticker Creation via Photo Editing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "whatsapp sharing",
+              "title": "WhatsApp Sharing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "mobile platform selection",
+              "title": "Mobile Platform Selection",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "photo editing capability",
+              "title": "Photo Editing Capabilities",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "usability standard",
+              "title": "Usability Standard",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "c7fb8ccd-b718-4f44-a461-46e18a06ed1d",
+              "key": "custom_mobile_app_interface",
+              "label": "Mobile Application Frontend",
+              "description": "The user interface running on mobile devices for photo selection, sticker editing, and sharing.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "a4045859-85f2-4479-ba36-58a82edd39e8",
+                  "quote": "I want a mobile app where people can create stickers by editing their own photos and share them on WhatsApp.",
+                  "start_offset": 0,
+                  "end_offset": 108,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "2493a506-e44e-4373-af92-955da4f4d3e2",
+                "917ebc61-105e-4638-884f-c8767be09428",
+                "ff6159a3-2e11-4532-b7b3-11b9114e1a46"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.667,
+          "persisted_capabilities": [
+            {
+              "id": "4b98a64b-9a50-4b4e-a59f-58b97339a345",
+              "key": "content_sharing",
+              "label": "Content sharing",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "2493a506-e44e-4373-af92-955da4f4d3e2"
+              ],
+              "evidence": [
+                {
+                  "source_id": "a4045859-85f2-4479-ba36-58a82edd39e8",
+                  "quote": "share them on WhatsApp",
+                  "start_offset": 85,
+                  "end_offset": 107,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "765cd29c-eca2-4fd2-ab35-83bd45296e6b",
+              "key": "image_editing",
+              "label": "Image Editing",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "917ebc61-105e-4638-884f-c8767be09428"
+              ],
+              "evidence": []
+            },
+            {
+              "id": "d6152a00-8f0f-40d6-bdb8-be0d32484056",
+              "key": "manual_image_editing",
+              "label": "Manual image editing",
+              "description": "People make changes to images themselves rather than generating them from a written description.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "917ebc61-105e-4638-884f-c8767be09428"
+              ],
+              "evidence": [
+                {
+                  "source_id": "a4045859-85f2-4479-ba36-58a82edd39e8",
+                  "quote": "people can create stickers by editing their own photos",
+                  "start_offset": 26,
+                  "end_offset": 80,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_mobile_app_interface"
+          ],
+          "final_question_coverage_proxy": 0.667,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "What specific editing capabilities should users have when creating stickers from their photos?",
+              "priority": "high",
+              "internal_intent": "Understand required editing toolset.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Basic cropping and resizing",
+                  "value": "basic_crop"
+                },
+                {
+                  "label": "Background removal and cropping",
+                  "value": "background_removal"
+                },
+                {
+                  "label": "Full editing suite with text and drawing",
+                  "value": "full_suite"
+                }
+              ],
+              "related_requirement_identities": [
+                "photo editing capability"
+              ]
+            },
+            {
+              "text": "Which mobile platforms should the application support?",
+              "priority": "high",
+              "internal_intent": "Clarify target mobile operating systems.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "iOS only",
+                  "value": "ios"
+                },
+                {
+                  "label": "Android only",
+                  "value": "android"
+                },
+                {
+                  "label": "Both iOS and Android",
+                  "value": "both"
+                }
+              ],
+              "related_requirement_identities": [
+                "mobile platform selection"
+              ]
+            },
+            {
+              "text": "What should feel especially simple for people to do in the app?",
+              "priority": "high",
+              "internal_intent": "Identify which user task or workflow should feel especially simple.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "usability standard"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 46.2,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 2,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "decision_not_discovered",
+            "decision_identity": "supported mobile platform"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 3,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported mobile platform",
+              "title": "Supported mobile platforms",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "11112403-0278-4349-94fe-925b3cacc054",
+              "key": "mobile_application",
+              "label": "Mobile application",
+              "description": "An application experience designed for the confirmed mobile platforms.",
+              "category": "mobile",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "e284c6cc-1b2e-4abf-9648-af20192d8cf1"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "mobile_application"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "Should the app work on Android phones, iPhones, or both?",
+              "priority": "high",
+              "internal_intent": "Choose the mobile operating systems included in the first release.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "android",
+                  "label": "Android phones"
+                },
+                {
+                  "value": "ios",
+                  "label": "iPhones"
+                },
+                {
+                  "value": "both",
+                  "label": "Both Android and iPhones"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "supported mobile platform"
+              ]
+            },
+            {
+              "text": "What is the main result you want this app to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this app, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "submitted",
+            "decision_identity": "supported mobile platform",
+            "answer_value": "android",
+            "question_text": "Should the app work on Android phones, iPhones, or both?",
+            "question_type": "single_choice",
+            "updated_requirement_count": 1,
+            "requirement_status_before": "missing",
+            "requirement_status_after": "confirmed",
+            "requirement_canonical_value_after": "android",
+            "decision_resolved": true,
+            "linked_blockers_before": 1,
+            "linked_blockers_after": 0,
+            "component_keys_before": [
+              "mobile_application"
+            ],
+            "component_keys_after": [
+              "mobile_application"
+            ],
+            "readiness_before": 0.0,
+            "readiness_after": 0.0,
+            "follow_up_questions": [
+              "What is the main result you want this project to achieve?",
+              "Who will use this app, and what are they trying to do?"
+            ],
+            "expected_follow_up_identity": null,
+            "expected_follow_up_present": null
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 0.667,
+          "persisted_requirement_count": 7,
+          "persisted_requirements": [
+            {
+              "identity": "sticker creation via photo editing",
+              "title": "Sticker Creation via Photo Editing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "whatsapp sharing",
+              "title": "WhatsApp Sharing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "image editing approach",
+              "title": "Image editing approach",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "photo editing capability",
+              "title": "Photo Editing Capabilities",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "usability standard",
+              "title": "Usability Standard",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "sticker editing tool",
+              "title": "Sticker editing tools",
+              "status": "missing",
+              "applicability": "conditional",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "sticker saving behavior",
+              "title": "Saving created stickers",
+              "status": "missing",
+              "applicability": "conditional",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 4,
+          "persisted_components": [
+            {
+              "id": "e8a19ef3-80d2-441d-8d16-d81dd603b981",
+              "key": "mobile_application",
+              "label": "Mobile application",
+              "description": "An application experience designed for the confirmed mobile platforms.",
+              "category": "mobile",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            },
+            {
+              "id": "af917383-c365-4ad1-bb47-cc32706837ca",
+              "key": "image_processing",
+              "label": "Image editing",
+              "description": "The functionality needed to create or edit images and stickers.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "deb5cae2-f05f-4b86-bf4c-6bc4cf75943a",
+                "f30f21a9-d0f2-4918-839b-7071cbcd5171"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "c2d80a8e-4c4b-4ac9-aab5-506d4cc1e4dd",
+              "key": "device_sharing",
+              "label": "Sharing to other apps",
+              "description": "Lets people pass their created content to another app using the device's supported sharing options.",
+              "category": "integration",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "ce7858fd-2c85-40e5-90a9-60e2b3cd3b5e"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "c06a8a3c-7ad8-4526-87f7-4380d988af33",
+              "key": "custom_mobile_app_interface",
+              "label": "Mobile Application Frontend",
+              "description": "The user interface running on mobile devices for photo selection, sticker editing, and sharing.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "ce9c82de-0328-49be-95b4-3e8da0623283",
+                  "quote": "I want a mobile app where people can create stickers by editing their own photos and share them on WhatsApp.",
+                  "start_offset": 0,
+                  "end_offset": 108,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "9914a332-0b52-4570-8e43-62927c05ac89",
+                "ce7858fd-2c85-40e5-90a9-60e2b3cd3b5e",
+                "deb5cae2-f05f-4b86-bf4c-6bc4cf75943a"
+              ],
+              "review_issues": [
+                {
+                  "key": "unknown_decision:Mobile Platform Selection",
+                  "kind": "unknown_decision",
+                  "title": "Unresolved prerequisite decision",
+                  "reason": "The component refers to decisions that are not in the canonical project requirements: Mobile Platform Selection",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            }
+          ],
+          "component_coverage_proxy": 1.0,
+          "persisted_capabilities": [
+            {
+              "id": "7149ac71-07cd-4f72-9d41-f6759da8137a",
+              "key": "content_sharing",
+              "label": "Content sharing",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "ce7858fd-2c85-40e5-90a9-60e2b3cd3b5e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ce9c82de-0328-49be-95b4-3e8da0623283",
+                  "quote": "share them on WhatsApp",
+                  "start_offset": 85,
+                  "end_offset": 107,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "594a1dff-dcf6-449d-be91-cb082bf5d8d2",
+              "key": "image_editing",
+              "label": "Image Editing",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "deb5cae2-f05f-4b86-bf4c-6bc4cf75943a"
+              ],
+              "evidence": []
+            },
+            {
+              "id": "d93d6e96-13a1-446b-8b22-6b97a651e9d2",
+              "key": "manual_image_editing",
+              "label": "Manual image editing",
+              "description": "People make changes to images themselves rather than generating them from a written description.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "deb5cae2-f05f-4b86-bf4c-6bc4cf75943a"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ce9c82de-0328-49be-95b4-3e8da0623283",
+                  "quote": "people can create stickers by editing their own photos",
+                  "start_offset": 26,
+                  "end_offset": 80,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_mobile_app_interface",
+            "device_sharing",
+            "image_processing",
+            "mobile_application"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "How should people create or customize their stickers?",
+              "priority": "high",
+              "internal_intent": "Determine how users create or customize image content.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "manual_editing",
+                  "label": "Upload a picture and edit it"
+                },
+                {
+                  "value": "built_in_artwork",
+                  "label": "Choose from ready-made artwork"
+                },
+                {
+                  "value": "generated_from_description",
+                  "label": "Describe an idea and have the app create it"
+                },
+                {
+                  "value": "other",
+                  "label": "Another way"
+                },
+                {
+                  "value": "undecided",
+                  "label": "Help me decide"
+                }
+              ],
+              "related_requirement_identities": [
+                "image editing approach"
+              ]
+            },
+            {
+              "text": "What specific editing capabilities should users have when creating stickers from their photos?",
+              "priority": "high",
+              "internal_intent": "Understand required editing toolset.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Basic cropping and resizing",
+                  "value": "basic_crop"
+                },
+                {
+                  "label": "Background removal and cropping",
+                  "value": "background_removal"
+                },
+                {
+                  "label": "Full editing suite with text and drawing",
+                  "value": "full_suite"
+                }
+              ],
+              "related_requirement_identities": [
+                "photo editing capability"
+              ]
+            },
+            {
+              "text": "What should feel especially simple for people to do in the app?",
+              "priority": "high",
+              "internal_intent": "Identify which user task or workflow should feel especially simple.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "usability standard"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 46.2,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 2,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 4,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "decision_not_discovered",
+            "decision_identity": "supported mobile platform"
+          }
+        }
+      ],
+      "replayed_from": "../docs/evaluation/results/run-20261220T140715Z.json",
+      "gemini_candidate": {
+        "project_type": "mobile_application",
+        "domain_candidates": [
+          {
+            "domain_id": "image_editing",
+            "supporting_evidence": [
+              {
+                "quote": "create stickers by editing their own photos",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "domain_id": "messaging_integration",
+            "supporting_evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "create_stickers",
+            "description": "Enable users to create custom stickers by editing their own photos.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "people can create stickers by editing their own photos",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "share_on_whatsapp",
+            "description": "Allow users to share created stickers on WhatsApp.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "easy_usability",
+            "description": "Ensure the application is easy to use for users.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "It should be easy to use.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "create_and_share_sticker",
+            "actor": "Mobile App User",
+            "goal": "Create a sticker from a personal photo and share it on WhatsApp",
+            "trigger": "User opens the mobile application to make a sticker",
+            "preconditions": [
+              "User has the mobile application installed",
+              "User has photos accessible on their device"
+            ],
+            "required_information": [
+              "Selected photo from device"
+            ],
+            "steps": [
+              "Select a photo from device storage",
+              "Edit the photo to create a sticker",
+              "Initiate sharing to WhatsApp"
+            ],
+            "expected_outcome": "Sticker is created and shared to WhatsApp",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "create_stickers",
+              "share_on_whatsapp"
+            ],
+            "related_requirement_titles": [
+              "Mobile Platform Selection",
+              "Sticker Creation via Photo Editing",
+              "WhatsApp Sharing"
+            ],
+            "evidence": [
+              {
+                "quote": "I want a mobile app where people can create stickers by editing their own photos and share them on WhatsApp.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "Specific editing tools, platform targeting (iOS/Android), and sharing mechanisms are not detailed."
+          }
+        ],
+        "overview": "A mobile application focused on creating custom stickers from personal photos and sharing them via WhatsApp.",
+        "objective": "Build an easy-to-use mobile sticker-maker app with photo editing and WhatsApp sharing capabilities.",
+        "requirements": [
+          {
+            "title": "Mobile Platform Selection",
+            "description": "Determine which mobile platforms (iOS, Android, or both) the app will support.",
+            "category": "Platform",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The client requested a mobile app without specifying whether it targets Android, iOS, or both.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Sticker Creation via Photo Editing",
+            "description": "Allow people to create stickers by editing their own photos.",
+            "category": "Feature",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "people can create stickers by editing their own photos",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "create_stickers"
+          },
+          {
+            "title": "Photo Editing Capabilities",
+            "description": "Select the specific photo editing tools and features available for sticker creation.",
+            "category": "Feature",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The exact editing tools (such as cropping, background removal, or drawing) needed for sticker creation are not defined.",
+            "disposition": "uncertain",
+            "parent_goal_key": "create_stickers"
+          },
+          {
+            "title": "WhatsApp Sharing",
+            "description": "Share created stickers on WhatsApp.",
+            "category": "Integration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "share_on_whatsapp"
+          },
+          {
+            "title": "Usability Standard",
+            "description": "The app should be easy to use.",
+            "category": "Design",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "It should be easy to use.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "easy_usability"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "mobile_app_interface",
+            "label": "Mobile Application Frontend",
+            "description": "The user interface running on mobile devices for photo selection, sticker editing, and sharing.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Sticker Creation via Photo Editing",
+              "WhatsApp Sharing",
+              "Usability Standard"
+            ],
+            "required_decision_titles": [
+              "Mobile Platform Selection",
+              "Photo Editing Capabilities"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "I want a mobile app where people can create stickers by editing their own photos and share them on WhatsApp.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "manual_image_editing",
+            "label": "Manual image editing",
+            "description": "People make changes to images themselves rather than generating them from a written description.",
+            "registry_key": "manual_image_editing",
+            "supporting_requirement_titles": [
+              "Sticker Creation via Photo Editing"
+            ],
+            "related_user_activities": [
+              "Editing photos",
+              "Creating stickers"
+            ],
+            "unresolved_decisions": [
+              "Photo Editing Capabilities"
+            ],
+            "evidence": [
+              {
+                "quote": "people can create stickers by editing their own photos",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "content_sharing",
+            "label": "Content sharing",
+            "description": "Lets people pass their created content to another app using the device's supported sharing options.",
+            "registry_key": "content_sharing",
+            "supporting_requirement_titles": [
+              "WhatsApp Sharing"
+            ],
+            "related_user_activities": [
+              "Sharing stickers on WhatsApp"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Mobile application",
+            "evidence": [
+              {
+                "quote": "I want a mobile app where people can create stickers by editing their own photos and share them on WhatsApp.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Which mobile platforms should the application support?",
+            "why_it_matters": "Determines whether development targets iOS, Android, or both, which impacts technology stack and deployment scope.",
+            "priority": "high",
+            "related_titles": [
+              "Mobile Platform Selection"
+            ],
+            "internal_intent": "Clarify target mobile operating systems.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "label": "iOS only",
+                "value": "ios"
+              },
+              {
+                "label": "Android only",
+                "value": "android"
+              },
+              {
+                "label": "Both iOS and Android",
+                "value": "both"
+              }
+            ],
+            "help_text": "Select your intended target mobile platforms."
+          },
+          {
+            "text": "What specific editing capabilities should users have when creating stickers from their photos?",
+            "why_it_matters": "Defines the scope of the photo editing tools required, such as cropping, background removal, or adding text.",
+            "priority": "medium",
+            "related_titles": [
+              "Photo Editing Capabilities"
+            ],
+            "internal_intent": "Understand required editing toolset.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "label": "Basic cropping and resizing",
+                "value": "basic_crop"
+              },
+              {
+                "label": "Background removal and cropping",
+                "value": "background_removal"
+              },
+              {
+                "label": "Full editing suite with text and drawing",
+                "value": "full_suite"
+              }
+            ],
+            "help_text": "Select the level of photo editing features needed for sticker creation."
+          }
+        ]
+      }
+    }
+  ]
+}

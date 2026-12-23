@@ -1,0 +1,1 @@
+General decisions to consider only when relevant: target users, desired outcomes, deliverables, scope boundaries, content ownership, design references, deadline, budget, integrations, accessibility, security, hosting, maintenance, and acceptance criteria. Mark only genuinely applicable unanswered decisions as missing.

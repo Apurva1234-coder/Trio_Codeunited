@@ -1,0 +1,276 @@
+{
+  "protocol": "Three sequential fresh persisted projects, fixed saved rehearsal source/extraction, current prompt, high thinking, temperature zero, max one retry with six-second 503/504 delay. Compare with high-thinking-rehearsal-repeatability-v1 at temperature 0.1.",
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0,
+  "thinking_level": "high",
+  "runs": [
+    {
+      "run": 1,
+      "raw_candidate": {
+        "unsupported_claim_titles": [],
+        "decision_aliases": [],
+        "investigation_assessments": [],
+        "complexity_assessments": [],
+        "project_type": "general",
+        "domain_candidates": [],
+        "goals": [],
+        "workflows": [],
+        "overview": "",
+        "objective": "",
+        "requirements": [
+          {
+            "title": "Appointment booking capacity",
+            "description": "Determine whether multiple bands can book the same room at the same time or if each room is exclusively reserved per slot.",
+            "category": "Booking",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Determines if concurrent bookings for a single room are allowed or if each room holds one booking at a time.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Booking confirmation process",
+            "description": "Determine whether bookings are confirmed instantly upon submission or require manual approval by the receptionist.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Defines whether the booking flow is fully automated or gated by staff verification.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Appointment changes",
+            "description": "Determine whether musicians can modify their booked time or room after confirmation and what rules apply.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Specifies modification rights and constraints for existing bookings.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [],
+        "capabilities": [],
+        "deliverables": [],
+        "questions": [
+          {
+            "text": "Can multiple bands book the same rehearsal room at the same time, or is each room reserved exclusively for one booking per time slot?",
+            "why_it_matters": "Determines whether the system should prevent overlapping reservations for the same room or allow multi-party bookings.",
+            "priority": "high",
+            "related_titles": [
+              "Appointment booking capacity"
+            ],
+            "internal_intent": "Clarify room occupancy rules per time slot.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Exclusive per room",
+                "value": "exclusive_per_room"
+              },
+              {
+                "label": "Allow multiple bookings",
+                "value": "allow_multiple_bookings"
+              }
+            ],
+            "help_text": "Choose whether rooms can be shared simultaneously."
+          },
+          {
+            "text": "Are room bookings confirmed instantly upon submission, or do they require approval from the receptionist?",
+            "why_it_matters": "Defines whether the scheduling workflow operates automatically or involves a manual confirmation gate.",
+            "priority": "high",
+            "related_titles": [
+              "Booking confirmation process"
+            ],
+            "internal_intent": "Determine if booking confirmation is automated or staff-gated.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Instant automated confirmation",
+                "value": "instant_automated_confirmation"
+              },
+              {
+                "label": "Manual receptionist approval",
+                "value": "manual_receptionist_approval"
+              }
+            ],
+            "help_text": "Specify if staff intervention is needed before a booking is finalized."
+          },
+          {
+            "text": "Should musicians be allowed to modify their booked time slots or switch rooms after a booking is confirmed?",
+            "why_it_matters": "Clarifies whether self-service booking modifications are supported or if changes must go through the receptionist.",
+            "priority": "medium",
+            "related_titles": [
+              "Appointment changes"
+            ],
+            "internal_intent": "Understand if post-booking edits are permitted.",
+            "question_type": "yes_no",
+            "options": [],
+            "help_text": "Indicate if modifications are permitted post-confirmation."
+          }
+        ]
+      },
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 9839,
+        "output_tokens": 985,
+        "latency_ms": 13331,
+        "provider_requests": 1
+      },
+      "final_question_count": 8,
+      "final_questions": [
+        "Should musicians be allowed to modify their booked time slots or switch rooms after a booking is confirmed?",
+        "When should people be able to book an appointment, and who decides which times are available?",
+        "Are room bookings confirmed instantly upon submission, or do they require approval from the receptionist?",
+        "Can multiple bands book the same rehearsal room at the same time, or is each room reserved exclusively for one booking per time slot?",
+        "How many people should each booking allow for?",
+        "How should last-minute cancellations be handled by the system?",
+        "What administrative capabilities does the receptionist need in the new digital system?",
+        "How should bands request or secure extra time when their rehearsal runs over?"
+      ]
+    },
+    {
+      "run": 2,
+      "final_question_count": 8,
+      "final_questions": [
+        "Should people be able to change or cancel an appointment after booking it?",
+        "When should people be able to book an appointment, and who decides which times are available?",
+        "Can more than one customer book the same time, or should each time be reserved for one customer?",
+        "How many people should each booking allow for?",
+        "How should last-minute cancellations be handled by the system?",
+        "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+        "What administrative capabilities does the receptionist need in the new digital system?",
+        "How should bands request or secure extra time when their rehearsal runs over?"
+      ]
+    },
+    {
+      "run": 3,
+      "raw_candidate": {
+        "unsupported_claim_titles": [],
+        "decision_aliases": [],
+        "investigation_assessments": [],
+        "complexity_assessments": [],
+        "project_type": "general",
+        "domain_candidates": [],
+        "goals": [],
+        "workflows": [],
+        "overview": "",
+        "objective": "",
+        "requirements": [
+          {
+            "title": "Appointment availability",
+            "description": "Determine how far in advance rooms can be booked and what operating hours or time slot intervals apply.",
+            "category": "Booking",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Determines scheduling constraints and calendar availability rules for the three rooms.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Booking confirmation process",
+            "description": "Determine whether room bookings are confirmed immediately or require manual confirmation by the receptionist.",
+            "category": "Booking",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Defines whether the booking workflow is fully automated or involves staff approval before final reservation.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Appointment changes",
+            "description": "Determine whether and how musicians can modify confirmed booking times or room selections.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Clarifies whether booking modifications are permitted and what rules govern them.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [],
+        "capabilities": [],
+        "deliverables": [],
+        "questions": [
+          {
+            "text": "How far in advance can musicians book a room, and what time slot intervals are available?",
+            "why_it_matters": "Defines the scheduling window and calendar slot rules for managing room availability across the three rooms.",
+            "priority": "high",
+            "related_titles": [
+              "Appointment availability"
+            ],
+            "internal_intent": "Clarify booking lead times and scheduling slot granularity.",
+            "question_type": "long_text",
+            "options": [],
+            "help_text": "Specify booking windows (e.g., days/weeks in advance) and slot durations."
+          },
+          {
+            "text": "Are room bookings confirmed instantly when a musician selects a slot, or does the receptionist need to review and confirm them?",
+            "why_it_matters": "Determines whether the booking system operates on instant self-service or requires manual staff confirmation.",
+            "priority": "high",
+            "related_titles": [
+              "Booking confirmation process"
+            ],
+            "internal_intent": "Understand if receptionist intervention is required for new bookings.",
+            "question_type": "yes_no",
+            "options": [],
+            "help_text": "Indicate whether bookings are automatic or require approval."
+          },
+          {
+            "text": "Can musicians modify their booked time slots or room choices after a booking is confirmed?",
+            "why_it_matters": "Clarifies whether booking changes are supported and whether they require system logic or staff assistance.",
+            "priority": "medium",
+            "related_titles": [
+              "Appointment changes"
+            ],
+            "internal_intent": "Identify rules for rescheduling or modifying active bookings.",
+            "question_type": "yes_no",
+            "options": [],
+            "help_text": "Specify if changes are allowed post-confirmation."
+          }
+        ]
+      },
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 9839,
+        "output_tokens": 900,
+        "latency_ms": 15137,
+        "provider_requests": 1
+      },
+      "final_question_count": 8,
+      "final_questions": [
+        "Can musicians modify their booked time slots or room choices after a booking is confirmed?",
+        "How far in advance can musicians book a room, and what time slot intervals are available?",
+        "Are room bookings confirmed instantly when a musician selects a slot, or does the receptionist need to review and confirm them?",
+        "Can more than one customer book the same time, or should each time be reserved for one customer?",
+        "How many people should each booking allow for?",
+        "How should last-minute cancellations be handled by the system?",
+        "What administrative capabilities does the receptionist need in the new digital system?",
+        "How should bands request or secure extra time when their rehearsal runs over?"
+      ]
+    }
+  ]
+}

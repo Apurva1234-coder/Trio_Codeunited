@@ -1,0 +1,1 @@
+Evidence quotations must be exact contiguous substrings from the provided source. Do not paraphrase evidence. If no exact wording supports a candidate, do not mark it confirmed or unclear with fabricated evidence.

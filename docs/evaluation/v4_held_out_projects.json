@@ -1,0 +1,167 @@
+[
+  {
+    "id": "v4_community_event_signup",
+    "category": "event management",
+    "domain": "general",
+    "source": "A neighborhood group wants to publish weekend workshops. People should reserve a place, and organizers need to know who is coming. Some sessions may fill up.",
+    "expected_requirement_terms": [["workshops", "sessions"], ["reserve a place", "booking", "reservation"], ["organizers", "who is coming", "attendees"]],
+    "expected_component_terms": ["booking", "schedule", "reservation"],
+    "expected_question_terms": ["capacity", "full", "waitlist", "places"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["payment gateway", "mandatory account", "video meeting"]
+  },
+  {
+    "id": "v4_restaurant_reservations",
+    "category": "restaurant reservations",
+    "domain": "website",
+    "source": "Guests should book a table at our restaurant for a chosen date and time. Staff need to see reservations and mark when guests arrive. We do not take deposits online.",
+    "expected_requirement_terms": [["book a table", "reservation"], ["date and time", "availability"], ["staff", "reservations"], ["guests arrive", "arrival"]],
+    "expected_component_terms": ["booking", "scheduling", "reservation"],
+    "expected_question_terms": ["party size", "cancellation", "availability"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["online deposit", "online payment", "patient record"]
+  },
+  {
+    "id": "v4_classroom_assignments",
+    "category": "education application",
+    "domain": "general",
+    "source": "Teachers post assignments for their classes. Students upload their work before the deadline, and teachers leave feedback. Parents do not need accounts in the first version.",
+    "expected_requirement_terms": [["teachers post assignments", "assignments"], ["students upload", "submit work"], ["deadline", "due date"], ["feedback", "teacher feedback"]],
+    "expected_component_terms": ["assignment", "file upload", "content"],
+    "expected_question_terms": ["file types", "late", "feedback"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["parent accounts", "online payment", "live video classroom"]
+  },
+  {
+    "id": "v4_stock_adjustment_approval",
+    "category": "inventory and approvals",
+    "domain": "internal_tool",
+    "source": "Warehouse staff record stock counts. If a count differs from the system, a manager must approve the adjustment before the available quantity changes. Staff should be able to explain the discrepancy.",
+    "expected_requirement_terms": [["stock counts", "inventory"], ["manager approve", "approval"], ["available quantity changes", "stock adjustment"], ["explain the discrepancy", "reason"]],
+    "expected_component_terms": ["inventory", "approval", "audit"],
+    "expected_question_terms": ["rejected", "who can approve", "discrepancy"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["customer storefront", "online payment", "automatic approval"]
+  },
+  {
+    "id": "v4_fitness_class_schedule",
+    "category": "fitness scheduling",
+    "domain": "website",
+    "source": "Members browse the weekly yoga classes and reserve a spot. Instructors can cancel a class when they are unavailable. The studio wants to know which classes are popular.",
+    "expected_requirement_terms": [["weekly yoga classes", "class schedule"], ["reserve a spot", "booking"], ["instructors can cancel", "cancel a class"], ["popular", "class attendance"]],
+    "expected_component_terms": ["booking", "schedule", "reporting"],
+    "expected_question_terms": ["cancellation", "capacity", "members"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["medical records", "online subscriptions", "location tracking"]
+  },
+  {
+    "id": "v4_subscription_content_access",
+    "category": "subscription platform",
+    "domain": "saas",
+    "source": "Readers pay every month to access premium articles. If someone stops paying, they should keep access until the end of the paid period. We have not decided which payment services to support.",
+    "expected_requirement_terms": [["pay every month", "monthly subscription"], ["premium articles", "access"], ["end of the paid period", "billing period"], ["payment services", "payment method"]],
+    "expected_component_terms": ["subscription", "entitlement", "billing"],
+    "expected_question_terms": ["payment methods", "failed payment", "cancel"],
+    "expected_dependency_pairs": [["subscription_entitlement", "recurring_billing"]],
+    "forbidden_assumptions": ["stripe", "apple pay", "free trial"]
+  },
+  {
+    "id": "v4_portfolio_inquiry",
+    "category": "portfolio website",
+    "domain": "website",
+    "source": "I want a portfolio site to show my illustration work and let potential clients contact me about commissions. I will update the examples myself.",
+    "expected_requirement_terms": [["show my illustration work", "portfolio"], ["contact me", "inquiry"], ["update the examples myself", "manage portfolio content"]],
+    "expected_component_terms": ["web frontend", "content management"],
+    "expected_question_terms": ["contact", "images", "update"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["customer accounts", "online checkout", "subscription billing"]
+  },
+  {
+    "id": "v4_shared_research_workspace",
+    "category": "collaborative application",
+    "domain": "saas",
+    "source": "Researchers should collect notes together in a shared study space, mention a colleague on a note, and see who changed it. A workspace owner can remove someone from the study.",
+    "expected_requirement_terms": [["collect notes together", "collaboration"], ["mention a colleague", "mention"], ["see who changed it", "change history"], ["remove someone", "member management"]],
+    "expected_component_terms": ["collaboration", "membership", "audit"],
+    "expected_question_terms": ["invite", "history", "notifications"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["online payment", "public social feed", "AI summarization"]
+  },
+  {
+    "id": "v4_creative_audio_clip_editor",
+    "category": "creative media tool",
+    "domain": "general",
+    "source": "Podcasters should mark the best moments in a long recording, trim a clip, add a title card, and export a short video for social media. The original recording must remain unchanged.",
+    "expected_requirement_terms": [["mark the best moments", "identify highlights"], ["trim a clip", "clip editing"], ["title card", "title"], ["export a short video", "video export"], ["original recording must remain unchanged", "preserve original"]],
+    "expected_component_terms": ["audio processing", "video processing", "export"],
+    "expected_question_terms": ["file format", "clip length", "social media"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["automatic transcription", "cloud synchronization", "team collaboration"]
+  },
+  {
+    "id": "v4_aquarium_water_monitoring",
+    "category": "unfamiliar aquarium domain",
+    "domain": "general",
+    "source": "Aquarium owners record water temperature and acidity readings. The app should show whether readings are moving outside the ranges they set and remind them when it is time to feed each tank.",
+    "expected_requirement_terms": [["temperature and acidity readings", "water readings"], ["outside the ranges they set", "threshold"], ["remind them", "reminder"], ["feed each tank", "feeding schedule"]],
+    "expected_component_terms": ["sensor", "measurement", "notification", "alert"],
+    "expected_question_terms": ["set the ranges", "reminder", "tank"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["automatic dosing", "veterinary diagnosis", "online marketplace"]
+  },
+  {
+    "id": "v4_farm_cold_chain",
+    "category": "unfamiliar agricultural logistics",
+    "domain": "general",
+    "source": "A cooperative transports harvested berries in reusable crates. Staff scan each crate at pickup and delivery. If a crate's temperature went above the safe range during the trip, the receiving team must inspect it before accepting the shipment.",
+    "expected_requirement_terms": [["scan each crate", "crate tracking"], ["pickup and delivery", "handoff"], ["temperature went above", "temperature excursion"], ["inspect it before accepting", "inspection hold"]],
+    "expected_component_terms": ["tracking", "temperature", "inspection", "shipment"],
+    "expected_question_terms": ["safe range", "who inspects", "accept"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["GPS tracking", "automatic rejection", "customer payments"]
+  },
+  {
+    "id": "v4_conditional_delivery_photos",
+    "category": "conditional field delivery workflow",
+    "domain": "general",
+    "source": "Couriers record that a parcel was delivered. For deliveries left at the door, the customer may want a photo as proof, but some customers ask us not to take one.",
+    "expected_requirement_terms": [["record that a parcel was delivered", "delivery confirmation"], ["may want a photo", "delivery photo"], ["ask us not to take one", "photo opt out"]],
+    "expected_component_terms": ["delivery", "image storage", "consent"],
+    "expected_question_terms": ["when", "photo", "customer preference"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["photo for every delivery", "facial recognition", "GPS tracking"]
+  },
+  {
+    "id": "v4_excluded_online_marketplace",
+    "category": "explicitly constrained catalog",
+    "domain": "website",
+    "source": "Publish a searchable catalog of handmade furniture with dimensions and care details. Customers should contact the workshop to order. Do not add a shopping cart, online checkout, customer accounts, or subscriptions.",
+    "expected_requirement_terms": [["searchable catalog", "search"], ["dimensions and care details", "product details"], ["contact the workshop", "inquiry"]],
+    "expected_component_terms": ["catalog", "search", "contact"],
+    "expected_question_terms": ["catalog", "contact"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["shopping cart", "online checkout", "payment gateway", "customer accounts", "subscription"]
+  },
+  {
+    "id": "v4_conflicting_cancellation_rules",
+    "category": "contradictory service booking",
+    "domain": "website",
+    "source": "Customers can book a home cleaning visit. The booking page should say cancellations are free at any time. Our policy requires a cancellation fee for visits cancelled less than 24 hours before they start.",
+    "expected_requirement_terms": [["book a home cleaning visit", "booking"], ["cancellations are free at any time", "free cancellation"], ["cancellation fee", "late cancellation fee"], ["less than 24 hours", "24 hours"]],
+    "expected_component_terms": ["booking", "cancellation"],
+    "expected_question_terms": ["cancellation", "fee", "policy"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["payment gateway", "automatic refund", "calendar synchronization"]
+  },
+  {
+    "id": "v4_hardware_lab_incubator",
+    "category": "unfamiliar hardware-integrated system",
+    "domain": "general",
+    "source": "A lab incubator controller should log temperature from two probes and let technicians set a target range. If both probes disagree, the device should keep heating disabled until a technician checks it.",
+    "expected_requirement_terms": [["two probes", "temperature sensors"], ["set a target range", "temperature target"], ["probes disagree", "probe disagreement"], ["keep heating disabled", "safe shutdown"]],
+    "expected_component_terms": ["device integration", "sensor", "safety control", "logging"],
+    "expected_question_terms": ["probe disagreement", "target range", "technician"],
+    "expected_dependency_pairs": [],
+    "forbidden_assumptions": ["cloud dashboard", "remote heating control", "automatic recalibration"]
+  }
+]

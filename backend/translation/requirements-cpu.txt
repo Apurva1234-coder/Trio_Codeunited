@@ -1,0 +1,7 @@
+# Optional, isolated CPU translation runtime. Keep out of the main API lockfile.
+# The model repositories require explicit Hugging Face access approval.
+numpy==2.2.6
+torch==2.10.0
+transformers==4.57.6
+indictranstoolkit==1.1.1
+sentencepiece==0.2.1

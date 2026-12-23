@@ -1,0 +1,2084 @@
+{
+  "baseline_prompt_commit": "3d122441146e580196f692e8ba22e785d4124688",
+  "id": "client_rehearsal_studio",
+  "source": "I run a rehearsal studio with three rooms. Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates. Sometimes bands need extra time, and sometimes bookings get cancelled at the last minute. My receptionist currently manages everything on paper.",
+  "raw_supplemental": {
+    "unsupported_claim_titles": [],
+    "decision_aliases": [],
+    "investigation_assessments": [
+      {
+        "activity": "Room booking",
+        "concern": "approval_and_authorization",
+        "status": "unresolved",
+        "unknown": "Whether bookings require receptionist approval or are confirmed automatically.",
+        "impact": "Changes booking state machine and notification requirements.",
+        "prerequisite_decision": null,
+        "decision_title": "Booking confirmation process",
+        "question": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?"
+      }
+    ],
+    "complexity_assessments": [
+      {
+        "node_id": "booking_cancel",
+        "status": "relevant_unresolved",
+        "explanation": "Last minute cancellations are mentioned, but the exact policy and fee structure are undecided.",
+        "evidence": [
+          {
+            "quote": "and sometimes bookings get cancelled at the last minute.",
+            "source_id": null
+          }
+        ],
+        "decision_title": "Cancellation policy and fee structure"
+      }
+    ],
+    "project_type": "booking_system",
+    "domain_candidates": [],
+    "goals": [],
+    "workflows": [],
+    "overview": "",
+    "objective": "",
+    "requirements": [
+      {
+        "title": "Booking confirmation process",
+        "description": "Determine whether musician bookings are confirmed instantly or require receptionist approval.",
+        "category": "Booking Management",
+        "status": "missing",
+        "kind": "decision",
+        "canonical_value": null,
+        "importance": "high",
+        "decision_owner": "client",
+        "evidence": [],
+        "uncertainty_reason": "Required to determine whether automated booking confirmation or manual staff review is needed.",
+        "disposition": "uncertain",
+        "parent_goal_key": "enable_online_booking"
+      }
+    ],
+    "architecture_components": [],
+    "capabilities": [],
+    "deliverables": [],
+    "questions": [
+      {
+        "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+        "why_it_matters": "Determines whether the system should instantly lock in reservations or route them through an approval queue.",
+        "priority": "high",
+        "related_titles": [
+          "Booking confirmation process"
+        ],
+        "internal_intent": "Clarify confirmation workflow between self-service musician booking and receptionist review.",
+        "question_type": "single_choice",
+        "options": [
+          {
+            "label": "Automatic confirmation",
+            "value": "automatic"
+          },
+          {
+            "label": "Receptionist approval required",
+            "value": "manual_approval"
+          }
+        ],
+        "help_text": "Select how bookings become finalized."
+      }
+    ]
+  },
+  "usage": {
+    "model": "gemini-3.5-flash-lite",
+    "input_tokens": 9548,
+    "output_tokens": 668,
+    "latency_ms": 3256,
+    "provider_requests": 1
+  },
+  "persisted": {
+    "approach": "Hybrid",
+    "goal_coverage_proxy": null,
+    "persisted_goals": [
+      {
+        "description": "Allow musicians to book a rehearsal room for a particular time.",
+        "status": "confirmed",
+        "review_state": "clear",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "Musicians should be able to book a room for a particular time.",
+            "start_offset": 43,
+            "end_offset": 105,
+            "verified": true
+          }
+        ]
+      },
+      {
+        "description": "Move away from paper-based scheduling managed by the receptionist.",
+        "status": "confirmed",
+        "review_state": "clear",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "My receptionist currently manages everything on paper.",
+            "start_offset": 248,
+            "end_offset": 302,
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "requirement_coverage_proxy": 0.857,
+    "persisted_requirement_count": 14,
+    "persisted_requirements": [
+      {
+        "identity": "digital reservation management",
+        "title": "Digital reservation management",
+        "description": "Transition from paper-based management by the receptionist to digital management.",
+        "status": "confirmed",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "My receptionist currently manages everything on paper.",
+            "start_offset": 248,
+            "end_offset": 302,
+            "verified": true
+          }
+        ]
+      },
+      {
+        "identity": "extended time handling",
+        "title": "Extended time handling",
+        "description": "Sometimes bands need extra time during their rehearsal.",
+        "status": "confirmed",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "Sometimes bands need extra time",
+            "start_offset": 158,
+            "end_offset": 189,
+            "verified": true
+          }
+        ]
+      },
+      {
+        "identity": "last minute cancellation",
+        "title": "Last minute cancellations",
+        "description": "Sometimes bookings get cancelled at the last minute.",
+        "status": "confirmed",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "and sometimes bookings get cancelled at the last minute.",
+            "start_offset": 191,
+            "end_offset": 247,
+            "verified": true
+          }
+        ]
+      },
+      {
+        "identity": "room booking",
+        "title": "Room booking",
+        "description": "Musicians should be able to book a room for a particular time.",
+        "status": "confirmed",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "Musicians should be able to book a room for a particular time.",
+            "start_offset": 43,
+            "end_offset": 105,
+            "verified": true
+          }
+        ]
+      },
+      {
+        "identity": "room specification",
+        "title": "Room specifications",
+        "description": "Each room has different equipment and hourly rates.",
+        "status": "confirmed",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "Each room has different equipment and hourly rates.",
+            "start_offset": 106,
+            "end_offset": 157,
+            "verified": true
+          }
+        ]
+      },
+      {
+        "identity": "booking confirmation proces",
+        "title": "Booking confirmation process",
+        "description": "Determine whether musician bookings are confirmed instantly or require receptionist approval.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "uncertain",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "booking extension workflow",
+        "title": "Booking extension workflow",
+        "description": "Determine how bands can request or secure extra time when needed and whether availability permits it.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "uncertain",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "booking party size",
+        "title": "Booking party size",
+        "description": "Clarify how many people can be included in one booking.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "uncertain",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "cancellation policy and fee structure",
+        "title": "Cancellation policy and fee structure",
+        "description": "Determine how last-minute cancellations are handled regarding refunds, penalties, or freeing up the room.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "uncertain",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "receptionist role and permission",
+        "title": "Receptionist role and permissions",
+        "description": "Define what administrative actions the receptionist can perform in the digital system compared to musicians.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "uncertain",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "appointment availability",
+        "title": "Appointment availability",
+        "description": "When appointments can be booked and how available times are determined.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "appointment change",
+        "title": "Changing or cancelling appointments",
+        "description": "Whether and how people can reschedule or cancel a booking.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "appointment booking capacity",
+        "title": "Appointment booking capacity",
+        "description": "Whether a time slot can serve multiple customers or must be reserved for one booking.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": []
+      },
+      {
+        "identity": "booking confirmation behavior",
+        "title": "Booking confirmation behavior",
+        "description": "How customers and staff know that an appointment has been confirmed.",
+        "status": "missing",
+        "applicability": "applicable",
+        "disposition": "included",
+        "review_state": "clear",
+        "evidence": []
+      }
+    ],
+    "persisted_workflows": [
+      {
+        "identity": "musician book a rehearsal room for a specific time slot",
+        "actor": "Musician",
+        "goal": "Book a rehearsal room for a specific time slot",
+        "trigger": "Musician wants to reserve a rehearsal room",
+        "preconditions": [
+          "Room availability exists",
+          "Musician has selected a room and time"
+        ],
+        "required_information": [
+          "Room choice",
+          "Time slot",
+          "Band details"
+        ],
+        "steps": [
+          "Musician selects a room with desired equipment and rate",
+          "Musician chooses a specific time slot",
+          "Booking is recorded"
+        ],
+        "expected_outcome": "The rehearsal room is successfully booked for the requested time.",
+        "alternatives": [],
+        "failure_scenarios": [
+          "Last minute cancellation",
+          "Need for extra time"
+        ],
+        "business_rules": [
+          "Each room has different equipment and hourly rates",
+          "Three rooms are available"
+        ],
+        "state_transitions": [],
+        "recovery_paths": [],
+        "acceptance_criteria": [
+          "Room is reserved for the requested time slot without conflicts"
+        ],
+        "related_requirement_ids": [
+          "1640d69b-0d4d-47b5-8450-e5e211956058",
+          "d02c568e-d03d-4366-afab-f102a6c2ef91"
+        ],
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+            "start_offset": 43,
+            "end_offset": 157,
+            "verified": true
+          }
+        ],
+        "review_state": "required"
+      }
+    ],
+    "persisted_component_count": 2,
+    "persisted_components": [
+      {
+        "id": "bd302e7b-7d9f-45ff-9d77-67b589515668",
+        "key": "booking_management",
+        "label": "Appointment management",
+        "description": "Keeps track of bookable times and confirmed appointments. Calendar and notification integrations remain separate decisions.",
+        "category": "application_service",
+        "status": "proposed",
+        "provenance": "registry",
+        "evidence": [],
+        "active_requirement_ids": [
+          "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+          "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+          "d02c568e-d03d-4366-afab-f102a6c2ef91",
+          "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+          "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+        ],
+        "review_issues": []
+      },
+      {
+        "id": "12508407-9e6d-48be-a334-e7d350c59087",
+        "key": "custom_booking_system_backend",
+        "label": "Booking Management System",
+        "description": "Handles room availability, creation of bookings for the three rooms, and tracking of room-specific rates and equipment.",
+        "category": "application_service",
+        "status": "proposed",
+        "provenance": "ai",
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+            "start_offset": 43,
+            "end_offset": 157,
+            "verified": true
+          }
+        ],
+        "active_requirement_ids": [
+          "1640d69b-0d4d-47b5-8450-e5e211956058",
+          "d02c568e-d03d-4366-afab-f102a6c2ef91"
+        ],
+        "review_issues": []
+      }
+    ],
+    "component_coverage_proxy": 0.667,
+    "persisted_capabilities": [
+      {
+        "id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+        "key": "appointment_booking",
+        "label": "Appointment booking",
+        "description": "Let people find and reserve an available appointment time.",
+        "review_state": "required",
+        "active": true,
+        "provenance": "ai_registry",
+        "requirement_ids": [
+          "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+          "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+          "d02c568e-d03d-4366-afab-f102a6c2ef91",
+          "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+          "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+        ],
+        "evidence": [
+          {
+            "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+            "quote": "Musicians should be able to book a room for a particular time.",
+            "start_offset": 43,
+            "end_offset": 105,
+            "verified": true
+          }
+        ]
+      }
+    ],
+    "capability_coverage_proxy": null,
+    "canonical_component_identities": [
+      "booking_management",
+      "custom_booking_system_backend"
+    ],
+    "final_question_coverage_proxy": 0.667,
+    "question_backlog_coverage_proxy": 0.667,
+    "workflow_coverage_proxy": null,
+    "active_question_count": 9,
+    "persisted_question_backlog_count": 9,
+    "persisted_question_backlog": [
+      {
+        "text": "Should people be able to change or cancel an appointment after booking it?",
+        "priority": "high",
+        "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+        "related_requirement_identities": [
+          "appointment change"
+        ]
+      },
+      {
+        "text": "When should people be able to book an appointment, and who decides which times are available?",
+        "priority": "high",
+        "internal_intent": "Determine when appointments may be booked and who controls available times.",
+        "related_requirement_identities": [
+          "appointment availability"
+        ]
+      },
+      {
+        "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+        "priority": "high",
+        "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+        "related_requirement_identities": [
+          "appointment booking capacity"
+        ]
+      },
+      {
+        "text": "How many people should each booking allow for?",
+        "priority": "high",
+        "internal_intent": "Clarify the party size or group size for a booking.",
+        "related_requirement_identities": [
+          "booking party size"
+        ]
+      },
+      {
+        "text": "How should last-minute cancellations be handled by the system?",
+        "priority": "high",
+        "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+        "related_requirement_identities": [
+          "cancellation policy and fee structure"
+        ]
+      },
+      {
+        "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+        "priority": "high",
+        "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+        "related_requirement_identities": [
+          "booking confirmation behavior"
+        ]
+      },
+      {
+        "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+        "priority": "high",
+        "internal_intent": "Clarify confirmation workflow between self-service musician booking and receptionist review.",
+        "related_requirement_identities": [
+          "booking confirmation proces"
+        ]
+      },
+      {
+        "text": "What administrative capabilities does the receptionist need in the new digital system?",
+        "priority": "high",
+        "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+        "related_requirement_identities": [
+          "receptionist role and permission"
+        ]
+      },
+      {
+        "text": "How should bands request or secure extra time when their rehearsal runs over?",
+        "priority": "medium",
+        "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+        "related_requirement_identities": [
+          "booking extension workflow"
+        ]
+      }
+    ],
+    "persisted_questions": [
+      {
+        "text": "Should people be able to change or cancel an appointment after booking it?",
+        "priority": "high",
+        "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+        "question_type": "single_choice",
+        "options": [
+          {
+            "value": "change_or_cancel",
+            "label": "They can change or cancel it"
+          },
+          {
+            "value": "cancel_only",
+            "label": "They can cancel it, but not reschedule"
+          },
+          {
+            "value": "contact_business",
+            "label": "They should contact us to make a change"
+          },
+          {
+            "value": "no_changes",
+            "label": "Bookings cannot be changed"
+          },
+          {
+            "value": "undecided",
+            "label": "I'm not sure yet"
+          }
+        ],
+        "related_requirement_identities": [
+          "appointment change"
+        ]
+      },
+      {
+        "text": "When should people be able to book an appointment, and who decides which times are available?",
+        "priority": "high",
+        "internal_intent": "Determine when appointments may be booked and who controls available times.",
+        "question_type": "short_text",
+        "options": [],
+        "related_requirement_identities": [
+          "appointment availability"
+        ]
+      },
+      {
+        "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+        "priority": "high",
+        "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+        "question_type": "single_choice",
+        "options": [
+          {
+            "value": "one_customer",
+            "label": "One customer per time slot"
+          },
+          {
+            "value": "multiple_customers",
+            "label": "Several customers can book the same time"
+          },
+          {
+            "value": "varies_by_appointment",
+            "label": "It depends on the appointment"
+          },
+          {
+            "value": "undecided",
+            "label": "I'm not sure yet"
+          }
+        ],
+        "related_requirement_identities": [
+          "appointment booking capacity"
+        ]
+      },
+      {
+        "text": "How many people should each booking allow for?",
+        "priority": "high",
+        "internal_intent": "Clarify the party size or group size for a booking.",
+        "question_type": "short_text",
+        "options": [],
+        "related_requirement_identities": [
+          "booking party size"
+        ]
+      },
+      {
+        "text": "How should last-minute cancellations be handled by the system?",
+        "priority": "high",
+        "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+        "question_type": "long_text",
+        "options": [],
+        "related_requirement_identities": [
+          "cancellation policy and fee structure"
+        ]
+      },
+      {
+        "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+        "priority": "high",
+        "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+        "question_type": "single_choice",
+        "options": [
+          {
+            "value": "automatic",
+            "label": "Confirm it straight away"
+          },
+          {
+            "value": "staff_approval",
+            "label": "A staff member should approve it first"
+          },
+          {
+            "value": "varies_by_appointment",
+            "label": "It depends on the appointment"
+          },
+          {
+            "value": "undecided",
+            "label": "I'm not sure yet"
+          }
+        ],
+        "related_requirement_identities": [
+          "booking confirmation behavior"
+        ]
+      },
+      {
+        "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+        "priority": "high",
+        "internal_intent": "Clarify confirmation workflow between self-service musician booking and receptionist review.",
+        "question_type": "single_choice",
+        "options": [
+          {
+            "label": "Automatic confirmation",
+            "value": "automatic"
+          },
+          {
+            "label": "Receptionist approval required",
+            "value": "manual_approval"
+          }
+        ],
+        "related_requirement_identities": [
+          "booking confirmation proces"
+        ]
+      },
+      {
+        "text": "What administrative capabilities does the receptionist need in the new digital system?",
+        "priority": "high",
+        "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+        "question_type": "long_text",
+        "options": [],
+        "related_requirement_identities": [
+          "receptionist role and permission"
+        ]
+      },
+      {
+        "text": "How should bands request or secure extra time when their rehearsal runs over?",
+        "priority": "medium",
+        "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+        "question_type": "long_text",
+        "options": [],
+        "related_requirement_identities": [
+          "booking extension workflow"
+        ]
+      }
+    ],
+    "questions_with_requirement_traceability": 9,
+    "multiple_target_question_count": 0,
+    "unmapped_question_count": 0,
+    "client_question_jargon_rate": 0.0,
+    "persisted_dependency_pairs": [],
+    "expected_dependency_pairs": [],
+    "dependency_precision_proxy": null,
+    "dependency_recall_proxy": null,
+    "readiness": {
+      "requirement_completeness": 35.1,
+      "architecture_readiness": 0.0,
+      "workflow_coverage": 0.0,
+      "blocker_count": 2,
+      "development_ready": false
+    },
+    "forbidden_assumptions_detected": [],
+    "graph_component_node_count": 2,
+    "supplemental_usage": {
+      "input_tokens": 9548,
+      "output_tokens": 668,
+      "latency_ms": 3256,
+      "gap_investigation": {
+        "status": "completed",
+        "target_count": 12,
+        "supplemental_count": 2,
+        "provider_requests": 1,
+        "coverage": {
+          "status": "reported",
+          "assessments": [
+            {
+              "activity": "Room booking",
+              "concern": "approval_and_authorization",
+              "status": "unresolved",
+              "unknown": "Whether bookings require receptionist approval or are confirmed automatically.",
+              "impact": "Changes booking state machine and notification requirements.",
+              "prerequisite_decision": null,
+              "decision_title": "Booking confirmation process",
+              "question": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+              "review_state": "required"
+            }
+          ],
+          "validation_issues": [],
+          "unassessed_activity_count": 8,
+          "unassessed_concern_count": 55,
+          "meaning": "Model-reported investigation observations pending review. They do not establish completeness."
+        },
+        "complexity_assessments": {
+          "states": {},
+          "rejected_count": 1,
+          "unassessed_count": 1,
+          "details": []
+        },
+        "latency_ms": 3256
+      }
+    },
+    "persisted_brief": {
+      "overview": "A rehearsal studio with three rooms, currently managed on paper by a receptionist, needs to allow musicians to book rooms online, handle equipment and hourly rate differences, and manage cancellations and extensions.",
+      "objective": "",
+      "project_type": "booking",
+      "goals": [
+        {
+          "id": "bb674672-bdb6-59b1-8443-97929784ba2c",
+          "identity_key": "allow musician to book a rehearsal room for a particular time",
+          "goal_type": "business",
+          "description": "Allow musicians to book a rehearsal room for a particular time.",
+          "status": "confirmed",
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "Musicians should be able to book a room for a particular time.",
+              "start_offset": 43,
+              "end_offset": 105,
+              "verified": true
+            }
+          ],
+          "uncertainty_reason": null,
+          "origin": "ai",
+          "review_state": "clear"
+        },
+        {
+          "id": "0ffa32ef-069e-5c3c-b0e6-2f6ae3e67628",
+          "identity_key": "move away from paper based scheduling managed by the receptionist",
+          "goal_type": "business",
+          "description": "Move away from paper-based scheduling managed by the receptionist.",
+          "status": "confirmed",
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "My receptionist currently manages everything on paper.",
+              "start_offset": 248,
+              "end_offset": 302,
+              "verified": true
+            }
+          ],
+          "uncertainty_reason": null,
+          "origin": "ai",
+          "review_state": "clear"
+        }
+      ],
+      "workflows": [
+        {
+          "id": "631878f9-49db-5933-80c0-56dd5c95ebf4",
+          "identity_key": "musician book a rehearsal room for a specific time slot",
+          "actor": "Musician",
+          "goal": "Book a rehearsal room for a specific time slot",
+          "trigger": "Musician wants to reserve a rehearsal room",
+          "preconditions": [
+            "Room availability exists",
+            "Musician has selected a room and time"
+          ],
+          "required_information": [
+            "Room choice",
+            "Time slot",
+            "Band details"
+          ],
+          "steps": [
+            "Musician selects a room with desired equipment and rate",
+            "Musician chooses a specific time slot",
+            "Booking is recorded"
+          ],
+          "expected_outcome": "The rehearsal room is successfully booked for the requested time.",
+          "alternatives": [],
+          "failure_scenarios": [
+            "Last minute cancellation",
+            "Need for extra time"
+          ],
+          "business_rules": [
+            "Each room has different equipment and hourly rates",
+            "Three rooms are available"
+          ],
+          "state_transitions": [],
+          "recovery_paths": [],
+          "acceptance_criteria": [
+            "Room is reserved for the requested time slot without conflicts"
+          ],
+          "related_goal_ids": [
+            "bb674672-bdb6-59b1-8443-97929784ba2c"
+          ],
+          "related_requirement_ids": [
+            "1640d69b-0d4d-47b5-8450-e5e211956058",
+            "d02c568e-d03d-4366-afab-f102a6c2ef91"
+          ],
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+              "start_offset": 43,
+              "end_offset": 157,
+              "verified": true
+            }
+          ],
+          "origin": "ai",
+          "review_state": "required",
+          "uncertainty_reason": "Exact workflow steps for digital booking and confirmation are unconfirmed."
+        }
+      ],
+      "deliverables": [
+        "Digital room booking interface for musicians"
+      ],
+      "requirements": [
+        {
+          "id": "b0ac9ade-75ab-4e9d-895a-c9458aa2bec0",
+          "title": "Digital reservation management",
+          "description": "Transition from paper-based management by the receptionist to digital management.",
+          "category": "operations",
+          "status": "confirmed",
+          "kind": "requirement",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": "0ffa32ef-069e-5c3c-b0e6-2f6ae3e67628",
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "My receptionist currently manages everything on paper.",
+              "start_offset": 248,
+              "end_offset": 302,
+              "verified": true
+            }
+          ],
+          "uncertainty_reason": null,
+          "origin": "ai",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "26839159-138a-4c14-bf68-a76235458cec",
+          "title": "Extended time handling",
+          "description": "Sometimes bands need extra time during their rehearsal.",
+          "category": "booking management",
+          "status": "confirmed",
+          "kind": "requirement",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "medium",
+          "decision_owner": "client",
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "Sometimes bands need extra time",
+              "start_offset": 158,
+              "end_offset": 189,
+              "verified": true
+            }
+          ],
+          "uncertainty_reason": null,
+          "origin": "ai",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "04006729-4a00-4a69-8841-03729405a6ac",
+          "title": "Last minute cancellations",
+          "description": "Sometimes bookings get cancelled at the last minute.",
+          "category": "booking management",
+          "status": "confirmed",
+          "kind": "requirement",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "medium",
+          "decision_owner": "client",
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "and sometimes bookings get cancelled at the last minute.",
+              "start_offset": 191,
+              "end_offset": 247,
+              "verified": true
+            }
+          ],
+          "uncertainty_reason": null,
+          "origin": "ai",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "d02c568e-d03d-4366-afab-f102a6c2ef91",
+          "title": "Room booking",
+          "description": "Musicians should be able to book a room for a particular time.",
+          "category": "booking",
+          "status": "confirmed",
+          "kind": "requirement",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": "bb674672-bdb6-59b1-8443-97929784ba2c",
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "Musicians should be able to book a room for a particular time.",
+              "start_offset": 43,
+              "end_offset": 105,
+              "verified": true
+            }
+          ],
+          "uncertainty_reason": null,
+          "origin": "ai",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "1640d69b-0d4d-47b5-8450-e5e211956058",
+          "title": "Room specifications",
+          "description": "Each room has different equipment and hourly rates.",
+          "category": "facility management",
+          "status": "confirmed",
+          "kind": "requirement",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [
+            {
+              "source_id": "d1288fe4-c240-4b5c-8fdf-bc34127727bd",
+              "quote": "Each room has different equipment and hourly rates.",
+              "start_offset": 106,
+              "end_offset": 157,
+              "verified": true
+            }
+          ],
+          "uncertainty_reason": null,
+          "origin": "ai",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182",
+          "title": "Appointment availability",
+          "description": "When appointments can be booked and how available times are determined.",
+          "category": "scheduling",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "Currently supported by capability rules: Appointment booking.",
+          "parent_requirement_ids": [
+            "d02c568e-d03d-4366-afab-f102a6c2ef91"
+          ],
+          "parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "active_parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "This applicable decision has not been specified yet.",
+          "origin": "rule_derived",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+          "title": "Appointment booking capacity",
+          "description": "Whether a time slot can serve multiple customers or must be reserved for one booking.",
+          "category": "scheduling",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "Currently supported by capability rules: Appointment booking.",
+          "parent_requirement_ids": [
+            "d02c568e-d03d-4366-afab-f102a6c2ef91"
+          ],
+          "parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "active_parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "This applicable decision has not been specified yet.",
+          "origin": "rule_derived",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+          "title": "Booking confirmation behavior",
+          "description": "How customers and staff know that an appointment has been confirmed.",
+          "category": "scheduling",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "Currently supported by capability rules: Appointment booking.",
+          "parent_requirement_ids": [
+            "d02c568e-d03d-4366-afab-f102a6c2ef91"
+          ],
+          "parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "active_parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "medium",
+          "decision_owner": "joint",
+          "evidence": [],
+          "uncertainty_reason": "This applicable decision has not been specified yet.",
+          "origin": "rule_derived",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "136bb754-e43e-45e2-8f41-e707dc1c336f",
+          "title": "Booking confirmation process",
+          "description": "Determine whether musician bookings are confirmed instantly or require receptionist approval.",
+          "category": "booking management",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": "bb674672-bdb6-59b1-8443-97929784ba2c",
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "Required to determine whether automated booking confirmation or manual staff review is needed.",
+          "origin": "ai",
+          "disposition": "uncertain",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "2980be65-e501-4aae-b13e-41764faae258",
+          "title": "Booking extension workflow",
+          "description": "Determine how bands can request or secure extra time when needed and whether availability permits it.",
+          "category": "booking management",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "medium",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "Specifies whether extra time requires staff approval or can be self-service extended via the system.",
+          "origin": "ai",
+          "disposition": "uncertain",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "13518b4e-0ba3-4f3a-8361-c7283df51473",
+          "title": "Booking party size",
+          "description": "Clarify how many people can be included in one booking.",
+          "category": "project_specific_decision",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "The source supports the activity but does not specify this behavior.",
+          "origin": "ai",
+          "disposition": "uncertain",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "1ab37ac3-bb3e-4ce2-93e3-f1d54580a1b9",
+          "title": "Cancellation policy and fee structure",
+          "description": "Determine how last-minute cancellations are handled regarding refunds, penalties, or freeing up the room.",
+          "category": "policies",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "Knowing cancellation rules determines whether automated refunds or penalty fees must be implemented.",
+          "origin": "ai",
+          "disposition": "uncertain",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+          "title": "Changing or cancelling appointments",
+          "description": "Whether and how people can reschedule or cancel a booking.",
+          "category": "scheduling",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "Currently supported by capability rules: Appointment booking. Discovery path: booking_cancel.",
+          "parent_requirement_ids": [
+            "d02c568e-d03d-4366-afab-f102a6c2ef91"
+          ],
+          "parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "active_parent_capability_keys": [
+            "appointment_booking"
+          ],
+          "canonical_value": null,
+          "parent_goal_id": null,
+          "importance": "medium",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "This applicable decision has not been specified yet.",
+          "origin": "rule_derived",
+          "disposition": "included",
+          "review_state": "clear",
+          "conflicts": []
+        },
+        {
+          "id": "da6cae9d-6917-46f3-823a-e06aa206210a",
+          "title": "Receptionist role and permissions",
+          "description": "Define what administrative actions the receptionist can perform in the digital system compared to musicians.",
+          "category": "access control",
+          "status": "missing",
+          "kind": "decision",
+          "applicability": "applicable",
+          "activation_reason": "",
+          "parent_requirement_ids": [],
+          "parent_capability_keys": [],
+          "active_parent_capability_keys": [],
+          "canonical_value": null,
+          "parent_goal_id": "0ffa32ef-069e-5c3c-b0e6-2f6ae3e67628",
+          "importance": "high",
+          "decision_owner": "client",
+          "evidence": [],
+          "uncertainty_reason": "Determines whether the receptionist needs an administrative dashboard to override or manage bookings.",
+          "origin": "ai",
+          "disposition": "uncertain",
+          "review_state": "clear",
+          "conflicts": []
+        }
+      ],
+      "open_questions": [
+        {
+          "id": "9a5a1b09-1ae1-5dde-85c6-fec7382741e5",
+          "text": "Should people be able to change or cancel an appointment after booking it?",
+          "why_it_matters": "A clear change policy helps customers and your team know what to expect.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4"
+          ],
+          "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+          "question_type": "single_choice",
+          "options": [
+            {
+              "value": "change_or_cancel",
+              "label": "They can change or cancel it"
+            },
+            {
+              "value": "cancel_only",
+              "label": "They can cancel it, but not reschedule"
+            },
+            {
+              "value": "contact_business",
+              "label": "They should contact us to make a change"
+            },
+            {
+              "value": "no_changes",
+              "label": "Bookings cannot be changed"
+            },
+            {
+              "value": "undecided",
+              "label": "I'm not sure yet"
+            }
+          ],
+          "help_text": "",
+          "manually_reviewed": false
+        },
+        {
+          "id": "00a3bd10-7feb-5d40-a98a-084d30beb04f",
+          "text": "When should people be able to book an appointment, and who decides which times are available?",
+          "why_it_matters": "The available times must match the way your team schedules its work.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+          ],
+          "internal_intent": "Determine when appointments may be booked and who controls available times.",
+          "question_type": "short_text",
+          "options": [],
+          "help_text": "For example, you might offer set opening hours or let staff publish available times.",
+          "manually_reviewed": false
+        },
+        {
+          "id": "fdfa8eef-497a-5693-9767-6c56590d82dc",
+          "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+          "why_it_matters": "This changes how available times are shown and prevents the booking flow from accepting more people than the appointment can serve.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "d296ba3f-af3b-5664-807c-0bb8a08e64d0"
+          ],
+          "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+          "question_type": "single_choice",
+          "options": [
+            {
+              "value": "one_customer",
+              "label": "One customer per time slot"
+            },
+            {
+              "value": "multiple_customers",
+              "label": "Several customers can book the same time"
+            },
+            {
+              "value": "varies_by_appointment",
+              "label": "It depends on the appointment"
+            },
+            {
+              "value": "undecided",
+              "label": "I'm not sure yet"
+            }
+          ],
+          "help_text": "",
+          "manually_reviewed": false
+        },
+        {
+          "id": "04207aa6-9363-5a0b-8612-14367eb0085e",
+          "text": "How many people should each booking allow for?",
+          "why_it_matters": "This answer changes how the requested activity should behave.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "13518b4e-0ba3-4f3a-8361-c7283df51473"
+          ],
+          "internal_intent": "Clarify the party size or group size for a booking.",
+          "question_type": "short_text",
+          "options": [],
+          "help_text": "",
+          "manually_reviewed": false
+        },
+        {
+          "id": "bc80785b-9049-56cf-b00e-e3a75b9c4427",
+          "text": "How should last-minute cancellations be handled by the system?",
+          "why_it_matters": "Determines whether cancellations require automated policy enforcement, fees, or simply freeing up the slot.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "1ab37ac3-bb3e-4ce2-93e3-f1d54580a1b9"
+          ],
+          "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+          "question_type": "long_text",
+          "options": [],
+          "help_text": "Describe if refunds are given or if slots open back up automatically.",
+          "manually_reviewed": false
+        },
+        {
+          "id": "f2013e35-f856-54dc-92d3-9c94f42910ad",
+          "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+          "why_it_matters": "The answer changes whether the booking is final immediately or waits for your team to review it.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "75cde712-4df0-5717-8a8c-3a25241b7d2f"
+          ],
+          "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+          "question_type": "single_choice",
+          "options": [
+            {
+              "value": "automatic",
+              "label": "Confirm it straight away"
+            },
+            {
+              "value": "staff_approval",
+              "label": "A staff member should approve it first"
+            },
+            {
+              "value": "varies_by_appointment",
+              "label": "It depends on the appointment"
+            },
+            {
+              "value": "undecided",
+              "label": "I'm not sure yet"
+            }
+          ],
+          "help_text": "",
+          "manually_reviewed": false
+        },
+        {
+          "id": "b2cbaa63-1b86-5c82-8707-f5584f7143bd",
+          "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+          "why_it_matters": "Determines whether the system should instantly lock in reservations or route them through an approval queue.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "136bb754-e43e-45e2-8f41-e707dc1c336f"
+          ],
+          "internal_intent": "Clarify confirmation workflow between self-service musician booking and receptionist review.",
+          "question_type": "single_choice",
+          "options": [
+            {
+              "label": "Automatic confirmation",
+              "value": "automatic"
+            },
+            {
+              "label": "Receptionist approval required",
+              "value": "manual_approval"
+            }
+          ],
+          "help_text": "Select how bookings become finalized.",
+          "manually_reviewed": false
+        },
+        {
+          "id": "ee375d42-f504-5da3-b348-7e599dc84d51",
+          "text": "What administrative capabilities does the receptionist need in the new digital system?",
+          "why_it_matters": "Since the receptionist currently manages everything on paper, defining their digital role ensures they can still oversee operations.",
+          "priority": "high",
+          "related_requirement_ids": [
+            "da6cae9d-6917-46f3-823a-e06aa206210a"
+          ],
+          "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+          "question_type": "long_text",
+          "options": [],
+          "help_text": "Describe what management actions the receptionist should be able to perform.",
+          "manually_reviewed": false
+        },
+        {
+          "id": "f27915af-dd51-5c18-928d-b129486b0973",
+          "text": "How should bands request or secure extra time when their rehearsal runs over?",
+          "why_it_matters": "Clarifies whether extra time extensions are self-service, subject to room availability, or require receptionist intervention.",
+          "priority": "medium",
+          "related_requirement_ids": [
+            "2980be65-e501-4aae-b13e-41764faae258"
+          ],
+          "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+          "question_type": "long_text",
+          "options": [],
+          "help_text": "Explain how extensions are communicated and billed.",
+          "manually_reviewed": false
+        }
+      ],
+      "completion_note": "Open decisions are marked To be confirmed. No unsupported details have been added.",
+      "edited_text": null,
+      "draft_revision": null,
+      "review_items": [
+        {
+          "title": "booking_and_reservation",
+          "reason": "The proposed project domain is not in the reviewed registry; it was not activated."
+        },
+        {
+          "title": "facility_management",
+          "reason": "The proposed project domain is not in the reviewed registry; it was not activated."
+        }
+      ],
+      "project_revision": 5,
+      "discovery_coverage": {
+        "records": [
+          {
+            "id": "a71d1dad593d8f83efa4ee06",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "purpose",
+            "dimension_label": "Purpose and business value",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "6536c00e001366007ff9cf7e",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "actor_responsibility",
+            "dimension_label": "Actors and responsibilities",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "ff8f9a676f0d28ba5d00e8c8",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "trigger",
+            "dimension_label": "Workflow trigger",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "efcf491a2f2a4007d574db4d",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "preconditions",
+            "dimension_label": "Preconditions",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "fc307e5187a32e3bb2c332d6",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "inputs",
+            "dimension_label": "Required information and inputs",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "a8d2fa4a58192f0ca5d1a435",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "main_behavior",
+            "dimension_label": "Main behavior",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "0973d00e82ca7c7f4986bbe9",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "alternatives",
+            "dimension_label": "Alternative behavior",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "f683b32dc3f28dfc06f9416d",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "exceptions",
+            "dimension_label": "Exceptions and failures",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "3c76305c83edf7f0d25a5def",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "state_transitions",
+            "dimension_label": "State changes",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "1ea1d18e0f809b501424cd5f",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "business_rules",
+            "dimension_label": "Business rules",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "8a163e00b69daa48d2243df0",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "data_lifecycle",
+            "dimension_label": "Data ownership and lifecycle",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "c7dc380f0b5a2cfdcbb63acb",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "permissions",
+            "dimension_label": "Access and permissions",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "00946484e3d854b78d4a074c",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "dependencies",
+            "dimension_label": "Dependencies",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "98a9e43a94b4d294545ffe44",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "completion",
+            "dimension_label": "Successful completion",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "3532966cccef828b911fad70",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "recovery",
+            "dimension_label": "Recovery and reversal",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          },
+          {
+            "id": "5bfad6ff12fb7a58ec4e043c",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "acceptance_criteria",
+            "dimension_label": "Acceptance criteria",
+            "applicability": "undecided",
+            "state": "awaiting_review",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "impact": "high",
+            "review_state": "required"
+          }
+        ],
+        "gaps": [
+          {
+            "id": "a71d1dad593d8f83efa4ee06",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "purpose",
+            "dimension_label": "Purpose and business value",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "6536c00e001366007ff9cf7e",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "actor_responsibility",
+            "dimension_label": "Actors and responsibilities",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "ff8f9a676f0d28ba5d00e8c8",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "trigger",
+            "dimension_label": "Workflow trigger",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "efcf491a2f2a4007d574db4d",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "preconditions",
+            "dimension_label": "Preconditions",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "fc307e5187a32e3bb2c332d6",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "inputs",
+            "dimension_label": "Required information and inputs",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "a8d2fa4a58192f0ca5d1a435",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "main_behavior",
+            "dimension_label": "Main behavior",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "0973d00e82ca7c7f4986bbe9",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "alternatives",
+            "dimension_label": "Alternative behavior",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "f683b32dc3f28dfc06f9416d",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "exceptions",
+            "dimension_label": "Exceptions and failures",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "3c76305c83edf7f0d25a5def",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "state_transitions",
+            "dimension_label": "State changes",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "client",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "1ea1d18e0f809b501424cd5f",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "business_rules",
+            "dimension_label": "Business rules",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "client",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "8a163e00b69daa48d2243df0",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "data_lifecycle",
+            "dimension_label": "Data ownership and lifecycle",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "c7dc380f0b5a2cfdcbb63acb",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "permissions",
+            "dimension_label": "Access and permissions",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "00946484e3d854b78d4a074c",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "dependencies",
+            "dimension_label": "Dependencies",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "98a9e43a94b4d294545ffe44",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "completion",
+            "dimension_label": "Successful completion",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "3532966cccef828b911fad70",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "recovery",
+            "dimension_label": "Recovery and reversal",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "client",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          },
+          {
+            "id": "5bfad6ff12fb7a58ec4e043c",
+            "capability_id": "59f16f30-5d42-420e-98f4-0e8bdb41027c",
+            "capability_key": "appointment_booking",
+            "capability_label": "Appointment booking",
+            "dimension": "acceptance_criteria",
+            "dimension_label": "Acceptance criteria",
+            "state": "awaiting_review",
+            "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+            "requirement_ids": [
+              "1bcf9df6-8c07-56b2-84f6-2dc25d33b8e4",
+              "75cde712-4df0-5717-8a8c-3a25241b7d2f",
+              "d02c568e-d03d-4366-afab-f102a6c2ef91",
+              "d296ba3f-af3b-5664-807c-0bb8a08e64d0",
+              "d9f1f6bc-165f-59c6-baa3-0d6f8ee43182"
+            ],
+            "owner": "developer",
+            "recommended_action": "review_capability",
+            "impact": "high"
+          }
+        ],
+        "summary": {
+          "assessed_dimensions": 16,
+          "understood": 0,
+          "partially_understood": 0,
+          "unclear": 0,
+          "unexplored": 0,
+          "awaiting_review": 16,
+          "not_applicable": 0,
+          "open_gaps": 16
+        }
+      }
+    },
+    "answer_adaptation": {
+      "status": "not_configured"
+    }
+  }
+}

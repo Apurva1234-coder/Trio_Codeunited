@@ -1,0 +1,4771 @@
+{
+  "run_at_utc": "2026-12-20T13:57:28.473033+00:00",
+  "dataset": "docs/evaluation/held_out_projects.json",
+  "held_out": true,
+  "harness_version": "0.14.0",
+  "model": "gemini-3.5-flash-lite",
+  "protocol": {
+    "Gemini-only": "Raw Gemini candidate; registry requirement augmentation, registry components, and the backend-guided supplemental gap pass are disabled; candidate validation and persistence still run.",
+    "Registry-only": "No model response; domain templates and deterministic source matching feed the persistence, architecture, readiness, and questionnaire pipeline; the supplemental gap pass is disabled.",
+    "Hybrid": "Raw Gemini candidate plus reviewed registry augmentation and registry architecture. The bounded supplemental gap pass runs only for live evaluations; replay does not call a provider.",
+    "final_outputs": "Scoring reads persisted requirement/component/question records and graph edges after the complete analysis endpoint, not intermediate model candidates."
+  },
+  "replayed_from": null,
+  "totals": {
+    "provider_calls": 11,
+    "initial_analysis_provider_requests": 5,
+    "supplemental_provider_requests": 6,
+    "evaluation_case_failures": 0,
+    "mean_latency_ms": 16870,
+    "input_tokens": 44928,
+    "output_tokens": 28220,
+    "replayed_candidate_input_tokens": 0,
+    "replayed_candidate_output_tokens": 0,
+    "approach_runs": 15,
+    "cache_effectiveness": "Not measured; each approach uses one isolated project and immutable source analysis cache.",
+    "human_review": "Pending. Coverage values are term-level proxies over final persisted outputs; dependencies use persisted canonical component keys and relationship direction."
+  },
+  "results": [
+    {
+      "id": "mobile_sticker",
+      "category": "mobile content creation",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 8547,
+      "input_tokens": 4271,
+      "output_tokens": 2880,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "mobile app platform",
+              "title": "Mobile App Platform",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "photo editing for sticker",
+              "title": "Photo Editing for Stickers",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "whatsapp sharing",
+              "title": "WhatsApp Sharing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "easy to use",
+              "title": "Easy to Use",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "mobile platform selection",
+              "title": "Mobile Platform Selection",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "sticker editing capability",
+              "title": "Sticker Editing Capabilities",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "b2e0aee8-c7ca-4642-8bb1-7f53b87d0244",
+              "key": "content_sharing",
+              "label": "Content sharing",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "b0b698c0-822e-42e3-9fe5-108eed213c49"
+              ],
+              "evidence": [
+                {
+                  "source_id": "600e4cb3-6428-441b-a65e-9fc39a7aa7a6",
+                  "quote": "share them on WhatsApp",
+                  "start_offset": 85,
+                  "end_offset": 107,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "2acdc055-0321-4e89-9a9b-b0dc0deff56e",
+              "key": "image_editing",
+              "label": "Image Editing",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "01f08650-6379-4bfd-9779-39541b87ffef"
+              ],
+              "evidence": []
+            },
+            {
+              "id": "1b618d34-4102-4353-a4ec-17bb79b516b3",
+              "key": "manual_image_editing",
+              "label": "Manual image editing",
+              "description": "People make changes to images themselves rather than generating them from a written description.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "01f08650-6379-4bfd-9779-39541b87ffef"
+              ],
+              "evidence": [
+                {
+                  "source_id": "600e4cb3-6428-441b-a65e-9fc39a7aa7a6",
+                  "quote": "create stickers by editing their own photos",
+                  "start_offset": 37,
+                  "end_offset": 80,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.667,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "Which mobile platforms should the application support initially?",
+              "priority": "high",
+              "internal_intent": "Establish target mobile operating systems.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "iOS only",
+                  "value": "ios"
+                },
+                {
+                  "label": "Android only",
+                  "value": "android"
+                },
+                {
+                  "label": "Both iOS and Android",
+                  "value": "both"
+                }
+              ],
+              "related_requirement_identities": [
+                "mobile platform selection"
+              ]
+            },
+            {
+              "text": "What should be included in easy to use?",
+              "priority": "medium",
+              "internal_intent": "easy to use",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "easy to use"
+              ]
+            },
+            {
+              "text": "What specific editing capabilities do users need when creating stickers from their photos?",
+              "priority": "medium",
+              "internal_intent": "Clarify required photo editing and sticker creation tools.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Crop and cut out",
+                  "value": "crop_cutout"
+                },
+                {
+                  "label": "Add text overlays",
+                  "value": "text_overlays"
+                },
+                {
+                  "label": "Add drawings or doodles",
+                  "value": "drawings"
+                },
+                {
+                  "label": "Add stickers/emojis decoration",
+                  "value": "decorations"
+                }
+              ],
+              "related_requirement_identities": [
+                "sticker editing capability"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 56.2,
+            "architecture_readiness": null,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "decision_not_discovered",
+            "decision_identity": "supported mobile platform"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 3,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported mobile platform",
+              "title": "Supported mobile platforms",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "8e0c783c-3a48-4184-a623-46b38a4cb519",
+              "key": "mobile_application",
+              "label": "Mobile application",
+              "description": "An application experience designed for the confirmed mobile platforms.",
+              "category": "mobile",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "bc405919-95b5-4a72-9d9f-344ecde2e9b0"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "mobile_application"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "Should the app work on Android phones, iPhones, or both?",
+              "priority": "high",
+              "internal_intent": "Choose the mobile operating systems included in the first release.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "android",
+                  "label": "Android phones"
+                },
+                {
+                  "value": "ios",
+                  "label": "iPhones"
+                },
+                {
+                  "value": "both",
+                  "label": "Both Android and iPhones"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "supported mobile platform"
+              ]
+            },
+            {
+              "text": "What is the main result you want this app to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this app, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "submitted",
+            "decision_identity": "supported mobile platform",
+            "answer_value": "android",
+            "question_text": "Should the app work on Android phones, iPhones, or both?",
+            "question_type": "single_choice",
+            "updated_requirement_count": 1,
+            "requirement_status_before": "missing",
+            "requirement_status_after": "confirmed",
+            "requirement_canonical_value_after": "android",
+            "decision_resolved": true,
+            "linked_blockers_before": 1,
+            "linked_blockers_after": 0,
+            "component_keys_before": [
+              "mobile_application"
+            ],
+            "component_keys_after": [
+              "mobile_application"
+            ],
+            "readiness_before": 0.0,
+            "readiness_after": 0.0,
+            "follow_up_questions": [
+              "What is the main result you want this project to achieve?",
+              "Who will use this app, and what are they trying to do?"
+            ],
+            "expected_follow_up_identity": null,
+            "expected_follow_up_present": null
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 8,
+          "persisted_requirements": [
+            {
+              "identity": "photo editing for sticker",
+              "title": "Photo Editing for Stickers",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "whatsapp sharing",
+              "title": "WhatsApp Sharing",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "easy to use",
+              "title": "Easy to Use",
+              "status": "unclear",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "image editing approach",
+              "title": "Image editing approach",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "sticker editing capability",
+              "title": "Sticker Editing Capabilities",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "sticker saving behavior",
+              "title": "sticker saving behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported mobile platform",
+              "title": "Supported mobile platforms",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "sticker editing tool",
+              "title": "Sticker editing tools",
+              "status": "missing",
+              "applicability": "conditional",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 3,
+          "persisted_components": [
+            {
+              "id": "0c0c3112-aac7-483a-aa66-307013bbe033",
+              "key": "mobile_application",
+              "label": "Mobile application",
+              "description": "An application experience designed for the confirmed mobile platforms.",
+              "category": "mobile",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "349e66f6-be00-454f-afa3-51facab4f249"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "34127d4e-797c-48f1-8e82-7b73e158197b",
+              "key": "image_processing",
+              "label": "Image editing",
+              "description": "The functionality needed to create or edit images and stickers.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "16c311ee-e327-48e5-9370-a008ed13dce3",
+                "7972c419-f0a5-44d6-96c1-82b8c625b964"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "d084dd7f-2b40-45d3-9210-915997bc6ca1",
+              "key": "device_sharing",
+              "label": "Sharing to other apps",
+              "description": "Lets people pass their created content to another app using the device's supported sharing options.",
+              "category": "integration",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "bf6b9dba-c878-4b20-90c9-d2a80052905c"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 1.0,
+          "persisted_capabilities": [
+            {
+              "id": "eb58121d-6932-4436-a3d9-f7caea9dde8a",
+              "key": "content_sharing",
+              "label": "Content sharing",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "bf6b9dba-c878-4b20-90c9-d2a80052905c"
+              ],
+              "evidence": [
+                {
+                  "source_id": "bfdfa2fc-a04d-4bdf-b8b3-70280d52594f",
+                  "quote": "share them on WhatsApp",
+                  "start_offset": 85,
+                  "end_offset": 107,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "01ebfd32-4a0d-4244-95e1-6bff0666225d",
+              "key": "image_editing",
+              "label": "Image Editing",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "7972c419-f0a5-44d6-96c1-82b8c625b964"
+              ],
+              "evidence": []
+            },
+            {
+              "id": "a4d186a4-42b0-4317-bbd5-73eeba34c43a",
+              "key": "manual_image_editing",
+              "label": "Manual image editing",
+              "description": "People make changes to images themselves rather than generating them from a written description.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "7972c419-f0a5-44d6-96c1-82b8c625b964"
+              ],
+              "evidence": [
+                {
+                  "source_id": "bfdfa2fc-a04d-4bdf-b8b3-70280d52594f",
+                  "quote": "create stickers by editing their own photos",
+                  "start_offset": 37,
+                  "end_offset": 80,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "device_sharing",
+            "image_processing",
+            "mobile_application"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 5,
+          "persisted_questions": [
+            {
+              "text": "How should people create or customize their stickers?",
+              "priority": "high",
+              "internal_intent": "Determine how users create or customize image content.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "manual_editing",
+                  "label": "Upload a picture and edit it"
+                },
+                {
+                  "value": "built_in_artwork",
+                  "label": "Choose from ready-made artwork"
+                },
+                {
+                  "value": "generated_from_description",
+                  "label": "Describe an idea and have the app create it"
+                },
+                {
+                  "value": "other",
+                  "label": "Another way"
+                },
+                {
+                  "value": "undecided",
+                  "label": "Help me decide"
+                }
+              ],
+              "related_requirement_identities": [
+                "image editing approach"
+              ]
+            },
+            {
+              "text": "Should the app work on Android phones, iPhones, or both?",
+              "priority": "high",
+              "internal_intent": "Choose the mobile operating systems included in the first release.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "android",
+                  "label": "Android phones"
+                },
+                {
+                  "value": "ios",
+                  "label": "iPhones"
+                },
+                {
+                  "value": "both",
+                  "label": "Both Android and iPhones"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "supported mobile platform"
+              ]
+            },
+            {
+              "text": "What should be included in easy to use?",
+              "priority": "medium",
+              "internal_intent": "easy to use",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "easy to use"
+              ]
+            },
+            {
+              "text": "After someone finishes a sticker, where should they be able to find it?",
+              "priority": "medium",
+              "internal_intent": "Determine where manually created stickers should be available after editing.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "current_phone",
+                  "label": "On the current phone"
+                },
+                {
+                  "value": "in_app_collection",
+                  "label": "In a collection inside the app"
+                },
+                {
+                  "value": "both",
+                  "label": "Both"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I’m not sure yet"
+                }
+              ],
+              "related_requirement_identities": [
+                "sticker saving behavior"
+              ]
+            },
+            {
+              "text": "What specific editing capabilities do users need when creating stickers from their photos?",
+              "priority": "medium",
+              "internal_intent": "Clarify required photo editing and sticker creation tools.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Crop and cut out",
+                  "value": "crop_cutout"
+                },
+                {
+                  "label": "Add text overlays",
+                  "value": "text_overlays"
+                },
+                {
+                  "label": "Add drawings or doodles",
+                  "value": "drawings"
+                },
+                {
+                  "label": "Add stickers/emojis decoration",
+                  "value": "decorations"
+                }
+              ],
+              "related_requirement_identities": [
+                "sticker editing capability"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 5,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 33.3,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 2,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 3,
+          "supplemental_usage": {
+            "input_tokens": 5360,
+            "output_tokens": 3394,
+            "latency_ms": 8446,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 12,
+              "supplemental_count": 2,
+              "provider_requests": 1,
+              "latency_ms": 8446
+            }
+          },
+          "answer_adaptation": {
+            "status": "submitted",
+            "decision_identity": "supported mobile platform",
+            "answer_value": "android",
+            "question_text": "Should the app work on Android phones, iPhones, or both?",
+            "question_type": "single_choice",
+            "updated_requirement_count": 1,
+            "requirement_status_before": "missing",
+            "requirement_status_after": "confirmed",
+            "requirement_canonical_value_after": "android",
+            "decision_resolved": true,
+            "linked_blockers_before": 1,
+            "linked_blockers_after": 0,
+            "component_keys_before": [
+              "device_sharing",
+              "image_processing",
+              "mobile_application"
+            ],
+            "component_keys_after": [
+              "device_sharing",
+              "image_processing",
+              "mobile_application"
+            ],
+            "readiness_before": 0.0,
+            "readiness_after": 0.0,
+            "follow_up_questions": [
+              "How should people create or customize their stickers?",
+              "What should be included in easy to use?",
+              "After someone finishes a sticker, where should they be able to find it?",
+              "What specific editing capabilities do users need when creating stickers from their photos?"
+            ],
+            "expected_follow_up_identity": null,
+            "expected_follow_up_present": null
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "mobile application",
+        "domain_candidates": [
+          {
+            "domain_id": "image_editing",
+            "supporting_evidence": [
+              {
+                "quote": "create stickers by editing their own photos",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "domain_id": "messaging_integration",
+            "supporting_evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "create_stickers",
+            "description": "Allow people to create stickers by editing their own photos.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "people can create stickers by editing their own photos",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "share_on_whatsapp",
+            "description": "Allow users to share created stickers on WhatsApp.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "create_and_share_sticker",
+            "actor": "Mobile app user",
+            "goal": "Create a custom sticker from a personal photo and share it via WhatsApp",
+            "trigger": "User opens the mobile app to create a sticker",
+            "preconditions": [
+              "User has photos available on their mobile device"
+            ],
+            "required_information": [
+              "Selected personal photo"
+            ],
+            "steps": [
+              "Select a personal photo",
+              "Edit the photo to create a sticker",
+              "Initiate sharing to WhatsApp"
+            ],
+            "expected_outcome": "Sticker is successfully shared to WhatsApp",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "create_stickers",
+              "share_on_whatsapp"
+            ],
+            "related_requirement_titles": [
+              "Mobile App Platform",
+              "Photo Editing for Stickers",
+              "WhatsApp Sharing"
+            ],
+            "evidence": [
+              {
+                "quote": "I want a mobile app where people can create stickers by editing their own photos and share them on WhatsApp.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "overview": "The client wants a mobile application focused on creating custom stickers from personal photos and sharing them directly to WhatsApp.",
+        "objective": "Build a mobile app for creating stickers from personal photos with WhatsApp sharing support.",
+        "requirements": [
+          {
+            "title": "Mobile App Platform",
+            "description": "A mobile application is requested, but the specific target mobile platform remains undecided.",
+            "category": "Platform",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I want a mobile app",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Mobile Platform Selection",
+            "description": "Select whether the mobile app supports Android, iOS, or both.",
+            "category": "Platform",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing whether the app is for iOS, Android, or both determines the development framework, testing scope, and publishing requirements.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Photo Editing for Stickers",
+            "description": "Users must be able to create stickers by editing their own photos.",
+            "category": "Functionality",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "people can create stickers by editing their own photos",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "create_stickers"
+          },
+          {
+            "title": "Sticker Editing Capabilities",
+            "description": "Determine the specific editing tools and capabilities available to users when creating stickers from photos.",
+            "category": "Functionality",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source mentions editing photos into stickers without specifying whether cropping, background removal, drawing, or text additions are required.",
+            "disposition": "uncertain",
+            "parent_goal_key": "create_stickers"
+          },
+          {
+            "title": "WhatsApp Sharing",
+            "description": "Users can share created stickers on WhatsApp.",
+            "category": "Integration",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "share_on_whatsapp"
+          },
+          {
+            "title": "Easy to Use",
+            "description": "The application should be easy to use.",
+            "category": "Design",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "It should be easy to use.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "mobile_application",
+            "label": "Mobile Application Interface",
+            "description": "The mobile app user interface running on user devices.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Mobile App Platform",
+              "Easy to Use"
+            ],
+            "required_decision_titles": [
+              "Mobile Platform Selection"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "I want a mobile app",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "image_processing",
+            "label": "Photo Editing and Sticker Creation",
+            "description": "Provides photo editing tools to turn personal photos into custom stickers.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Photo Editing for Stickers"
+            ],
+            "required_decision_titles": [
+              "Sticker Editing Capabilities"
+            ],
+            "dependencies": [
+              {
+                "component_key": "mobile_application",
+                "relationship_type": "depends_on",
+                "explanation": "Editing features are accessed directly from the mobile app user interface."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "create stickers by editing their own photos",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "device_sharing",
+            "label": "WhatsApp Sharing Integration",
+            "description": "Integrates with device sharing mechanisms or WhatsApp APIs to pass created stickers to WhatsApp.",
+            "category": "integration",
+            "supporting_requirement_titles": [
+              "WhatsApp Sharing"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [
+              {
+                "component_key": "mobile_application",
+                "relationship_type": "depends_on",
+                "explanation": "Sharing actions are triggered from within the mobile application."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "manual_image_editing",
+            "label": "Manual image editing",
+            "description": "People make changes to images themselves to create stickers.",
+            "registry_key": "manual_image_editing",
+            "supporting_requirement_titles": [
+              "Photo Editing for Stickers"
+            ],
+            "related_user_activities": [
+              "Editing photos into stickers"
+            ],
+            "unresolved_decisions": [
+              "Sticker Editing Capabilities"
+            ],
+            "evidence": [
+              {
+                "quote": "create stickers by editing their own photos",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "content_sharing",
+            "label": "Content sharing",
+            "description": "Lets people pass their created content to another app using the device's supported sharing options or integrations.",
+            "registry_key": "content_sharing",
+            "supporting_requirement_titles": [
+              "WhatsApp Sharing"
+            ],
+            "related_user_activities": [
+              "Sharing stickers to WhatsApp"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "share them on WhatsApp",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Mobile application",
+            "evidence": [
+              {
+                "quote": "I want a mobile app",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "Which mobile platforms should the application support initially?",
+            "why_it_matters": "Determines the core development framework, technology stack, and testing environments required.",
+            "priority": "high",
+            "related_titles": [
+              "Mobile Platform Selection"
+            ],
+            "internal_intent": "Establish target mobile operating systems.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "iOS only",
+                "value": "ios"
+              },
+              {
+                "label": "Android only",
+                "value": "android"
+              },
+              {
+                "label": "Both iOS and Android",
+                "value": "both"
+              }
+            ],
+            "help_text": "Select the target operating systems for the mobile app."
+          },
+          {
+            "text": "What specific editing capabilities do users need when creating stickers from their photos?",
+            "why_it_matters": "Defines the scope of the photo editing tools and user interface complexity needed in the app.",
+            "priority": "medium",
+            "related_titles": [
+              "Sticker Editing Capabilities"
+            ],
+            "internal_intent": "Clarify required photo editing and sticker creation tools.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "label": "Crop and cut out",
+                "value": "crop_cutout"
+              },
+              {
+                "label": "Add text overlays",
+                "value": "text_overlays"
+              },
+              {
+                "label": "Add drawings or doodles",
+                "value": "drawings"
+              },
+              {
+                "label": "Add stickers/emojis decoration",
+                "value": "decorations"
+              }
+            ],
+            "help_text": "Select all editing features that should be available to users."
+          }
+        ]
+      }
+    },
+    {
+      "id": "clothing_cod_store",
+      "category": "e-commerce",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 9082,
+      "input_tokens": 4270,
+      "output_tokens": 2556,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "clothing sale website",
+              "title": "Clothing sales website",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "pay on delivery",
+              "title": "Pay on delivery",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "stock statu visibility",
+              "title": "Stock status visibility",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "delivery payment method",
+              "title": "Delivery payment method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "inventory management responsibility",
+              "title": "Inventory management responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "eb3d2014-fae2-42bc-8bbc-c43cbf8070da",
+              "key": "inventory_management",
+              "label": "Inventory management",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "2ceb053d-efe3-4517-9617-8ae61069cc60"
+              ],
+              "evidence": [
+                {
+                  "source_id": "abed495e-f188-4b28-a0a9-6e6a246f8b06",
+                  "quote": "they need to see whether an item is in stock.",
+                  "start_offset": 84,
+                  "end_offset": 129,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "f4318801-ab74-4816-9f14-255f8ea5abe5",
+              "key": "project_payment_on_delivery",
+              "label": "Payment upon order arrival",
+              "description": "Support collecting payments when orders are delivered to the customer.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "854bd93b-de2e-49c7-badd-7515cc5c5848"
+              ],
+              "evidence": [
+                {
+                  "source_id": "abed495e-f188-4b28-a0a9-6e6a246f8b06",
+                  "quote": "Customers should pay when their order arrives",
+                  "start_offset": 33,
+                  "end_offset": 78,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "c4eeac52-bde0-4d32-a87b-3ecc48715946",
+              "key": "shipping_fulfillment",
+              "label": "Shipping Fulfillment",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "854bd93b-de2e-49c7-badd-7515cc5c5848"
+              ],
+              "evidence": []
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "How will inventory stock counts be maintained and updated?",
+              "priority": "medium",
+              "internal_intent": "Determine the source and workflow for stock updates.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "inventory management responsibility"
+              ]
+            },
+            {
+              "text": "What payment methods should be accepted when the order arrives?",
+              "priority": "medium",
+              "internal_intent": "Clarify accepted payment types for the payment-on-delivery requirement.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "value": "cash",
+                  "label": "Cash on delivery"
+                },
+                {
+                  "value": "card_on_delivery",
+                  "label": "Card payment on delivery"
+                },
+                {
+                  "value": "both",
+                  "label": "Cash and card on delivery"
+                }
+              ],
+              "related_requirement_identities": [
+                "delivery payment method"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 69.2,
+            "architecture_readiness": null,
+            "workflow_coverage": 0.0,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.25,
+          "persisted_requirement_count": 7,
+          "persisted_requirements": [
+            {
+              "identity": "order checkout",
+              "title": "Order checkout",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "order delivery or collection",
+              "title": "Order delivery or collection",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "payment method",
+              "title": "Payment method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "product catalogue",
+              "title": "Product catalogue",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "accepted payment method",
+              "title": "Accepted payment methods",
+              "status": "missing",
+              "applicability": "conditional",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "payment failure handling",
+              "title": "Payment failure handling",
+              "status": "missing",
+              "applicability": "conditional",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "refund handling",
+              "title": "Refund handling",
+              "status": "missing",
+              "applicability": "conditional",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "6ce80a89-5418-4d9c-bac9-0527e0f509b9",
+              "key": "web_frontend",
+              "label": "Website interface",
+              "description": "The pages and interactive experience people use in a web browser.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "web_frontend"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "How should customers pay for their order?",
+              "priority": "high",
+              "internal_intent": "Determine the customer payment process without assuming an online provider.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "online",
+                  "label": "Pay online"
+                },
+                {
+                  "value": "collection",
+                  "label": "Pay when collecting the order"
+                },
+                {
+                  "value": "delivery",
+                  "label": "Pay when the order is delivered"
+                },
+                {
+                  "value": "other",
+                  "label": "Another method"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure"
+                }
+              ],
+              "related_requirement_identities": [
+                "payment method"
+              ]
+            },
+            {
+              "text": "How should customers receive their orders: delivery, collection, or both?",
+              "priority": "high",
+              "internal_intent": "order delivery or collection",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "order delivery or collection"
+              ]
+            },
+            {
+              "text": "How should customers review their items and place an order?",
+              "priority": "high",
+              "internal_intent": "order checkout",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "order checkout"
+              ]
+            },
+            {
+              "text": "What products should customers be able to browse, and what details should each listing show?",
+              "priority": "high",
+              "internal_intent": "product catalogue",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "product catalogue"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "clothing sale website",
+              "title": "Clothing sales website",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "pay on delivery",
+              "title": "Pay on delivery",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "stock statu visibility",
+              "title": "Stock status visibility",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "delivery payment method",
+              "title": "Delivery payment method",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "inventory management responsibility",
+              "title": "Inventory management responsibility",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "stock allocation on order placement",
+              "title": "Stock allocation on order placement",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "a27e331b-5a84-4e13-8a40-4234aa7ef242",
+              "key": "database",
+              "label": "Shared project data",
+              "description": "Stores information that must be available beyond a single device or session.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "13363f61-5f9f-4339-8613-1d8ea6b313cc"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "266f8186-8e91-43a7-a214-8891e270f72d",
+              "key": "api_server",
+              "label": "Application service",
+              "description": "A server-side service for shared behavior or integrations.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "c802bf87-cd81-4d67-aa74-cddb37f60a62",
+              "key": "inventory_management",
+              "label": "Inventory management",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "13363f61-5f9f-4339-8613-1d8ea6b313cc"
+              ],
+              "evidence": [
+                {
+                  "source_id": "27b7181a-4c43-4a80-ae5f-6fb8e87609ea",
+                  "quote": "they need to see whether an item is in stock.",
+                  "start_offset": 84,
+                  "end_offset": 129,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "b2a8e723-53a0-45b2-b336-b9a2ea705b30",
+              "key": "project_payment_on_delivery",
+              "label": "Payment upon order arrival",
+              "description": "Support collecting payments when orders are delivered to the customer.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "46e52b58-5816-4dcd-8ffd-6a4fac79975a"
+              ],
+              "evidence": [
+                {
+                  "source_id": "27b7181a-4c43-4a80-ae5f-6fb8e87609ea",
+                  "quote": "Customers should pay when their order arrives",
+                  "start_offset": 33,
+                  "end_offset": 78,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "ca80bc36-cd36-4c39-ace7-1399b1f53f40",
+              "key": "shipping_fulfillment",
+              "label": "Shipping Fulfillment",
+              "description": "",
+              "review_state": "clear",
+              "active": true,
+              "provenance": "evidence",
+              "requirement_ids": [
+                "46e52b58-5816-4dcd-8ffd-6a4fac79975a"
+              ],
+              "evidence": []
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "api_server",
+            "database"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "How will inventory stock counts be maintained and updated?",
+              "priority": "medium",
+              "internal_intent": "Determine the source and workflow for stock updates.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "inventory management responsibility"
+              ]
+            },
+            {
+              "text": "Should stock be reserved immediately when an order is placed, or handled manually?",
+              "priority": "medium",
+              "internal_intent": "Establish concurrency and reservation rules for stock during order placement.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "automatic",
+                  "label": "Automatically reserve stock upon order placement"
+                },
+                {
+                  "value": "manual",
+                  "label": "Update stock manually after reviewing orders"
+                }
+              ],
+              "related_requirement_identities": [
+                "stock allocation on order placement"
+              ]
+            },
+            {
+              "text": "What payment methods should be accepted when the order arrives?",
+              "priority": "medium",
+              "internal_intent": "Clarify accepted payment types for the payment-on-delivery requirement.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "value": "cash",
+                  "label": "Cash on delivery"
+                },
+                {
+                  "value": "card_on_delivery",
+                  "label": "Card payment on delivery"
+                },
+                {
+                  "value": "both",
+                  "label": "Cash and card on delivery"
+                }
+              ],
+              "related_requirement_identities": [
+                "delivery payment method"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "api_server",
+              "prerequisite_label": "Application service",
+              "dependent_key": "database",
+              "dependent_label": "Shared project data",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 60.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 4654,
+            "output_tokens": 3039,
+            "latency_ms": 13135,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 6,
+              "supplemental_count": 2,
+              "provider_requests": 2,
+              "latency_ms": 13135
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "e-commerce website",
+        "domain_candidates": [
+          {
+            "domain_id": "e_commerce",
+            "supporting_evidence": [
+              {
+                "quote": "Build a website to sell clothes.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "sell_clothing_online",
+            "description": "Establish a website to sell clothing items to customers.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Build a website to sell clothes.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "check_stock_and_pay_on_delivery",
+            "description": "Allow customers to check item stock and pay upon order delivery.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Customers should pay when their order arrives, and they need to see whether an item is in stock.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "customer_purchase_flow",
+            "actor": "Customer",
+            "goal": "Check item stock and place an order with payment on delivery",
+            "trigger": "Customer visits the clothing website",
+            "preconditions": [
+              "Website is accessible",
+              "Clothing items are listed with stock status"
+            ],
+            "required_information": [
+              "Item stock status",
+              "Delivery payment confirmation"
+            ],
+            "steps": [
+              "Customer checks whether an item is in stock",
+              "Customer places an order",
+              "Customer pays when the order arrives"
+            ],
+            "expected_outcome": "Customer successfully orders and pays upon delivery",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Item is out of stock"
+            ],
+            "business_rules": [
+              "Payment occurs when the order arrives"
+            ],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Customer can view item stock status",
+              "Customer can pay upon order arrival"
+            ],
+            "related_goal_keys": [
+              "check_stock_and_pay_on_delivery"
+            ],
+            "related_requirement_titles": [
+              "Stock status visibility",
+              "Pay on delivery"
+            ],
+            "evidence": [
+              {
+                "quote": "Customers should pay when their order arrives, and they need to see whether an item is in stock.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "Specific delivery collection methods and exact stock update procedures remain unstated."
+          }
+        ],
+        "overview": "A website for selling clothing with inventory stock visibility and cash-on-delivery or collection payment support.",
+        "objective": "Build a website to sell clothes with stock checking and payment upon arrival.",
+        "requirements": [
+          {
+            "title": "Clothing sales website",
+            "description": "Build a website to sell clothes.",
+            "category": "Platform",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": "website",
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Build a website to sell clothes.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "sell_clothing_online"
+          },
+          {
+            "title": "Pay on delivery",
+            "description": "Customers should pay when their order arrives.",
+            "category": "Payments",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": "payment on arrival",
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Customers should pay when their order arrives",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "check_stock_and_pay_on_delivery"
+          },
+          {
+            "title": "Stock status visibility",
+            "description": "Customers need to see whether an item is in stock.",
+            "category": "Inventory",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "they need to see whether an item is in stock.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "check_stock_and_pay_on_delivery"
+          },
+          {
+            "title": "Inventory management responsibility",
+            "description": "Determine how stock counts are maintained and updated across the clothing catalog.",
+            "category": "Inventory",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source specifies that customers see if an item is in stock, but does not define whether stock is managed manually or integrated with external tools.",
+            "disposition": "uncertain",
+            "parent_goal_key": "check_stock_and_pay_on_delivery"
+          },
+          {
+            "title": "Delivery payment method",
+            "description": "Determine what payment methods are accepted when the order arrives.",
+            "category": "Payments",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Paying upon order arrival is required, but whether cash, card on delivery, or other collection methods are accepted is unstated.",
+            "disposition": "uncertain",
+            "parent_goal_key": "check_stock_and_pay_on_delivery"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "web_frontend",
+            "label": "Clothing Website Frontend",
+            "description": "The web interface where customers view clothing items, check stock status, and place orders.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Clothing sales website",
+              "Stock status visibility"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Build a website to sell clothes.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "database",
+            "label": "Catalog and Order Storage",
+            "description": "Stores clothing product details, inventory stock levels, and order records.",
+            "category": "data",
+            "supporting_requirement_titles": [
+              "Stock status visibility",
+              "Pay on delivery"
+            ],
+            "required_decision_titles": [
+              "Inventory management responsibility"
+            ],
+            "dependencies": [
+              {
+                "component_key": "web_frontend",
+                "relationship_type": "depends_on",
+                "explanation": "Frontend requires shared catalog and order data storage to display stock and record orders."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "they need to see whether an item is in stock.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "inventory_display",
+            "label": "Inventory stock display",
+            "description": "Let customers view whether clothing items are in stock.",
+            "registry_key": "inventory_management",
+            "supporting_requirement_titles": [
+              "Stock status visibility"
+            ],
+            "related_user_activities": [
+              "Checking if a clothing item is available"
+            ],
+            "unresolved_decisions": [
+              "Inventory management responsibility"
+            ],
+            "evidence": [
+              {
+                "quote": "they need to see whether an item is in stock.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "payment_on_delivery",
+            "label": "Payment upon order arrival",
+            "description": "Support collecting payments when orders are delivered to the customer.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Pay on delivery"
+            ],
+            "related_user_activities": [
+              "Paying for order upon arrival"
+            ],
+            "unresolved_decisions": [
+              "Delivery payment method"
+            ],
+            "evidence": [
+              {
+                "quote": "Customers should pay when their order arrives",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Clothing sales website",
+            "evidence": [
+              {
+                "quote": "Build a website to sell clothes.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "What payment methods should be accepted when the order arrives?",
+            "why_it_matters": "Determines whether delivery personnel need cash collection, mobile payment terminals, or another collection mechanism.",
+            "priority": "medium",
+            "related_titles": [
+              "Delivery payment method"
+            ],
+            "internal_intent": "Clarify accepted payment types for the payment-on-delivery requirement.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "value": "cash",
+                "label": "Cash on delivery"
+              },
+              {
+                "value": "card_on_delivery",
+                "label": "Card payment on delivery"
+              },
+              {
+                "value": "both",
+                "label": "Cash and card on delivery"
+              }
+            ],
+            "help_text": "Select the payment types you wish to support upon order arrival."
+          },
+          {
+            "text": "How will inventory stock counts be maintained and updated?",
+            "why_it_matters": "Clarifies whether stock levels are entered manually in an admin panel or synced with an existing inventory system.",
+            "priority": "medium",
+            "related_titles": [
+              "Inventory management responsibility"
+            ],
+            "internal_intent": "Determine the source and workflow for stock updates.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Describe how product stock levels will be updated."
+          }
+        ]
+      }
+    },
+    {
+      "id": "internal_inventory_approval",
+      "category": "internal business tool",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7023,
+      "input_tokens": 4262,
+      "output_tokens": 2210,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 3,
+          "persisted_requirements": [
+            {
+              "identity": "manager approval for stock adjustment",
+              "title": "Manager approval for stock adjustments",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "record stock received and used",
+              "title": "Record stock received and used",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "rejection outcome for stock adjustment",
+              "title": "Rejection outcome for stock adjustments",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "8bd68023-d695-4251-9383-296fd6cf9168",
+              "key": "custom_inventory_ledger",
+              "label": "Inventory Ledger",
+              "description": "Stores stock records, current quantities, and pending adjustment states.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "73f85ff8-7cff-4d76-8744-415e96f64213",
+                  "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                  "start_offset": 0,
+                  "end_offset": 117,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "675ea103-ab4f-47cb-9fe1-61b9268f97c2",
+                "c6367530-f5eb-4602-82e6-f43ca160e5e9"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "da7c046f-567f-44b9-8490-a707bcefb6d1",
+              "key": "custom_workflow_approval_interface",
+              "label": "Workflow Approval Interface",
+              "description": "Provides interfaces for employees to submit stock logs and managers to review and approve adjustments.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "73f85ff8-7cff-4d76-8744-415e96f64213",
+                  "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                  "start_offset": 0,
+                  "end_offset": 117,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "675ea103-ab4f-47cb-9fe1-61b9268f97c2",
+                "c6367530-f5eb-4602-82e6-f43ca160e5e9"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "c5326138-b9ae-4a6b-bbc8-854781e95091",
+              "key": "inventory_management",
+              "label": "Inventory management",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "675ea103-ab4f-47cb-9fe1-61b9268f97c2",
+                "c6367530-f5eb-4602-82e6-f43ca160e5e9"
+              ],
+              "evidence": [
+                {
+                  "source_id": "73f85ff8-7cff-4d76-8744-415e96f64213",
+                  "quote": "Our employees need to record stock received and used.",
+                  "start_offset": 0,
+                  "end_offset": 53,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "f629675a-2878-4da7-9a6b-651b6c1f3f1f",
+              "key": "project_approval_workflow",
+              "label": "Approval Workflow",
+              "description": "Manager review and approval before inventory quantities change.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "c6367530-f5eb-4602-82e6-f43ca160e5e9"
+              ],
+              "evidence": [
+                {
+                  "source_id": "73f85ff8-7cff-4d76-8744-415e96f64213",
+                  "quote": "Managers must approve adjustments before the quantities change.",
+                  "start_offset": 54,
+                  "end_offset": 117,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_inventory_ledger",
+            "custom_workflow_approval_interface"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "What should happen to a stock adjustment submission if a manager rejects it?",
+              "priority": "high",
+              "internal_intent": "Clarify the failure path and state transition for rejected stock adjustments.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Allow the employee to edit and resubmit the rejected adjustment",
+                  "value": "edit_and_resubmit"
+                },
+                {
+                  "label": "Discard the adjustment entirely so a new one must be created",
+                  "value": "discard"
+                }
+              ],
+              "related_requirement_identities": [
+                "rejection outcome for stock adjustment"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_inventory_ledger",
+              "prerequisite_label": "Inventory Ledger",
+              "dependent_key": "custom_workflow_approval_interface",
+              "dependent_label": "Workflow Approval Interface",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [
+            [
+              "application_service",
+              "shared_project_data"
+            ]
+          ],
+          "dependency_precision_proxy": 0.0,
+          "dependency_recall_proxy": 0.0,
+          "readiness": {
+            "requirement_completeness": 75.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 2,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 4,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "current workflow",
+              "title": "Current workflow",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "information source",
+              "title": "Information source",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "team acces",
+              "title": "Team access",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 4,
+          "persisted_questions": [
+            {
+              "text": "How do people handle this work today, and what part causes the most difficulty?",
+              "priority": "high",
+              "internal_intent": "current workflow",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "current workflow"
+              ]
+            },
+            {
+              "text": "What work should this tool make easier for your team?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Which people on your team will use the tool, and should they be able to do different things?",
+              "priority": "high",
+              "internal_intent": "team acces",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "team acces"
+              ]
+            },
+            {
+              "text": "Where does the information come from today, such as a spreadsheet or another system?",
+              "priority": "medium",
+              "internal_intent": "information source",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "information source"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 4,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [
+            [
+              "application_service",
+              "shared_project_data"
+            ]
+          ],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": 0.0,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 3,
+          "persisted_requirements": [
+            {
+              "identity": "manager approval for stock adjustment",
+              "title": "Manager approval for stock adjustments",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "record stock received and used",
+              "title": "Record stock received and used",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "rejection outcome for stock adjustment",
+              "title": "Rejection outcome for stock adjustments",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 4,
+          "persisted_components": [
+            {
+              "id": "e80ec3bf-0a3e-4fa6-9479-7d790298f7d6",
+              "key": "database",
+              "label": "Shared project data",
+              "description": "Stores information that must be available beyond a single device or session.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "2bb53a1c-d186-4f22-b88f-ee127da5613a",
+                "42874f5c-3076-4756-a697-7d0fd3dbd6cb"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "3846b7a0-ee4f-4f38-8511-da050e129953",
+              "key": "api_server",
+              "label": "Application service",
+              "description": "A server-side service for shared behavior or integrations.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [],
+              "review_issues": []
+            },
+            {
+              "id": "5ba3fb04-840e-461f-acf0-b231542c8aa6",
+              "key": "custom_inventory_ledger",
+              "label": "Inventory Ledger",
+              "description": "Stores stock records, current quantities, and pending adjustment states.",
+              "category": "data",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "8bddde1c-14c3-4c9d-b292-7656ccb7a116",
+                  "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                  "start_offset": 0,
+                  "end_offset": 117,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "2bb53a1c-d186-4f22-b88f-ee127da5613a",
+                "42874f5c-3076-4756-a697-7d0fd3dbd6cb"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "8c605fb0-9816-407c-b29e-fe29e0323239",
+              "key": "custom_workflow_approval_interface",
+              "label": "Workflow Approval Interface",
+              "description": "Provides interfaces for employees to submit stock logs and managers to review and approve adjustments.",
+              "category": "client_interface",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "8bddde1c-14c3-4c9d-b292-7656ccb7a116",
+                  "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                  "start_offset": 0,
+                  "end_offset": 117,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "2bb53a1c-d186-4f22-b88f-ee127da5613a",
+                "42874f5c-3076-4756-a697-7d0fd3dbd6cb"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "8002d1d4-8412-47a7-90e3-6fc9da203e66",
+              "key": "inventory_management",
+              "label": "Inventory management",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "2bb53a1c-d186-4f22-b88f-ee127da5613a",
+                "42874f5c-3076-4756-a697-7d0fd3dbd6cb"
+              ],
+              "evidence": [
+                {
+                  "source_id": "8bddde1c-14c3-4c9d-b292-7656ccb7a116",
+                  "quote": "Our employees need to record stock received and used.",
+                  "start_offset": 0,
+                  "end_offset": 53,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "5b29cc48-2cae-49de-ac18-cbe643d78d98",
+              "key": "project_approval_workflow",
+              "label": "Approval Workflow",
+              "description": "Manager review and approval before inventory quantities change.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "42874f5c-3076-4756-a697-7d0fd3dbd6cb"
+              ],
+              "evidence": [
+                {
+                  "source_id": "8bddde1c-14c3-4c9d-b292-7656ccb7a116",
+                  "quote": "Managers must approve adjustments before the quantities change.",
+                  "start_offset": 54,
+                  "end_offset": 117,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "application_service",
+            "custom_inventory_ledger",
+            "custom_workflow_approval_interface",
+            "shared_project_data"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 1,
+          "persisted_questions": [
+            {
+              "text": "What should happen to a stock adjustment submission if a manager rejects it?",
+              "priority": "high",
+              "internal_intent": "Clarify the failure path and state transition for rejected stock adjustments.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Allow the employee to edit and resubmit the rejected adjustment",
+                  "value": "edit_and_resubmit"
+                },
+                {
+                  "label": "Discard the adjustment entirely so a new one must be created",
+                  "value": "discard"
+                }
+              ],
+              "related_requirement_identities": [
+                "rejection outcome for stock adjustment"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 1,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [
+            {
+              "prerequisite_key": "custom_inventory_ledger",
+              "prerequisite_label": "Inventory Ledger",
+              "dependent_key": "custom_workflow_approval_interface",
+              "dependent_label": "Workflow Approval Interface",
+              "relationship_type": "depends_on"
+            },
+            {
+              "prerequisite_key": "api_server",
+              "prerequisite_label": "Application service",
+              "dependent_key": "database",
+              "dependent_label": "Shared project data",
+              "relationship_type": "depends_on"
+            }
+          ],
+          "expected_dependency_pairs": [
+            [
+              "application_service",
+              "shared_project_data"
+            ]
+          ],
+          "dependency_precision_proxy": 0.5,
+          "dependency_recall_proxy": 1.0,
+          "readiness": {
+            "requirement_completeness": 75.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 3,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 4,
+          "supplemental_usage": {
+            "input_tokens": 4260,
+            "output_tokens": 2298,
+            "latency_ms": 6541,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 4,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 6541
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "inventory_management_system",
+        "domain_candidates": [
+          {
+            "domain_id": "inventory_management",
+            "supporting_evidence": [
+              {
+                "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "record_stock_movements",
+            "description": "Employees need to record stock received and used.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Our employees need to record stock received and used.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "control_stock_adjustments",
+            "description": "Managers must approve adjustments before quantities change.",
+            "goal_type": "business",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "stock_adjustment_approval_workflow",
+            "actor": "Employee and Manager",
+            "goal": "Record and approve stock adjustments before inventory quantities change",
+            "trigger": "An employee records stock received or used",
+            "preconditions": [
+              "Employee has access to record stock",
+              "Manager has permission to review adjustments"
+            ],
+            "required_information": [
+              "Stock transaction details (received or used quantities)"
+            ],
+            "steps": [
+              "Employee records stock received or used",
+              "Manager reviews the stock adjustment",
+              "Manager approves or rejects the adjustment",
+              "Quantities change only after manager approval"
+            ],
+            "expected_outcome": "Stock quantities are updated accurately following manager approval",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Manager rejects the adjustment"
+            ],
+            "business_rules": [
+              "Managers must approve adjustments before the quantities change"
+            ],
+            "state_transitions": [
+              "Pending approval -> Approved -> Quantities updated",
+              "Pending approval -> Rejected -> Quantities unchanged"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Quantities do not change until manager approval is granted"
+            ],
+            "related_goal_keys": [
+              "record_stock_movements",
+              "control_stock_adjustments"
+            ],
+            "related_requirement_titles": [
+              "Record stock received and used",
+              "Manager approval for stock adjustments",
+              "Rejection outcome for stock adjustments"
+            ],
+            "evidence": [
+              {
+                "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "Exact steps for rejection handling and notification mechanisms are not specified."
+          }
+        ],
+        "overview": "An internal tool or system for employees to log stock movements and managers to approve them before inventory levels update.",
+        "objective": "Enable stock tracking with mandatory managerial approval gates prior to inventory updates.",
+        "requirements": [
+          {
+            "title": "Record stock received and used",
+            "description": "Employees need to record stock received and used.",
+            "category": "Inventory Operations",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Our employees need to record stock received and used.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "record_stock_movements"
+          },
+          {
+            "title": "Manager approval for stock adjustments",
+            "description": "Managers must approve adjustments before the quantities change.",
+            "category": "Inventory Governance",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "control_stock_adjustments"
+          },
+          {
+            "title": "Rejection outcome for stock adjustments",
+            "description": "Determine what happens to a stock adjustment submission when a manager rejects it.",
+            "category": "Inventory Governance",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source states that managers must approve adjustments, but does not specify whether rejected adjustments can be edited and resubmitted, or if they are permanently discarded.",
+            "disposition": "uncertain",
+            "parent_goal_key": "control_stock_adjustments"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "inventory_ledger",
+            "label": "Inventory Ledger",
+            "description": "Stores stock records, current quantities, and pending adjustment states.",
+            "category": "data",
+            "supporting_requirement_titles": [
+              "Record stock received and used",
+              "Manager approval for stock adjustments"
+            ],
+            "required_decision_titles": [],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "key": "workflow_approval_interface",
+            "label": "Workflow Approval Interface",
+            "description": "Provides interfaces for employees to submit stock logs and managers to review and approve adjustments.",
+            "category": "client_interface",
+            "supporting_requirement_titles": [
+              "Record stock received and used",
+              "Manager approval for stock adjustments"
+            ],
+            "required_decision_titles": [
+              "Rejection outcome for stock adjustments"
+            ],
+            "dependencies": [
+              {
+                "component_key": "inventory_ledger",
+                "relationship_type": "depends_on",
+                "explanation": "Approval interface interacts with the inventory ledger to display pending and updated stock levels."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "inventory_management",
+            "label": "Inventory Management",
+            "description": "Record stock received and used by employees.",
+            "registry_key": "inventory_management",
+            "supporting_requirement_titles": [
+              "Record stock received and used"
+            ],
+            "related_user_activities": [
+              "Recording stock received",
+              "Recording stock used"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Our employees need to record stock received and used.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "approval_workflow",
+            "label": "Approval Workflow",
+            "description": "Manager review and approval before inventory quantities change.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Manager approval for stock adjustments"
+            ],
+            "related_user_activities": [
+              "Approving stock adjustments"
+            ],
+            "unresolved_decisions": [
+              "Rejection outcome for stock adjustments"
+            ],
+            "evidence": [
+              {
+                "quote": "Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Stock recording and approval system",
+            "evidence": [
+              {
+                "quote": "Our employees need to record stock received and used. Managers must approve adjustments before the quantities change.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "What should happen to a stock adjustment submission if a manager rejects it?",
+            "why_it_matters": "Determines whether employees can correct and resubmit rejected entries or if new records must be created from scratch.",
+            "priority": "medium",
+            "related_titles": [
+              "Rejection outcome for stock adjustments"
+            ],
+            "internal_intent": "Clarify the failure path and state transition for rejected stock adjustments.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Allow the employee to edit and resubmit the rejected adjustment",
+                "value": "edit_and_resubmit"
+              },
+              {
+                "label": "Discard the adjustment entirely so a new one must be created",
+                "value": "discard"
+              }
+            ],
+            "help_text": "Select how rejections should be handled by the system workflow."
+          }
+        ]
+      }
+    },
+    {
+      "id": "offline_audio_desktop",
+      "category": "offline desktop software",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 7188,
+      "input_tokens": 4271,
+      "output_tokens": 2544,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 5,
+          "persisted_requirements": [
+            {
+              "identity": "desktop audio trimming and joining tool",
+              "title": "Desktop audio trimming and joining tool",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "export destination selection",
+              "title": "Export destination selection",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "offline local execution",
+              "title": "Offline local execution",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported audio format",
+              "title": "Supported audio formats",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target operating system",
+              "title": "Target operating systems",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "dcfa64a2-34d7-46e3-a34b-7539912b7183",
+              "key": "custom_audio_processing_engine",
+              "label": "Audio Processing Engine",
+              "description": "Performs local audio decoding, trimming, and joining operations without requiring internet access.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "144b8aa0-9932-4a7e-8553-992c13f8798a",
+                  "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                  "start_offset": 0,
+                  "end_offset": 89,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "a8b19c8b-26fc-410c-b609-83df5577d5f2"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "2bbe292a-2888-4803-8466-0340e793147b",
+              "key": "on_device_storage",
+              "label": "On-device storage",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "3e2ffa0f-1b80-4661-a02d-37c152c62c4e"
+              ],
+              "evidence": [
+                {
+                  "source_id": "144b8aa0-9932-4a7e-8553-992c13f8798a",
+                  "quote": "Users should choose where the exported file is saved.",
+                  "start_offset": 90,
+                  "end_offset": 143,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "8e1a6260-3b96-4602-9871-193ed4c98814",
+              "key": "project_audio_trimming_and_joining",
+              "label": "Audio Trimming and Joining",
+              "description": "Trimming and joining audio recordings locally.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "a8b19c8b-26fc-410c-b609-83df5577d5f2"
+              ],
+              "evidence": [
+                {
+                  "source_id": "144b8aa0-9932-4a7e-8553-992c13f8798a",
+                  "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                  "start_offset": 0,
+                  "end_offset": 89,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_audio_processing_engine"
+          ],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What audio file formats (e.g., MP3, WAV, AAC, FLAC) must the tool support for input and output?",
+              "priority": "high",
+              "internal_intent": "Clarify technical boundaries for audio codecs.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "WAV and MP3",
+                  "value": "wav_mp3"
+                },
+                {
+                  "label": "All common audio formats (WAV, MP3, FLAC, AAC, OGG)",
+                  "value": "all_common"
+                },
+                {
+                  "label": "Other specified formats",
+                  "value": "other"
+                }
+              ],
+              "related_requirement_identities": [
+                "supported audio format"
+              ]
+            },
+            {
+              "text": "Which desktop operating systems must the application support?",
+              "priority": "medium",
+              "internal_intent": "Identify target platforms for desktop distribution.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Windows only",
+                  "value": "windows"
+                },
+                {
+                  "label": "macOS only",
+                  "value": "macos"
+                },
+                {
+                  "label": "Both Windows and macOS",
+                  "value": "windows_macos"
+                },
+                {
+                  "label": "Windows, macOS, and Linux",
+                  "value": "all"
+                }
+              ],
+              "related_requirement_identities": [
+                "target operating system"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 55.6,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "desktop audio trimming and joining tool",
+              "title": "Desktop audio trimming and joining tool",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "excluded",
+              "review_state": "clear"
+            },
+            {
+              "identity": "export destination selection",
+              "title": "Export destination selection",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "offline local execution",
+              "title": "Offline local execution",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "export file overwrite behavior",
+              "title": "Export file overwrite behavior",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "supported audio format",
+              "title": "Supported audio formats",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target operating system",
+              "title": "Target operating systems",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 2,
+          "persisted_components": [
+            {
+              "id": "497c4379-70a8-4bca-b65d-9fd5d49ecad7",
+              "key": "local_storage",
+              "label": "On-device storage",
+              "description": "Keeps user-created content on the current device.",
+              "category": "storage",
+              "status": "proposed",
+              "provenance": "registry",
+              "evidence": [],
+              "active_requirement_ids": [
+                "f8117d03-fa89-4628-aa5b-f51935bdcc43"
+              ],
+              "review_issues": []
+            },
+            {
+              "id": "2303db3c-0729-4e0a-b4d6-040c21d2ffd6",
+              "key": "custom_audio_processing_engine",
+              "label": "Audio Processing Engine",
+              "description": "Performs local audio decoding, trimming, and joining operations without requiring internet access.",
+              "category": "processing",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "a8420ece-50cc-43ae-8924-ffe2b8eac453",
+                  "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                  "start_offset": 0,
+                  "end_offset": 89,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "decbfd17-ca42-4ee9-af08-a455a8777250"
+              ],
+              "review_issues": []
+            }
+          ],
+          "component_coverage_proxy": 0.333,
+          "persisted_capabilities": [
+            {
+              "id": "f4b253c0-7828-4e3f-bb72-bd323ca40b53",
+              "key": "on_device_storage",
+              "label": "On-device storage",
+              "description": "",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_registry",
+              "requirement_ids": [
+                "f8117d03-fa89-4628-aa5b-f51935bdcc43"
+              ],
+              "evidence": [
+                {
+                  "source_id": "a8420ece-50cc-43ae-8924-ffe2b8eac453",
+                  "quote": "Users should choose where the exported file is saved.",
+                  "start_offset": 90,
+                  "end_offset": 143,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "78382c75-37f1-479e-b60c-fa53e2a62704",
+              "key": "project_audio_trimming_and_joining",
+              "label": "Audio Trimming and Joining",
+              "description": "Trimming and joining audio recordings locally.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "decbfd17-ca42-4ee9-af08-a455a8777250"
+              ],
+              "evidence": [
+                {
+                  "source_id": "a8420ece-50cc-43ae-8924-ffe2b8eac453",
+                  "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                  "start_offset": 0,
+                  "end_offset": 89,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_audio_processing_engine",
+            "local_storage"
+          ],
+          "final_question_coverage_proxy": 0.333,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "What audio file formats (e.g., MP3, WAV, AAC, FLAC) must the tool support for input and output?",
+              "priority": "high",
+              "internal_intent": "Clarify technical boundaries for audio codecs.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "WAV and MP3",
+                  "value": "wav_mp3"
+                },
+                {
+                  "label": "All common audio formats (WAV, MP3, FLAC, AAC, OGG)",
+                  "value": "all_common"
+                },
+                {
+                  "label": "Other specified formats",
+                  "value": "other"
+                }
+              ],
+              "related_requirement_identities": [
+                "supported audio format"
+              ]
+            },
+            {
+              "text": "How should the tool handle saving an exported file if a file with the same name already exists in the selected destination?",
+              "priority": "medium",
+              "internal_intent": "Determine conflict resolution strategy for file exports.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Prompt the user for confirmation before overwriting",
+                  "value": "prompt_overwrite"
+                },
+                {
+                  "label": "Automatically rename the new export with a suffix",
+                  "value": "auto_rename"
+                },
+                {
+                  "label": "Automatically overwrite the existing file without prompting",
+                  "value": "auto_overwrite"
+                }
+              ],
+              "related_requirement_identities": [
+                "export file overwrite behavior"
+              ]
+            },
+            {
+              "text": "Which desktop operating systems must the application support?",
+              "priority": "medium",
+              "internal_intent": "Identify target platforms for desktop distribution.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "Windows only",
+                  "value": "windows"
+                },
+                {
+                  "label": "macOS only",
+                  "value": "macos"
+                },
+                {
+                  "label": "Both Windows and macOS",
+                  "value": "windows_macos"
+                },
+                {
+                  "label": "Windows, macOS, and Linux",
+                  "value": "all"
+                }
+              ],
+              "related_requirement_identities": [
+                "target operating system"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 45.5,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 2,
+          "supplemental_usage": {
+            "input_tokens": 4533,
+            "output_tokens": 3117,
+            "latency_ms": 7718,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 4,
+              "supplemental_count": 2,
+              "provider_requests": 1,
+              "latency_ms": 7718
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "desktop utility application",
+        "domain_candidates": [
+          {
+            "domain_id": "audio_editing",
+            "supporting_evidence": [
+              {
+                "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "trim_and_join_audio",
+            "description": "Trim and join audio recordings on a laptop with no internet connection",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "choose_export_location",
+            "description": "Choose where the exported audio file is saved",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "Users should choose where the exported file is saved.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "process_and_save_audio",
+            "actor": "User",
+            "goal": "Trim, join, and save an audio recording locally",
+            "trigger": "User opens the desktop tool",
+            "preconditions": [
+              "Desktop tool is installed",
+              "Audio recordings are available on the laptop"
+            ],
+            "required_information": [
+              "Audio recordings to trim and join",
+              "Desired save location for the exported file"
+            ],
+            "steps": [
+              "User selects audio recordings in the desktop tool",
+              "User trims and joins the recordings",
+              "User selects where the exported file is saved",
+              "User completes the export"
+            ],
+            "expected_outcome": "Exported audio file is saved to the user-chosen location on the local laptop",
+            "alternatives": [],
+            "failure_scenarios": [],
+            "business_rules": [
+              "Tool works on a laptop with no internet"
+            ],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [],
+            "related_goal_keys": [
+              "trim_and_join_audio",
+              "choose_export_location"
+            ],
+            "related_requirement_titles": [
+              "Desktop audio trimming and joining tool",
+              "Offline local execution",
+              "Export destination selection"
+            ],
+            "evidence": [
+              {
+                "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet. Users should choose where the exported file is saved.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "Workflow steps are interpreted from the brief description and require developer review."
+          }
+        ],
+        "overview": "A desktop utility tool designed to trim and join audio recordings locally on a laptop without requiring an internet connection.",
+        "objective": "Provide offline desktop audio editing capabilities with manual file export location selection.",
+        "requirements": [
+          {
+            "title": "Desktop audio trimming and joining tool",
+            "description": "A desktop tool that trims and joins audio recordings.",
+            "category": "Product Scope",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "I need a desktop tool that trims and joins audio recordings",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "trim_and_join_audio"
+          },
+          {
+            "title": "Offline local execution",
+            "description": "The tool must operate on a laptop with no internet.",
+            "category": "Constraints",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "on a laptop with no internet.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "trim_and_join_audio"
+          },
+          {
+            "title": "Export destination selection",
+            "description": "Users should choose where the exported file is saved.",
+            "category": "File Management",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": true,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Users should choose where the exported file is saved.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "choose_export_location"
+          },
+          {
+            "title": "Supported audio formats",
+            "description": "Specific input and output audio file formats supported by the tool.",
+            "category": "Scope Boundaries",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source specifies trimming and joining audio but does not list which file formats (e.g., WAV, MP3, FLAC) must be supported. Different answers change parsing libraries and scope.",
+            "disposition": "uncertain",
+            "parent_goal_key": "trim_and_join_audio"
+          },
+          {
+            "title": "Target operating systems",
+            "description": "Specific desktop operating systems the tool needs to support.",
+            "category": "Constraints",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source mentions a laptop, but does not specify whether Windows, macOS, Linux, or all of them are required. This changes development framework selection.",
+            "disposition": "uncertain",
+            "parent_goal_key": "trim_and_join_audio"
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "audio_processing_engine",
+            "label": "Audio Processing Engine",
+            "description": "Performs local audio decoding, trimming, and joining operations without requiring internet access.",
+            "category": "processing",
+            "supporting_requirement_titles": [
+              "Desktop audio trimming and joining tool",
+              "Offline local execution"
+            ],
+            "required_decision_titles": [
+              "Supported audio formats"
+            ],
+            "dependencies": [],
+            "evidence": [
+              {
+                "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "audio_trimming_and_joining",
+            "label": "Audio Trimming and Joining",
+            "description": "Trimming and joining audio recordings locally.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Desktop audio trimming and joining tool",
+              "Offline local execution"
+            ],
+            "related_user_activities": [
+              "Selecting audio recordings",
+              "Trimming audio segments",
+              "Joining multiple audio files"
+            ],
+            "unresolved_decisions": [
+              "Supported audio formats"
+            ],
+            "evidence": [
+              {
+                "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "local_file_export",
+            "label": "Local File Export",
+            "description": "Allows users to choose the destination folder and save exported files locally.",
+            "registry_key": "on_device_storage",
+            "supporting_requirement_titles": [
+              "Export destination selection"
+            ],
+            "related_user_activities": [
+              "Choosing export location",
+              "Saving processed audio file"
+            ],
+            "unresolved_decisions": [],
+            "evidence": [
+              {
+                "quote": "Users should choose where the exported file is saved.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Desktop tool for trimming and joining audio",
+            "evidence": [
+              {
+                "quote": "I need a desktop tool that trims and joins audio recordings on a laptop with no internet.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "What audio file formats (e.g., MP3, WAV, AAC, FLAC) must the tool support for input and output?",
+            "why_it_matters": "Determines which audio decoding and encoding libraries must be integrated into the desktop tool.",
+            "priority": "high",
+            "related_titles": [
+              "Supported audio formats"
+            ],
+            "internal_intent": "Clarify technical boundaries for audio codecs.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "label": "WAV and MP3",
+                "value": "wav_mp3"
+              },
+              {
+                "label": "All common audio formats (WAV, MP3, FLAC, AAC, OGG)",
+                "value": "all_common"
+              },
+              {
+                "label": "Other specified formats",
+                "value": "other"
+              }
+            ],
+            "help_text": "Select the primary audio formats you expect users to work with."
+          },
+          {
+            "text": "Which desktop operating systems must the application support?",
+            "why_it_matters": "Identifies the packaging and build targets required for the desktop tool.",
+            "priority": "medium",
+            "related_titles": [
+              "Target operating systems"
+            ],
+            "internal_intent": "Identify target platforms for desktop distribution.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "label": "Windows only",
+                "value": "windows"
+              },
+              {
+                "label": "macOS only",
+                "value": "macos"
+              },
+              {
+                "label": "Both Windows and macOS",
+                "value": "windows_macos"
+              },
+              {
+                "label": "Windows, macOS, and Linux",
+                "value": "all"
+              }
+            ],
+            "help_text": "Specify all operating systems your users will run the tool on."
+          }
+        ]
+      }
+    },
+    {
+      "id": "farm_sensor_monitoring",
+      "category": "agricultural monitoring",
+      "model": "gemini-3.5-flash-lite",
+      "latency_ms": 8840,
+      "input_tokens": 4269,
+      "output_tokens": 3034,
+      "error": null,
+      "approaches": [
+        {
+          "approach": "Gemini-only",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "dry plot warning",
+              "title": "Dry plot warning",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "soil moisture monitoring",
+              "title": "Soil moisture monitoring",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "unreliable connectivity handling",
+              "title": "Unreliable connectivity handling",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "drynes threshold definition",
+              "title": "Dryness threshold definition",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "offline data synchronization strategy",
+              "title": "Offline data synchronization strategy",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "warning delivery channel",
+              "title": "Warning delivery channel",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "4c3c1632-0323-4dd5-9c47-b7721bdb6866",
+              "key": "custom_sensor_data_sync_service",
+              "label": "Sensor Data Synchronization Service",
+              "description": "Handles buffering, caching, and synchronizing soil moisture readings when connectivity fluctuates or is offline.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "ecf87c53-e683-4514-9f5d-8d38f4cef31f",
+                  "quote": "Connectivity is unreliable.",
+                  "start_offset": 113,
+                  "end_offset": 140,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "37b29103-01b8-4d25-b7c8-40f7ddde51b9",
+                "ef415a34-5bd4-461e-b50c-34ded5d1b7ae"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:database",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'database', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "d1e5d583-8f4b-4b8b-94ba-2370ebd73f51",
+              "key": "project_dry_plot_warnings",
+              "label": "Dry plot warnings",
+              "description": "Generate and deliver warnings when soil moisture drops below a specified threshold.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "703a14bd-ebef-432b-a3f7-f37898d81d7c"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ecf87c53-e683-4514-9f5d-8d38f4cef31f",
+                  "quote": "receive a warning when a plot becomes too dry.",
+                  "start_offset": 66,
+                  "end_offset": 112,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "fab3fc64-f14c-4224-91be-f54aeffd8a0e",
+              "key": "project_offline_resilience",
+              "label": "Offline resilience",
+              "description": "Ensure data visibility and warning delivery despite unreliable network connectivity.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "ef415a34-5bd4-461e-b50c-34ded5d1b7ae"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ecf87c53-e683-4514-9f5d-8d38f4cef31f",
+                  "quote": "Connectivity is unreliable.",
+                  "start_offset": 113,
+                  "end_offset": 140,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "43fc011f-3a3e-4652-8348-fed56594b1cb",
+              "key": "project_sensor_monitoring",
+              "label": "Sensor monitoring",
+              "description": "View and track soil moisture readings from field sensors.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "37b29103-01b8-4d25-b7c8-40f7ddde51b9"
+              ],
+              "evidence": [
+                {
+                  "source_id": "ecf87c53-e683-4514-9f5d-8d38f4cef31f",
+                  "quote": "A farm needs to see soil moisture readings from field sensors",
+                  "start_offset": 0,
+                  "end_offset": 61,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_sensor_data_sync_service"
+          ],
+          "final_question_coverage_proxy": 0.667,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "How should the system behave when connectivity is offline or unreliable?",
+              "priority": "high",
+              "internal_intent": "Understand caching and offline sync requirements.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Store readings locally until connection is restored",
+                  "value": "local_store_and_forward"
+                },
+                {
+                  "label": "Attempt immediate transmission with retry logic only",
+                  "value": "retry_only"
+                }
+              ],
+              "related_requirement_identities": [
+                "offline data synchronization strategy"
+              ]
+            },
+            {
+              "text": "How should warnings be delivered to the user when connectivity is intermittent?",
+              "priority": "high",
+              "internal_intent": "Clarify notification delivery methods.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "SMS text message",
+                  "value": "sms"
+                },
+                {
+                  "label": "Mobile push notification",
+                  "value": "push"
+                },
+                {
+                  "label": "Email",
+                  "value": "email"
+                },
+                {
+                  "label": "In-app dashboard alert",
+                  "value": "in_app"
+                }
+              ],
+              "related_requirement_identities": [
+                "warning delivery channel"
+              ]
+            },
+            {
+              "text": "What specific moisture level or percentage defines when a plot is 'too dry'?",
+              "priority": "high",
+              "internal_intent": "Capture quantitative threshold for dryness alerts.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "drynes threshold definition"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 50.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Registry-only",
+          "requirement_coverage_proxy": 0.0,
+          "persisted_requirement_count": 2,
+          "persisted_requirements": [
+            {
+              "identity": "busines objective",
+              "title": "Business objective",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "target user",
+              "title": "Target users",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 0,
+          "persisted_components": [],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [],
+          "final_question_coverage_proxy": 0.0,
+          "active_question_count": 2,
+          "persisted_questions": [
+            {
+              "text": "What is the main result you want this project to achieve?",
+              "priority": "high",
+              "internal_intent": "busines objective",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "busines objective"
+              ]
+            },
+            {
+              "text": "Who will use this product, and what are they trying to do?",
+              "priority": "medium",
+              "internal_intent": "target user",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "target user"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 2,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 0.0,
+            "architecture_readiness": null,
+            "workflow_coverage": null,
+            "blocker_count": 0,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 0,
+          "supplemental_usage": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "latency_ms": 0,
+            "gap_investigation": {
+              "status": "disabled_for_comparison",
+              "target_count": 0,
+              "provider_requests": 0
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        },
+        {
+          "approach": "Hybrid",
+          "requirement_coverage_proxy": 1.0,
+          "persisted_requirement_count": 6,
+          "persisted_requirements": [
+            {
+              "identity": "dry plot warning",
+              "title": "Dry plot warning",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "soil moisture monitoring",
+              "title": "Soil moisture monitoring",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "unreliable connectivity handling",
+              "title": "Unreliable connectivity handling",
+              "status": "confirmed",
+              "applicability": "applicable",
+              "disposition": "included",
+              "review_state": "clear"
+            },
+            {
+              "identity": "drynes threshold definition",
+              "title": "Dryness threshold definition",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "offline data synchronization strategy",
+              "title": "Offline data synchronization strategy",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            },
+            {
+              "identity": "warning delivery channel",
+              "title": "Warning delivery channel",
+              "status": "missing",
+              "applicability": "applicable",
+              "disposition": "uncertain",
+              "review_state": "clear"
+            }
+          ],
+          "persisted_component_count": 1,
+          "persisted_components": [
+            {
+              "id": "401772c0-e14d-4e86-93f6-7c312c6fa91e",
+              "key": "custom_sensor_data_sync_service",
+              "label": "Sensor Data Synchronization Service",
+              "description": "Handles buffering, caching, and synchronizing soil moisture readings when connectivity fluctuates or is offline.",
+              "category": "application_service",
+              "status": "proposed",
+              "provenance": "ai",
+              "evidence": [
+                {
+                  "source_id": "7f172012-e18e-42f1-88ff-0e8f765b0d0f",
+                  "quote": "Connectivity is unreliable.",
+                  "start_offset": 113,
+                  "end_offset": 140,
+                  "verified": true
+                }
+              ],
+              "active_requirement_ids": [
+                "72181c1a-0c4b-49e0-af83-76508768a9bd",
+                "d0f18d99-f297-489c-b0f9-a343f932d8a3"
+              ],
+              "review_issues": [
+                {
+                  "key": "unavailable_dependency:database",
+                  "kind": "unresolved_dependency",
+                  "title": "Required component is unavailable",
+                  "reason": "The proposed relationship points to 'database', which is inactive, rejected, or unavailable in the current project architecture.",
+                  "status": "open",
+                  "blocks_development": true
+                }
+              ]
+            }
+          ],
+          "component_coverage_proxy": 0.0,
+          "persisted_capabilities": [
+            {
+              "id": "410a4ad5-21ac-4efb-bd75-5b8fd04f0b7a",
+              "key": "project_dry_plot_warnings",
+              "label": "Dry plot warnings",
+              "description": "Generate and deliver warnings when soil moisture drops below a specified threshold.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "af9898a1-0386-4330-ab0c-aaff34f0ca85"
+              ],
+              "evidence": [
+                {
+                  "source_id": "7f172012-e18e-42f1-88ff-0e8f765b0d0f",
+                  "quote": "receive a warning when a plot becomes too dry.",
+                  "start_offset": 66,
+                  "end_offset": 112,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "4f4321be-edd7-4944-8129-37456ddca3cc",
+              "key": "project_offline_resilience",
+              "label": "Offline resilience",
+              "description": "Ensure data visibility and warning delivery despite unreliable network connectivity.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "d0f18d99-f297-489c-b0f9-a343f932d8a3"
+              ],
+              "evidence": [
+                {
+                  "source_id": "7f172012-e18e-42f1-88ff-0e8f765b0d0f",
+                  "quote": "Connectivity is unreliable.",
+                  "start_offset": 113,
+                  "end_offset": 140,
+                  "verified": true
+                }
+              ]
+            },
+            {
+              "id": "ea23367b-9608-494e-ad60-f1b29fc3ca39",
+              "key": "project_sensor_monitoring",
+              "label": "Sensor monitoring",
+              "description": "View and track soil moisture readings from field sensors.",
+              "review_state": "required",
+              "active": true,
+              "provenance": "ai_explicit",
+              "requirement_ids": [
+                "72181c1a-0c4b-49e0-af83-76508768a9bd"
+              ],
+              "evidence": [
+                {
+                  "source_id": "7f172012-e18e-42f1-88ff-0e8f765b0d0f",
+                  "quote": "A farm needs to see soil moisture readings from field sensors",
+                  "start_offset": 0,
+                  "end_offset": 61,
+                  "verified": true
+                }
+              ]
+            }
+          ],
+          "capability_coverage_proxy": null,
+          "canonical_component_identities": [
+            "custom_sensor_data_sync_service"
+          ],
+          "final_question_coverage_proxy": 0.667,
+          "active_question_count": 3,
+          "persisted_questions": [
+            {
+              "text": "How should the system behave when connectivity is offline or unreliable?",
+              "priority": "high",
+              "internal_intent": "Understand caching and offline sync requirements.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Store readings locally until connection is restored",
+                  "value": "local_store_and_forward"
+                },
+                {
+                  "label": "Attempt immediate transmission with retry logic only",
+                  "value": "retry_only"
+                }
+              ],
+              "related_requirement_identities": [
+                "offline data synchronization strategy"
+              ]
+            },
+            {
+              "text": "How should warnings be delivered to the user when connectivity is intermittent?",
+              "priority": "high",
+              "internal_intent": "Clarify notification delivery methods.",
+              "question_type": "multiple_choice",
+              "options": [
+                {
+                  "label": "SMS text message",
+                  "value": "sms"
+                },
+                {
+                  "label": "Mobile push notification",
+                  "value": "push"
+                },
+                {
+                  "label": "Email",
+                  "value": "email"
+                },
+                {
+                  "label": "In-app dashboard alert",
+                  "value": "in_app"
+                }
+              ],
+              "related_requirement_identities": [
+                "warning delivery channel"
+              ]
+            },
+            {
+              "text": "What specific moisture level or percentage defines when a plot is 'too dry'?",
+              "priority": "high",
+              "internal_intent": "Capture quantitative threshold for dryness alerts.",
+              "question_type": "short_text",
+              "options": [],
+              "related_requirement_identities": [
+                "drynes threshold definition"
+              ]
+            }
+          ],
+          "questions_with_requirement_traceability": 3,
+          "unmapped_question_count": 0,
+          "client_question_jargon_rate": 0.0,
+          "persisted_dependency_pairs": [],
+          "expected_dependency_pairs": [],
+          "dependency_precision_proxy": null,
+          "dependency_recall_proxy": null,
+          "readiness": {
+            "requirement_completeness": 50.0,
+            "architecture_readiness": 0.0,
+            "workflow_coverage": 0.0,
+            "blocker_count": 1,
+            "development_ready": false
+          },
+          "forbidden_assumptions_detected": [],
+          "graph_component_node_count": 1,
+          "supplemental_usage": {
+            "input_tokens": 4778,
+            "output_tokens": 3148,
+            "latency_ms": 7828,
+            "gap_investigation": {
+              "status": "completed",
+              "target_count": 4,
+              "supplemental_count": 0,
+              "provider_requests": 1,
+              "latency_ms": 7828
+            }
+          },
+          "answer_adaptation": {
+            "status": "not_configured"
+          }
+        }
+      ],
+      "provider_requests": 1,
+      "gemini_candidate": {
+        "project_type": "IoT monitoring system",
+        "domain_candidates": [
+          {
+            "domain_id": "agriculture",
+            "supporting_evidence": [
+              {
+                "quote": "A farm needs to see soil moisture readings from field sensors and receive a warning when a plot becomes too dry.",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "domain_id": "iot_monitoring",
+            "supporting_evidence": [
+              {
+                "quote": "A farm needs to see soil moisture readings from field sensors and receive a warning when a plot becomes too dry. Connectivity is unreliable.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "key": "monitor_soil_moisture",
+            "description": "View soil moisture readings from field sensors to monitor field conditions.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "A farm needs to see soil moisture readings from field sensors",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          },
+          {
+            "key": "receive_dry_plot_warning",
+            "description": "Receive warnings when a plot becomes too dry.",
+            "goal_type": "user",
+            "status": "confirmed",
+            "evidence": [
+              {
+                "quote": "receive a warning when a plot becomes too dry.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null
+          }
+        ],
+        "workflows": [
+          {
+            "key": "review_sensor_readings",
+            "actor": "Farmer",
+            "goal": "View current soil moisture readings from field sensors",
+            "trigger": "User opens the monitoring interface",
+            "preconditions": [
+              "Field sensors are installed",
+              "Sensor data is captured"
+            ],
+            "required_information": [
+              "Soil moisture readings"
+            ],
+            "steps": [
+              "Open the monitoring view",
+              "View current soil moisture readings from field sensors"
+            ],
+            "expected_outcome": "User successfully reviews current soil moisture levels",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Unreliable connectivity prevents loading latest readings"
+            ],
+            "business_rules": [],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Soil moisture readings are displayed to the user"
+            ],
+            "related_goal_keys": [
+              "monitor_soil_moisture"
+            ],
+            "related_requirement_titles": [
+              "Soil moisture monitoring",
+              "Connectivity handling"
+            ],
+            "evidence": [
+              {
+                "quote": "A farm needs to see soil moisture readings from field sensors and receive a warning when a plot becomes too dry. Connectivity is unreliable.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": "Specific UI layout and device targets are not specified."
+          }
+        ],
+        "overview": "A monitoring system for a farm to track soil moisture levels from field sensors and alert users when plots become dry under unreliable connectivity conditions.",
+        "objective": "Provide visibility into soil moisture and send dry-plot warnings despite unreliable network connectivity.",
+        "requirements": [
+          {
+            "title": "Soil moisture monitoring",
+            "description": "The system must display soil moisture readings from field sensors.",
+            "category": "Core Features",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "A farm needs to see soil moisture readings from field sensors",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "monitor_soil_moisture"
+          },
+          {
+            "title": "Dry plot warning",
+            "description": "The system must generate a warning when a plot becomes too dry.",
+            "category": "Core Features",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "receive a warning when a plot becomes too dry.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": "receive_dry_plot_warning"
+          },
+          {
+            "title": "Unreliable connectivity handling",
+            "description": "The system must operate or handle conditions where connectivity is unreliable.",
+            "category": "Constraints",
+            "status": "confirmed",
+            "kind": "requirement",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [
+              {
+                "quote": "Connectivity is unreliable.",
+                "source_id": null
+              }
+            ],
+            "uncertainty_reason": null,
+            "disposition": "included",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Warning delivery channel",
+            "description": "Determine how warnings should be delivered to the user when connectivity is intermittent.",
+            "category": "Notifications",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source mentions receiving a warning, but does not specify whether warnings should be sent via SMS, push notifications, email, or an in-app dashboard alert.",
+            "disposition": "uncertain",
+            "parent_goal_key": "receive_dry_plot_warning"
+          },
+          {
+            "title": "Dryness threshold definition",
+            "description": "Define the specific moisture level or percentage that classifies a plot as 'too dry'.",
+            "category": "Business Rules",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The exact threshold for when a plot is considered too dry is not defined in the source.",
+            "disposition": "uncertain",
+            "parent_goal_key": "receive_dry_plot_warning"
+          },
+          {
+            "title": "Offline data synchronization strategy",
+            "description": "Determine how sensor data and warnings are queued, cached, or synced when connectivity is intermittent.",
+            "category": "Architecture",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "joint",
+            "evidence": [],
+            "uncertainty_reason": "Connectivity is explicitly noted as unreliable, but the expected offline behavior and data storage strategy have not been decided.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [
+          {
+            "key": "sensor_data_sync_service",
+            "label": "Sensor Data Synchronization Service",
+            "description": "Handles buffering, caching, and synchronizing soil moisture readings when connectivity fluctuates or is offline.",
+            "category": "application_service",
+            "supporting_requirement_titles": [
+              "Unreliable connectivity handling",
+              "Soil moisture monitoring"
+            ],
+            "required_decision_titles": [
+              "Offline data synchronization strategy"
+            ],
+            "dependencies": [
+              {
+                "component_key": "database",
+                "relationship_type": "depends_on",
+                "explanation": "Stores sensor readings locally or remotely for synchronization."
+              }
+            ],
+            "evidence": [
+              {
+                "quote": "Connectivity is unreliable.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "capabilities": [
+          {
+            "key": "sensor_monitoring",
+            "label": "Sensor monitoring",
+            "description": "View and track soil moisture readings from field sensors.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Soil moisture monitoring"
+            ],
+            "related_user_activities": [
+              "Viewing soil moisture readings"
+            ],
+            "unresolved_decisions": [
+              "Offline data synchronization strategy"
+            ],
+            "evidence": [
+              {
+                "quote": "A farm needs to see soil moisture readings from field sensors",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "dry_plot_warnings",
+            "label": "Dry plot warnings",
+            "description": "Generate and deliver warnings when soil moisture drops below a specified threshold.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Dry plot warning"
+            ],
+            "related_user_activities": [
+              "Receiving dry plot alerts"
+            ],
+            "unresolved_decisions": [
+              "Warning delivery channel",
+              "Dryness threshold definition"
+            ],
+            "evidence": [
+              {
+                "quote": "receive a warning when a plot becomes too dry.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          },
+          {
+            "key": "offline_resilience",
+            "label": "Offline resilience",
+            "description": "Ensure data visibility and warning delivery despite unreliable network connectivity.",
+            "registry_key": null,
+            "supporting_requirement_titles": [
+              "Unreliable connectivity handling"
+            ],
+            "related_user_activities": [
+              "Accessing data during network outages"
+            ],
+            "unresolved_decisions": [
+              "Offline data synchronization strategy"
+            ],
+            "evidence": [
+              {
+                "quote": "Connectivity is unreliable.",
+                "source_id": null
+              }
+            ],
+            "origin": "explicit"
+          }
+        ],
+        "deliverables": [
+          {
+            "title": "Soil moisture monitoring interface",
+            "evidence": [
+              {
+                "quote": "A farm needs to see soil moisture readings from field sensors",
+                "source_id": null
+              }
+            ]
+          },
+          {
+            "title": "Dry plot warning mechanism",
+            "evidence": [
+              {
+                "quote": "receive a warning when a plot becomes too dry.",
+                "source_id": null
+              }
+            ]
+          }
+        ],
+        "questions": [
+          {
+            "text": "How should warnings be delivered to the user when connectivity is intermittent?",
+            "why_it_matters": "Determines which notification channels (such as SMS, push, or email) must be integrated and how urgent alerts reach the user off-field.",
+            "priority": "high",
+            "related_titles": [
+              "Warning delivery channel"
+            ],
+            "internal_intent": "Clarify notification delivery methods.",
+            "question_type": "multiple_choice",
+            "options": [
+              {
+                "label": "SMS text message",
+                "value": "sms"
+              },
+              {
+                "label": "Mobile push notification",
+                "value": "push"
+              },
+              {
+                "label": "Email",
+                "value": "email"
+              },
+              {
+                "label": "In-app dashboard alert",
+                "value": "in_app"
+              }
+            ],
+            "help_text": "Select the preferred method for receiving dry plot warnings."
+          },
+          {
+            "text": "What specific moisture level or percentage defines when a plot is 'too dry'?",
+            "why_it_matters": "Establishes the exact rule required to trigger dry plot warnings accurately.",
+            "priority": "high",
+            "related_titles": [
+              "Dryness threshold definition"
+            ],
+            "internal_intent": "Capture quantitative threshold for dryness alerts.",
+            "question_type": "short_text",
+            "options": [],
+            "help_text": "Provide the numeric moisture threshold or percentage if known."
+          },
+          {
+            "text": "How should the system behave when connectivity is offline or unreliable?",
+            "why_it_matters": "Informs data caching, local storage, and retry strategies for sensor readings.",
+            "priority": "high",
+            "related_titles": [
+              "Offline data synchronization strategy"
+            ],
+            "internal_intent": "Understand caching and offline sync requirements.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Store readings locally until connection is restored",
+                "value": "local_store_and_forward"
+              },
+              {
+                "label": "Attempt immediate transmission with retry logic only",
+                "value": "retry_only"
+              }
+            ],
+            "help_text": "Choose how data should be handled during network dropouts."
+          }
+        ]
+      }
+    }
+  ]
+}

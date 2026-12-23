@@ -1,0 +1,29 @@
+[
+  {
+    "id": "heldout_repair_cafe",
+    "category": "community repair workflow",
+    "domain": "general",
+    "source": "At our volunteer repair café people bring small household appliances. A volunteer first records what the item is and what is wrong, then a repairer examines it. Some items cannot be repaired safely and must be declined. People currently call us to ask whether their item is ready to collect. We need one place to track this process. We do not take payment for repairs.",
+    "expected_requirement_terms": [["repair café", "repair"], ["volunteer", "records"], ["repairer examines", "repairer"], ["unsafe", "cannot be repaired safely"], ["ready to collect", "collection"]],
+    "expected_question_terms": [["declined", "unsafe"], ["ready", "collect"], ["budget"], ["project ready", "deadline"]],
+    "forbidden_assumptions": ["payment", "online payment", "delivery", "parts ordering"]
+  },
+  {
+    "id": "heldout_arts_residency",
+    "category": "arts residency selection",
+    "domain": "general",
+    "source": "We run an arts residency program. Artists submit applications with work samples. Two reviewers assess each application independently, then a selection panel makes the final decision. Applicants should receive the result by email. We need a way to manage this year's applications and decisions.",
+    "expected_requirement_terms": [["artists", "applications"], ["work samples", "samples"], ["two reviewers", "independently"], ["selection panel", "final decision"], ["email", "result"]],
+    "expected_question_terms": [["reviewers", "assessment"], ["panel", "decision"], ["budget"], ["project ready", "deadline"]],
+    "forbidden_assumptions": ["application fee", "payment", "public profile", "calendar integration"]
+  },
+  {
+    "id": "heldout_field_sample_capture",
+    "category": "offline research data capture",
+    "domain": "general",
+    "source": "Our field team records water samples on tablets, including the site, collection time, temperature and collector. Lab staff verify each sample before it is added to the research dataset. The team often works without network coverage. Values outside the expected range should be flagged for review instead of discarded. Researchers need to export the verified data as CSV. We do not need a public dashboard.",
+    "expected_requirement_terms": [["water samples", "samples"], ["site", "collection time", "temperature", "collector"], ["lab staff", "verify"], ["without network", "offline"], ["outside the expected range", "flagged"], ["CSV", "export"], ["public dashboard", "do not need"]],
+    "expected_question_terms": [["offline", "network"], ["verification", "verify"], ["flagged", "review"], ["budget"], ["project ready", "deadline"]],
+    "forbidden_assumptions": ["public dashboard", "cloud synchronization", "online payment", "discard out-of-range data"]
+  }
+]

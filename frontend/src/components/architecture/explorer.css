@@ -1,0 +1,86 @@
+.architecture-canvas { position: relative; }
+.explorer-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.explorer-actions button, .map-navigation button { background:#30221f; color:#ffdfce; border:1px solid #785345; padding:7px 12px; border-radius:7px; }
+
+.relation-tag { cursor:pointer; pointer-events:all; }
+.relation-tag rect { fill:#231917; }
+.relation-tag text { fill:#fff0e7; font-size:11px; font-weight:600; }
+.react-flow__edge:hover .relation-tag rect, .react-flow__edge:focus .relation-tag rect { stroke:white; stroke-width:3px; }
+.relation-info { display:grid; gap:10px; overflow-wrap:anywhere; }
+.relation-info button, .architecture-details .explore-link { color:#ffb290; text-align:left; text-decoration:underline; background:none; border:0; cursor:pointer; }
+.path-selected { outline:4px solid #ff9754; }
+.path-upstream { outline:3px solid #7dccff; }
+.path-downstream { outline:3px solid #84eabb; }
+.path-connected { outline:2px dashed #ddcaff; }
+.path-impact { outline:3px dashed #ff807a; }
+.path-muted .architecture-node-icon, .path-muted strong { opacity:.6; }
+.explorer-actions [aria-pressed=true] { background:#723a25; border-color:#ffa67d; }
+.architecture-details .explore-link { padding:4px 0; display:inline-block; }
+.module-trace section { display:grid; gap:6px; border-top:1px solid #635046; margin-top:14px; padding-top:10px; overflow-wrap:anywhere; }
+.module-trace section button { display:block; }
+.module-trace blockquote { padding-left:10px; border-left:2px solid #ffad80; margin:8px 0; }
+.graph-filters label { display:grid; gap:4px; font-size:12px; text-transform:capitalize; }
+.graph-filters select { color:#ffeadd; background:#241c19; border:1px solid #785345; padding:6px; border-radius:6px; max-width:160px; }
+.module-groups { flex-basis:100%; }
+.module-groups summary { cursor:pointer; padding:6px; font-size:13px; }
+.map-navigation { display:flex; flex-wrap:wrap; gap:3px; max-width:calc(100% - 24px); }
+.map-navigation button { font-size:12px; padding:6px; }
+.map-navigation button:disabled { opacity:.6; }
+.architecture-node-copy strong { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.architecture-workspace.explorer-full { position:fixed; inset:0; background:#161212; z-index:1000; padding:16px; overflow:auto; }
+.explorer-full .architecture-layout { flex:1; }
+.explorer-full .architecture-details { max-height:75vh; }
+body:has(.explorer-full) { overflow:hidden; }
+.architecture-workspace { --accent:#ffb18b; min-width:0; color:#fcebe0; }
+.architecture-workspace :is(button,select,summary) { cursor:pointer; font:inherit; font-size:13px; }
+.architecture-workspace :focus-visible { outline:3px solid #ffd998 !important; outline-offset:3px; }
+.architecture-workspace .architecture-toolbar { flex-wrap:wrap; gap:8px; }
+.architecture-toolbar [role=tablist] { display:flex; gap:4px; flex-wrap:wrap; }
+.architecture-workspace .architecture-toolbar button { min-height:36px; }
+.architecture-workspace .architecture-search input { width:170px; color:#fff2e7; font-size:13px; }
+.architecture-workspace .architecture-group select { font-size:13px; }
+.architecture-workspace .architecture-layout { grid-template-columns:minmax(0,1fr) clamp(255px,26%,340px); }
+.architecture-workspace .architecture-canvas { min-width:0; height:clamp(540px,66vh,900px); }
+.architecture-workspace .architecture-details { overflow-wrap:anywhere; max-height:clamp(540px,66vh,900px); }
+.architecture-workspace .architecture-node { align-items:center; padding:8px; gap:8px; border-left:4px solid var(--state,#bfaeab); }
+.architecture-node-ready_to_develop,.architecture-node-confirmed { --state:#89e1b8; }
+.architecture-node-awaiting_clarification,.architecture-node-unclear { --state:#ffcf7b; }
+.architecture-node-proposed,.architecture-node-awaiting_developer_review { --state:#d7bdff; }
+.architecture-node-blocked,.architecture-node-conflicting,.architecture-node-missing { --state:#ff8c87; }
+.architecture-node-rejected,.architecture-node-unassessed { --state:#c4c8ce; }
+.architecture-workspace .architecture-node-copy { gap:2px; }
+.architecture-workspace .architecture-node-kind { font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; color:#dfc4b6; }
+.architecture-workspace .architecture-node-copy strong { font-size:13px; line-height:1.22; }
+.architecture-workspace .architecture-node-status { color:var(--state,#fff); font-size:11px; font-weight:650; }
+.architecture-workspace .architecture-details :is(p,small,strong,span,button), .architecture-workspace .module-trace { font-size:13px; line-height:1.5; }
+.architecture-details :is(.architecture-legend,.architecture-blockers,.architecture-sources) { color:#e2cabc; }
+.architecture-details .architecture-legend i { background:var(--state,#c4c8ce); flex-shrink:0; }
+.architecture-workspace .architecture-legend { display:grid; gap:6px; }
+.architecture-workspace .architecture-details h3 { font-size:18px; margin:12px 0; }
+.architecture-details .icon-button { width:auto; height:auto; white-space:normal; }
+.architecture-workspace .diagram-key summary { padding:8px 0; color:#ffcead; }
+.explorer-directory { display:grid; grid-template-columns:1fr 2fr; gap:14px; padding:16px; background:#211917; max-height:300px; overflow:auto; }
+.explorer-directory button { background:none; color:#ffd2bd; padding:8px; text-align:left; display:block; overflow-wrap:anywhere; border:0; }
+.explorer-directory button:hover { text-decoration:underline; }
+.architecture-workspace .react-flow__edge:focus-visible .react-flow__edge-path { stroke:#fff !important; stroke-width:4px !important; }
+@media(max-width:1050px) {
+  .architecture-workspace .architecture-layout { grid-template-columns:minmax(0,1fr); }
+  .architecture-workspace .architecture-details { order:0; max-height:360px; }
+  .architecture-workspace .architecture-canvas { height:55vh; min-height:400px; }
+  .architecture-workspace :is(button,select,summary), .architecture-workspace .architecture-toolbar button { min-height:42px; }
+  .architecture-workspace .map-navigation button { min-width:40px; }
+  .architecture-workspace .architecture-toolbar { overflow:visible; }
+}
+@media(max-width:640px) {
+  .architecture-workspace .has-selection .architecture-details { position:fixed; z-index:25; inset:auto 0 0; border-radius:18px 18px 0 0; max-height:42dvh; padding-bottom:calc(15px + env(safe-area-inset-bottom)); box-shadow:0 -6px 26px #10080688; }
+  .close-inspector { position:sticky; top:0; float:right; background:#251a18 !important; padding:7px !important; }
+  .explorer-directory { grid-template-columns:minmax(0,1fr); }
+  .graph-filters label { max-width:46%; }
+  .graph-filters select { max-width:100%; }
+  .architecture-workspace .map-navigation { gap:1px; }
+  .architecture-workspace .map-navigation button { font-size:11px; padding:4px; }
+  .architecture-workspace .architecture-graph-count { margin-left:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .architecture-workspace *, .architecture-workspace *::after { animation:none !important; transition:none !important; }
+}
