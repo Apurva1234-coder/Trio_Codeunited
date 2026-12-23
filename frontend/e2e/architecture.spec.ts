@@ -85,6 +85,27 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
   };
 }
 
+test("overview, dependencies and traceability have distinct focused views", async ({page}) => {
+  await workspace(page, 5);
+  await expect(page.getByLabel("Architecture overview")).toContainText("Component responsibilities");
+  await expect(page.locator(".architecture-node-description")).toHaveCount(5);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(0);
+  await page.getByRole("button", {name:"Show connections"}).click();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await page.getByRole("tab", {name:"Dependencies", exact:true}).click();
+  await expect(page.getByLabel("Dependency overview")).toContainText("1 connected groups");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(4);
+  await page.getByRole("tab", {name:"Traceability", exact:true}).click();
+  await page.getByLabel("Trace from").selectOption("module-3");
+  await expect(page.locator(".react-flow__node")).toHaveCount(2);
+  await page.locator('.react-flow__node[data-id="module-0"]').click();
+  await page.getByRole("button", {name:"Expand connections"}).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await page.getByRole("button", {name:"Focus trace here"}).click();
+  await expect(page.getByLabel("Trace from")).toHaveValue("module-0");
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+});
+
 test("dependency groups separate independent components and expose evidence", async ({page}) => {
   await workspace(page, 4, false, false, false, false, true);
   await page.getByRole("tab", {name:"Dependencies"}).click();
@@ -152,10 +173,12 @@ test("architecture and dependencies use the earlier projection while other tabs 
   const node = page.locator('.react-flow__node[data-id="module-0"]');
   await expect(node).toContainText("Earlier component");
   await page.getByRole("tab", {name: "Dependencies", exact: true}).click();
+  await page.getByLabel("Dependency groups").selectOption("independent");
   await expect(node).toContainText("Earlier component");
   await page.getByRole("tab", {name: "Blockers", exact: true}).click();
   await expect(node).toContainText("Canonical component");
   await page.getByRole("tab", {name: "Traceability", exact: true}).click();
+  await page.getByLabel("Trace from").selectOption("blocker-1");
   await expect(page.locator('.react-flow__node[data-id="blocker-1"]')).toContainText("Decision blocker");
 });
 
@@ -182,7 +205,8 @@ test("drag, refresh, fit and reset keep the project graph separate", async ({pag
   await page.getByText("Fit view", {exact:true}).click();
   expect(await position()).toBe(moved);
   await page.getByRole("tab", {name:"Dependencies"}).click();
-  await expect.poll(position).toBe(original);
+  await expect(node).toBeVisible();
+  await expect.poll(position).not.toBe(moved);
   await page.getByRole("tab", {name:"Architecture", exact:true}).click();
   await expect.poll(position).toBe(moved);
   await page.getByText("Layout", {exact:true}).click();
@@ -195,6 +219,7 @@ test("drag, refresh, fit and reset keep the project graph separate", async ({pag
 
 test("relationship direction, styles and keyboard inspector", async ({page}) => {
   await workspace(page, 4, true);
+  await page.getByRole("button", {name:"Show connections"}).click();
   const mandatory = page.locator('.react-flow__edge[data-id="link-0"]');
   const optional = page.locator('.react-flow__edge[data-id="optional"]');
   await expect(mandatory).toHaveAttribute("aria-label", /alpha 0 Required by alpha 1/);
@@ -209,6 +234,7 @@ test("relationship direction, styles and keyboard inspector", async ({page}) => 
 
 test("direct and transitive paths stop on cycles and honor blocker roots", async ({page}) => {
   await workspace(page, 5, false, true);
+  await page.getByRole("button", {name:"Show connections"}).click();
   await page.locator('[data-id="module-1"].react-flow__node').click();
   await expect(page.locator(".path-upstream")).toContainText("alpha 0");
   await expect(page.locator(".path-downstream")).toContainText("alpha 4");
@@ -244,6 +270,7 @@ test("module inspector links neighbors, reviewed sources and media locations", a
 
 test("filters, group projection, original endpoints and restore", async ({page}) => {
   await workspace(page,4,true);
+  await page.getByRole("button", {name:"Show connections"}).click();
   const nodes = page.locator(".react-flow__node");
   await page.getByText("Advanced filters").click();
   await page.getByLabel("Filter relationship").selectOption("optional_depends_on");
@@ -259,6 +286,7 @@ test("filters, group projection, original endpoints and restore", async ({page})
   await page.getByText("Expand all").click();
   await expect(nodes).toHaveCount(4);
   await page.getByRole("tab",{name:"Traceability"}).click();
+  await page.getByLabel("Trace from").selectOption("module-0");
   await page.getByLabel("Filter status").selectOption("unassessed");
   await page.getByLabel("Filter review").selectOption("proposed");
   await page.getByLabel("Filter entity").selectOption("component");
@@ -301,6 +329,8 @@ for (const count of [5,15,30,55,100,200]) {
   test("measured layout " + count, async ({page}) => {
     test.setTimeout(60000);
     await workspace(page,count);
+    await page.getByRole("button", {name:"Show connections"}).click();
+    await expect(page.getByRole("button", {name:"Hide connections"})).toBeVisible();
     const measurements = await page.locator(".react-flow__node").evaluateAll(nodes => {
       const boxes = nodes.map(node => node.getBoundingClientRect());
       const overlaps = boxes.some((box,index) => boxes.slice(index+1).some(other =>
@@ -319,6 +349,7 @@ for (const count of [5,15,30,55,100,200]) {
 
 test("keyboard selection, list, legend and escape", async ({page}) => {
   await workspace(page);
+  await page.getByRole("button", {name:"Show connections"}).click();
   const node = page.locator('.react-flow__node[data-id="module-0"]');
   await node.focus();
   await page.keyboard.press("Enter");

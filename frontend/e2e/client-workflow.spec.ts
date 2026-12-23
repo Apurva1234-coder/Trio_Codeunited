@@ -238,11 +238,12 @@ test("architecture graph switches between a compact overview and requirement tra
   await expect(page.getByRole("tab", { name: "Architecture", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("Offline record capture")).toBeVisible();
   await page.getByRole("tab", { name: "Traceability" }).click();
-  await expect(page.getByText("Record sightings")).toBeVisible();
-  await page.getByText("Offline record capture").click();
+  await expect(page.locator('.react-flow__node[data-id="req-sightings"]')).toBeVisible();
+  await page.locator('.react-flow__node[data-id="component-offline"]').click();
   await expect(page.getByText("When should saved records upload?")).toBeVisible();
   await page.getByRole("tab", { name: "Traceability" }).click();
-  await page.getByText("Workspace membership").click();
+  await page.getByLabel("Trace from").selectOption("cap-workspaces");
+  await page.locator('.react-flow__node[data-id="cap-workspaces"]').click();
   await expect(page.getByText("Who can invite members?")).toBeVisible();
   await page.getByRole("button", { name: "Approve capability" }).click();
   await expect(page.getByText("Capability approved; its relevant decisions are now available for clarification.")).toBeVisible();
@@ -302,6 +303,7 @@ test("ELK keeps branching architecture layouts distinct from 5 through 55 compon
     await page.goto("/");
     await page.getByRole("button", { name: "Branching system" }).click();
     await page.getByRole("tab", { name: /Architecture/ }).click();
+    await page.getByRole("button", {name:"Show connections"}).click();
     const graphNodes = page.locator(".react-flow__node");
     await expect(graphNodes).toHaveCount(count, { timeout: 15_000 });
     const boxes = await graphNodes.evaluateAll((elements) => elements.map((element) => {

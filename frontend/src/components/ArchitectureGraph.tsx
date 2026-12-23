@@ -33,7 +33,7 @@ import {
   Search,
   Workflow,
 } from "lucide-react";
-import { initialFilters, projectView, type DisplayItem, indexGraph, pair, pathOf, rootOf, trace, type Scope, type Highlight } from "./architecture/graph";
+import { defaultTraceFocus, initialFilters, projectView, type DisplayItem, indexGraph, pair, pathOf, rootOf, trace, traceNeighborhood, type Scope, type Highlight } from "./architecture/graph";
 import { Inspector, type TraceProps } from "./architecture/Inspector";
 import { Navigation } from "./architecture/Navigation";
 import "./architecture/explorer.css";
@@ -42,6 +42,7 @@ import type { ProjectGraph } from "@/lib/api";
 
 type ProjectNode = ProjectGraph["nodes"][number];
 type CanvasNodeData = {
+  overview?: boolean;
   members?: ProjectNode[];
   label: string;
   kind: ProjectNode["type"];
@@ -85,12 +86,13 @@ const stateColor: Record<string, string> = {
 function ComponentNode({ data }: NodeProps<CanvasNode>) {
   const Icon = iconByCategory[data.category ?? "other"] ?? Puzzle;
   return (
-    <div className={`architecture-node architecture-node-${data.kind} architecture-node-${data.status}`} title={data.description}>
+    <div className={`architecture-node architecture-node-${data.kind} architecture-node-${data.status}${data.overview ? " architecture-node-overview" : ""}`} title={data.description}>
       <Handle type="target" position={Position.Left} />
       <div className="architecture-node-icon"><Icon size={16} aria-hidden="true" /></div>
       <div className="architecture-node-copy">
         <span className="architecture-node-kind">{data.members ? "Module group" : data.kind === "component" ? data.category?.replaceAll("_", " ") || "component" : data.kind}</span>
         <strong>{data.label}</strong>
+        {data.overview && <span className="architecture-node-description">{data.description}</span>}
         <span className="architecture-node-status">{data.members ? "Select to expand" : data.status.replaceAll("_", " ")}</span>
       </div>
       <Handle type="source" position={Position.Right} />
@@ -189,9 +191,13 @@ class Arrangement {
     this.layout = undefined;
   }
 }
-async function layoutNodes({ ids, links }: Topology) {
+async function layoutNodes({ ids, links }: Topology, overview: boolean) {
   const nodeWidth = 228;
-  const nodeHeight = 84;
+  const nodeHeight = overview ? 124 : 84;
+  if (overview && !links.length) {
+    const columns = Math.max(1, Math.min(4, Math.ceil(Math.sqrt(ids.length))));
+    return new Map(ids.map((id, index) => [id, {x: (index % columns) * 260, y: Math.floor(index / columns) * 150}]));
+  }
   const graph = await elk.layout({
     id: "briefready-project",
     layoutOptions: {
@@ -210,7 +216,7 @@ async function layoutNodes({ ids, links }: Topology) {
   return new Map((graph.children ?? []).map(node => [node.id, { x: node.x ?? 0, y: node.y ?? 0 }]));
 }
 
-function Diagram({ topology, items, edges, arrangement, select, inspect, highlights, selected, clear }: {
+function Diagram({ topology, items, edges, arrangement, select, inspect, highlights, selected, clear, overview }: {
   selected?: string;
   topology: string;
   items: DisplayItem[];
@@ -220,6 +226,7 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
   inspect: (id: string) => void;
   select: (id: string) => void;
   clear: () => void;
+  overview: boolean;
 }) {
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>([]);
   const [fallback, setFallback] = useState(false);
@@ -229,16 +236,16 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
     const item = lookup.get(node.id)!;
     const status = item.readiness_status ?? item.status;
     const role = highlights.get(node.id) ?? (highlights.size ? "muted" : "");
-    return {...node, ariaLabel: item.label + " · " + (status || "Expand group").replaceAll("_"," ") + (role ? " · " + role : ""), className: role ? "path-" + role : "", data: {...node.data, ...item, kind: item.type, status},
-      style: {width: 228, height: 84, background: stateColor[status] ?? stateColor.proposed}};
-  }), [nodes, lookup, highlights]);
+    return {...node, ariaLabel: item.label + " · " + (status || "Expand group").replaceAll("_"," ") + (role ? " · " + role : ""), className: role ? "path-" + role : "", data: {...node.data, ...item, kind: item.type, status, overview},
+      style: {width: 228, height: overview ? 124 : 84, background: stateColor[status] ?? stateColor.proposed}};
+  }), [nodes, lookup, highlights, overview]);
 
   useEffect(() => {
     let cancelled = false;
     const shape: Topology = JSON.parse(topology);
     const cached = arrangement.topology === topology && arrangement.layout;
     const started = performance.now();
-    const pending = cached ? Promise.resolve(cached) : layoutNodes(shape);
+    const pending = cached ? Promise.resolve(cached) : layoutNodes(shape, overview);
     pending.catch(() => {
       if (!cancelled) setFallback(true);
       return new Map(shape.ids.map((id, index) => [id, {x: (index % 3) * 270, y: Math.floor(index / 3) * 120}]));
@@ -252,7 +259,7 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
       })));
     });
     return () => { cancelled = true; };
-  }, [topology, arrangement, setNodes]);
+  }, [topology, arrangement, setNodes, overview]);
 
   if (!nodes.length) return <div role="status" className="graph-empty">Arranging modules…</div>;
   return <>
@@ -296,6 +303,10 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   const [searchText, setSearchText] = useState("");
   const [category, setCategory] = useState("all");
   const [dependencyGroup, setDependencyGroup] = useState("all");
+  const [showConnections, setShowConnections] = useState(false);
+  const [traceFocus, setTraceFocus] = useState<string | null>(null);
+  const [traceExpanded, setTraceExpanded] = useState(new Set<string>());
+  const [traceLimit, setTraceLimit] = useState(16);
   const [blockerState, setBlockerState] = useState("active");
   const [focus, setFocus] = useState(false);
   const [scope, setScope] = useState<Scope>("Direct");
@@ -324,13 +335,52 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
     setCollapsed(new Set());
     clear();
   }
+  const dependencyGroups = useMemo(() => {
+    if (graph.dependency_view) return graph.dependency_view;
+    const componentIds = graph.nodes.filter(node => node.type === "component").map(node => node.id);
+    const adjacency = new Map<string, Set<string>>();
+    for (const edge of graph.edges) {
+      if (edge.source_type !== "component" || edge.target_type !== "component"
+        || !["depends_on", "requires", "optional_depends_on", "conditional_on", "communicates_with", "reads_from", "writes_to", "integrates_with"].includes(edge.type)) continue;
+      if (!adjacency.has(edge.source)) adjacency.set(edge.source, new Set());
+      if (!adjacency.has(edge.target)) adjacency.set(edge.target, new Set());
+      adjacency.get(edge.source)!.add(edge.target);
+      adjacency.get(edge.target)!.add(edge.source);
+    }
+    const seen = new Set<string>();
+    const connected_groups: string[][] = [];
+    for (const start of componentIds) {
+      if (seen.has(start) || !adjacency.has(start)) continue;
+      const group: string[] = [];
+      const queue = [start];
+      while (queue.length) {
+        const id = queue.pop()!;
+        if (seen.has(id)) continue;
+        seen.add(id); group.push(id);
+        queue.push(...(adjacency.get(id) ?? []));
+      }
+      connected_groups.push(group);
+    }
+    return {connected_groups, independent_component_ids: componentIds.filter(id => !seen.has(id))};
+  }, [graph]);
   const dependencySelection = useMemo(() => {
-    if (mode !== "dependencies" || dependencyGroup === "all" || !graph.dependency_view) return focused;
-    const ids = dependencyGroup === "independent" ? graph.dependency_view.independent_component_ids :
-      graph.dependency_view.connected_groups[Number(dependencyGroup)] ?? [];
+    if (mode !== "dependencies") return focused;
+    const ids = dependencyGroup === "all" ? dependencyGroups.connected_groups.flat() :
+      dependencyGroup === "independent" ? dependencyGroups.independent_component_ids :
+      dependencyGroups.connected_groups[Number(dependencyGroup)] ?? [];
     return new Set(ids.filter(id => !focused || focused.has(id)));
-  }, [mode, dependencyGroup, graph.dependency_view, focused]);
-  const base = useMemo(() => modeGraph(graph, mode, searchText, category, dependencySelection), [graph, mode, searchText, category, dependencySelection]);
+  }, [mode, dependencyGroup, dependencyGroups, focused]);
+  const currentTraceFocus = traceFocus && index.nodes.has(traceFocus) ? traceFocus : defaultTraceFocus(graph);
+  const neighborhood = useMemo(() => traceNeighborhood(graph, currentTraceFocus, traceExpanded, traceLimit),
+    [graph, currentTraceFocus, traceExpanded, traceLimit]);
+  const viewFocus = useMemo(() => mode === "traceability" && neighborhood.ids
+    ? new Set([...neighborhood.ids].filter(id => !focused || focused.has(id))) : dependencySelection,
+  [mode, neighborhood.ids, focused, dependencySelection]);
+  const base = useMemo(() => {
+    const view = modeGraph(graph, mode, searchText, category, viewFocus);
+    if (mode === "architecture" && !showConnections) return {...view, edges: []};
+    return view;
+  }, [graph, mode, searchText, category, viewFocus, showConnections]);
   const visible = useMemo(() => projectView(base,filters,graph.blockers,collapsed), [base,filters,graph.blockers,collapsed]);
   const filterOptions = {
     status: graph.nodes.map(node => node.readiness_status ?? node.status),
@@ -341,9 +391,10 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   };
   const filtering = searchText || category !== "all" || Object.values(filters).some(Boolean);
   const topology = useMemo(() => JSON.stringify({
+    overview: mode === "architecture" && !showConnections,
     ids: visible.nodes.map(node => node.id).sort(),
     links: visible.edges.map(edge => [edge.id, edge.source, edge.target]).sort(),
-  }), [visible]);
+  }), [visible, mode, showConnections]);
   const arrangement = useMemo<Arrangement>(() => arrangements.get(mode) ?? new Arrangement(), [arrangements, mode]);
   useEffect(() => { arrangements.set(mode, arrangement); }, [arrangements, mode, arrangement]);
   function autoLayout(reset: boolean) {
@@ -367,12 +418,20 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   const affectedCount = new Set(graph.blockers.map(item => item.component_id)).size;
   const selectedRoot = roots.find(root => root.id === selectedId || (root.requirement_id ?? root.root_component_id) === selectedId);
   function navigate(id: string) {
-    if (!visible.nodes.some(node => node.id === id)) { clearFilters(); setMode("traceability"); }
+    if (!visible.nodes.some(node => node.id === id)) {
+      clearFilters(); setTraceFocus(id); setTraceExpanded(new Set()); setTraceLimit(16); setMode("traceability");
+    }
     chooseNode(id);
   }
   function inspectOriginal(id: string) {
-    if (!visible.edges.some(edge => edge.id === id)) { clearFilters(); setMode("traceability"); }
+    if (!visible.edges.some(edge => edge.id === id)) {
+      const original = graph.edges.find(edge => edge.id === id);
+      clearFilters(); setTraceFocus(original?.source ?? null); setTraceExpanded(new Set()); setTraceLimit(16); setMode("traceability");
+    }
     chooseEdge(id);
+  }
+  function focusTrace(id: string) {
+    clearFilters(); setTraceFocus(id); setTraceExpanded(new Set()); setTraceLimit(16); chooseNode(id);
   }
 
   function selectVisible(id: string) {
@@ -426,6 +485,28 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
         {focus && <button className="architecture-clear-focus" onClick={() => setFocus(false)}>Show all</button>}
         <span className="architecture-graph-count">{visible.nodes.length} nodes · {visible.edges.length} links</span>
       </div>
+      {mode === "architecture" && <section className="view-summary" aria-label="Architecture overview">
+        <div><strong>Component responsibilities</strong><p>Explore the proposed components and their roles. Select a component for details.</p></div>
+        <button aria-pressed={showConnections} onClick={() => setShowConnections(value => !value)}>{showConnections ? "Hide connections" : "Show connections"}</button>
+      </section>}
+      {mode === "dependencies" && <section className="view-summary" aria-label="Dependency overview">
+        <div><strong>Dependency chains</strong><p>{dependencyGroups.connected_groups.length} connected groups · {dependencyGroups.independent_component_ids.length} independent components. Select a relationship to inspect its evidence.</p></div>
+        {dependencyGroups.independent_component_ids.length > 0 && <details className="independent-list"><summary>Independent components</summary>
+          {dependencyGroups.independent_component_ids.map(id => <button key={id} onClick={() => {clear(); setDependencyGroup("independent"); chooseNode(id);}}>{names.get(id) ?? id}</button>)}
+        </details>}
+      </section>}
+      {mode === "traceability" && <section className="view-summary" aria-label="Traceability overview">
+        <div><strong>Evidence and requirement links</strong><p>Start with one item and expand its connections to follow the evidence.</p></div>
+        <label className="trace-picker">Trace from
+          <select aria-label="Trace from" value={currentTraceFocus ?? ""} onChange={event => focusTrace(event.target.value)}>
+            {(["requirement", "component", "capability", "question", "evidence", "blocker"] as const).map(type => {
+              const items = graph.nodes.filter(node => node.type === type).sort((a,b) => a.label.localeCompare(b.label));
+              return items.length ? <optgroup key={type} label={type[0].toUpperCase() + type.slice(1)}>{items.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</optgroup> : null;
+            })}
+          </select>
+        </label>
+        {neighborhood.truncated && <button onClick={() => setTraceLimit(value => value + 16)}>Show more connections</button>}
+      </section>}
       {mode === "blockers" && graph.blocker_roots && <section className="architecture-blockers" aria-label="Blocker summary">
         <strong>{activeRoots.length} active root blockers · {affectedCount} affected components</strong>
         <label>Resolution status
@@ -434,7 +515,7 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
           </select>
         </label>
         {roots.filter(root => root.state === blockerState).map(root => <button className="explore-link" key={root.id}
-            onClick={() => {const id = graph.nodes.some(node => node.id === root.id) ? root.id : root.requirement_id ?? root.root_component_id; if (id) {clearFilters(); chooseNode(id); if (root.state !== "active") setMode("traceability");}}}>
+            onClick={() => {const id = graph.nodes.some(node => node.id === root.id) ? root.id : root.requirement_id ?? root.root_component_id; if (id) {clearFilters(); if (root.state !== "active") {focusTrace(id); setMode("traceability");} else chooseNode(id);}}}>
           {root.title} · {root.severity} · {root.owner} · {root.affected_component_ids.length} affected
         </button>)}
         {!activeRoots.length && <p>{graph.blocker_calculation_state === "not_analyzed" ? "Analyze a brief to calculate blockers." :
@@ -446,17 +527,18 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
       <div className="explorer-actions graph-filters">
         {mode === "dependencies" && <label>Dependency groups
           <select aria-label="Dependency groups" value={dependencyGroup} onChange={event => {clear(); setDependencyGroup(event.target.value);}}>
-            <option value="all">All components</option>
-            {graph.dependency_view?.connected_groups.map((group, index) =>
+            <option value="all">All connected groups</option>
+            {dependencyGroups.connected_groups.map((group, index) =>
               <option key={index} value={index}>Connected group {index + 1} · {group.length} components</option>)}
-            <option value="independent">Independent components · {graph.dependency_view?.independent_component_ids.length ?? 0}</option>
+            <option value="independent">Independent components · {dependencyGroups.independent_component_ids.length}</option>
           </select>
         </label>}
         {mode === "dependencies" && <small>Arrows show relationship direction. Hard prerequisites run toward the dependent. Data, runtime and external links run toward the provider.</small>}
         <details className="graph-menu"><summary><ChevronDown size={14}/> Advanced filters</summary><div className="graph-menu-content">
         {(["review", "entity", "relationship"] as const).map(key =>
           <label key={key}>{key}
-            <select aria-label={"Filter " + key} value={filters[key]} onChange={event => {
+              <select aria-label={"Filter " + key} value={filters[key]} onChange={event => {
+              if (key === "relationship" && mode === "architecture" && event.target.value) setShowConnections(true);
               clear(); setFilters({...filters, [key]:event.target.value});
             }}>
               <option value="">All</option>
@@ -503,7 +585,7 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
           if (id) { event.preventDefault(); chooseEdge(id); }
         }} aria-label="Interactive project architecture graph">
           {visible.nodes.length ? <Diagram key={mode + generation + topology} topology={topology}
-              items={visible.nodes} selected={selected?.id} edges={edges} arrangement={arrangement} select={selectVisible} inspect={chooseEdge} clear={clear} highlights={highlights.nodes} /> : <div className="graph-empty" role="status">{filtering ? "No matches. Clear filters to restore the graph." : mode === "blockers" ? "No active architecture blockers were identified." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
+              items={visible.nodes} selected={selected?.id} edges={edges} arrangement={arrangement} select={selectVisible} inspect={chooseEdge} clear={clear} highlights={highlights.nodes} overview={mode === "architecture" && !showConnections} /> : <div className="graph-empty" role="status">{filtering ? "No matches. Clear filters to restore the graph." : mode === "blockers" ? "No active architecture blockers were identified." : mode === "dependencies" ? "No connected components in this view. Check independent components." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
         </div>
         <aside className="architecture-details" aria-label="Architecture inspector">
           <details className="diagram-key"><summary>Legend &amp; direction</summary>
@@ -522,6 +604,10 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
           {link ? <RelationshipInfo link={link} names={names} select={navigate} /> : <>
           <h3>{selected?.label ?? "Project structure"}</h3>
           <p>{selected?.description ?? "Select a component to inspect its purpose, evidence and open decisions."}</p>
+          {mode === "traceability" && selected && <div className="trace-actions">
+            {selected.id !== currentTraceFocus && <button onClick={() => focusTrace(selected.id)}>Focus trace here</button>}
+            {selected.id !== currentTraceFocus && !traceExpanded.has(selected.id) && <button onClick={() => setTraceExpanded(previous => new Set([...previous, selected.id]))}>Expand connections</button>}
+          </div>}
           {selectedRoot && <div className="architecture-blockers">
             <strong>{selectedRoot.title} · {selectedRoot.state}</strong>
             <p>{selectedRoot.explanation}</p>
