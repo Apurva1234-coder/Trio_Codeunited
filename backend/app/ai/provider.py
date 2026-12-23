@@ -549,9 +549,9 @@ def combine_source_candidates(candidates: list[AnalysisCandidate]) -> AnalysisCa
                     seen.add(key)
         combined["goals"].extend(data["goals"])
         combined["workflows"].extend(data["workflows"])
-        # These are reviewable proposals with schema limits; requirements remain complete.
-        combined["architecture_components"] = (combined["architecture_components"] + data["architecture_components"])[:4]
-        combined["capabilities"] = (combined["capabilities"] + data["capabilities"])[:24]
+        # Retain supported proposals from every section for reconciliation and review.
+        combined["architecture_components"].extend(data["architecture_components"])
+        combined["capabilities"].extend(data["capabilities"])
     return AnalysisCandidate.model_validate(combined)
 
 

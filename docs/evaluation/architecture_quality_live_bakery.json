@@ -1,0 +1,166 @@
+{
+  "protocol": "Synthetic extraction, isolated SQLite, real API. Gold labels need independent human review. Usability is a structural proxy; refresh checks do not measure answer interpretation.",
+  "usage": {
+    "model": "gemini-3.5-flash-lite",
+    "provider_requests": 2,
+    "input_tokens": 5918,
+    "output_tokens": 2427,
+    "latency_ms": 26950
+  },
+  "weights": {
+    "requirements_capabilities": 25,
+    "architecture": 20,
+    "dependencies": 15,
+    "blockers": 15,
+    "evidence": 10,
+    "reevaluation": 10,
+    "usability": 5
+  },
+  "results": [
+    {
+      "id": "bakery",
+      "score": 83.0,
+      "sections": {
+        "requirements_capabilities": 15.52,
+        "architecture": 18.0,
+        "dependencies": 9.47,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "admin dashboard",
+        "browse product",
+        "inventory management",
+        "order statu notification",
+        "place order online",
+        "product customization",
+        "session booking",
+        "website interface"
+      ],
+      "actual_claims": [
+        "admin dashboard",
+        "book workshop",
+        "browse product",
+        "customize design",
+        "manage inventory",
+        "online order",
+        "order statu notification",
+        "responsive website",
+        "staff manage inventory"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "booking change and cancellation",
+        "budget",
+        "content responsibility",
+        "design preference",
+        "online payment method",
+        "page and content",
+        "timeline",
+        "workshop capacity and schedule management"
+      ],
+      "expected_capabilities": [
+        "catalogue",
+        "product_customization",
+        "checkout",
+        "session_booking",
+        "order_status_notifications",
+        "notifications",
+        "administration",
+        "inventory_management"
+      ],
+      "actual_capabilities": [
+        "administration",
+        "catalogue",
+        "checkout",
+        "inventory_management",
+        "notifications",
+        "order_status_notifications",
+        "product_customization",
+        "project_appointment_booking",
+        "project_online_payments",
+        "session_booking"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "custom_design_customizer",
+        "database"
+      ],
+      "edges": [
+        [
+          "checkout",
+          "product_catalogue",
+          "reads_from"
+        ],
+        [
+          "inventory",
+          "database",
+          "writes_to"
+        ],
+        [
+          "order_management",
+          "checkout",
+          "communicates_with"
+        ],
+        [
+          "order_management",
+          "database",
+          "writes_to"
+        ],
+        [
+          "order_management",
+          "notification_service",
+          "communicates_with"
+        ],
+        [
+          "product_catalogue",
+          "database",
+          "reads_from"
+        ],
+        [
+          "product_configuration",
+          "product_catalogue",
+          "reads_from"
+        ],
+        [
+          "session_management",
+          "database",
+          "writes_to"
+        ],
+        [
+          "store_administration",
+          "product_catalogue",
+          "writes_to"
+        ],
+        [
+          "web_frontend",
+          "checkout",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "product_catalogue",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "product_configuration",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "session_management",
+          "communicates_with"
+        ]
+      ],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    }
+  ],
+  "overall": 83.0
+}

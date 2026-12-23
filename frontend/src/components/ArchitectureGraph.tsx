@@ -33,7 +33,7 @@ import {
   Search,
   Workflow,
 } from "lucide-react";
-import { initialFilters, projectView, type DisplayItem, indexGraph, pair, pathOf, rootOf, trace, type Scope, type Highlight } from "./architecture/graph";
+import { defaultTraceFocus, traceNeighborhood, initialFilters, projectView, type DisplayItem, indexGraph, pathOf, rootOf, trace, type Scope, type Highlight } from "./architecture/graph";
 import { Inspector, type TraceProps } from "./architecture/Inspector";
 import { Navigation } from "./architecture/Navigation";
 import "./architecture/explorer.css";
@@ -129,45 +129,12 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
   const nodeIds = new Set(nodes.map((node) => node.id));
   let edges = graph.edges.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
   if (mode === "architecture") {
-    edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component");
+    edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component"
+      && !["blocks", "affects", "originates"].includes(edge.type));
   } else if (mode === "dependencies") {
     edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component" && ["depends_on", "requires", "optional_depends_on", "conditional_on", "communicates_with", "reads_from", "writes_to", "integrates_with"].includes(edge.type));
   } else if (mode === "blockers") {
-    const blockerEdges = graph.blockers.flatMap((blocker, index) => {
-      const path = blocker.dependency_path;
-      const result: ProjectGraph["edges"] = [];
-      const projectedRoot = blocker.root_id && graph.nodes.some(node => node.id === blocker.root_id);
-      if (projectedRoot) result.push({
-        id: `blocker-${blocker.root_id}-${path[0]}`,
-        source: blocker.root_id!, target: path[0] ?? blocker.component_id,
-        source_type: "blocker", target_type: "component", type: "blocks", blocking: true,
-        explanation: blocker.explanation,
-      });
-      else if (blocker.requirement_id) result.push({
-        id: `blocker-${blocker.requirement_id}-${blocker.component_id}-${index}`,
-        source: blocker.requirement_id,
-        target: path[0] ?? blocker.component_id,
-        source_type: "requirement",
-        target_type: "component",
-        type: "blocks",
-        blocking: true,
-        explanation: blocker.explanation,
-      });
-      for (let i = 0; i < path.length - 1; i += 1) {
-        result.push({
-          id: `impact-${blocker.requirement_id}-${i}-${index}`,
-          source: path[i],
-          target: path[i + 1],
-          source_type: "component",
-          target_type: "component",
-          type: "blocks",
-          blocking: true,
-          explanation: blocker.explanation,
-        });
-      }
-      return result;
-    });
-    edges = [...new Map(blockerEdges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target)).map(edge => [pair(edge.source, edge.target), edge])).values()];
+    edges = edges.filter(edge => ["blocks", "originates", "affects"].includes(edge.type));
   }
   return { nodes, edges };
 }
@@ -286,8 +253,7 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   const [directory, setDirectory] = useState(false);
   const [fullscreen,setFullscreen] = useState(false);
   const [mode, setMode] = useState<ViewMode>("architecture");
-  const graph = (mode === "architecture" || mode === "dependencies")
-    ? canonicalGraph.exploration_graph ?? canonicalGraph : canonicalGraph;
+  const graph = canonicalGraph;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [edgeId, setEdgeId] = useState<string | null>(null);
   function chooseNode(id: string) { setEdgeId(null); setSelectedId(id); setScope("Direct"); setFocus(false); }
@@ -296,6 +262,10 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   const [searchText, setSearchText] = useState("");
   const [category, setCategory] = useState("all");
   const [dependencyGroup, setDependencyGroup] = useState("all");
+  const [traceFocus, setTraceFocus] = useState<string | null>(null);
+  const [traceExpanded, setTraceExpanded] = useState(new Set<string>());
+  const [traceLimit, setTraceLimit] = useState(16);
+  const [fullTrace, setFullTrace] = useState(false);
   const [blockerState, setBlockerState] = useState("active");
   const [focus, setFocus] = useState(false);
   const [scope, setScope] = useState<Scope>("Direct");
@@ -330,7 +300,13 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
       graph.dependency_view.connected_groups[Number(dependencyGroup)] ?? [];
     return new Set(ids.filter(id => !focused || focused.has(id)));
   }, [mode, dependencyGroup, graph.dependency_view, focused]);
-  const base = useMemo(() => modeGraph(graph, mode, searchText, category, dependencySelection), [graph, mode, searchText, category, dependencySelection]);
+  const currentTraceFocus = traceFocus && index.nodes.has(traceFocus) ? traceFocus : defaultTraceFocus(graph);
+  const neighborhood = useMemo(() => traceNeighborhood(graph, currentTraceFocus, traceExpanded, traceLimit),
+    [graph, currentTraceFocus, traceExpanded, traceLimit]);
+  const viewFocus = useMemo(() => mode === "traceability" && !fullTrace && neighborhood.ids
+    ? new Set([...neighborhood.ids].filter(id => !focused || focused.has(id))) : dependencySelection,
+  [mode, fullTrace, neighborhood.ids, focused, dependencySelection]);
+  const base = useMemo(() => modeGraph(graph, mode, searchText, category, viewFocus), [graph, mode, searchText, category, viewFocus]);
   const visible = useMemo(() => projectView(base,filters,graph.blockers,collapsed), [base,filters,graph.blockers,collapsed]);
   const filterOptions = {
     status: graph.nodes.map(node => node.readiness_status ?? node.status),
@@ -367,12 +343,18 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   const affectedCount = new Set(graph.blockers.map(item => item.component_id)).size;
   const selectedRoot = roots.find(root => root.id === selectedId || (root.requirement_id ?? root.root_component_id) === selectedId);
   function navigate(id: string) {
-    if (!visible.nodes.some(node => node.id === id)) { clearFilters(); setMode("traceability"); }
+    if (!visible.nodes.some(node => node.id === id)) { focusTrace(id); setMode("traceability"); }
     chooseNode(id);
   }
   function inspectOriginal(id: string) {
-    if (!visible.edges.some(edge => edge.id === id)) { clearFilters(); setMode("traceability"); }
+    if (!visible.edges.some(edge => edge.id === id)) {
+      const edge = graph.edges.find(item => item.id === id);
+      focusTrace(edge?.source ?? id); setMode("traceability");
+    }
     chooseEdge(id);
+  }
+  function focusTrace(id: string) {
+    clearFilters(); setTraceFocus(id); setTraceExpanded(new Set()); setTraceLimit(16); setFullTrace(false); chooseNode(id);
   }
 
   function selectVisible(id: string) {
@@ -426,6 +408,16 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
         {focus && <button className="architecture-clear-focus" onClick={() => setFocus(false)}>Show all</button>}
         <span className="architecture-graph-count">{visible.nodes.length} nodes · {visible.edges.length} links</span>
       </div>
+      {mode === "traceability" && <section className="view-summary" aria-label="Traceability controls">
+        <label>Trace from <select aria-label="Trace from" value={currentTraceFocus ?? ""} onChange={event => focusTrace(event.target.value)}>
+          {(["requirement", "component", "capability", "question", "evidence", "blocker"] as const).map(type => {
+            const items = graph.nodes.filter(node => node.type === type).sort((a,b) => a.label.localeCompare(b.label));
+            return items.length ? <optgroup key={type} label={type}>{items.map(node => <option key={node.id} value={node.id}>{node.label}</option>)}</optgroup> : null;
+          })}
+        </select></label>
+        <button aria-pressed={fullTrace} onClick={() => {clear(); setFullTrace(value => !value);}}>{fullTrace ? "Show focused trace" : "Show full trace"}</button>
+        {!fullTrace && neighborhood.truncated && <button onClick={() => setTraceLimit(value => value + 16)}>Show more connections</button>}
+      </section>}
       {mode === "blockers" && graph.blocker_roots && <section className="architecture-blockers" aria-label="Blocker summary">
         <strong>{activeRoots.length} active root blockers · {affectedCount} affected components</strong>
         <label>Resolution status
@@ -434,7 +426,7 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
           </select>
         </label>
         {roots.filter(root => root.state === blockerState).map(root => <button className="explore-link" key={root.id}
-            onClick={() => {const id = graph.nodes.some(node => node.id === root.id) ? root.id : root.requirement_id ?? root.root_component_id; if (id) {clearFilters(); chooseNode(id); if (root.state !== "active") setMode("traceability");}}}>
+            onClick={() => {const id = graph.nodes.some(node => node.id === root.id) ? root.id : root.requirement_id ?? root.root_component_id; if (id) {clearFilters(); if (root.state !== "active") {focusTrace(id); setMode("traceability");} else chooseNode(id);}}}>
           {root.title} · {root.severity} · {root.owner} · {root.affected_component_ids.length} affected
         </button>)}
         {!activeRoots.length && <p>{graph.blocker_calculation_state === "not_analyzed" ? "Analyze a brief to calculate blockers." :
@@ -522,6 +514,10 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
           {link ? <RelationshipInfo link={link} names={names} select={navigate} /> : <>
           <h3>{selected?.label ?? "Project structure"}</h3>
           <p>{selected?.description ?? "Select a component to inspect its purpose, evidence and open decisions."}</p>
+          {mode === "traceability" && selected && !fullTrace && <div className="trace-actions">
+            {selected.id !== currentTraceFocus && <button onClick={() => focusTrace(selected.id)}>Focus trace here</button>}
+            {selected.id !== currentTraceFocus && !traceExpanded.has(selected.id) && <button onClick={() => setTraceExpanded(previous => new Set([...previous, selected.id]))}>Expand connections</button>}
+          </div>}
           {selectedRoot && <div className="architecture-blockers">
             <strong>{selectedRoot.title} · {selectedRoot.state}</strong>
             <p>{selectedRoot.explanation}</p>

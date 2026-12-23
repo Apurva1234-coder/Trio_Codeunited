@@ -128,7 +128,7 @@ from app.services.discovery import (
     reconcile_project_capability_decisions,
     validate_complexity_assessments,
 )
-from app.services.exploration_graph import project_exploration_graph
+from app.services.domain_reconciliation import revalidate_domain_scope
 from app.services.goals import goal_read, reconcile_project_goals, verify_goal_candidates
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
@@ -852,10 +852,11 @@ def get_project_intelligence(
         revision = project.state_revision
         graph = project_graph(db, project_id)
         readiness = project_readiness(db, project, graph=graph)
-        exploration = project_exploration_graph(db, project_id)
         current = db.scalar(select(Project.state_revision).where(Project.id == project_id))
         if current == revision:
-            graph["exploration_graph"] = exploration
+            # Keep the legacy response field for older clients, using the same
+            # revision and readiness decisions as the canonical graph.
+            graph["exploration_graph"] = dict(graph)
             return {"project_revision": revision, "graph": graph, "readiness": readiness}
         db.expire_all()
     raise HTTPException(409, "Project changed during calculation. Refresh and try again.")
@@ -869,12 +870,54 @@ def refresh_project_architecture(
     project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
     if not project:
         raise HTTPException(404, "Project not found.")
+    latest = db.scalar(
+        select(AnalysisRun).where(AnalysisRun.project_id == project_id)
+        .order_by(AnalysisRun.created_at.desc())
+    )
+    stored_domains = (latest.result or {}).get("domain_keys", []) if latest else []
+    _, retired_ids = revalidate_domain_scope(db, project_id, stored_domains, retire=True)
+    if retired_ids:
+        record_project_change(
+            db, project, origin="system", operation_type="domain_scope_revalidated",
+            affected_ids=retired_ids,
+            summary="Revalidated unanswered decisions for supported product formats.",
+        )
+        expansion = expand_capability_requirements(
+            db, project_id, affected_requirement_ids=set(retired_ids)
+        )
+        if expansion.changed_ids:
+            record_project_change(
+                db, project, origin="system", operation_type="requirements_reconciled",
+                affected_ids=list(expansion.changed_ids),
+                summary="Updated derived requirements after product scope revalidation.",
+            )
     changed, ids = resolve_project_architecture(db, project)
     if changed:
         record_project_change(
             db, project, origin="system", operation_type="architecture_recalculated",
             affected_ids=ids, summary="Refreshed architecture from the current requirements.",
         )
+    if retired_ids:
+        draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
+        if draft:
+            requirements = db.scalars(select(Requirement).where(
+                Requirement.project_id == project_id
+            ).order_by(Requirement.created_at, Requirement.id)).all()
+            _, current = _active_questionnaire(db, project_id)
+            candidates = build_questions(
+                AnalysisCandidate(), _canonical_data(requirements),
+                blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
+                question_templates=[item.model_dump(mode="json") for item in QUESTION_TEMPLATE_REGISTRY.templates],
+                limit=128,
+            )
+            selected = select_question_batch(candidates, current, limit=CLIENT_QUESTION_BATCH_SIZE)
+            draft, draft_changed, question_ids = reconcile_questionnaire_draft(db, project, selected)
+            if draft_changed:
+                record_project_change(
+                    db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+                    affected_ids=question_ids, summary="Updated questions after product scope revalidation.",
+                )
+                draft.project_revision = project.state_revision
     db.commit()
     return project_graph(db, project_id)
 

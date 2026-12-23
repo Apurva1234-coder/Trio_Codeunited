@@ -17,11 +17,12 @@ from app.models import (
     QuestionnaireDraft,
     Requirement,
 )
+from app.registries.schemas import ComponentDefinition
 from app.registries.service import (
     CAPABILITY_REGISTRY,
     COMPONENT_REGISTRY,
     capabilities_for_requirements,
-    capability_keys_for_requirement,
+    capability_matches,
 )
 from app.schemas import AnalysisCandidate, ArchitectureComponentCandidate
 from app.services.blocker_intelligence import blocker_projection
@@ -32,6 +33,7 @@ from app.services.dependency_intelligence import (
     explicit_prerequisite,
     verified_requirement,
 )
+from app.services.domain_reconciliation import revalidate_domain_scope
 from app.services.semantic_entities import entity_role, valid_component_label
 from app.services.trace_projection import trace_entities
 
@@ -393,7 +395,7 @@ def resolve_project_architecture(
     if domain_keys is None:
         stored_domains = (latest_analysis.result or {}).get("domain_keys") if latest_analysis else None
         if stored_domains:
-            domain_keys = stored_domains
+            domain_keys, _ = revalidate_domain_scope(db, project.id, stored_domains)
         else:
             domain_keys = [
                 domain_key
@@ -463,10 +465,10 @@ def resolve_project_architecture(
     )
     requirement_ids_by_capability: dict[str, list[str]] = {key: [] for key in capability_keys}
     # Keep the trace from a normalized capability to every supporting canonical requirement.
-    for item in active_evidence:
-        for key in capability_keys_for_requirement(item):
+    for requirement_id, keys in capability_matches(active_evidence).items():
+        for key in keys:
             if key in requirement_ids_by_capability:
-                requirement_ids_by_capability[key].append(item["id"])
+                requirement_ids_by_capability[key].append(requirement_id)
     for row in derived_requirements:
         for key in row.active_parent_capability_keys or []:
             if key in requirement_ids_by_capability:
@@ -483,9 +485,13 @@ def resolve_project_architecture(
             select(ProjectCapability).where(ProjectCapability.project_id == project.id)
         ).all()
     }
+    rejected_keys = {key for key, row in existing_capabilities.items() if row.review_state == "rejected"}
+    capability_keys.difference_update(rejected_keys)
+    for key in rejected_keys:
+        requirement_ids_by_capability.pop(key, None)
     changed_ids: list[str] = []
     for row in existing_capabilities.values():
-        active = row.capability_key in capability_keys
+        active = row.capability_key in capability_keys and row.review_state != "rejected"
         if row.provenance.startswith("ai_"):
             active = active and row.review_state != "rejected"
         if row.active != active:
@@ -534,9 +540,7 @@ def resolve_project_architecture(
             # Reanalysis can rediscover the same semantic candidate, but only a
             # developer may reverse a rejection. Keep the proposal inactive even
             # while refreshing its historical support links.
-            row.active = not (
-                row.provenance.startswith("ai_") and row.review_state == "rejected"
-            )
+            row.active = row.review_state != "rejected"
             if semantic:
                 row.decision_proposals = sorted(set(semantic.get("decision_proposals", [])))
                 reviewed = row.review_state in {"approved", "rejected"}
@@ -585,6 +589,37 @@ def resolve_project_architecture(
             definitions[definition.key] = definition
             if inferred and not direct and not domain:
                 inferred_keys.add(definition.key)
+    # Preserve material capabilities that have no selected registry mapping.
+    # These are project-local proposals, with no invented dependencies or shared
+    # registry mutation. A human can review them through the normal component flow.
+    if include_registry_components:
+        covered = {
+            cap for definition in definitions.values()
+            for cap in (*definition.trigger_capabilities, *definition.inferred_from_all)
+            if cap in capability_keys
+        }
+        covered.update(
+            cap.key for cap in CAPABILITY_REGISTRY.capabilities
+            if set(cap.proposed_components).intersection(definitions)
+        )
+        for cap in sorted(capability_keys - covered):
+            support = requirement_ids_by_capability.get(cap, [])
+            if not any(rid in req_by_id and verified_requirement(req_by_id[rid]) for rid in support):
+                continue
+            record = existing_capabilities.get(cap)
+            if (not record or not record.active or record.review_state == "rejected"
+                    or record.provenance.startswith("ai_") and record.review_state != "approved"):
+                continue
+            key = f"capability_{cap}"
+            if len(key) > 100:
+                from hashlib import sha256
+                key = "capability_" + sha256(cap.encode()).hexdigest()
+            definitions[key] = ComponentDefinition(
+                key=key, label=record.label or cap.replace("_", " ").title(),
+                description=record.description or "Proposed logical responsibility for the linked capability.",
+                category="application_service", trigger_capabilities=[cap],
+            )
+            inferred_keys.add(key)
     definitions_by_key = {
         item.key: item for item in COMPONENT_REGISTRY.components
     } if include_registry_components else {}
@@ -1260,7 +1295,7 @@ def project_graph(db: Session, project_id: str) -> dict:
          "review_issues": row.review_issues or [], "manually_reviewed": row.manually_reviewed}
         for row in components
     ]
-    trace_nodes, trace_edges = trace_entities(project_id, requirements, active_questions, roots)
+    trace_nodes, trace_edges = trace_entities(project_id, requirements, active_questions, roots, blockers)
     return {
         "nodes": nodes + trace_nodes,
         "edges": [{

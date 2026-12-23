@@ -42,6 +42,12 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
       component_id:"module-" + number, root_component_id:"module-0", requirement_id:null,
       explanation:"Pending prerequisite review", dependency_path:number === 1 ? ["module-0","module-1"] : ["module-0","module-1","module-4"],
     })) : [];
+    if (impact) {
+      for (const [source, target] of [["module-0","module-1"], ["module-1","module-4"]]) {
+        edges.push({id:"impact-" + target, source, target, source_type:"component", target_type:"component",
+          type:"blocks", blocking:true, explanation:"Pending prerequisite review"});
+      }
+    }
     const quote = "Pay online";
     const refs = ["scan.pdf","note.ogg","screen.png","video.mp4"].map((filename, index) => ({
       filename, upload_id: "file-" + index, start:2, end:12, kind:["ocr","speech","ocr","ocr"][index],
@@ -98,6 +104,20 @@ test("dependency groups separate independent components and expose evidence", as
   await expect(page.locator(".react-flow__edge")).toHaveCount(0);
 });
 
+test("traceability focuses, expands and restores the full graph", async ({page}) => {
+  await workspace(page);
+  await page.getByRole("tab", {name:"Traceability"}).click();
+  await page.getByLabel("Trace from").selectOption("module-1");
+  await expect(page.locator(".react-flow__node")).toHaveCount(2);
+  await page.locator('.react-flow__node[data-id="module-0"]').click();
+  await page.getByRole("button", {name:"Expand connections"}).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await page.getByRole("button", {name:"Show full trace"}).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+  await page.getByRole("button", {name:"Show focused trace"}).click();
+  await expect(page.locator(".react-flow__node")).toHaveCount(4);
+});
+
 test("blocker view shows the canonical root and its scoped impact", async ({page}) => {
   const refresh = await workspace(page);
   const node = (id: string, type: string, label: string) => ({
@@ -115,7 +135,10 @@ test("blocker view shows the canonical root and its scoped impact", async ({page
     graph: {project_revision: 2, blocker_calculation_state: "evaluated",
       nodes: [node("module-0", "component", "Enforcement"), node("decision-1", "requirement", "Access policy"),
         node("blocker-1", "blocker", "Access policy")],
-      edges: [], blocker_roots: [root], blockers: [{id: "blocker-1", root_id: "blocker-1",
+      edges: [{id:"origin", source:"decision-1", target:"blocker-1", source_type:"requirement",
+        target_type:"blocker", type:"originates", blocking:false, explanation:"Decision behind blocker"},
+        {id:"blocks", source:"blocker-1", target:"module-0", source_type:"blocker", target_type:"component",
+          type:"blocks", blocking:true, explanation:"Decision required"}], blocker_roots: [root], blockers: [{id: "blocker-1", root_id: "blocker-1",
         requirement_id: "decision-1", component_id: "module-0", dependency_path: ["module-0"],
         explanation: root.explanation, questions: root.questions}]},
   }}));
@@ -129,7 +152,7 @@ test("blocker view shows the canonical root and its scoped impact", async ({page
   await expect(page.getByRole("button", {name: /Access policy · high/})).toHaveCount(0);
 });
 
-test("architecture and dependencies use the earlier projection while other tabs retain the canonical graph", async ({page}) => {
+test("all views use the canonical projection", async ({page}) => {
   const refresh = await workspace(page);
   const component = {id: "module-0", type: "component", label: "Canonical component", status: "blocked",
     description: "Component", provenance: "registry", source_requirement_ids: []};
@@ -150,12 +173,13 @@ test("architecture and dependencies use the earlier projection while other tabs 
   }}));
   await refresh();
   const node = page.locator('.react-flow__node[data-id="module-0"]');
-  await expect(node).toContainText("Earlier component");
+  await expect(node).toContainText("Canonical component");
   await page.getByRole("tab", {name: "Dependencies", exact: true}).click();
-  await expect(node).toContainText("Earlier component");
+  await expect(node).toContainText("Canonical component");
   await page.getByRole("tab", {name: "Blockers", exact: true}).click();
   await expect(node).toContainText("Canonical component");
   await page.getByRole("tab", {name: "Traceability", exact: true}).click();
+  await page.getByLabel("Trace from").selectOption("blocker-1");
   await expect(page.locator('.react-flow__node[data-id="blocker-1"]')).toContainText("Decision blocker");
 });
 

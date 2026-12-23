@@ -13,6 +13,25 @@ VALID = {
 }
 
 
+def test_component_and_capability_proposals_survive_section_merge():
+    from app.schemas import AnalysisCandidate
+
+    sections = []
+    for section in range(2):
+        proposals = [
+            {"key": f"module_{i}", "label": f"Module {i}",
+             "description": "A supported project responsibility."}
+            for i in range(15)
+        ]
+        sections.append(AnalysisCandidate.model_validate({
+            **VALID, "architecture_components": proposals, "capabilities": proposals,
+        }))
+    merged = provider.combine_source_candidates(sections)
+    assert len(merged.architecture_components) == 30
+    assert len(merged.capabilities) == 30
+    assert len({item.key for item in merged.architecture_components}) == 30
+
+
 def _response(text=None, finish="STOP", parsed=None):
     return SimpleNamespace(
         text=text, parsed=parsed,

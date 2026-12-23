@@ -94,3 +94,8 @@ body:has(.explorer-full) { overflow:hidden; }
 .architecture-workspace .graph-icon { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; padding:4px; }
 .architecture-workspace .graph-icon[aria-pressed=true] { outline:2px solid #ffb18b; }
 .architecture-workspace .graph-filters .graph-menu-content label { max-width:none; }
+
+.view-summary, .trace-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.view-summary label { display:flex; align-items:center; gap:8px; }
+.view-summary select { color:#ffeadd; background:#241c19; border:1px solid #785345; border-radius:6px; padding:7px; max-width:min(320px,75vw); }
+.view-summary button, .trace-actions button { color:#ffeadd; background:#34251f; border:1px solid #785345; border-radius:7px; padding:7px 10px; }

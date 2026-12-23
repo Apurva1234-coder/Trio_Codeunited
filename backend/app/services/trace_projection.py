@@ -1,10 +1,11 @@
 """Traceability projections of canonical decisions, evidence and blockers."""
 
+import itertools
 import json
 from uuid import NAMESPACE_URL, uuid5
 
 
-def trace_entities(project_id, requirements, questions, roots):
+def trace_entities(project_id, requirements, questions, roots, affected=()):
     nodes, edges = {}, {}
 
     def identifier(kind, value):
@@ -49,4 +50,10 @@ def trace_entities(project_id, requirements, questions, roots):
         for cid in root["direct_component_ids"]:
             link(bid, "blocker", cid, "component", "blocks" if root["state"] == "active" else "affects",
                  root["explanation"])
+    # The displayed impact paths come from the same traversal that determines
+    # readiness. Never infer propagation from a runtime or data relationship.
+    for item in affected:
+        path = item.get("dependency_path", [])
+        for source, target in itertools.pairwise(path):
+            link(source, "component", target, "component", "blocks", item["explanation"])
     return list(nodes.values()), list(edges.values())

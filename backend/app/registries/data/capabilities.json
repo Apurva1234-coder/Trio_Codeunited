@@ -1,5 +1,5 @@
 {
-  "registry_version": "3.1.0",
+  "registry_version": "3.2.0",
   "capabilities": [
     {
       "key": "accounts",
@@ -351,7 +351,9 @@
         "cart",
         "order food online",
         "online ordering",
-        "orders online"
+        "orders online",
+        "place orders",
+        "order online"
       ],
       "analysis_dimensions": [
         "purpose",
@@ -930,7 +932,11 @@
         "customize furniture",
         "customise furniture",
         "customizable products",
-        "customise products"
+        "customise products",
+        "customize designs",
+        "customise designs",
+        "customize products",
+        "product configuration"
       ],
       "description": "Customers select or change product specifications."
     },
@@ -969,7 +975,8 @@
       "aliases": [
         "product catalogue",
         "product catalog",
-        "browse products"
+        "browse products",
+        "catalogue browsing"
       ],
       "description": "People browse available products."
     },
@@ -1053,6 +1060,44 @@
         "data export"
       ],
       "description": "Users exchange project data with other systems."
+    },
+    {
+      "key": "session_booking",
+      "label": "Session booking",
+      "aliases": [
+        "session booking",
+        "book sessions",
+        "book workshops",
+        "workshop bookings",
+        "workshop booking",
+        "event booking",
+        "book events",
+        "book classes"
+      ],
+      "description": "Reserve places in scheduled sessions or events."
+    },
+    {
+      "key": "administration",
+      "label": "Administration dashboard",
+      "aliases": [
+        "admin dashboard",
+        "administration dashboard",
+        "administrative dashboard",
+        "admin interface",
+        "administration interface"
+      ],
+      "description": "Provide designated administrators with controls for the operations in scope."
+    },
+    {
+      "key": "order_status_notifications",
+      "label": "Order status notifications",
+      "aliases": [
+        "order status notifications",
+        "order status updates",
+        "order update notifications",
+        "notify customers of order status"
+      ],
+      "description": "Inform customers about changes to their order status."
     }
   ],
   "complexity_nodes": [

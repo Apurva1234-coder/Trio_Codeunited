@@ -1,0 +1,180 @@
+{
+  "protocol": "Synthetic extraction, isolated SQLite, real API. Gold labels need independent human review. Usability is a structural proxy; refresh checks do not measure answer interpretation.",
+  "usage": {
+    "provider_requests": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "weights": {
+    "requirements_capabilities": 25,
+    "architecture": 20,
+    "dependencies": 15,
+    "blockers": 15,
+    "evidence": 10,
+    "reevaluation": 10,
+    "usability": 5
+  },
+  "results": [
+    {
+      "id": "museum",
+      "score": 65.83,
+      "sections": {
+        "requirements_capabilities": 12.5,
+        "architecture": 13.33,
+        "dependencies": 0.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "browse collection",
+        "responsive website",
+        "website interface"
+      ],
+      "actual_claims": [
+        "browse collection",
+        "responsive website",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "catalogue"
+      ],
+      "actual_capabilities": [],
+      "missing_components": [
+        "product_catalogue"
+      ],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "studio",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "admin dashboard",
+        "order statu notification",
+        "session booking",
+        "website interface"
+      ],
+      "actual_claims": [
+        "admin dashboard",
+        "order statu notification",
+        "session booking",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "booking change and cancellation",
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "session_booking",
+        "order_status_notifications",
+        "notifications",
+        "administration"
+      ],
+      "actual_capabilities": [
+        "administration",
+        "notifications",
+        "order_status_notifications",
+        "session_booking"
+      ],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [
+        [
+          "order_management",
+          "notification_service",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "session_management",
+          "communicates_with"
+        ]
+      ],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "warehouse",
+      "score": 97.5,
+      "sections": {
+        "requirements_capabilities": 22.5,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "inventory management",
+        "reporting"
+      ],
+      "actual_claims": [
+        "inventory management",
+        "reporting",
+        "staff manage inventory"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "online payment",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "inventory_management",
+        "reporting"
+      ],
+      "actual_capabilities": [
+        "inventory_management",
+        "reporting"
+      ],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [
+        [
+          "inventory",
+          "database",
+          "writes_to"
+        ]
+      ],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    }
+  ],
+  "overall": 87.78
+}

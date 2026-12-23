@@ -298,14 +298,12 @@
       "key": "mobile_application",
       "label": "Mobile application",
       "aliases": [
-        "mobile",
         "mobile app",
         "mobile application",
+        "native app",
+        "native mobile app",
         "ios app",
-        "android app",
-        "on their phones",
-        "on phones",
-        "on a phone"
+        "android app"
       ],
       "slots": [
         {
@@ -492,14 +490,12 @@
       ],
       "description": "Mobile applications",
       "semantic_signals": [
-        "mobile",
         "mobile app",
         "mobile application",
+        "native app",
+        "native mobile app",
         "ios app",
-        "android app",
-        "on their phones",
-        "on phones",
-        "on a phone"
+        "android app"
       ],
       "associated_capabilities": [
         "accounts",

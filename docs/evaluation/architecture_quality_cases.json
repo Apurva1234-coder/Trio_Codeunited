@@ -1,0 +1,617 @@
+[
+  {
+    "id": "informational",
+    "category": "informational",
+    "domain": "website",
+    "source": "A website displays museum opening hours.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "A website displays museum opening hours."
+      }
+    ],
+    "required_components": [
+      "web_frontend"
+    ],
+    "forbidden_components": [
+      "mobile_application",
+      "payment_integration",
+      "authentication"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "ceramics",
+    "category": "ceramics",
+    "domain": "ecommerce",
+    "source": "An online store sells handmade ceramics. Visitors browse products. Customers place orders online.",
+    "claims": [
+      {
+        "title": "Online store",
+        "quote": "An online store sells handmade ceramics."
+      },
+      {
+        "title": "Browse products",
+        "quote": "Visitors browse products."
+      },
+      {
+        "title": "Place orders online",
+        "quote": "Customers place orders online."
+      }
+    ],
+    "required_components": [
+      "product_catalogue",
+      "checkout"
+    ],
+    "forbidden_components": [
+      "mobile_application",
+      "payment_integration",
+      "inventory"
+    ],
+    "allowed_components": [],
+    "required_edges": [
+      [
+        "web_frontend",
+        "product_catalogue",
+        "communicates_with"
+      ],
+      [
+        "web_frontend",
+        "checkout",
+        "communicates_with"
+      ]
+    ],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "catalogue",
+      "checkout"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "bakery",
+    "category": "bakery",
+    "domain": "website",
+    "source": "A responsive website serves bakery customers. Customers browse products. Customers can customize designs. Customers place orders online. Customers can book workshops. Customers receive order status notifications. Staff use an admin dashboard. Staff manage inventory.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "A responsive website serves bakery customers."
+      },
+      {
+        "title": "Browse products",
+        "quote": "Customers browse products."
+      },
+      {
+        "title": "Product customization",
+        "quote": "Customers can customize designs."
+      },
+      {
+        "title": "Place orders online",
+        "quote": "Customers place orders online."
+      },
+      {
+        "title": "Session booking",
+        "quote": "Customers can book workshops."
+      },
+      {
+        "title": "Order status notifications",
+        "quote": "Customers receive order status notifications."
+      },
+      {
+        "title": "Admin dashboard",
+        "quote": "Staff use an admin dashboard."
+      },
+      {
+        "title": "Inventory management",
+        "quote": "Staff manage inventory."
+      }
+    ],
+    "required_components": [
+      "web_frontend",
+      "product_catalogue",
+      "product_configuration",
+      "checkout",
+      "order_management",
+      "session_management",
+      "notification_service",
+      "store_administration",
+      "inventory"
+    ],
+    "forbidden_components": [
+      "mobile_application",
+      "payment_integration"
+    ],
+    "allowed_components": [],
+    "required_edges": [
+      [
+        "web_frontend",
+        "product_catalogue",
+        "communicates_with"
+      ],
+      [
+        "web_frontend",
+        "checkout",
+        "communicates_with"
+      ],
+      [
+        "web_frontend",
+        "product_configuration",
+        "communicates_with"
+      ],
+      [
+        "web_frontend",
+        "session_management",
+        "communicates_with"
+      ],
+      [
+        "product_configuration",
+        "product_catalogue",
+        "reads_from"
+      ],
+      [
+        "order_management",
+        "notification_service",
+        "communicates_with"
+      ]
+    ],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "catalogue",
+      "product_customization",
+      "checkout",
+      "session_booking",
+      "order_status_notifications",
+      "notifications",
+      "administration",
+      "inventory_management"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "native",
+    "category": "native",
+    "domain": "mobile app",
+    "source": "A mobile app lets people edit photos. People use image editing to crop photos.",
+    "claims": [
+      {
+        "title": "Mobile application",
+        "quote": "A mobile app lets people edit photos."
+      },
+      {
+        "title": "Image editing",
+        "quote": "People use image editing to crop photos."
+      }
+    ],
+    "required_components": [
+      "mobile_application",
+      "image_processing"
+    ],
+    "forbidden_components": [
+      "web_frontend",
+      "payment_integration"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [
+      "Supported mobile platforms"
+    ],
+    "required_capabilities": [
+      "image_editing"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "responsive",
+    "category": "responsive",
+    "domain": "website",
+    "source": "A responsive website works on mobile phones.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "A responsive website works on mobile phones."
+      }
+    ],
+    "required_components": [
+      "web_frontend"
+    ],
+    "forbidden_components": [
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "dual",
+    "category": "dual",
+    "domain": "website",
+    "source": "A website shows club news. A native mobile app also shows club news.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "A website shows club news."
+      },
+      {
+        "title": "Mobile application",
+        "quote": "A native mobile app also shows club news."
+      }
+    ],
+    "required_components": [
+      "web_frontend",
+      "mobile_application"
+    ],
+    "forbidden_components": [],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [
+      "Supported mobile platforms"
+    ],
+    "required_capabilities": [],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "ai_editor",
+    "category": "ai_editor",
+    "domain": "ai application",
+    "source": "An AI application offers AI image generation from prompts. Users use image editing to crop results.",
+    "claims": [
+      {
+        "title": "AI image generation",
+        "quote": "An AI application offers AI image generation from prompts."
+      },
+      {
+        "title": "Image editing",
+        "quote": "Users use image editing to crop results."
+      }
+    ],
+    "required_components": [
+      "ai_generation_service",
+      "image_processing"
+    ],
+    "forbidden_components": [
+      "payment_integration"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "image_generation",
+      "image_editing"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "subscription",
+    "category": "subscription",
+    "domain": "saas",
+    "source": "Subscription software serves teams. Teams need user accounts. Customers pay monthly.",
+    "claims": [
+      {
+        "title": "Subscription software",
+        "quote": "Subscription software serves teams."
+      },
+      {
+        "title": "User accounts",
+        "quote": "Teams need user accounts."
+      },
+      {
+        "title": "Recurring billing",
+        "quote": "Customers pay monthly."
+      }
+    ],
+    "required_components": [
+      "authentication",
+      "recurring_billing_management"
+    ],
+    "forbidden_components": [
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "accounts",
+      "recurring_billing"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "salon",
+    "category": "salon",
+    "domain": "booking",
+    "source": "Customers can book appointments. A website displays the salon details.",
+    "claims": [
+      {
+        "title": "Appointment booking",
+        "quote": "Customers can book appointments."
+      },
+      {
+        "title": "Website interface",
+        "quote": "A website displays the salon details."
+      }
+    ],
+    "required_components": [
+      "booking_management",
+      "web_frontend"
+    ],
+    "forbidden_components": [
+      "payment_integration",
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [
+      "Appointment availability"
+    ],
+    "required_capabilities": [
+      "appointment_booking"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "inventory",
+    "category": "inventory",
+    "domain": "internal tool",
+    "source": "Staff manage inventory. Staff need reports.",
+    "claims": [
+      {
+        "title": "Inventory management",
+        "quote": "Staff manage inventory."
+      },
+      {
+        "title": "Reporting",
+        "quote": "Staff need reports."
+      }
+    ],
+    "required_components": [
+      "inventory",
+      "reporting"
+    ],
+    "forbidden_components": [
+      "payment_integration",
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "inventory_management",
+      "reporting"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "education",
+    "category": "education",
+    "domain": "website",
+    "source": "A website presents course information. Learners need user accounts. Teachers need reports.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "A website presents course information."
+      },
+      {
+        "title": "User accounts",
+        "quote": "Learners need user accounts."
+      },
+      {
+        "title": "Reporting",
+        "quote": "Teachers need reports."
+      }
+    ],
+    "required_components": [
+      "web_frontend",
+      "authentication",
+      "reporting"
+    ],
+    "forbidden_components": [
+      "mobile_application",
+      "payment_integration"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "accounts",
+      "reporting"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "multidomain",
+    "category": "multidomain",
+    "domain": "website",
+    "source": "A website serves members. Members book appointments. Members need user accounts. Staff need reports.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "A website serves members."
+      },
+      {
+        "title": "Appointment booking",
+        "quote": "Members book appointments."
+      },
+      {
+        "title": "User accounts",
+        "quote": "Members need user accounts."
+      },
+      {
+        "title": "Reporting",
+        "quote": "Staff need reports."
+      }
+    ],
+    "required_components": [
+      "web_frontend",
+      "booking_management",
+      "authentication",
+      "reporting"
+    ],
+    "forbidden_components": [
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [
+      "Appointment availability"
+    ],
+    "required_capabilities": [
+      "appointment_booking",
+      "accounts",
+      "reporting"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "specified",
+    "category": "specified",
+    "domain": "website",
+    "source": "A website displays public notices. Visitors can read reports.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "A website displays public notices."
+      },
+      {
+        "title": "Reporting",
+        "quote": "Visitors can read reports."
+      }
+    ],
+    "required_components": [
+      "web_frontend",
+      "reporting"
+    ],
+    "forbidden_components": [
+      "authentication",
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "reporting"
+    ],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "ambiguous",
+    "category": "ambiguous",
+    "domain": "website",
+    "source": "We need a website. We have not decided how to accept payments.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "We need a website."
+      },
+      {
+        "title": "Payment method",
+        "quote": "We have not decided how to accept payments.",
+        "status": "unclear",
+        "kind": "decision",
+        "disposition": "uncertain"
+      }
+    ],
+    "required_components": [
+      "web_frontend"
+    ],
+    "forbidden_components": [
+      "payment_integration",
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "conflict",
+    "category": "conflict",
+    "domain": "website",
+    "source": "We need a website. We want online payments. We do not want online payments.",
+    "claims": [
+      {
+        "title": "Website interface",
+        "quote": "We need a website."
+      },
+      {
+        "title": "Online payments",
+        "quote": "We want online payments.",
+        "status": "unclear",
+        "disposition": "conflicting"
+      },
+      {
+        "title": "No online payments",
+        "quote": "We do not want online payments.",
+        "status": "unclear",
+        "disposition": "conflicting"
+      }
+    ],
+    "required_components": [
+      "web_frontend"
+    ],
+    "forbidden_components": [
+      "payment_integration",
+      "mobile_application"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [],
+    "allowed_capabilities": []
+  },
+  {
+    "id": "unfamiliar",
+    "category": "unfamiliar",
+    "domain": "general",
+    "source": "Researchers need data import and export. Researchers use approval workflows.",
+    "claims": [
+      {
+        "title": "Data import and export",
+        "quote": "Researchers need data import and export."
+      },
+      {
+        "title": "Approval workflows",
+        "quote": "Researchers use approval workflows."
+      }
+    ],
+    "required_components": [
+      "data_exchange",
+      "approval_workflows"
+    ],
+    "forbidden_components": [
+      "mobile_application",
+      "payment_integration"
+    ],
+    "allowed_components": [],
+    "required_edges": [],
+    "allowed_edges": [],
+    "expected_blockers": [],
+    "required_capabilities": [
+      "data_exchange",
+      "approval_workflows"
+    ],
+    "allowed_capabilities": []
+  }
+]

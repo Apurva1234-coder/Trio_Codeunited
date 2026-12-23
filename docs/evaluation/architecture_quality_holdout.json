@@ -1,0 +1,57 @@
+[
+  {
+    "id": "museum",
+    "domain": "website",
+    "source": "A museum needs a website. Visitors can browse the collection. The site should work on phones without a separate app.",
+    "claims": [
+      {"title": "Website interface", "quote": "A museum needs a website."},
+      {"title": "Browse collection", "quote": "Visitors can browse the collection."},
+      {"title": "Responsive website", "quote": "The site should work on phones without a separate app."}
+    ],
+    "required_components": ["web_frontend", "product_catalogue"],
+    "allowed_components": ["database"],
+    "forbidden_components": ["mobile_application", "payment_integration"],
+    "required_capabilities": ["catalogue"],
+    "allowed_capabilities": [],
+    "required_edges": [["web_frontend", "product_catalogue", "communicates_with"]],
+    "allowed_edges": [["product_catalogue", "database", "reads_from"]],
+    "expected_blockers": []
+  },
+  {
+    "id": "studio",
+    "domain": "website",
+    "source": "A photography studio needs a website. Customers can book sessions. Customers receive notifications about order status. Staff use an admin dashboard.",
+    "claims": [
+      {"title": "Website interface", "quote": "A photography studio needs a website."},
+      {"title": "Session booking", "quote": "Customers can book sessions."},
+      {"title": "Order status notifications", "quote": "Customers receive notifications about order status."},
+      {"title": "Admin dashboard", "quote": "Staff use an admin dashboard."}
+    ],
+    "required_components": ["web_frontend", "session_management", "notification_service", "store_administration"],
+    "allowed_components": ["order_management", "database"],
+    "forbidden_components": ["mobile_application", "payment_integration"],
+    "required_capabilities": ["session_booking", "order_status_notifications", "notifications", "administration"],
+    "allowed_capabilities": [],
+    "required_edges": [["web_frontend", "session_management", "communicates_with"]],
+    "allowed_edges": [["order_management", "notification_service", "communicates_with"], ["session_management", "database", "writes_to"]],
+    "expected_blockers": []
+  },
+  {
+    "id": "warehouse",
+    "domain": "internal tool",
+    "source": "Warehouse staff manage inventory. Staff need reports. Online payments are excluded.",
+    "claims": [
+      {"title": "Inventory management", "quote": "Warehouse staff manage inventory."},
+      {"title": "Reporting", "quote": "Staff need reports."},
+      {"title": "Online payments", "quote": "Online payments are excluded.", "status": "unclear", "disposition": "excluded"}
+    ],
+    "required_components": ["inventory", "reporting"],
+    "allowed_components": ["database"],
+    "forbidden_components": ["payment_integration", "mobile_application"],
+    "required_capabilities": ["inventory_management", "reporting"],
+    "allowed_capabilities": [],
+    "required_edges": [],
+    "allowed_edges": [["inventory", "database", "writes_to"]],
+    "expected_blockers": []
+  }
+]

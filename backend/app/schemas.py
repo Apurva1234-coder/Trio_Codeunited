@@ -358,10 +358,8 @@ class AnalysisCandidate(BaseModel):
     overview: str = ""
     objective: str = ""
     requirements: list[RequirementCandidate] = Field(default_factory=list)
-    architecture_components: list[ArchitectureComponentCandidate] = Field(
-        default_factory=list, max_length=4
-    )
-    capabilities: list[CapabilityCandidate] = Field(default_factory=list, max_length=24)
+    architecture_components: list[ArchitectureComponentCandidate] = Field(default_factory=list)
+    capabilities: list[CapabilityCandidate] = Field(default_factory=list)
     deliverables: list[DeliverableCandidate] = Field(default_factory=list)
     questions: list[QuestionCandidate] = Field(default_factory=list)
 

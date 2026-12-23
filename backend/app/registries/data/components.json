@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.7.0",
+  "registry_version": "1.8.0",
   "components": [
     {
       "key": "web_frontend",
@@ -39,6 +39,20 @@
           "operation": "call",
           "capabilities": [
             "checkout"
+          ]
+        },
+        {
+          "subject": "product_configuration",
+          "operation": "call",
+          "capabilities": [
+            "product_customization"
+          ]
+        },
+        {
+          "subject": "session_reservations",
+          "operation": "call",
+          "capabilities": [
+            "session_booking"
           ]
         }
       ]
@@ -194,11 +208,22 @@
       "description": "Delivers requested updates or reminders to users.",
       "trigger_domains": [],
       "trigger_capabilities": [
-        "notifications"
+        "notifications",
+        "order_status_notifications"
       ],
       "depends_on": [],
       "blocked_by_requirement_identities": [],
-      "category": "integration"
+      "category": "integration",
+      "dependency_ports": [
+        {
+          "subject": "order_status_updates",
+          "operation": "provide_service",
+          "capabilities": [
+            "order_status_notifications"
+          ],
+          "conditional": false
+        }
+      ]
     },
     {
       "key": "device_sharing",
@@ -292,8 +317,8 @@
     },
     {
       "key": "product_catalogue",
-      "label": "Product catalogue",
-      "description": "Presents and organizes products for browsing and selection.",
+      "label": "Catalogue and browsing",
+      "description": "Organizes the items that users are explicitly asked to browse and select.",
       "category": "application_service",
       "trigger_domains": [],
       "trigger_capabilities": [
@@ -393,7 +418,8 @@
       "category": "application_service",
       "trigger_domains": [],
       "trigger_capabilities": [
-        "order_management"
+        "order_management",
+        "order_status_notifications"
       ],
       "blocked_by_requirement_identities": [],
       "inferred_from_all": [
@@ -418,6 +444,14 @@
           "subject": "order_information",
           "operation": "provide_data",
           "capabilities": [],
+          "conditional": false
+        },
+        {
+          "subject": "order_status_updates",
+          "operation": "call",
+          "capabilities": [
+            "order_status_notifications"
+          ],
           "conditional": false
         }
       ]
@@ -446,11 +480,13 @@
     },
     {
       "key": "store_administration",
-      "label": "Store administration",
-      "description": "Provides staff controls for maintaining catalogue and inventory information.",
+      "label": "Administration interface",
+      "description": "Provides authorized staff controls for the operations explicitly in scope.",
       "category": "client_interface",
       "trigger_domains": [],
-      "trigger_capabilities": [],
+      "trigger_capabilities": [
+        "administration"
+      ],
       "depends_on": [],
       "blocked_by_requirement_identities": [],
       "inferred_from_all": [
@@ -552,6 +588,50 @@
       "blocked_by_requirement_identities": [],
       "inferred_from_all": [],
       "context_terms": []
+    },
+    {
+      "key": "product_configuration",
+      "label": "Product configuration",
+      "description": "Supports the requested choices and customization of products.",
+      "category": "application_service",
+      "trigger_capabilities": [
+        "product_customization"
+      ],
+      "dependency_ports": [
+        {
+          "subject": "product_information",
+          "operation": "read",
+          "capabilities": []
+        },
+        {
+          "subject": "product_configuration",
+          "operation": "provide_service",
+          "capabilities": [
+            "product_customization"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "session_management",
+      "label": "Session booking management",
+      "description": "Manages reservations for scheduled sessions and their availability.",
+      "category": "application_service",
+      "trigger_capabilities": [
+        "session_booking"
+      ],
+      "dependency_ports": [
+        {
+          "subject": "session_reservations",
+          "operation": "provide_service",
+          "capabilities": []
+        },
+        {
+          "subject": "shared_records",
+          "operation": "write",
+          "capabilities": []
+        }
+      ]
     }
   ]
 }

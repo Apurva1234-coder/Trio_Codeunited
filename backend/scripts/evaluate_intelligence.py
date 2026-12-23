@@ -199,6 +199,8 @@ def _collect_state(factory, project_id: str) -> dict:
                     "applicability": row.applicability,
                     "disposition": row.disposition,
                     "review_state": row.review_state,
+                    "origin": row.origin,
+                    "kind": row.kind,
                     "canonical_value": row.canonical_value,
                     "evidence": row.evidence or [],
                 }
@@ -624,6 +626,7 @@ def _run_persisted_approach(
     candidate: AnalysisCandidate,
     *,
     include_supplemental_gap_pass: bool = True,
+    quality_probe=None,
 ) -> dict:
     from app.registries.service import load_registries
     from app.services.architecture import resolve_project_architecture as actual_resolver
@@ -715,6 +718,8 @@ def _run_persisted_approach(
                 readiness = client.get(f"/api/v1/projects/{project_id}/readiness").json()
                 state = _collect_state(factory, project_id)
                 scored = _score_final(case, approach, state, graph, readiness)
+                if quality_probe:
+                    scored["quality_probe"] = quality_probe(client, project_id, graph, readiness)
                 scored["persisted_brief"] = analyzed.json().get("brief", {})
                 scored["answer_adaptation"] = _run_answer_adaptation(
                     client, factory, project_id, case, state, graph, readiness

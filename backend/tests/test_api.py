@@ -678,7 +678,7 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert {node["id"] for node in exploration["nodes"] if node["type"] == "component"} == {
             node["id"] for node in graph["nodes"] if node["type"] == "component"
         }
-        assert not any(node["type"] in {"blocker", "question", "evidence"} for node in exploration["nodes"])
+        assert exploration == {key: value for key, value in graph.items() if key != "exploration_graph"}
         canonical = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
         assert {key: value for key, value in graph.items() if key != "exploration_graph"} == canonical
         payment = next(node for node in graph["nodes"] if node["label"] == "Payment processing")
@@ -1543,7 +1543,7 @@ def test_question_templates_are_persisted_editable_and_stable_on_cached_reanalys
         )
 
     monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
-    source_text = "The app lets people create stickers for mobile phones."
+    source_text = "The mobile app lets people create stickers for mobile phones."
     with TestClient(app) as client:
         project = client.post("/api/v1/projects", json={"name": "Question review"}).json()
         path = f"/api/v1/projects/{project['id']}/analyses"

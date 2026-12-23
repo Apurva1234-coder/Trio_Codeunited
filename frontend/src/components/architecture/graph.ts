@@ -97,3 +97,25 @@ export function projectView(base: {nodes: Node[]; edges: Link[]}, filters: Filte
   });
   return {nodes:items, edges, groups, originals:new Map(links.map(link => [link.id,link]))};
 }
+
+export function traceNeighborhood(graph: ProjectGraph, focus: string | null, expanded: Set<string>, limit: number) {
+  if (!focus) return {ids: undefined, truncated: false};
+  const ids = new Set([focus]);
+  let truncated = false;
+  for (const source of [focus, ...expanded]) {
+    if (!ids.has(source)) continue;
+    const links = graph.edges.filter(edge => edge.source === source || edge.target === source);
+    if (links.length > limit) truncated = true;
+    for (const edge of links.slice(0, limit)) {
+      if (edge.source === source) ids.add(edge.target);
+      if (edge.target === source) ids.add(edge.source);
+    }
+  }
+  return {ids, truncated};
+}
+
+export function defaultTraceFocus(graph: ProjectGraph) {
+  const linked = new Set(graph.edges.flatMap(edge => [edge.source, edge.target]));
+  return (graph.nodes.find(node => node.type === "requirement" && linked.has(node.id))
+    ?? graph.nodes.find(node => node.type === "component") ?? graph.nodes[0])?.id ?? null;
+}

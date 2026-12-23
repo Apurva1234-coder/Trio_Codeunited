@@ -1,0 +1,848 @@
+{
+  "protocol": "Synthetic extraction, isolated SQLite, real API. Gold labels need independent human review. Usability is a structural proxy; refresh checks do not measure answer interpretation.",
+  "usage": {
+    "provider_requests": 0,
+    "input_tokens": 0,
+    "output_tokens": 0
+  },
+  "weights": {
+    "requirements_capabilities": 25,
+    "architecture": 20,
+    "dependencies": 15,
+    "blockers": 15,
+    "evidence": 10,
+    "reevaluation": 10,
+    "usability": 5
+  },
+  "results": [
+    {
+      "id": "informational",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "website interface"
+      ],
+      "actual_claims": [
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [],
+      "actual_capabilities": [],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "ceramics",
+      "score": 93.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 16.0,
+        "dependencies": 12.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "browse product",
+        "online store",
+        "place order online"
+      ],
+      "actual_claims": [
+        "browse product",
+        "online store",
+        "place order online"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "order checkout",
+        "order delivery or collection",
+        "payment method",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "catalogue",
+        "checkout"
+      ],
+      "actual_capabilities": [
+        "catalogue",
+        "checkout"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "web_frontend"
+      ],
+      "edges": [
+        [
+          "checkout",
+          "product_catalogue",
+          "reads_from"
+        ],
+        [
+          "web_frontend",
+          "checkout",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "product_catalogue",
+          "communicates_with"
+        ]
+      ],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "bakery",
+      "score": 92.69,
+      "sections": {
+        "requirements_capabilities": 24.26,
+        "architecture": 18.95,
+        "dependencies": 9.47,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "admin dashboard",
+        "browse product",
+        "inventory management",
+        "order statu notification",
+        "place order online",
+        "product customization",
+        "session booking",
+        "website interface"
+      ],
+      "actual_claims": [
+        "admin dashboard",
+        "browse product",
+        "inventory management",
+        "order statu notification",
+        "place order online",
+        "product customization",
+        "session booking",
+        "staff manage inventory",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "booking change and cancellation",
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "catalogue",
+        "product_customization",
+        "checkout",
+        "session_booking",
+        "order_status_notifications",
+        "notifications",
+        "administration",
+        "inventory_management"
+      ],
+      "actual_capabilities": [
+        "administration",
+        "catalogue",
+        "checkout",
+        "inventory_management",
+        "notifications",
+        "order_status_notifications",
+        "product_customization",
+        "session_booking"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "database"
+      ],
+      "edges": [
+        [
+          "checkout",
+          "product_catalogue",
+          "reads_from"
+        ],
+        [
+          "inventory",
+          "database",
+          "writes_to"
+        ],
+        [
+          "order_management",
+          "checkout",
+          "communicates_with"
+        ],
+        [
+          "order_management",
+          "database",
+          "writes_to"
+        ],
+        [
+          "order_management",
+          "notification_service",
+          "communicates_with"
+        ],
+        [
+          "product_catalogue",
+          "database",
+          "reads_from"
+        ],
+        [
+          "product_configuration",
+          "product_catalogue",
+          "reads_from"
+        ],
+        [
+          "session_management",
+          "database",
+          "writes_to"
+        ],
+        [
+          "store_administration",
+          "product_catalogue",
+          "writes_to"
+        ],
+        [
+          "web_frontend",
+          "checkout",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "product_catalogue",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "product_configuration",
+          "communicates_with"
+        ],
+        [
+          "web_frontend",
+          "session_management",
+          "communicates_with"
+        ]
+      ],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "native",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "image editing",
+        "mobile application"
+      ],
+      "actual_claims": [
+        "image editing",
+        "mobile application"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "supported mobile platform",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "image_editing"
+      ],
+      "actual_capabilities": [
+        "image_editing"
+      ],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [
+        "supported mobile platform"
+      ],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "responsive",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "website interface"
+      ],
+      "actual_claims": [
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [],
+      "actual_capabilities": [],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "dual",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "mobile application",
+        "website interface"
+      ],
+      "actual_claims": [
+        "mobile application",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "supported mobile platform",
+        "timeline"
+      ],
+      "expected_capabilities": [],
+      "actual_capabilities": [],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [
+        "supported mobile platform"
+      ],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "ai_editor",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "ai image generation",
+        "image editing"
+      ],
+      "actual_claims": [
+        "ai image generation",
+        "image editing"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [],
+      "expected_capabilities": [
+        "image_generation",
+        "image_editing"
+      ],
+      "actual_capabilities": [
+        "image_editing",
+        "image_generation"
+      ],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "subscription",
+      "score": 81.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 16.0,
+        "dependencies": 15.0,
+        "blockers": 0.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "recurring billing",
+        "subscription software",
+        "user account"
+      ],
+      "actual_claims": [
+        "recurring billing",
+        "subscription software",
+        "user account"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "customer data separation",
+        "how the product is funded",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "accounts",
+        "recurring_billing"
+      ],
+      "actual_capabilities": [
+        "accounts",
+        "recurring_billing"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "database"
+      ],
+      "edges": [],
+      "blockers": [
+        "billing collection method"
+      ],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "salon",
+      "score": 92.5,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 7.5,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "appointment booking",
+        "website interface"
+      ],
+      "actual_claims": [
+        "appointment booking",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "booking availability and capacity",
+        "booking change and cancellation",
+        "booking party size",
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "appointment_booking"
+      ],
+      "actual_capabilities": [
+        "appointment_booking"
+      ],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [
+        "appointment availability",
+        "appointment booking capacity",
+        "appointment change"
+      ],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "inventory",
+      "score": 78.5,
+      "sections": {
+        "requirements_capabilities": 22.5,
+        "architecture": 16.0,
+        "dependencies": 0.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "inventory management",
+        "reporting"
+      ],
+      "actual_claims": [
+        "inventory management",
+        "reporting",
+        "staff manage inventory"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "inventory_management",
+        "reporting"
+      ],
+      "actual_capabilities": [
+        "inventory_management",
+        "reporting"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "database"
+      ],
+      "edges": [
+        [
+          "inventory",
+          "database",
+          "writes_to"
+        ]
+      ],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "education",
+      "score": 97.14,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 17.14,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "reporting",
+        "user account",
+        "website interface"
+      ],
+      "actual_claims": [
+        "reporting",
+        "user account",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "accounts",
+        "reporting"
+      ],
+      "actual_capabilities": [
+        "accounts",
+        "reporting"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "database"
+      ],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "multidomain",
+      "score": 90.28,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 17.78,
+        "dependencies": 15.0,
+        "blockers": 7.5,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "appointment booking",
+        "reporting",
+        "user account",
+        "website interface"
+      ],
+      "actual_claims": [
+        "appointment booking",
+        "reporting",
+        "user account",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "booking availability and capacity",
+        "booking change and cancellation",
+        "booking party size",
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "appointment_booking",
+        "accounts",
+        "reporting"
+      ],
+      "actual_capabilities": [
+        "accounts",
+        "appointment_booking",
+        "reporting"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "database"
+      ],
+      "edges": [],
+      "blockers": [
+        "appointment availability",
+        "appointment booking capacity",
+        "appointment change"
+      ],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "specified",
+      "score": 96.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 16.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "reporting",
+        "website interface"
+      ],
+      "actual_claims": [
+        "reporting",
+        "website interface"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "reporting"
+      ],
+      "actual_capabilities": [
+        "reporting"
+      ],
+      "missing_components": [],
+      "unexpected_components": [
+        "database"
+      ],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "ambiguous",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "website interface"
+      ],
+      "actual_claims": [
+        "website interface"
+      ],
+      "expected_conditional_claims": [
+        "payment method"
+      ],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "page and content",
+        "payment method",
+        "timeline"
+      ],
+      "expected_capabilities": [],
+      "actual_capabilities": [],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "conflict",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "website interface"
+      ],
+      "actual_claims": [
+        "website interface"
+      ],
+      "expected_conditional_claims": [
+        "no online payment",
+        "online payment"
+      ],
+      "actual_conditional_claims": [
+        "budget",
+        "content responsibility",
+        "design preference",
+        "no online payment",
+        "page and content",
+        "timeline"
+      ],
+      "expected_capabilities": [],
+      "actual_capabilities": [],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    },
+    {
+      "id": "unfamiliar",
+      "score": 100.0,
+      "sections": {
+        "requirements_capabilities": 25.0,
+        "architecture": 20.0,
+        "dependencies": 15.0,
+        "blockers": 15.0,
+        "evidence": 10.0,
+        "reevaluation": 10.0,
+        "usability": 5.0
+      },
+      "expected_claims": [
+        "approval workflow",
+        "data import and export"
+      ],
+      "actual_claims": [
+        "approval workflow",
+        "data import and export"
+      ],
+      "expected_conditional_claims": [],
+      "actual_conditional_claims": [
+        "budget",
+        "timeline"
+      ],
+      "expected_capabilities": [
+        "data_exchange",
+        "approval_workflows"
+      ],
+      "actual_capabilities": [
+        "approval_workflows",
+        "data_exchange"
+      ],
+      "missing_components": [],
+      "unexpected_components": [],
+      "edges": [],
+      "blockers": [],
+      "probe": {
+        "refresh_stable": true,
+        "consistent": true
+      }
+    }
+  ],
+  "overall": 95.07
+}

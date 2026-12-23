@@ -151,12 +151,45 @@ def evidence_backed_domain_key(project_type: str, source_text: str) -> str:
     if key == DOMAIN_REGISTRY.fallback_domain:
         return key
     domain = next(item for item in DOMAIN_REGISTRY.domains if item.key == key)
-    signals = [domain.label, domain.key, *domain.aliases]
-    if not any(_contains_phrase(source_text, signal) for signal in signals):
+    if not domain_evidence_matches(domain, source_text):
         return DOMAIN_REGISTRY.fallback_domain
     if infer_disposition(domain.label, source_text, "included")[0] == "excluded":
         return DOMAIN_REGISTRY.fallback_domain
     return key
+
+
+def domain_evidence_matches(domain, text: str) -> bool:
+    """Require evidence of the product format, with negation scoped to its clause."""
+    if domain.key == "mobile_application":
+        # Device compatibility and responsive web design do not establish a native app.
+        pattern = re.compile(
+            r"\b(?:(?:native\s+)?(?:mobile|ios|android)\s+(?:app(?:lication)?|client)"
+            r"|native\s+app(?:lication)?|app(?:lication)?\s+for\s+(?:ios|android))\b",
+            re.IGNORECASE,
+        )
+        return any(
+            _affirmed_signal(clause, match.start(), match.end())
+            for clause in re.split(r"(?<=[.!?;])\s+|\n+|\bbut\b", text)
+            for match in pattern.finditer(clause)
+        )
+    return any(
+        _affirmed_signal(clause, match.start(), match.end())
+        for clause in re.split(r"(?<=[.!?;])\s+|\n+|\bbut\b", text)
+        for signal in (domain.label, *domain.aliases, *domain.semantic_signals)
+        if signal
+        for match in re.finditer(r"(?<!\w)" + re.escape(signal) + r"(?!\w)", clause, re.IGNORECASE)
+    )
+
+
+def _affirmed_signal(clause: str, start: int, end: int) -> bool:
+    prefix, suffix = clause[:start], clause[end:]
+    negated_prefix = re.search(
+        r"\b(?:no|without|exclude|excluding|not|don['’]t|do not)\s+"
+        r"(?:(?:want|need|require|include|build|create|a|an|any|the|separate|native)\s+){0,5}$",
+        prefix, re.IGNORECASE,
+    )
+    negated_suffix = re.match(r"\s+(?:is|are|will be|should be)\s+(?:not|excluded|out of scope)\b", suffix, re.IGNORECASE)
+    return not (negated_prefix or negated_suffix)
 
 
 def _recognized_domain_key(domain_name: str) -> str | None:
@@ -173,10 +206,22 @@ def _recognized_domain_key(domain_name: str) -> str | None:
 
 def capabilities_for_requirements(requirements: list[dict]) -> set[str]:
     """Map evidence-backed, non-excluded requirements to known capabilities."""
-    detected: set[str] = set()
-    for requirement in requirements:
-        detected.update(capability_keys_for_requirement(requirement))
-    return detected
+    return set().union(*capability_matches(requirements).values()) if requirements else set()
+
+
+def capability_matches(requirements: list[dict]) -> dict[str, set[str]]:
+    """Resolve contextual matches once, retaining the originating requirement."""
+    matches = {item.get("id", str(index)): capability_keys_for_requirement(item)
+               for index, item in enumerate(requirements)}
+    commerce = any(keys & {"checkout", "order_management"} for keys in matches.values())
+    if commerce:
+        for index, item in enumerate(requirements):
+            key = item.get("id", str(index))
+            if (item.get("status") == "confirmed" and item.get("applicability", "applicable") == "applicable"
+                    and item.get("disposition") == "included" and matches[key] == set()
+                    and re.search(r"\b(?:browse|browseable|browsing)\b", item.get("title", ""), re.IGNORECASE)):
+                matches[key].add("catalogue")
+    return matches
 
 
 def capability_keys_for_requirement(
@@ -192,9 +237,20 @@ def capability_keys_for_requirement(
         or entity_role(requirement) != "functional_requirement"
     ):
         return set()
-    text = "" if evidence_only else " ".join(
-        str(requirement.get(field, "")) for field in ("title", "description", "category")
-    )
+    # A quotation can span several independent claims. Match the atomic title
+    # first so that every claim does not inherit every capability in the quote.
+    text = "" if evidence_only else str(requirement.get("title", ""))
+    if not evidence_only:
+        title_matches = {
+            capability.key for capability in CAPABILITY_REGISTRY.capabilities
+            if any(_contains_phrase(text, alias) for alias in [capability.label, *capability.aliases])
+        }
+        if title_matches:
+            return title_matches
+        text = str(requirement.get("description", "")) or text
+        if re.search(r"\b(?:book|reserve|schedule)\s+(?:[\w-]+\s+){0,3}(?:workshops?|sessions?|events?|classes?)\b",
+                     str(requirement.get("title", "")), re.IGNORECASE):
+            return {"session_booking"}
     evidence = requirement.get("evidence", [])
     if isinstance(evidence, list):
         text += " " + " ".join(
@@ -323,12 +379,7 @@ def augment_analysis_candidate(
         domain_definition = next(
             item for item in DOMAIN_REGISTRY.domains if item.key == candidate_domain_key
         )
-        if not any(
-            _contains_phrase(quote, alias)
-            for quote in quotes
-            for alias in (domain_definition.label, *domain_definition.aliases,
-                          *domain_definition.semantic_signals)
-        ):
+        if not any(domain_evidence_matches(domain_definition, quote) for quote in quotes):
             review_items.append({
                 "title": domain_candidate.domain_id,
                 "reason": "The evidence quote does not contain a reviewed signal for this domain; it remains a review suggestion.",
@@ -357,8 +408,7 @@ def augment_analysis_candidate(
         for domain in DOMAIN_REGISTRY.domains:
             if domain.key in domain_keys or domain.key == DOMAIN_REGISTRY.fallback_domain:
                 continue
-            if not any(_contains_phrase(quote, signal) for quote in quotes
-                       for signal in domain.semantic_signals):
+            if not any(domain_evidence_matches(domain, quote) for quote in quotes):
                 continue
             if infer_disposition(domain.label, source_text, "included")[0] in {
                 "excluded", "conflicting"
