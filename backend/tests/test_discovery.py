@@ -2089,6 +2089,161 @@ def test_supplemental_review_withdraws_unsupported_claim_and_unifies_missing_dec
     assert result.questions[0].related_titles == ["Approve requests"]
 
 
+def test_supplemental_decision_suffix_dedup_preserves_distinct_choices():
+    from app.services.discovery import merge_supplemental_candidate
+
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Booking confirmation behavior", "status": "missing", "kind": "decision"},
+            {"title": "Order payment method", "status": "missing", "kind": "decision"},
+            {"title": "Order payment timing", "status": "missing", "kind": "decision"},
+        ],
+        "questions": [{
+            "text": "Should a booking be confirmed immediately or reviewed first?",
+            "related_titles": ["Booking confirmation behavior"],
+            "internal_intent": "Determine booking confirmation behavior.",
+        }],
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Booking confirmation process", "status": "missing", "kind": "decision"},
+        ],
+        "questions": [{
+            "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+            "related_titles": ["Booking confirmation process"],
+            "internal_intent": "Determine the booking confirmation process.",
+        }],
+    })
+
+    result = merge_supplemental_candidate(
+        initial,
+        supplemental,
+        "Musicians book rehearsal rooms, and a receptionist currently approves each booking.",
+    )
+
+    titles = [item.title for item in result.requirements]
+    assert titles.count("Booking confirmation behavior") == 1
+    assert "Booking confirmation process" not in titles
+    assert {"Order payment method", "Order payment timing"} <= set(titles)
+    assert len(result.questions) == 1
+    assert result.questions[0].related_titles == ["Booking confirmation behavior"]
+    assert "room bookings" in result.questions[0].text.casefold()
+    assert "receptionist" in result.questions[0].text.casefold()
+
+
+def test_supplemental_booking_alias_reuses_existing_decision_without_losing_context():
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Appointment booking capacity",
+            "description": "Determine whether a room can be booked by only one band at a time or if shared or concurrent bookings are allowed.",
+            "category": "scheduling",
+            "status": "missing",
+            "kind": "decision",
+        }],
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Room booking capacity",
+            "description": "Determine whether each room can be booked by only one band at a time or if concurrent bookings are supported.",
+            "category": "facility_management",
+            "status": "missing",
+            "kind": "decision",
+        }],
+        "questions": [{
+            "text": "Can multiple bands book the same rehearsal room at once?",
+            "related_titles": ["Room booking capacity"],
+        }],
+    })
+
+    result = merge_supplemental_candidate(initial, supplemental)
+
+    assert [item.title for item in result.requirements] == ["Appointment booking capacity"]
+    assert result.questions[0].related_titles == ["Appointment booking capacity"]
+    assert "rehearsal room" in result.questions[0].text
+
+
+def test_supplemental_equivalent_decision_does_not_reopen_confirmed_choice():
+    initial = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Booking confirmation behavior",
+            "status": "confirmed",
+            "kind": "decision",
+            "canonical_value": "automatic",
+        }],
+    })
+    supplemental = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Booking confirmation process",
+            "status": "missing",
+            "kind": "decision",
+        }],
+        "questions": [{
+            "text": "Should room bookings be confirmed automatically or approved by staff?",
+            "related_titles": ["Booking confirmation process"],
+        }],
+    })
+
+    result = merge_supplemental_candidate(initial, supplemental)
+
+    assert len(result.requirements) == 1
+    assert result.requirements[0].title == "Booking confirmation behavior"
+    assert result.requirements[0].status.value == "confirmed"
+    assert result.requirements[0].canonical_value == "automatic"
+
+
+def test_registry_expansion_reuses_equivalent_open_decision_instead_of_adding_slot():
+    engine = _database()
+    with Session(engine) as db:
+        project = Project(name="Room booking decision identity")
+        db.add(project)
+        db.flush()
+        db.add(Requirement(
+            project_id=project.id,
+            identity_key="room booking",
+            title="Room booking",
+            description="Musicians book a rehearsal room.",
+            category="scheduling",
+            status="confirmed",
+            kind="requirement",
+            importance="high",
+            decision_owner="client",
+            evidence=[{"quote": "Musicians should be able to book a room."}],
+            origin="client",
+            disposition="included",
+            review_state="clear",
+        ))
+        existing = Requirement(
+            project_id=project.id,
+            identity_key="booking confirmation proces",
+            title="Booking confirmation process",
+            description="Determine whether bookings are confirmed automatically or reviewed.",
+            category="scheduling",
+            status="missing",
+            kind="decision",
+            importance="high",
+            decision_owner="client",
+            evidence=[],
+            origin="ai_suggested",
+            disposition="uncertain",
+            review_state="clear",
+        )
+        db.add(existing)
+        db.flush()
+
+        expand_capability_requirements(db, project.id)
+
+        confirmation_decisions = db.scalars(
+            select(Requirement).where(
+                Requirement.project_id == project.id,
+                Requirement.kind == "decision",
+                Requirement.title.like("%confirmation%"),
+            )
+        ).all()
+        assert [row.id for row in confirmation_decisions] == [existing.id]
+        assert existing.title == "Booking confirmation process"
+    engine.dispose()
+
+
 def test_breadth_plan_visits_shared_unfamiliar_proposals_once_and_keeps_unclear_roots():
     from app.services.discovery import breadth_exploration_plan
     source = "Track resonance measurements. Make calibration easy. Do not include accounts."
@@ -2185,7 +2340,7 @@ def test_supplemental_investigation_assessments_survive_candidate_merge():
             "impact": "Determines whether work may begin.",
             "decision_title": "Customer price acceptance",
             "question": "Must customers accept the quoted price before work begins?",
-        }]
+        }],
     })
     merged = merge_supplemental_candidate(initial, supplemental)
     assert len(merged.investigation_assessments) == 1
@@ -2211,6 +2366,68 @@ def test_investigation_reports_remain_reviewable_and_validate_decision_links():
     assert investigation_report(AnalysisCandidate(), targets)["status"] == "unassessed"
     assert investigation_report(AnalysisCandidate(), targets)["unassessed_activity_count"] == 1
     assert report["unassessed_concern_count"] == 0
+
+
+def test_complete_unresolved_assessment_is_materialized_as_missing_decision_and_question():
+    from app.services.discovery import investigation_report, materialize_unresolved_assessments
+
+    targets = [{"supporting_requirement_titles": ["Shared spare parts"],
+                "requirement_investigation": {
+                    "focus_requirement": "Shared spare parts",
+                    "investigation_lenses": ["state_transitions_and_handoffs"],
+                }}]
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{"title": "Shared spare parts", "status": "confirmed",
+                          "evidence": [{"quote": "Technicians share parts from their vans."}]}],
+        "investigation_assessments": [{
+            "activity": "Shared spare parts",
+            "concern": "state_transitions_and_handoffs",
+            "status": "unresolved",
+            "unknown": "Whether a part is reserved while a quotation awaits approval.",
+            "impact": "Another technician could use the part before the repair is approved.",
+            "decision_title": "Spare part reservation timing",
+            "question": "Should a spare part be reserved while the customer is deciding whether to approve the repair?",
+        }],
+    })
+
+    result, promoted = materialize_unresolved_assessments(candidate, targets)
+
+    decision = next(item for item in result.requirements
+                    if item.title == "Spare part reservation timing")
+    assert decision.kind == "decision"
+    assert decision.status == "missing"
+    assert decision.evidence == []
+    assert result.questions[0].related_titles == [decision.title]
+    assert "reserved" in result.questions[0].text
+    assert promoted == 2
+    report = investigation_report(result, targets)
+    assert report["assessments"][0]["status"] == "unresolved"
+
+
+def test_unlinked_or_incomplete_unresolved_assessment_cannot_create_project_state():
+    from app.services.discovery import materialize_unresolved_assessments
+
+    targets = [{"supporting_requirement_titles": ["Repair visit"],
+                "requirement_investigation": {
+                    "focus_requirement": "Repair visit",
+                    "investigation_lenses": ["exceptions_and_recovery"],
+                }}]
+    candidate = AnalysisCandidate.model_validate({
+        "investigation_assessments": [
+            {"activity": "Unrelated topic", "concern": "exceptions_and_recovery",
+             "status": "unresolved", "unknown": "Unknown", "impact": "Changes scope",
+             "decision_title": "Unrelated decision", "question": "Should this be included?"},
+            {"activity": "Repair visit", "concern": "exceptions_and_recovery",
+             "status": "unresolved", "unknown": "Unknown", "impact": "Changes scope",
+             "decision_title": "Incomplete decision"},
+        ]
+    })
+
+    result, promoted = materialize_unresolved_assessments(candidate, targets)
+
+    assert promoted == 0
+    assert result.requirements == []
+    assert result.questions == []
 
 
 def test_explicit_assessment_maps_question_to_one_decision_without_word_guessing():
@@ -2261,3 +2478,129 @@ def test_breadth_plan_adds_design_lens_only_when_project_context_supports_it():
 
     assert "design_assets_and_content" in nodes["Logo availability"]["investigation_lenses"]
     assert "design_assets_and_content" not in nodes["Order request"]["investigation_lenses"]
+
+
+def test_gap_target_gives_supplemental_pass_activity_relationship_and_lifecycle_map():
+    source = (
+        "Customers request a plant for pickup. Staff update availability in person. "
+        "The nursery confirms requests."
+    )
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": "Customer plant requests",
+                "status": "confirmed",
+                "evidence": [{"quote": "Customers request a plant for pickup."}],
+            },
+            {
+                "title": "In-person availability updates",
+                "status": "confirmed",
+                "evidence": [{"quote": "Staff update availability in person."}],
+            },
+            {
+                "title": "Request confirmation",
+                "status": "confirmed",
+                "evidence": [{"quote": "The nursery confirms requests."}],
+            },
+        ],
+        "workflows": [{
+            "key": "plant_pickup_request",
+            "actor": "Customer",
+            "goal": "Request a plant for pickup",
+            "steps": ["Choose a plant", "Request pickup"],
+            "related_requirement_titles": ["Customer plant requests"],
+            "evidence": [{"quote": "Customers request a plant for pickup."}],
+        }],
+    })
+
+    breadth = next(
+        target for target in candidate_gap_targets(candidate, source)
+        if target["target_id"] == "project_context:breadth"
+    )
+    review = breadth["relationship_and_lifecycle_review"]
+    activities = {item["activity"]: item for item in review["activities"]}
+
+    assert set(activities) == {
+        "Customer plant requests", "In-person availability updates", "Request confirmation"
+    }
+    assert len(review["interaction_pairs"]) == 3
+    assert any(
+        set(pair["activities"]) == {"Customer plant requests", "In-person availability updates"}
+        for pair in review["interaction_pairs"]
+    )
+    assert "Request a plant for pickup" in activities["Customer plant requests"]["related_proposals"]
+    assert [item["activity"] for item in review["scenario_simulation"]["main_activity_order"]] == [
+        "Customer plant requests", "In-person availability updates", "Request confirmation"
+    ]
+    assert {item["activity"] for item in breadth["assessment_target_catalog"]} == set(activities)
+    assert all(item["concerns"] for item in breadth["assessment_target_catalog"])
+    assert "replay every change" in review["scenario_simulation"]["instruction"]
+    assert "independently answerable consequence" in review["scenario_simulation"]["instruction"]
+    assert any("state change" in item for item in review["compare_activities_for"])
+    assert any("dependency" in item for item in review["compare_activities_for"])
+    assert any("invalidation" in item for item in review["compare_activities_for"])
+    assert any("concurrency" in item for item in review["compare_activities_for"])
+    assert any("ownership" in item for item in review["compare_activities_for"])
+    assert "handoff and expected outcome" in review["trace_each_relevant_activity_through"]
+    assert "who decides or acts next" in review["consequence_chain"][2]
+    assert "Do not infer a feature" in review["coverage_rule"]
+
+
+def test_large_project_relationship_map_covers_each_activity_within_pair_budget():
+    source = " ".join(f"Teams perform activity {index}." for index in range(12))
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {
+                "title": f"Activity {index}",
+                "status": "confirmed",
+                "evidence": [{"quote": f"activity {index}"}],
+            }
+            for index in range(12)
+        ]
+    })
+
+    breadth = next(
+        target for target in candidate_gap_targets(candidate, source)
+        if target["target_id"] == "project_context:breadth"
+    )
+    review = breadth["relationship_and_lifecycle_review"]
+    pairs = review["interaction_pairs"]
+
+    assert len(pairs) == 24
+    assert review["potential_interaction_pair_count"] == 66
+    assert review["interaction_pairs_truncated"] is True
+    represented = {activity for pair in pairs for activity in pair["activities"]}
+    assert {f"Activity {index}" for index in range(12)} <= represented
+
+
+
+def test_source_statement_audit_keeps_unrepresented_clauses_in_compound_sentence():
+    source = (
+        "The designer reviews each upload, customers may change quantity after approving the quote, "
+        "or a printing material may become unavailable."
+    )
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [{
+            "title": "Designer file review",
+            "status": "confirmed",
+            "evidence": [{"quote": "The designer reviews each upload"}],
+        }]
+    })
+
+    breadth = next(
+        target for target in candidate_gap_targets(candidate, source)
+        if target["target_id"] == "project_context:breadth"
+    )
+    statements = breadth["source_statement_coverage"]["statements"]
+    compound = next(
+        item for item in statements if "customers may change quantity" in item["source_statement"]
+    )
+
+    assert compound["source_statement"] == source
+    assert compound["evidence_linked_requirements"] == [{
+        "requirement_title": "Designer file review",
+        "requirement_status": "confirmed",
+        "matched_quotes": ["The designer reviews each upload"],
+    }]
+    assert "may cover only part" in breadth["source_statement_coverage"]["instruction"]
+    assert compound["statement_id"] == "source_statement:1"

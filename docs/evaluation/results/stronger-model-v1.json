@@ -1,0 +1,4151 @@
+{
+  "baseline_prompt_commit": "3d122441146e580196f692e8ba22e785d4124688",
+  "experiment": "same current supplemental harness; gemini-2.5-flash; low thinking control disabled because model family differs; same saved initial candidates and persisted Hybrid workflow",
+  "cases": [
+    {
+      "id": "client_rehearsal_studio",
+      "source": "I run a rehearsal studio with three rooms. Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates. Sometimes bands need extra time, and sometimes bookings get cancelled at the last minute. My receptionist currently manages everything on paper.",
+      "persisted": {
+        "approach": "Hybrid",
+        "goal_coverage_proxy": null,
+        "persisted_goals": [
+          {
+            "description": "Allow musicians to book a rehearsal room for a particular time.",
+            "status": "confirmed",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "start_offset": 43,
+                "end_offset": 105,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "description": "Move away from paper-based scheduling managed by the receptionist.",
+            "status": "confirmed",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "My receptionist currently manages everything on paper.",
+                "start_offset": 248,
+                "end_offset": 302,
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "requirement_coverage_proxy": 0.857,
+        "persisted_requirement_count": 13,
+        "persisted_requirements": [
+          {
+            "identity": "digital reservation management",
+            "title": "Digital reservation management",
+            "description": "Transition from paper-based management by the receptionist to digital management.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "My receptionist currently manages everything on paper.",
+                "start_offset": 248,
+                "end_offset": 302,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "extended time handling",
+            "title": "Extended time handling",
+            "description": "Sometimes bands need extra time during their rehearsal.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "Sometimes bands need extra time",
+                "start_offset": 158,
+                "end_offset": 189,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "last minute cancellation",
+            "title": "Last minute cancellations",
+            "description": "Sometimes bookings get cancelled at the last minute.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "and sometimes bookings get cancelled at the last minute.",
+                "start_offset": 191,
+                "end_offset": 247,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "room booking",
+            "title": "Room booking",
+            "description": "Musicians should be able to book a room for a particular time.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "start_offset": 43,
+                "end_offset": 105,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "room specification",
+            "title": "Room specifications",
+            "description": "Each room has different equipment and hourly rates.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "Each room has different equipment and hourly rates.",
+                "start_offset": 106,
+                "end_offset": 157,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "booking extension workflow",
+            "title": "Booking extension workflow",
+            "description": "Determine how bands can request or secure extra time when needed and whether availability permits it.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "uncertain",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "booking party size",
+            "title": "Booking party size",
+            "description": "Clarify how many people can be included in one booking.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "uncertain",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "cancellation policy and fee structure",
+            "title": "Cancellation policy and fee structure",
+            "description": "Determine how last-minute cancellations are handled regarding refunds, penalties, or freeing up the room.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "uncertain",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "receptionist role and permission",
+            "title": "Receptionist role and permissions",
+            "description": "Define what administrative actions the receptionist can perform in the digital system compared to musicians.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "uncertain",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "appointment availability",
+            "title": "Appointment availability",
+            "description": "When appointments can be booked and how available times are determined.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "appointment change",
+            "title": "Changing or cancelling appointments",
+            "description": "Whether and how people can reschedule or cancel a booking.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "appointment booking capacity",
+            "title": "Appointment booking capacity",
+            "description": "Whether a time slot can serve multiple customers or must be reserved for one booking.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "booking confirmation behavior",
+            "title": "Booking confirmation behavior",
+            "description": "How customers and staff know that an appointment has been confirmed.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          }
+        ],
+        "persisted_workflows": [
+          {
+            "identity": "musician book a rehearsal room for a specific time slot",
+            "actor": "Musician",
+            "goal": "Book a rehearsal room for a specific time slot",
+            "trigger": "Musician wants to reserve a rehearsal room",
+            "preconditions": [
+              "Room availability exists",
+              "Musician has selected a room and time"
+            ],
+            "required_information": [
+              "Room choice",
+              "Time slot",
+              "Band details"
+            ],
+            "steps": [
+              "Musician selects a room with desired equipment and rate",
+              "Musician chooses a specific time slot",
+              "Booking is recorded"
+            ],
+            "expected_outcome": "The rehearsal room is successfully booked for the requested time.",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Last minute cancellation",
+              "Need for extra time"
+            ],
+            "business_rules": [
+              "Each room has different equipment and hourly rates",
+              "Three rooms are available"
+            ],
+            "state_transitions": [],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Room is reserved for the requested time slot without conflicts"
+            ],
+            "related_requirement_ids": [
+              "85cad4c4-78b0-4d48-8982-9c7e635f1b10",
+              "8f7636cc-6640-4bdd-9a3c-ef66a28926ef"
+            ],
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+                "start_offset": 43,
+                "end_offset": 157,
+                "verified": true
+              }
+            ],
+            "review_state": "required"
+          }
+        ],
+        "persisted_component_count": 2,
+        "persisted_components": [
+          {
+            "id": "e06bec5b-09b1-47a1-8994-473456ea0b4e",
+            "key": "booking_management",
+            "label": "Appointment management",
+            "description": "Keeps track of bookable times and confirmed appointments. Calendar and notification integrations remain separate decisions.",
+            "category": "application_service",
+            "status": "proposed",
+            "provenance": "registry",
+            "evidence": [],
+            "active_requirement_ids": [
+              "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+              "43341f78-eb7d-53ec-a976-0aa55ed33116",
+              "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+              "90d302de-fbae-557b-9028-189873232777",
+              "b445882f-65c1-5390-a7c5-556ec298d0a0"
+            ],
+            "review_issues": []
+          },
+          {
+            "id": "41dc3044-0234-474f-842a-b3e19bdc6580",
+            "key": "custom_booking_system_backend",
+            "label": "Booking Management System",
+            "description": "Handles room availability, creation of bookings for the three rooms, and tracking of room-specific rates and equipment.",
+            "category": "application_service",
+            "status": "proposed",
+            "provenance": "ai",
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+                "start_offset": 43,
+                "end_offset": 157,
+                "verified": true
+              }
+            ],
+            "active_requirement_ids": [
+              "85cad4c4-78b0-4d48-8982-9c7e635f1b10",
+              "8f7636cc-6640-4bdd-9a3c-ef66a28926ef"
+            ],
+            "review_issues": []
+          }
+        ],
+        "component_coverage_proxy": 0.667,
+        "persisted_capabilities": [
+          {
+            "id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+            "key": "appointment_booking",
+            "label": "Appointment booking",
+            "description": "Let people find and reserve an available appointment time.",
+            "review_state": "required",
+            "active": true,
+            "provenance": "ai_registry",
+            "requirement_ids": [
+              "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+              "43341f78-eb7d-53ec-a976-0aa55ed33116",
+              "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+              "90d302de-fbae-557b-9028-189873232777",
+              "b445882f-65c1-5390-a7c5-556ec298d0a0"
+            ],
+            "evidence": [
+              {
+                "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                "quote": "Musicians should be able to book a room for a particular time.",
+                "start_offset": 43,
+                "end_offset": 105,
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "capability_coverage_proxy": null,
+        "canonical_component_identities": [
+          "booking_management",
+          "custom_booking_system_backend"
+        ],
+        "final_question_coverage_proxy": 0.667,
+        "question_backlog_coverage_proxy": 0.667,
+        "workflow_coverage_proxy": null,
+        "active_question_count": 8,
+        "persisted_question_backlog_count": 8,
+        "persisted_question_backlog": [
+          {
+            "text": "Should people be able to change or cancel an appointment after booking it?",
+            "priority": "high",
+            "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+            "related_requirement_identities": [
+              "appointment change"
+            ]
+          },
+          {
+            "text": "When should people be able to book an appointment, and who decides which times are available?",
+            "priority": "high",
+            "internal_intent": "Determine when appointments may be booked and who controls available times.",
+            "related_requirement_identities": [
+              "appointment availability"
+            ]
+          },
+          {
+            "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+            "priority": "high",
+            "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+            "related_requirement_identities": [
+              "appointment booking capacity"
+            ]
+          },
+          {
+            "text": "How many people should each booking allow for?",
+            "priority": "high",
+            "internal_intent": "Clarify the party size or group size for a booking.",
+            "related_requirement_identities": [
+              "booking party size"
+            ]
+          },
+          {
+            "text": "How should last-minute cancellations be handled by the system?",
+            "priority": "high",
+            "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+            "related_requirement_identities": [
+              "cancellation policy and fee structure"
+            ]
+          },
+          {
+            "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+            "priority": "high",
+            "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+            "related_requirement_identities": [
+              "booking confirmation behavior"
+            ]
+          },
+          {
+            "text": "What administrative capabilities does the receptionist need in the new digital system?",
+            "priority": "high",
+            "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+            "related_requirement_identities": [
+              "receptionist role and permission"
+            ]
+          },
+          {
+            "text": "How should bands request or secure extra time when their rehearsal runs over?",
+            "priority": "medium",
+            "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+            "related_requirement_identities": [
+              "booking extension workflow"
+            ]
+          }
+        ],
+        "persisted_questions": [
+          {
+            "text": "Should people be able to change or cancel an appointment after booking it?",
+            "priority": "high",
+            "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "value": "change_or_cancel",
+                "label": "They can change or cancel it"
+              },
+              {
+                "value": "cancel_only",
+                "label": "They can cancel it, but not reschedule"
+              },
+              {
+                "value": "contact_business",
+                "label": "They should contact us to make a change"
+              },
+              {
+                "value": "no_changes",
+                "label": "Bookings cannot be changed"
+              },
+              {
+                "value": "undecided",
+                "label": "I'm not sure yet"
+              }
+            ],
+            "related_requirement_identities": [
+              "appointment change"
+            ]
+          },
+          {
+            "text": "When should people be able to book an appointment, and who decides which times are available?",
+            "priority": "high",
+            "internal_intent": "Determine when appointments may be booked and who controls available times.",
+            "question_type": "short_text",
+            "options": [],
+            "related_requirement_identities": [
+              "appointment availability"
+            ]
+          },
+          {
+            "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+            "priority": "high",
+            "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "value": "one_customer",
+                "label": "One customer per time slot"
+              },
+              {
+                "value": "multiple_customers",
+                "label": "Several customers can book the same time"
+              },
+              {
+                "value": "varies_by_appointment",
+                "label": "It depends on the appointment"
+              },
+              {
+                "value": "undecided",
+                "label": "I'm not sure yet"
+              }
+            ],
+            "related_requirement_identities": [
+              "appointment booking capacity"
+            ]
+          },
+          {
+            "text": "How many people should each booking allow for?",
+            "priority": "high",
+            "internal_intent": "Clarify the party size or group size for a booking.",
+            "question_type": "short_text",
+            "options": [],
+            "related_requirement_identities": [
+              "booking party size"
+            ]
+          },
+          {
+            "text": "How should last-minute cancellations be handled by the system?",
+            "priority": "high",
+            "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+            "question_type": "long_text",
+            "options": [],
+            "related_requirement_identities": [
+              "cancellation policy and fee structure"
+            ]
+          },
+          {
+            "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+            "priority": "high",
+            "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "value": "automatic",
+                "label": "Confirm it straight away"
+              },
+              {
+                "value": "staff_approval",
+                "label": "A staff member should approve it first"
+              },
+              {
+                "value": "varies_by_appointment",
+                "label": "It depends on the appointment"
+              },
+              {
+                "value": "undecided",
+                "label": "I'm not sure yet"
+              }
+            ],
+            "related_requirement_identities": [
+              "booking confirmation behavior"
+            ]
+          },
+          {
+            "text": "What administrative capabilities does the receptionist need in the new digital system?",
+            "priority": "high",
+            "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+            "question_type": "long_text",
+            "options": [],
+            "related_requirement_identities": [
+              "receptionist role and permission"
+            ]
+          },
+          {
+            "text": "How should bands request or secure extra time when their rehearsal runs over?",
+            "priority": "medium",
+            "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+            "question_type": "long_text",
+            "options": [],
+            "related_requirement_identities": [
+              "booking extension workflow"
+            ]
+          }
+        ],
+        "questions_with_requirement_traceability": 8,
+        "multiple_target_question_count": 0,
+        "unmapped_question_count": 0,
+        "client_question_jargon_rate": 0.0,
+        "persisted_dependency_pairs": [],
+        "expected_dependency_pairs": [],
+        "dependency_precision_proxy": null,
+        "dependency_recall_proxy": null,
+        "readiness": {
+          "requirement_completeness": 38.2,
+          "architecture_readiness": 0.0,
+          "workflow_coverage": 0.0,
+          "blocker_count": 2,
+          "development_ready": false
+        },
+        "forbidden_assumptions_detected": [],
+        "graph_component_node_count": 2,
+        "supplemental_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_ms": 0,
+          "gap_investigation": {
+            "status": "failed",
+            "target_count": 12,
+            "supplemental_count": 0,
+            "provider_requests": 1,
+            "error_type": "ProviderFailure",
+            "error_category": "provider_error"
+          }
+        },
+        "persisted_brief": {
+          "overview": "A rehearsal studio with three rooms, currently managed on paper by a receptionist, needs to allow musicians to book rooms online, handle equipment and hourly rate differences, and manage cancellations and extensions.",
+          "objective": "",
+          "project_type": "booking",
+          "goals": [
+            {
+              "id": "c277488f-dd94-5967-85cd-ddb3b0405097",
+              "identity_key": "allow musician to book a rehearsal room for a particular time",
+              "goal_type": "business",
+              "description": "Allow musicians to book a rehearsal room for a particular time.",
+              "status": "confirmed",
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "review_state": "clear"
+            },
+            {
+              "id": "a7bc1143-9a7a-53c6-9db9-9de6538d204c",
+              "identity_key": "move away from paper based scheduling managed by the receptionist",
+              "goal_type": "business",
+              "description": "Move away from paper-based scheduling managed by the receptionist.",
+              "status": "confirmed",
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "My receptionist currently manages everything on paper.",
+                  "start_offset": 248,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "review_state": "clear"
+            }
+          ],
+          "workflows": [
+            {
+              "id": "3a60f735-817f-508b-9a5a-0bd6aa8d4847",
+              "identity_key": "musician book a rehearsal room for a specific time slot",
+              "actor": "Musician",
+              "goal": "Book a rehearsal room for a specific time slot",
+              "trigger": "Musician wants to reserve a rehearsal room",
+              "preconditions": [
+                "Room availability exists",
+                "Musician has selected a room and time"
+              ],
+              "required_information": [
+                "Room choice",
+                "Time slot",
+                "Band details"
+              ],
+              "steps": [
+                "Musician selects a room with desired equipment and rate",
+                "Musician chooses a specific time slot",
+                "Booking is recorded"
+              ],
+              "expected_outcome": "The rehearsal room is successfully booked for the requested time.",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Last minute cancellation",
+                "Need for extra time"
+              ],
+              "business_rules": [
+                "Each room has different equipment and hourly rates",
+                "Three rooms are available"
+              ],
+              "state_transitions": [],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Room is reserved for the requested time slot without conflicts"
+              ],
+              "related_goal_ids": [
+                "c277488f-dd94-5967-85cd-ddb3b0405097"
+              ],
+              "related_requirement_ids": [
+                "85cad4c4-78b0-4d48-8982-9c7e635f1b10",
+                "8f7636cc-6640-4bdd-9a3c-ef66a28926ef"
+              ],
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates.",
+                  "start_offset": 43,
+                  "end_offset": 157,
+                  "verified": true
+                }
+              ],
+              "origin": "ai",
+              "review_state": "required",
+              "uncertainty_reason": "Exact workflow steps for digital booking and confirmation are unconfirmed."
+            }
+          ],
+          "deliverables": [
+            "Digital room booking interface for musicians"
+          ],
+          "requirements": [
+            {
+              "id": "1c1325b6-954d-41ce-add4-72ab8d51e841",
+              "title": "Digital reservation management",
+              "description": "Transition from paper-based management by the receptionist to digital management.",
+              "category": "operations",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "a7bc1143-9a7a-53c6-9db9-9de6538d204c",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "My receptionist currently manages everything on paper.",
+                  "start_offset": 248,
+                  "end_offset": 302,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "2bd81589-d733-4c79-84aa-fb4e115db6c7",
+              "title": "Extended time handling",
+              "description": "Sometimes bands need extra time during their rehearsal.",
+              "category": "booking management",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "Sometimes bands need extra time",
+                  "start_offset": 158,
+                  "end_offset": 189,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "fd1b2f83-2ab0-4292-99ad-be1509c6e2a1",
+              "title": "Last minute cancellations",
+              "description": "Sometimes bookings get cancelled at the last minute.",
+              "category": "booking management",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "and sometimes bookings get cancelled at the last minute.",
+                  "start_offset": 191,
+                  "end_offset": 247,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+              "title": "Room booking",
+              "description": "Musicians should be able to book a room for a particular time.",
+              "category": "booking",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "c277488f-dd94-5967-85cd-ddb3b0405097",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "Musicians should be able to book a room for a particular time.",
+                  "start_offset": 43,
+                  "end_offset": 105,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "85cad4c4-78b0-4d48-8982-9c7e635f1b10",
+              "title": "Room specifications",
+              "description": "Each room has different equipment and hourly rates.",
+              "category": "facility management",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "810b0bd1-2087-4602-ba2a-f6cb9643474a",
+                  "quote": "Each room has different equipment and hourly rates.",
+                  "start_offset": 106,
+                  "end_offset": 157,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "43341f78-eb7d-53ec-a976-0aa55ed33116",
+              "title": "Appointment availability",
+              "description": "When appointments can be booked and how available times are determined.",
+              "category": "scheduling",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "Currently supported by capability rules: Appointment booking.",
+              "parent_requirement_ids": [
+                "8f7636cc-6640-4bdd-9a3c-ef66a28926ef"
+              ],
+              "parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "active_parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "This applicable decision has not been specified yet.",
+              "origin": "rule_derived",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "b445882f-65c1-5390-a7c5-556ec298d0a0",
+              "title": "Appointment booking capacity",
+              "description": "Whether a time slot can serve multiple customers or must be reserved for one booking.",
+              "category": "scheduling",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "Currently supported by capability rules: Appointment booking.",
+              "parent_requirement_ids": [
+                "8f7636cc-6640-4bdd-9a3c-ef66a28926ef"
+              ],
+              "parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "active_parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "This applicable decision has not been specified yet.",
+              "origin": "rule_derived",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+              "title": "Booking confirmation behavior",
+              "description": "How customers and staff know that an appointment has been confirmed.",
+              "category": "scheduling",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "Currently supported by capability rules: Appointment booking.",
+              "parent_requirement_ids": [
+                "8f7636cc-6640-4bdd-9a3c-ef66a28926ef"
+              ],
+              "parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "active_parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "medium",
+              "decision_owner": "joint",
+              "evidence": [],
+              "uncertainty_reason": "This applicable decision has not been specified yet.",
+              "origin": "rule_derived",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "def0ee06-da40-4b55-aced-eea003489809",
+              "title": "Booking extension workflow",
+              "description": "Determine how bands can request or secure extra time when needed and whether availability permits it.",
+              "category": "booking management",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "Specifies whether extra time requires staff approval or can be self-service extended via the system.",
+              "origin": "ai",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "8043714c-575b-4556-887a-94db11aaa42d",
+              "title": "Booking party size",
+              "description": "Clarify how many people can be included in one booking.",
+              "category": "project_specific_decision",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "The source supports the activity but does not specify this behavior.",
+              "origin": "ai",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "654ef863-997a-41aa-9bd9-37944f021cbf",
+              "title": "Cancellation policy and fee structure",
+              "description": "Determine how last-minute cancellations are handled regarding refunds, penalties, or freeing up the room.",
+              "category": "policies",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "Knowing cancellation rules determines whether automated refunds or penalty fees must be implemented.",
+              "origin": "ai",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "90d302de-fbae-557b-9028-189873232777",
+              "title": "Changing or cancelling appointments",
+              "description": "Whether and how people can reschedule or cancel a booking.",
+              "category": "scheduling",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "Currently supported by capability rules: Appointment booking. Discovery path: booking_cancel.",
+              "parent_requirement_ids": [
+                "8f7636cc-6640-4bdd-9a3c-ef66a28926ef"
+              ],
+              "parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "active_parent_capability_keys": [
+                "appointment_booking"
+              ],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "This applicable decision has not been specified yet.",
+              "origin": "rule_derived",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "366a8dcd-0c89-4671-a4c2-f1bed6158501",
+              "title": "Receptionist role and permissions",
+              "description": "Define what administrative actions the receptionist can perform in the digital system compared to musicians.",
+              "category": "access control",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "a7bc1143-9a7a-53c6-9db9-9de6538d204c",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "Determines whether the receptionist needs an administrative dashboard to override or manage bookings.",
+              "origin": "ai",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "conflicts": []
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "fef7a380-e4a8-598e-92a5-351557591203",
+              "text": "Should people be able to change or cancel an appointment after booking it?",
+              "why_it_matters": "A clear change policy helps customers and your team know what to expect.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "90d302de-fbae-557b-9028-189873232777"
+              ],
+              "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "change_or_cancel",
+                  "label": "They can change or cancel it"
+                },
+                {
+                  "value": "cancel_only",
+                  "label": "They can cancel it, but not reschedule"
+                },
+                {
+                  "value": "contact_business",
+                  "label": "They should contact us to make a change"
+                },
+                {
+                  "value": "no_changes",
+                  "label": "Bookings cannot be changed"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "help_text": "",
+              "manually_reviewed": false
+            },
+            {
+              "id": "0a03fda1-12dc-58ee-b071-a48d83677483",
+              "text": "When should people be able to book an appointment, and who decides which times are available?",
+              "why_it_matters": "The available times must match the way your team schedules its work.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "43341f78-eb7d-53ec-a976-0aa55ed33116"
+              ],
+              "internal_intent": "Determine when appointments may be booked and who controls available times.",
+              "question_type": "short_text",
+              "options": [],
+              "help_text": "For example, you might offer set opening hours or let staff publish available times.",
+              "manually_reviewed": false
+            },
+            {
+              "id": "a867516b-9f85-5fbb-a0a8-25f6a815e3dc",
+              "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+              "why_it_matters": "This changes how available times are shown and prevents the booking flow from accepting more people than the appointment can serve.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "b445882f-65c1-5390-a7c5-556ec298d0a0"
+              ],
+              "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "one_customer",
+                  "label": "One customer per time slot"
+                },
+                {
+                  "value": "multiple_customers",
+                  "label": "Several customers can book the same time"
+                },
+                {
+                  "value": "varies_by_appointment",
+                  "label": "It depends on the appointment"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "help_text": "",
+              "manually_reviewed": false
+            },
+            {
+              "id": "2aabfc14-1b12-5368-a54a-59060b66709b",
+              "text": "How many people should each booking allow for?",
+              "why_it_matters": "This answer changes how the requested activity should behave.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "8043714c-575b-4556-887a-94db11aaa42d"
+              ],
+              "internal_intent": "Clarify the party size or group size for a booking.",
+              "question_type": "short_text",
+              "options": [],
+              "help_text": "",
+              "manually_reviewed": false
+            },
+            {
+              "id": "459b948a-95ec-59ac-8bd1-4f56eb2640c3",
+              "text": "How should last-minute cancellations be handled by the system?",
+              "why_it_matters": "Determines whether cancellations require automated policy enforcement, fees, or simply freeing up the slot.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "654ef863-997a-41aa-9bd9-37944f021cbf"
+              ],
+              "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+              "question_type": "long_text",
+              "options": [],
+              "help_text": "Describe if refunds are given or if slots open back up automatically.",
+              "manually_reviewed": false
+            },
+            {
+              "id": "6e269954-672d-518d-bc47-fe65e4da8bd7",
+              "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+              "why_it_matters": "The answer changes whether the booking is final immediately or waits for your team to review it.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "3b063204-2362-5d8f-b087-1d9c25ae83f6"
+              ],
+              "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "value": "automatic",
+                  "label": "Confirm it straight away"
+                },
+                {
+                  "value": "staff_approval",
+                  "label": "A staff member should approve it first"
+                },
+                {
+                  "value": "varies_by_appointment",
+                  "label": "It depends on the appointment"
+                },
+                {
+                  "value": "undecided",
+                  "label": "I'm not sure yet"
+                }
+              ],
+              "help_text": "",
+              "manually_reviewed": false
+            },
+            {
+              "id": "f857f7a3-8399-5a2c-9021-600cb8324e9a",
+              "text": "What administrative capabilities does the receptionist need in the new digital system?",
+              "why_it_matters": "Since the receptionist currently manages everything on paper, defining their digital role ensures they can still oversee operations.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "366a8dcd-0c89-4671-a4c2-f1bed6158501"
+              ],
+              "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+              "question_type": "long_text",
+              "options": [],
+              "help_text": "Describe what management actions the receptionist should be able to perform.",
+              "manually_reviewed": false
+            },
+            {
+              "id": "0d0c5e4b-e687-5e8e-9ecd-02dd00fc26c5",
+              "text": "How should bands request or secure extra time when their rehearsal runs over?",
+              "why_it_matters": "Clarifies whether extra time extensions are self-service, subject to room availability, or require receptionist intervention.",
+              "priority": "medium",
+              "related_requirement_ids": [
+                "def0ee06-da40-4b55-aced-eea003489809"
+              ],
+              "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+              "question_type": "long_text",
+              "options": [],
+              "help_text": "Explain how extensions are communicated and billed.",
+              "manually_reviewed": false
+            }
+          ],
+          "completion_note": "Open decisions are marked To be confirmed. No unsupported details have been added.",
+          "edited_text": null,
+          "draft_revision": null,
+          "review_items": [
+            {
+              "title": "booking_and_reservation",
+              "reason": "The proposed project domain is not in the reviewed registry; it was not activated."
+            },
+            {
+              "title": "facility_management",
+              "reason": "The proposed project domain is not in the reviewed registry; it was not activated."
+            },
+            {
+              "title": "Targeted discovery incomplete",
+              "reason": "The first-pass analysis was preserved, but a bounded follow-up investigation did not produce a current result. Review applicable gaps manually or rerun analysis."
+            }
+          ],
+          "project_revision": 5,
+          "discovery_coverage": {
+            "records": [
+              {
+                "id": "8fbfedde026baefdc5a62569",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "e476e9964c2d211b6074c7e8",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "d8ffe2bc3cfed92b299b7c66",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "trigger",
+                "dimension_label": "Workflow trigger",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "97c087198f585258a85dee16",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "preconditions",
+                "dimension_label": "Preconditions",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "f1669abe698261a85f01a3b7",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "inputs",
+                "dimension_label": "Required information and inputs",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "b22c814008555ae8b7cbd906",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "9225a6e12d6a3df959431bc7",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "alternatives",
+                "dimension_label": "Alternative behavior",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "0ec4b2e7ff6bed14e47cf4c9",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "exceptions",
+                "dimension_label": "Exceptions and failures",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "7099bf95e6ef23449831b404",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "state_transitions",
+                "dimension_label": "State changes",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "1f5c6b1f235a9142cf7369bb",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "business_rules",
+                "dimension_label": "Business rules",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "896457100797945a6e4fb798",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "data_lifecycle",
+                "dimension_label": "Data ownership and lifecycle",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "26a51ae018fb2f2f6a2d9472",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "permissions",
+                "dimension_label": "Access and permissions",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "74620bee0b1c087dc7a2f952",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "dependencies",
+                "dimension_label": "Dependencies",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "ac34201b7b8c4cae6fa83dc0",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "ad2c17d09240ab0affd35a03",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "recovery",
+                "dimension_label": "Recovery and reversal",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "022059483ef7e500ba0d95a7",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              }
+            ],
+            "gaps": [
+              {
+                "id": "8fbfedde026baefdc5a62569",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "e476e9964c2d211b6074c7e8",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "d8ffe2bc3cfed92b299b7c66",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "trigger",
+                "dimension_label": "Workflow trigger",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "97c087198f585258a85dee16",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "preconditions",
+                "dimension_label": "Preconditions",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "f1669abe698261a85f01a3b7",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "inputs",
+                "dimension_label": "Required information and inputs",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "b22c814008555ae8b7cbd906",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "9225a6e12d6a3df959431bc7",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "alternatives",
+                "dimension_label": "Alternative behavior",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "0ec4b2e7ff6bed14e47cf4c9",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "exceptions",
+                "dimension_label": "Exceptions and failures",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "7099bf95e6ef23449831b404",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "state_transitions",
+                "dimension_label": "State changes",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "client",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "1f5c6b1f235a9142cf7369bb",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "business_rules",
+                "dimension_label": "Business rules",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "client",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "896457100797945a6e4fb798",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "data_lifecycle",
+                "dimension_label": "Data ownership and lifecycle",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "26a51ae018fb2f2f6a2d9472",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "permissions",
+                "dimension_label": "Access and permissions",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "74620bee0b1c087dc7a2f952",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "dependencies",
+                "dimension_label": "Dependencies",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "ac34201b7b8c4cae6fa83dc0",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "ad2c17d09240ab0affd35a03",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "recovery",
+                "dimension_label": "Recovery and reversal",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "client",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "022059483ef7e500ba0d95a7",
+                "capability_id": "8df3a62b-a213-4854-89f2-2d902cac32e8",
+                "capability_key": "appointment_booking",
+                "capability_label": "Appointment booking",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "3b063204-2362-5d8f-b087-1d9c25ae83f6",
+                  "43341f78-eb7d-53ec-a976-0aa55ed33116",
+                  "8f7636cc-6640-4bdd-9a3c-ef66a28926ef",
+                  "90d302de-fbae-557b-9028-189873232777",
+                  "b445882f-65c1-5390-a7c5-556ec298d0a0"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              }
+            ],
+            "summary": {
+              "assessed_dimensions": 16,
+              "understood": 0,
+              "partially_understood": 0,
+              "unclear": 0,
+              "unexplored": 0,
+              "awaiting_review": 16,
+              "not_applicable": 0,
+              "open_gaps": 16
+            }
+          }
+        },
+        "answer_adaptation": {
+          "status": "not_configured"
+        }
+      }
+    },
+    {
+      "id": "client_equipment_lending",
+      "source": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late. We already have a spreadsheet containing all our equipment.",
+      "persisted": {
+        "approach": "Hybrid",
+        "goal_coverage_proxy": null,
+        "persisted_goals": [
+          {
+            "description": "Manage equipment lending requests, approvals, and returns for college students and faculty",
+            "status": "confirmed",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                "start_offset": 0,
+                "end_offset": 208,
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "requirement_coverage_proxy": 1.0,
+        "persisted_requirement_count": 8,
+        "persisted_requirements": [
+          {
+            "identity": "damage and late return tracking",
+            "title": "Damage and late return tracking",
+            "description": "Track instances when equipment is returned damaged or late.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Equipment sometimes returns damaged or late.",
+                "start_offset": 164,
+                "end_offset": 208,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "existing spreadsheet import or migration",
+            "title": "Existing spreadsheet import or migration",
+            "description": "Integrate or migrate the existing spreadsheet containing all equipment into the new system.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "We already have a spreadsheet containing all our equipment.",
+                "start_offset": 209,
+                "end_offset": 268,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "faculty approval requirement",
+            "title": "Faculty approval requirement",
+            "description": "A faculty member must approve the equipment request before collection.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "a faculty member approves the request before collection.",
+                "start_offset": 107,
+                "end_offset": 163,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "student equipment request capability",
+            "title": "Student equipment request capability",
+            "description": "Students can request equipment such as cameras, tripods, and microphones.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Our college department lends cameras, tripods and microphones to students. Students request equipment",
+                "start_offset": 0,
+                "end_offset": 101,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "budget",
+            "title": "Budget",
+            "description": "The client's budget constraint, when applicable.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "damage and late return handling proces",
+            "title": "Damage and late return handling process",
+            "description": "Define the specific workflow actions, notifications, or penalties when equipment is returned damaged or late.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "software interface selection",
+            "title": "Software interface selection",
+            "description": "Determine how users will access and interact with the lending system (e.g. web application, mobile app).",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          },
+          {
+            "identity": "timeline",
+            "title": "Timeline",
+            "description": "The desired deadline or important dates.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": []
+          }
+        ],
+        "persisted_workflows": [
+          {
+            "identity": "student request college equipment and collect it after faculty approval",
+            "actor": "Student",
+            "goal": "Request college equipment and collect it after faculty approval",
+            "trigger": "Student needs to borrow cameras, tripods, or microphones",
+            "preconditions": [
+              "Student is a college member",
+              "Equipment is available"
+            ],
+            "required_information": [
+              "Requested equipment items"
+            ],
+            "steps": [
+              "Student submits an equipment request",
+              "Faculty member reviews and approves the request",
+              "Student collects the equipment"
+            ],
+            "expected_outcome": "Student successfully borrows the requested equipment",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Equipment returns damaged",
+              "Equipment returns late"
+            ],
+            "business_rules": [
+              "A faculty member must approve the request before collection"
+            ],
+            "state_transitions": [
+              "Requested -> Approved -> Collected -> Returned"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Faculty approval is recorded before equipment collection"
+            ],
+            "related_requirement_ids": [
+              "84d48ac4-e20e-4baa-8f55-ac7a35f1b040",
+              "8f84627b-e448-44f0-a0d8-79de3294a785"
+            ],
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                "start_offset": 75,
+                "end_offset": 163,
+                "verified": true
+              }
+            ],
+            "review_state": "required"
+          }
+        ],
+        "persisted_component_count": 3,
+        "persisted_components": [
+          {
+            "id": "f2a4c5e0-8633-4948-8daa-952e0487fe7d",
+            "key": "custom_equipment_inventory_database",
+            "label": "Equipment Inventory Storage",
+            "description": "Stores equipment records migrated or imported from the existing spreadsheet along with lending status.",
+            "category": "data",
+            "status": "proposed",
+            "provenance": "ai",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "We already have a spreadsheet containing all our equipment.",
+                "start_offset": 209,
+                "end_offset": 268,
+                "verified": true
+              }
+            ],
+            "active_requirement_ids": [
+              "e9a5032d-3b3e-4d5f-8fb3-a54ec583145d"
+            ],
+            "review_issues": []
+          },
+          {
+            "id": "5bf6c6b4-cf13-4503-af2e-bc55e123e1e6",
+            "key": "custom_lending_workflow_service",
+            "label": "Lending and Approval Workflow Service",
+            "description": "Manages student requests, faculty approvals, and tracks return statuses including damaged or late states.",
+            "category": "processing",
+            "status": "proposed",
+            "provenance": "ai",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                "start_offset": 75,
+                "end_offset": 208,
+                "verified": true
+              }
+            ],
+            "active_requirement_ids": [
+              "84d48ac4-e20e-4baa-8f55-ac7a35f1b040",
+              "8f84627b-e448-44f0-a0d8-79de3294a785",
+              "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+            ],
+            "review_issues": []
+          },
+          {
+            "id": "df65a04f-82eb-4ab0-a92f-76719d721815",
+            "key": "custom_capability_project_return_condition_tracking",
+            "label": "Return Condition Tracking",
+            "description": "Track equipment return conditions to flag damaged or late returns.",
+            "category": "application_service",
+            "status": "proposed",
+            "provenance": "ai",
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Equipment sometimes returns damaged or late.",
+                "start_offset": 164,
+                "end_offset": 208,
+                "verified": true
+              }
+            ],
+            "active_requirement_ids": [
+              "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+            ],
+            "review_issues": []
+          }
+        ],
+        "component_coverage_proxy": 0.667,
+        "persisted_capabilities": [
+          {
+            "id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+            "key": "project_lending_requests_and_approvals",
+            "label": "Lending Requests and Approvals",
+            "description": "Allow students to request items and require faculty approval before collection.",
+            "review_state": "required",
+            "active": true,
+            "provenance": "ai_explicit",
+            "requirement_ids": [
+              "8f84627b-e448-44f0-a0d8-79de3294a785"
+            ],
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                "start_offset": 75,
+                "end_offset": 163,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+            "key": "project_return_condition_tracking",
+            "label": "Return Condition Tracking",
+            "description": "Track equipment return conditions to flag damaged or late returns.",
+            "review_state": "required",
+            "active": true,
+            "provenance": "ai_explicit",
+            "requirement_ids": [
+              "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+            ],
+            "evidence": [
+              {
+                "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                "quote": "Equipment sometimes returns damaged or late.",
+                "start_offset": 164,
+                "end_offset": 208,
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "capability_coverage_proxy": null,
+        "canonical_component_identities": [
+          "custom_capability_project_return_condition_tracking",
+          "custom_equipment_inventory_database",
+          "custom_lending_workflow_service"
+        ],
+        "final_question_coverage_proxy": 0.667,
+        "question_backlog_coverage_proxy": 0.667,
+        "workflow_coverage_proxy": null,
+        "active_question_count": 4,
+        "persisted_question_backlog_count": 4,
+        "persisted_question_backlog": [
+          {
+            "text": "How should damaged or late equipment returns be recorded and handled in the system?",
+            "priority": "high",
+            "internal_intent": "Define operational rules for exception handling during returns.",
+            "related_requirement_identities": [
+              "damage and late return handling proces"
+            ]
+          },
+          {
+            "text": "How should users primarily access and interact with the equipment lending system?",
+            "priority": "high",
+            "internal_intent": "Establish product form factor and user interface channels.",
+            "related_requirement_identities": [
+              "software interface selection"
+            ]
+          },
+          {
+            "text": "Is there a date or event you need the project ready for?",
+            "priority": "high",
+            "internal_intent": "Capture the requested completion date as a client constraint.",
+            "related_requirement_identities": [
+              "timeline"
+            ]
+          },
+          {
+            "text": "Do you have a budget range or spending limit for this project?",
+            "priority": "medium",
+            "internal_intent": "Capture the client's budget range as a commercial constraint.",
+            "related_requirement_identities": [
+              "budget"
+            ]
+          }
+        ],
+        "persisted_questions": [
+          {
+            "text": "How should damaged or late equipment returns be recorded and handled in the system?",
+            "priority": "high",
+            "internal_intent": "Define operational rules for exception handling during returns.",
+            "question_type": "long_text",
+            "options": [],
+            "related_requirement_identities": [
+              "damage and late return handling proces"
+            ]
+          },
+          {
+            "text": "How should users primarily access and interact with the equipment lending system?",
+            "priority": "high",
+            "internal_intent": "Establish product form factor and user interface channels.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Web application accessed via browser",
+                "value": "web_application"
+              },
+              {
+                "label": "Mobile application",
+                "value": "mobile_application"
+              },
+              {
+                "label": "Both web and mobile",
+                "value": "both"
+              }
+            ],
+            "related_requirement_identities": [
+              "software interface selection"
+            ]
+          },
+          {
+            "text": "Is there a date or event you need the project ready for?",
+            "priority": "high",
+            "internal_intent": "Capture the requested completion date as a client constraint.",
+            "question_type": "short_text",
+            "options": [],
+            "related_requirement_identities": [
+              "timeline"
+            ]
+          },
+          {
+            "text": "Do you have a budget range or spending limit for this project?",
+            "priority": "medium",
+            "internal_intent": "Capture the client's budget range as a commercial constraint.",
+            "question_type": "short_text",
+            "options": [],
+            "related_requirement_identities": [
+              "budget"
+            ]
+          }
+        ],
+        "questions_with_requirement_traceability": 4,
+        "multiple_target_question_count": 0,
+        "unmapped_question_count": 0,
+        "client_question_jargon_rate": 0.0,
+        "persisted_dependency_pairs": [
+          {
+            "prerequisite_key": "custom_equipment_inventory_database",
+            "prerequisite_label": "Equipment Inventory Storage",
+            "dependent_key": "custom_lending_workflow_service",
+            "dependent_label": "Lending and Approval Workflow Service",
+            "relationship_type": "depends_on"
+          }
+        ],
+        "expected_dependency_pairs": [],
+        "dependency_precision_proxy": 0.0,
+        "dependency_recall_proxy": null,
+        "readiness": {
+          "requirement_completeness": 50.0,
+          "architecture_readiness": 0.0,
+          "workflow_coverage": 0.0,
+          "blocker_count": 3,
+          "development_ready": false
+        },
+        "forbidden_assumptions_detected": [],
+        "graph_component_node_count": 3,
+        "supplemental_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_ms": 0,
+          "gap_investigation": {
+            "status": "failed",
+            "target_count": 7,
+            "supplemental_count": 0,
+            "provider_requests": 1,
+            "error_type": "ProviderFailure",
+            "error_category": "provider_error"
+          }
+        },
+        "persisted_brief": {
+          "overview": "An equipment lending tracking and management workflow for a college department managing cameras, tripods, and microphones.",
+          "objective": "",
+          "project_type": "general",
+          "goals": [
+            {
+              "id": "cad7f1d8-fdfd-5305-b587-066037468f19",
+              "identity_key": "manage equipment lending request approval and return for college student and faculty",
+              "goal_type": "business",
+              "description": "Manage equipment lending requests, approvals, and returns for college students and faculty",
+              "status": "confirmed",
+              "evidence": [
+                {
+                  "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                  "quote": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late.",
+                  "start_offset": 0,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "review_state": "clear"
+            }
+          ],
+          "workflows": [
+            {
+              "id": "ccfbdecc-e253-56d1-91c5-bd211df6ef9d",
+              "identity_key": "student request college equipment and collect it after faculty approval",
+              "actor": "Student",
+              "goal": "Request college equipment and collect it after faculty approval",
+              "trigger": "Student needs to borrow cameras, tripods, or microphones",
+              "preconditions": [
+                "Student is a college member",
+                "Equipment is available"
+              ],
+              "required_information": [
+                "Requested equipment items"
+              ],
+              "steps": [
+                "Student submits an equipment request",
+                "Faculty member reviews and approves the request",
+                "Student collects the equipment"
+              ],
+              "expected_outcome": "Student successfully borrows the requested equipment",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Equipment returns damaged",
+                "Equipment returns late"
+              ],
+              "business_rules": [
+                "A faculty member must approve the request before collection"
+              ],
+              "state_transitions": [
+                "Requested -> Approved -> Collected -> Returned"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Faculty approval is recorded before equipment collection"
+              ],
+              "related_goal_ids": [
+                "cad7f1d8-fdfd-5305-b587-066037468f19"
+              ],
+              "related_requirement_ids": [
+                "84d48ac4-e20e-4baa-8f55-ac7a35f1b040",
+                "8f84627b-e448-44f0-a0d8-79de3294a785"
+              ],
+              "evidence": [
+                {
+                  "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                  "quote": "Students request equipment, and a faculty member approves the request before collection.",
+                  "start_offset": 75,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ],
+              "origin": "ai",
+              "review_state": "required",
+              "uncertainty_reason": null
+            }
+          ],
+          "deliverables": [
+            "Equipment inventory data migration from existing spreadsheet"
+          ],
+          "requirements": [
+            {
+              "id": "d98f943e-a223-49c6-aa10-ddbfa5b7f28b",
+              "title": "Damage and late return tracking",
+              "description": "Track instances when equipment is returned damaged or late.",
+              "category": "tracking",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "cad7f1d8-fdfd-5305-b587-066037468f19",
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                  "quote": "Equipment sometimes returns damaged or late.",
+                  "start_offset": 164,
+                  "end_offset": 208,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "e9a5032d-3b3e-4d5f-8fb3-a54ec583145d",
+              "title": "Existing spreadsheet import or migration",
+              "description": "Integrate or migrate the existing spreadsheet containing all equipment into the new system.",
+              "category": "data management",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "cad7f1d8-fdfd-5305-b587-066037468f19",
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                  "quote": "We already have a spreadsheet containing all our equipment.",
+                  "start_offset": 209,
+                  "end_offset": 268,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "8f84627b-e448-44f0-a0d8-79de3294a785",
+              "title": "Faculty approval requirement",
+              "description": "A faculty member must approve the equipment request before collection.",
+              "category": "equipment lending",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "cad7f1d8-fdfd-5305-b587-066037468f19",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                  "quote": "a faculty member approves the request before collection.",
+                  "start_offset": 107,
+                  "end_offset": 163,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "84d48ac4-e20e-4baa-8f55-ac7a35f1b040",
+              "title": "Student equipment request capability",
+              "description": "Students can request equipment such as cameras, tripods, and microphones.",
+              "category": "equipment lending",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "cad7f1d8-fdfd-5305-b587-066037468f19",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "fc14fee2-9877-4ead-a003-3b10e7da70b0",
+                  "quote": "Our college department lends cameras, tripods and microphones to students. Students request equipment",
+                  "start_offset": 0,
+                  "end_offset": 101,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "b1ed3028-eb59-4e9d-ad3f-75268ddcf337",
+              "title": "Budget",
+              "description": "The client's budget constraint, when applicable.",
+              "category": "commercial",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "This applicable decision was not specified in the source.",
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "76770539-2084-4f4c-a0c4-b9816a8f02bb",
+              "title": "Damage and late return handling process",
+              "description": "Define the specific workflow actions, notifications, or penalties when equipment is returned damaged or late.",
+              "category": "business rules",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "cad7f1d8-fdfd-5305-b587-066037468f19",
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "The source mentions equipment returns damaged or late, but does not specify how these incidents are recorded, who is notified, or what status changes occur.",
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "76a3e4aa-938d-41f6-a9c1-3d299b0db8a5",
+              "title": "Software interface selection",
+              "description": "Determine how users will access and interact with the lending system (e.g. web application, mobile app).",
+              "category": "architecture",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "cad7f1d8-fdfd-5305-b587-066037468f19",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "Without knowing the preferred interface, it is impossible to determine whether a web browser portal, mobile app, or another medium should be built.",
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "1666f3b7-7498-4117-8772-07474a36136c",
+              "title": "Timeline",
+              "description": "The desired deadline or important dates.",
+              "category": "timeline",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "This applicable decision was not specified in the source.",
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "f1cb487b-da67-51f7-8485-0bb0b11c72bf",
+              "text": "How should damaged or late equipment returns be recorded and handled in the system?",
+              "why_it_matters": "Clarifies whether penalties, notifications, or specific logging states are required when equipment comes back damaged or overdue.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "76770539-2084-4f4c-a0c4-b9816a8f02bb"
+              ],
+              "internal_intent": "Define operational rules for exception handling during returns.",
+              "question_type": "long_text",
+              "options": [],
+              "help_text": "Describe any specific workflow, tracking status, or notifications needed for damaged or late items.",
+              "manually_reviewed": false
+            },
+            {
+              "id": "f7fdf02b-0538-5221-abbb-38e8f7fa789d",
+              "text": "How should users primarily access and interact with the equipment lending system?",
+              "why_it_matters": "Determines whether the solution should be built as a web application, mobile app, or another interface format.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "76a3e4aa-938d-41f6-a9c1-3d299b0db8a5"
+              ],
+              "internal_intent": "Establish product form factor and user interface channels.",
+              "question_type": "single_choice",
+              "options": [
+                {
+                  "label": "Web application accessed via browser",
+                  "value": "web_application"
+                },
+                {
+                  "label": "Mobile application",
+                  "value": "mobile_application"
+                },
+                {
+                  "label": "Both web and mobile",
+                  "value": "both"
+                }
+              ],
+              "help_text": "Select the primary way students and faculty will access the system.",
+              "manually_reviewed": false
+            },
+            {
+              "id": "f4ef88d0-04a5-5102-94c4-d50fe57d6c0f",
+              "text": "Is there a date or event you need the project ready for?",
+              "why_it_matters": "Important dates can affect scope and delivery planning.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "1666f3b7-7498-4117-8772-07474a36136c"
+              ],
+              "internal_intent": "Capture the requested completion date as a client constraint.",
+              "question_type": "short_text",
+              "options": [],
+              "help_text": "",
+              "manually_reviewed": false
+            },
+            {
+              "id": "4758bafd-dd62-5d70-a2de-251971986cd8",
+              "text": "Do you have a budget range or spending limit for this project?",
+              "why_it_matters": "A budget range helps the developer recommend an appropriate scope.",
+              "priority": "medium",
+              "related_requirement_ids": [
+                "b1ed3028-eb59-4e9d-ad3f-75268ddcf337"
+              ],
+              "internal_intent": "Capture the client's budget range as a commercial constraint.",
+              "question_type": "short_text",
+              "options": [],
+              "help_text": "",
+              "manually_reviewed": false
+            }
+          ],
+          "completion_note": "Open decisions are marked To be confirmed. No unsupported details have been added.",
+          "edited_text": null,
+          "draft_revision": null,
+          "review_items": [
+            {
+              "title": "Equipment Catalog",
+              "reason": "The capability evidence does not support its linked requirement(s): Student equipment request capability, Existing spreadsheet import or migration"
+            },
+            {
+              "title": "Equipment Catalog",
+              "reason": "No exact source quotation supports this capability proposal; it was not persisted."
+            },
+            {
+              "title": "Lending Requests and Approvals",
+              "reason": "The capability evidence does not support its linked requirement(s): Student equipment request capability"
+            },
+            {
+              "title": "Targeted discovery incomplete",
+              "reason": "The first-pass analysis was preserved, but a bounded follow-up investigation did not produce a current result. Review applicable gaps manually or rerun analysis."
+            }
+          ],
+          "project_revision": 5,
+          "discovery_coverage": {
+            "records": [
+              {
+                "id": "ad64972d279c6356bef940cf",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "8613f26e5c92d056e386be80",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "79de0a8efe3ee35a93257503",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "f062d1c49fb1a14f03183863",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "cb25da1350a81659b65902c8",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "cccbbfa8045d248ecc0395d9",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "medium",
+                "review_state": "required"
+              },
+              {
+                "id": "da90868e7ec00b1affe0faf9",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "medium",
+                "review_state": "required"
+              },
+              {
+                "id": "8ba829c9fb859ece79a16f85",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "medium",
+                "review_state": "required"
+              },
+              {
+                "id": "6a4b830df99b0d106385824a",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "medium",
+                "review_state": "required"
+              },
+              {
+                "id": "3ce52e0873e8b8e09e7a0c50",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "medium",
+                "review_state": "required"
+              }
+            ],
+            "gaps": [
+              {
+                "id": "ad64972d279c6356bef940cf",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "8613f26e5c92d056e386be80",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "79de0a8efe3ee35a93257503",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "f062d1c49fb1a14f03183863",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "cb25da1350a81659b65902c8",
+                "capability_id": "93b3af02-e635-429e-acd5-4a198bc4d2ec",
+                "capability_key": "project_lending_requests_and_approvals",
+                "capability_label": "Lending Requests and Approvals",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8f84627b-e448-44f0-a0d8-79de3294a785"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "cccbbfa8045d248ecc0395d9",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "medium"
+              },
+              {
+                "id": "da90868e7ec00b1affe0faf9",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "medium"
+              },
+              {
+                "id": "8ba829c9fb859ece79a16f85",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "medium"
+              },
+              {
+                "id": "6a4b830df99b0d106385824a",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "medium"
+              },
+              {
+                "id": "3ce52e0873e8b8e09e7a0c50",
+                "capability_id": "2efea5e0-270c-45fb-8d9e-f296d83c28d9",
+                "capability_key": "project_return_condition_tracking",
+                "capability_label": "Return Condition Tracking",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "d98f943e-a223-49c6-aa10-ddbfa5b7f28b"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "medium"
+              }
+            ],
+            "summary": {
+              "assessed_dimensions": 10,
+              "understood": 0,
+              "partially_understood": 0,
+              "unclear": 0,
+              "unexplored": 0,
+              "awaiting_review": 10,
+              "not_applicable": 0,
+              "open_gaps": 10
+            }
+          }
+        },
+        "answer_adaptation": {
+          "status": "not_configured"
+        }
+      }
+    },
+    {
+      "id": "costume_workshop",
+      "source": "Our theatre costume team needs a tool to track alterations for each performer. Designers approve the fitting notes before seamstresses start. Performers can change roles during rehearsals. We currently keep measurements in notebooks. We need the first version by September and have about 1200 dollars.",
+      "persisted": {
+        "approach": "Hybrid",
+        "goal_coverage_proxy": null,
+        "persisted_goals": [
+          {
+            "description": "Track alterations for each performer on the theatre costume team.",
+            "status": "confirmed",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Our theatre costume team needs a tool to track alterations for each performer.",
+                "start_offset": 0,
+                "end_offset": 78,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "description": "Deliver the first version of the tool by September.",
+            "status": "confirmed",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "We need the first version by September",
+                "start_offset": 234,
+                "end_offset": 272,
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "requirement_coverage_proxy": 1.0,
+        "persisted_requirement_count": 7,
+        "persisted_requirements": [
+          {
+            "identity": "budget",
+            "title": "Budget",
+            "description": "The budget is approximately 1200 dollars.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "and have about 1200 dollars.",
+                "start_offset": 273,
+                "end_offset": 301,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "digitized measurement migration",
+            "title": "Digitized measurements migration",
+            "description": "Move measurements currently kept in notebooks into the digital tool.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "We currently keep measurements in notebooks.",
+                "start_offset": 189,
+                "end_offset": 233,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "fitting note approval requirement",
+            "title": "Fitting notes approval requirement",
+            "description": "Designers must approve fitting notes before seamstresses start work.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Designers approve the fitting notes before seamstresses start.",
+                "start_offset": 79,
+                "end_offset": 141,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "performer alteration tracking",
+            "title": "Performer alteration tracking",
+            "description": "Track alterations for each performer.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Our theatre costume team needs a tool to track alterations for each performer.",
+                "start_offset": 0,
+                "end_offset": 78,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "performer role change",
+            "title": "Performer role change support",
+            "description": "Performers can change roles during rehearsals.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Performers can change roles during rehearsals.",
+                "start_offset": 142,
+                "end_offset": 188,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "timeline",
+            "title": "Timeline",
+            "description": "The first version must be completed by September.",
+            "status": "confirmed",
+            "applicability": "applicable",
+            "disposition": "included",
+            "review_state": "clear",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "We need the first version by September",
+                "start_offset": 234,
+                "end_offset": 272,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "identity": "user role and acces permission",
+            "title": "User roles and access permissions",
+            "description": "Determine which team members have access to edit measurements, approve fitting notes, or view alteration statuses.",
+            "status": "missing",
+            "applicability": "applicable",
+            "disposition": "uncertain",
+            "review_state": "clear",
+            "evidence": []
+          }
+        ],
+        "persisted_workflows": [
+          {
+            "identity": "designer approve fitting note before seamstresse start alteration",
+            "actor": "Designer",
+            "goal": "Approve fitting notes before seamstresses start alterations",
+            "trigger": "A performer has fitting notes recorded",
+            "preconditions": [
+              "Fitting notes are submitted"
+            ],
+            "required_information": [
+              "Fitting notes details",
+              "Performer and role information"
+            ],
+            "steps": [
+              "Designer reviews the recorded fitting notes",
+              "Designer approves or rejects the fitting notes"
+            ],
+            "expected_outcome": "Fitting notes are approved, signaling seamstresses can start work",
+            "alternatives": [],
+            "failure_scenarios": [
+              "Designer rejects fitting notes or requests changes"
+            ],
+            "business_rules": [
+              "Designers approve the fitting notes before seamstresses start."
+            ],
+            "state_transitions": [
+              "Pending approval -> Approved"
+            ],
+            "recovery_paths": [],
+            "acceptance_criteria": [
+              "Seamstresses cannot start alteration work until approval is recorded."
+            ],
+            "related_requirement_ids": [
+              "8694d2be-62ec-41aa-b091-4b1b4c551a68"
+            ],
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Designers approve the fitting notes before seamstresses start.",
+                "start_offset": 79,
+                "end_offset": 141,
+                "verified": true
+              }
+            ],
+            "review_state": "required"
+          }
+        ],
+        "persisted_component_count": 2,
+        "persisted_components": [
+          {
+            "id": "8b1a2d3a-0209-4f3d-a8e6-6fe77c500d94",
+            "key": "custom_capability_project_alteration_tracking",
+            "label": "Alteration Tracking",
+            "description": "Track clothing alterations and fitting notes for each performer.",
+            "category": "application_service",
+            "status": "proposed",
+            "provenance": "ai",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Our theatre costume team needs a tool to track alterations for each performer.",
+                "start_offset": 0,
+                "end_offset": 78,
+                "verified": true
+              },
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Designers approve the fitting notes before seamstresses start.",
+                "start_offset": 79,
+                "end_offset": 141,
+                "verified": true
+              }
+            ],
+            "active_requirement_ids": [
+              "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+              "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+            ],
+            "review_issues": []
+          },
+          {
+            "id": "7005ef43-6042-46f7-a8eb-a409ef81b98b",
+            "key": "custom_capability_project_role_management",
+            "label": "Performer Role Management",
+            "description": "Handle changes to performer roles during rehearsals.",
+            "category": "application_service",
+            "status": "proposed",
+            "provenance": "ai",
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Performers can change roles during rehearsals.",
+                "start_offset": 142,
+                "end_offset": 188,
+                "verified": true
+              }
+            ],
+            "active_requirement_ids": [
+              "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+            ],
+            "review_issues": []
+          }
+        ],
+        "component_coverage_proxy": null,
+        "persisted_capabilities": [
+          {
+            "id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+            "key": "project_alteration_tracking",
+            "label": "Alteration Tracking",
+            "description": "Track clothing alterations and fitting notes for each performer.",
+            "review_state": "required",
+            "active": true,
+            "provenance": "ai_explicit",
+            "requirement_ids": [
+              "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+              "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+            ],
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Our theatre costume team needs a tool to track alterations for each performer.",
+                "start_offset": 0,
+                "end_offset": 78,
+                "verified": true
+              },
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Designers approve the fitting notes before seamstresses start.",
+                "start_offset": 79,
+                "end_offset": 141,
+                "verified": true
+              }
+            ]
+          },
+          {
+            "id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+            "key": "project_role_management",
+            "label": "Performer Role Management",
+            "description": "Handle changes to performer roles during rehearsals.",
+            "review_state": "required",
+            "active": true,
+            "provenance": "ai_explicit",
+            "requirement_ids": [
+              "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+            ],
+            "evidence": [
+              {
+                "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                "quote": "Performers can change roles during rehearsals.",
+                "start_offset": 142,
+                "end_offset": 188,
+                "verified": true
+              }
+            ]
+          }
+        ],
+        "capability_coverage_proxy": null,
+        "canonical_component_identities": [
+          "custom_capability_project_alteration_tracking",
+          "custom_capability_project_role_management"
+        ],
+        "final_question_coverage_proxy": 0.5,
+        "question_backlog_coverage_proxy": 0.5,
+        "workflow_coverage_proxy": null,
+        "active_question_count": 1,
+        "persisted_question_backlog_count": 1,
+        "persisted_question_backlog": [
+          {
+            "text": "What specific permissions should each team role (designers, seamstresses, performers) have within the tool?",
+            "priority": "high",
+            "internal_intent": "Clarify authorization boundaries for designers, seamstresses, and performers.",
+            "related_requirement_identities": [
+              "user role and acces permission"
+            ]
+          }
+        ],
+        "persisted_questions": [
+          {
+            "text": "What specific permissions should each team role (designers, seamstresses, performers) have within the tool?",
+            "priority": "high",
+            "internal_intent": "Clarify authorization boundaries for designers, seamstresses, and performers.",
+            "question_type": "long_text",
+            "options": [],
+            "related_requirement_identities": [
+              "user role and acces permission"
+            ]
+          }
+        ],
+        "questions_with_requirement_traceability": 1,
+        "multiple_target_question_count": 0,
+        "unmapped_question_count": 0,
+        "client_question_jargon_rate": 0.0,
+        "persisted_dependency_pairs": [],
+        "expected_dependency_pairs": [],
+        "dependency_precision_proxy": null,
+        "dependency_recall_proxy": null,
+        "readiness": {
+          "requirement_completeness": 85.0,
+          "architecture_readiness": 0.0,
+          "workflow_coverage": 0.0,
+          "blocker_count": 0,
+          "development_ready": false
+        },
+        "forbidden_assumptions_detected": [],
+        "graph_component_node_count": 2,
+        "supplemental_usage": {
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "latency_ms": 0,
+          "gap_investigation": {
+            "status": "failed",
+            "target_count": 8,
+            "supplemental_count": 0,
+            "provider_requests": 1,
+            "error_type": "ProviderFailure",
+            "error_category": "provider_error"
+          }
+        },
+        "persisted_brief": {
+          "overview": "A specialized tool for a theatre costume team to track performer measurements, alterations, and role changes during rehearsals, replacing a physical notebook system.",
+          "objective": "",
+          "project_type": "general",
+          "goals": [
+            {
+              "id": "04289fc4-9633-5975-9387-d7d8dd625830",
+              "identity_key": "deliver the first version of the tool by september",
+              "goal_type": "business",
+              "description": "Deliver the first version of the tool by September.",
+              "status": "confirmed",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "We need the first version by September",
+                  "start_offset": 234,
+                  "end_offset": 272,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "review_state": "clear"
+            },
+            {
+              "id": "c57099c5-c9e3-5305-9568-c70c2caf0e0a",
+              "identity_key": "track alteration for each performer on the theatre costume team",
+              "goal_type": "business",
+              "description": "Track alterations for each performer on the theatre costume team.",
+              "status": "confirmed",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "Our theatre costume team needs a tool to track alterations for each performer.",
+                  "start_offset": 0,
+                  "end_offset": 78,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "review_state": "clear"
+            }
+          ],
+          "workflows": [
+            {
+              "id": "b4eeec36-483f-50f5-94d0-0dd402d016db",
+              "identity_key": "designer approve fitting note before seamstresse start alteration",
+              "actor": "Designer",
+              "goal": "Approve fitting notes before seamstresses start alterations",
+              "trigger": "A performer has fitting notes recorded",
+              "preconditions": [
+                "Fitting notes are submitted"
+              ],
+              "required_information": [
+                "Fitting notes details",
+                "Performer and role information"
+              ],
+              "steps": [
+                "Designer reviews the recorded fitting notes",
+                "Designer approves or rejects the fitting notes"
+              ],
+              "expected_outcome": "Fitting notes are approved, signaling seamstresses can start work",
+              "alternatives": [],
+              "failure_scenarios": [
+                "Designer rejects fitting notes or requests changes"
+              ],
+              "business_rules": [
+                "Designers approve the fitting notes before seamstresses start."
+              ],
+              "state_transitions": [
+                "Pending approval -> Approved"
+              ],
+              "recovery_paths": [],
+              "acceptance_criteria": [
+                "Seamstresses cannot start alteration work until approval is recorded."
+              ],
+              "related_goal_ids": [
+                "c57099c5-c9e3-5305-9568-c70c2caf0e0a"
+              ],
+              "related_requirement_ids": [
+                "8694d2be-62ec-41aa-b091-4b1b4c551a68"
+              ],
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "Designers approve the fitting notes before seamstresses start.",
+                  "start_offset": 79,
+                  "end_offset": 141,
+                  "verified": true
+                }
+              ],
+              "origin": "ai",
+              "review_state": "required",
+              "uncertainty_reason": null
+            }
+          ],
+          "deliverables": [
+            "First version of the costume tracking tool"
+          ],
+          "requirements": [
+            {
+              "id": "00b3e463-dcf0-4cc7-b52e-57869038b3f4",
+              "title": "Budget",
+              "description": "The budget is approximately 1200 dollars.",
+              "category": "commercial",
+              "status": "confirmed",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": null,
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "and have about 1200 dollars.",
+                  "start_offset": 273,
+                  "end_offset": 301,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "c8c24e33-53b8-4287-bc55-a122a4f50e5c",
+              "title": "Digitized measurements migration",
+              "description": "Move measurements currently kept in notebooks into the digital tool.",
+              "category": "data management",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "c57099c5-c9e3-5305-9568-c70c2caf0e0a",
+              "importance": "medium",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "We currently keep measurements in notebooks.",
+                  "start_offset": 189,
+                  "end_offset": 233,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+              "title": "Fitting notes approval requirement",
+              "description": "Designers must approve fitting notes before seamstresses start work.",
+              "category": "workflow",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "c57099c5-c9e3-5305-9568-c70c2caf0e0a",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "Designers approve the fitting notes before seamstresses start.",
+                  "start_offset": 79,
+                  "end_offset": 141,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "9a03dd86-ae04-401e-bf1f-12b0437f2b2f",
+              "title": "Performer alteration tracking",
+              "description": "Track alterations for each performer.",
+              "category": "core features",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "c57099c5-c9e3-5305-9568-c70c2caf0e0a",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "Our theatre costume team needs a tool to track alterations for each performer.",
+                  "start_offset": 0,
+                  "end_offset": 78,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "7065c5b5-f425-441a-bc23-ea6db0a7b4c7",
+              "title": "Performer role change support",
+              "description": "Performers can change roles during rehearsals.",
+              "category": "core features",
+              "status": "confirmed",
+              "kind": "requirement",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "c57099c5-c9e3-5305-9568-c70c2caf0e0a",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "Performers can change roles during rehearsals.",
+                  "start_offset": 142,
+                  "end_offset": 188,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "9fc15528-a7c5-4fea-9d82-fc3e7263a59a",
+              "title": "Timeline",
+              "description": "The first version must be completed by September.",
+              "category": "timeline",
+              "status": "confirmed",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "04289fc4-9633-5975-9387-d7d8dd625830",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [
+                {
+                  "source_id": "b031e734-040e-462c-8562-a52baa0ea97d",
+                  "quote": "We need the first version by September",
+                  "start_offset": 234,
+                  "end_offset": 272,
+                  "verified": true
+                }
+              ],
+              "uncertainty_reason": null,
+              "origin": "ai",
+              "disposition": "included",
+              "review_state": "clear",
+              "conflicts": []
+            },
+            {
+              "id": "f7924634-ca39-4ce9-ba9f-105c0d4b5f6c",
+              "title": "User roles and access permissions",
+              "description": "Determine which team members have access to edit measurements, approve fitting notes, or view alteration statuses.",
+              "category": "access control",
+              "status": "missing",
+              "kind": "decision",
+              "applicability": "applicable",
+              "activation_reason": "",
+              "parent_requirement_ids": [],
+              "parent_capability_keys": [],
+              "active_parent_capability_keys": [],
+              "canonical_value": null,
+              "parent_goal_id": "c57099c5-c9e3-5305-9568-c70c2caf0e0a",
+              "importance": "high",
+              "decision_owner": "client",
+              "evidence": [],
+              "uncertainty_reason": "The system involves multiple actors (designers, seamstresses, performers), but explicit permissions and role-based access rules have not been defined.",
+              "origin": "ai",
+              "disposition": "uncertain",
+              "review_state": "clear",
+              "conflicts": []
+            }
+          ],
+          "open_questions": [
+            {
+              "id": "489a7596-bdc2-58d6-9542-6952bad61056",
+              "text": "What specific permissions should each team role (designers, seamstresses, performers) have within the tool?",
+              "why_it_matters": "Determines how access control and workflow steps are enforced across different users.",
+              "priority": "high",
+              "related_requirement_ids": [
+                "f7924634-ca39-4ce9-ba9f-105c0d4b5f6c"
+              ],
+              "internal_intent": "Clarify authorization boundaries for designers, seamstresses, and performers.",
+              "question_type": "long_text",
+              "options": [],
+              "help_text": "Specify who can view measurements, who can edit notes, and who can approve alterations.",
+              "manually_reviewed": false
+            }
+          ],
+          "completion_note": "Open decisions are marked To be confirmed. No unsupported details have been added.",
+          "edited_text": null,
+          "draft_revision": null,
+          "review_items": [
+            {
+              "title": "Costume Tracking Web Interface",
+              "reason": "This proposal duplicates a registered component and was left to deterministic registry resolution."
+            },
+            {
+              "title": "Costume Data Store",
+              "reason": "This proposal duplicates a registered component and was left to deterministic registry resolution."
+            },
+            {
+              "title": "Targeted discovery incomplete",
+              "reason": "The first-pass analysis was preserved, but a bounded follow-up investigation did not produce a current result. Review applicable gaps manually or rerun analysis."
+            }
+          ],
+          "project_revision": 5,
+          "discovery_coverage": {
+            "records": [
+              {
+                "id": "1a4c5731069e83fed241b48b",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "db4ee30c1a1dafd6c7484b03",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "e0d09d7472b6e6d5b550fdf8",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "a315b513de8e9abafdfff9c9",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "d06f52791e8ff85e87411cbe",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "3ba982d776f613693838ab8e",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "510640b699c8abf42fcf9ae8",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "bc0e5990f6a5e1044a2ccfa4",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "1d3fb18a69fc3bda1488cb37",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              },
+              {
+                "id": "647f18be254dc3a2e7a411d2",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "applicability": "undecided",
+                "state": "awaiting_review",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "rationale": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "impact": "high",
+                "review_state": "required"
+              }
+            ],
+            "gaps": [
+              {
+                "id": "1a4c5731069e83fed241b48b",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "db4ee30c1a1dafd6c7484b03",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "e0d09d7472b6e6d5b550fdf8",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "a315b513de8e9abafdfff9c9",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "d06f52791e8ff85e87411cbe",
+                "capability_id": "d2c177b9-6199-47d2-9028-6c766dfc7648",
+                "capability_key": "project_alteration_tracking",
+                "capability_label": "Alteration Tracking",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "8694d2be-62ec-41aa-b091-4b1b4c551a68",
+                  "9a03dd86-ae04-401e-bf1f-12b0437f2b2f"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "3ba982d776f613693838ab8e",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "purpose",
+                "dimension_label": "Purpose and business value",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "510640b699c8abf42fcf9ae8",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "actor_responsibility",
+                "dimension_label": "Actors and responsibilities",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "bc0e5990f6a5e1044a2ccfa4",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "main_behavior",
+                "dimension_label": "Main behavior",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "1d3fb18a69fc3bda1488cb37",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "completion",
+                "dimension_label": "Successful completion",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              },
+              {
+                "id": "647f18be254dc3a2e7a411d2",
+                "capability_id": "c5a0a712-b466-4249-a364-29c77112c5bf",
+                "capability_key": "project_role_management",
+                "capability_label": "Performer Role Management",
+                "dimension": "acceptance_criteria",
+                "dimension_label": "Acceptance criteria",
+                "state": "awaiting_review",
+                "reason": "This capability proposal needs developer review before its coverage can drive client clarification.",
+                "requirement_ids": [
+                  "7065c5b5-f425-441a-bc23-ea6db0a7b4c7"
+                ],
+                "owner": "developer",
+                "recommended_action": "review_capability",
+                "impact": "high"
+              }
+            ],
+            "summary": {
+              "assessed_dimensions": 10,
+              "understood": 0,
+              "partially_understood": 0,
+              "unclear": 0,
+              "unexplored": 0,
+              "awaiting_review": 10,
+              "not_applicable": 0,
+              "open_gaps": 10
+            }
+          }
+        },
+        "answer_adaptation": {
+          "status": "not_configured"
+        }
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from app.ai.prompts import gap_investigation_instructions, initial_extraction_instructions
 from app.config import get_settings
-from app.schemas import AnalysisCandidate
+from app.schemas import AnalysisCandidate, ComplexityAssessment, InvestigationAssessment
 
 logger = logging.getLogger("briefready")
 extraction_context: ContextVar[dict | None] = ContextVar("extraction_context", default=None)
@@ -23,6 +23,9 @@ JSON_MODE_CONTRACT = """
 Return one JSON object. Include requirements, goals, workflows, questions,
 architecture_components and capabilities as arrays. domain_candidates and deliverables
 are also arrays when present. Use [] for collections with no supported entries.
+For targeted gap investigation, include at least one item in investigation_assessments for a
+backend-supplied concern. An unresolved assessment must include decision_title, unknown,
+impact, and question; the backend validates it against the supplied project concern.
 Each array contains objects with these fields:
 - requirements: title (string), status (confirmed, unclear or missing), kind
   (requirement or decision), evidence (array of {"quote": "exact source text"}).
@@ -38,6 +41,9 @@ Each array contains objects with these fields:
   (depends_on, optional_depends_on, conditional_on, integrates_with), and explanation.
 - capabilities: key, label, description (strings), supporting_requirement_titles
   (array of strings), evidence (array of quote objects), origin (explicit or inferred).
+- investigation_assessments: activity and concern (strings), status (answered, unresolved,
+  not_applicable, or dependent), unknown, impact, prerequisite_decision, decision_title,
+  and question. Include a decision_title and question for an askable unresolved concern.
 - deliverables: title (string), evidence (array of quote objects).
 Evidence is always an array of objects with a quote string, never a string or a single
 object. Use exact quotations from the source. Missing decisions have empty evidence.
@@ -66,6 +72,26 @@ def normalize_component_category_format(payload: dict) -> dict:
                 component = {**component, "category": category}
         normalized.append(component)
     return {**payload, "architecture_components": normalized}
+
+
+def normalize_question_option_format(payload: dict) -> dict:
+    """Convert plain-text Gemini answer options into the canonical option shape."""
+    questions = payload.get("questions")
+    if not isinstance(questions, list):
+        return payload
+    normalized_questions = []
+    for question in questions:
+        if not isinstance(question, dict) or not isinstance(question.get("options"), list):
+            normalized_questions.append(question)
+            continue
+        options = [
+            {"label": option}
+            if isinstance(option, str)
+            else option
+            for option in question["options"]
+        ]
+        normalized_questions.append({**question, "options": options})
+    return {**payload, "questions": normalized_questions}
 
 
 def validation_issue_summary(error: ValidationError) -> list[dict]:
@@ -114,7 +140,38 @@ def _reason_name(reason) -> str | None:
     return name if re.fullmatch(r"[A-Z_]{1,80}", name) else "UNKNOWN"
 
 
-def parse_provider_response(response) -> AnalysisCandidate:
+def _discard_invalid_assessment_rows(payload: dict) -> dict:
+    """Keep useful candidates when optional coverage annotations are malformed.
+
+    Assessment rows are reporting metadata. A malformed row must remain
+    unassessed; it must not invalidate otherwise valid requirements/questions.
+    """
+    result = dict(payload)
+    for field, model in (
+        ("investigation_assessments", InvestigationAssessment),
+        ("complexity_assessments", ComplexityAssessment),
+    ):
+        rows = result.get(field)
+        if not isinstance(rows, list):
+            continue
+        valid_rows = []
+        for row in rows:
+            try:
+                model.model_validate(row)
+            except ValidationError:
+                logger.warning("Discarded malformed optional Gemini assessment field=%s", field)
+                continue
+            if len(valid_rows) < 48:
+                valid_rows.append(row)
+            else:
+                logger.warning("Discarded excess optional Gemini assessment field=%s", field)
+        result[field] = valid_rows
+    return result
+
+
+def parse_provider_response(
+    response, *, tolerate_invalid_assessments: bool = False,
+) -> AnalysisCandidate:
     """Check completion before parsing. Never log response text."""
     candidates = getattr(response, "candidates", None)
     finish = _reason_name(getattr(candidates[0], "finish_reason", None)) if candidates else None
@@ -153,6 +210,9 @@ def parse_provider_response(response) -> AnalysisCandidate:
         if missing:
             raise ProviderResponseError("missing_fields", finish, missing)
         payload = normalize_component_category_format(payload)
+        payload = normalize_question_option_format(payload)
+        if tolerate_invalid_assessments:
+            payload = _discard_invalid_assessment_rows(payload)
     return AnalysisCandidate.model_validate(payload)
 
 
@@ -170,7 +230,7 @@ def analysis_response_schema(review: bool = False) -> dict:
     required.update({"requirements", "goals", "workflows", "questions"})
     if review:
         required.update({"unsupported_claim_titles", "decision_aliases"})
-    else:
+    if not review:
         for field in ("unsupported_claim_titles", "decision_aliases", "complexity_assessments"):
             schema["properties"].pop(field)
     schema["required"] = sorted(required)
@@ -195,7 +255,9 @@ def analysis_response_schema(review: bool = False) -> dict:
 
 
 async def _generate_candidate(
-    prompt: str, system_instruction: str, *, review: bool = False
+    prompt: str, system_instruction: str, *, review: bool = False,
+    max_output_tokens: int | None = None,
+    tolerate_invalid_assessments: bool = False,
 ) -> tuple[AnalysisCandidate, str, int, int, int, int]:
     settings = get_settings()
     if not settings.gemini_api_key:
@@ -212,10 +274,12 @@ async def _generate_candidate(
     started = time.perf_counter()
     last_error: Exception | None = None
     validation_feedback = ""
-    output_budget = settings.ai_max_output_tokens
+    output_budget = max(settings.ai_max_output_tokens, max_output_tokens or 0)
     recovery_budget = max(output_budget, getattr(settings, "ai_recovery_output_tokens", 12_000))
     use_response_schema = True
-    for attempt in range(max(1, settings.ai_max_retries + 1)):
+    unavailable_retries = 0
+    max_attempts = max(1, settings.ai_max_retries + 1) + 1
+    for attempt in range(max_attempts):
         try:
             config_options = {"response_json_schema": analysis_response_schema(review)} if use_response_schema else {}
             response = await asyncio.to_thread(
@@ -229,10 +293,15 @@ async def _generate_candidate(
                     response_mime_type="application/json",
                     max_output_tokens=output_budget,
                     temperature=0.1,
+                    thinking_config=types.ThinkingConfig(
+                        thinking_level=getattr(settings, "ai_thinking_level", "high")
+                    ),
                     **config_options,
                 ),
             )
-            candidate = parse_provider_response(response)
+            candidate = parse_provider_response(
+                response, tolerate_invalid_assessments=tolerate_invalid_assessments
+            )
             usage = response.usage_metadata
             return (
                 candidate,
@@ -246,7 +315,11 @@ async def _generate_candidate(
             last_error = exc
             logger.warning("Gemini response category=%s finish=%s budget=%s",
                            exc.category, exc.finish_reason, output_budget)
-            if attempt >= settings.ai_max_retries or exc.category in {"blocked", "incomplete"}:
+            # A transient provider retry (for example, the schema-to-JSON
+            # fallback after a 503) may already have consumed the configured
+            # retry count. Keep the final bounded attempt available for a
+            # truncated response so its output budget can be increased.
+            if attempt >= max_attempts - 1 or exc.category in {"blocked", "incomplete"}:
                 break
             if exc.category == "truncated":
                 if output_budget >= recovery_budget:
@@ -265,15 +338,25 @@ async def _generate_candidate(
         except errors.APIError as exc:
             last_error = exc
             transient = exc.code == 429 or exc.code >= 500
-            if not transient or attempt >= settings.ai_max_retries:
+            if exc.code in {503, 504}:
+                if unavailable_retries >= 1:
+                    break
+                unavailable_retries += 1
+                if use_response_schema:
+                    # JSON mode can remain available when schema compilation fails upstream.
+                    # The same required-field, Pydantic and evidence checks still apply.
+                    use_response_schema = False
+                    validation_feedback = ""
+                    logger.warning(
+                        "Gemini schema request unavailable; retrying with JSON mode status=%s",
+                        exc.code,
+                    )
+                delay = 6
+            elif not transient or attempt >= settings.ai_max_retries:
                 break
-            if exc.code in {503, 504} and use_response_schema:
-                # JSON mode can remain available when schema compilation fails upstream.
-                # The same required-field, Pydantic and evidence checks still apply.
-                use_response_schema = False
-                validation_feedback = ""
-                logger.warning("Gemini schema request unavailable; retrying with JSON mode status=%s", exc.code)
-            await asyncio.sleep(min((2**attempt) + random.uniform(0, 0.4), 4))
+            else:
+                delay = min((2**attempt) + random.uniform(0, 0.4), 4)
+            await asyncio.sleep(delay)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             last_error = exc
             if attempt >= settings.ai_max_retries:
@@ -365,6 +448,9 @@ def extract_media(payload: bytes, mime: str, instruction: str, schema):
             config=types.GenerateContentConfig(
                 response_mime_type="application/json", response_schema=schema,
                 max_output_tokens=settings.ai_max_output_tokens,
+                thinking_config=types.ThinkingConfig(
+                    thinking_level=getattr(settings, "ai_thinking_level", "high")
+                ),
             ),
         )
         return schema.model_validate_json(result.text)
@@ -493,4 +579,10 @@ async def investigate_gaps_with_gemini(
         ensure_ascii=False,
         separators=(",", ":"),
     )
-    return await _generate_candidate(prompt, gap_investigation_instructions(), review="provisional_decisions" in project_context)
+    return await _generate_candidate(
+        prompt,
+        gap_investigation_instructions(),
+        review="provisional_decisions" in project_context,
+        max_output_tokens=get_settings().ai_gap_max_output_tokens,
+        tolerate_invalid_assessments=True,
+    )

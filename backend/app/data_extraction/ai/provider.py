@@ -40,7 +40,9 @@ async def analyze_with_gemini(source_text: str) -> tuple[AnalysisCandidate, str,
 </client_source>"""
     started = time.perf_counter()
     last_error: Exception | None = None
-    for attempt in range(max(1, settings.ai_max_retries + 1)):
+    unavailable_retries = 0
+    max_attempts = max(1, settings.ai_max_retries + 1) + 1
+    for attempt in range(max_attempts):
         try:
             response = await asyncio.to_thread(
                 client.models.generate_content,
@@ -52,6 +54,9 @@ async def analyze_with_gemini(source_text: str) -> tuple[AnalysisCandidate, str,
                     response_json_schema=AnalysisCandidate.model_json_schema(),
                     max_output_tokens=settings.ai_max_output_tokens,
                     temperature=0.1,
+                    thinking_config=types.ThinkingConfig(
+                        thinking_level=getattr(settings, "ai_thinking_level", "high")
+                    ),
                 ),
             )
             parsed = response.parsed or AnalysisCandidate.model_validate_json(response.text or "{}")
@@ -66,9 +71,16 @@ async def analyze_with_gemini(source_text: str) -> tuple[AnalysisCandidate, str,
         except errors.APIError as exc:
             last_error = exc
             transient = exc.code == 429 or exc.code >= 500
-            if not transient or attempt >= settings.ai_max_retries:
+            if exc.code in {503, 504}:
+                if unavailable_retries >= 1:
+                    break
+                unavailable_retries += 1
+                delay = 6
+            elif not transient or attempt >= settings.ai_max_retries:
                 break
-            await asyncio.sleep(min((2**attempt) + random.uniform(0, 0.4), 4))
+            else:
+                delay = min((2**attempt) + random.uniform(0, 0.4), 4)
+            await asyncio.sleep(delay)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
             last_error = exc
             if attempt >= settings.ai_max_retries:

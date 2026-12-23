@@ -5,6 +5,7 @@ import unicodedata
 from collections import deque
 from dataclasses import dataclass
 from hashlib import sha256
+from itertools import pairwise
 from types import SimpleNamespace
 from uuid import NAMESPACE_URL, uuid5
 
@@ -15,11 +16,12 @@ from app.config import get_settings
 from app.engines import infer_disposition, requirement_identity
 from app.models import AnalysisRun, ProjectCapability, Requirement
 from app.registries.service import CAPABILITY_REGISTRY, capability_keys_for_requirement
-from app.schemas import AnalysisCandidate
+from app.schemas import AnalysisCandidate, RequirementCandidate
 
 MAX_EXPANSION_PASSES = 8
 MAX_GENERATED_REQUIREMENTS = 64
 MAX_GAP_INVESTIGATION_TARGETS = 48
+MAX_GAP_INTERACTION_PAIRS = 24
 HIGH_IMPACT_DIMENSIONS = {
     "exceptions",
     "state_transitions",
@@ -49,9 +51,7 @@ CONTEXTUAL_INVESTIGATION_LENSES = {
         r"\b(data|record|file|history|spreadsheet|existing system|integration|export|import|sync)\w*\b",
         re.IGNORECASE,
     ),
-}
-
-
+        }
 def _investigation_lenses(label: str, evidence: list[str]) -> list[str]:
     context = " ".join([label, *evidence])
     return [
@@ -98,6 +98,58 @@ def _generic_question_wording(text: str) -> bool:
         r"how should (?:orders?|requests?|bookings?|appointments?) be (?:confirmed|handled|managed|processed)\b",
     )
     return any(re.match(rf"\s*{stem}", text, re.IGNORECASE) for stem in generic_stems)
+
+
+def _question_source_context_score(text: str, source_text: str | None) -> int:
+    if not source_text:
+        return 0
+    stop_words = {
+        "a", "about", "after", "allow", "an", "book", "can", "client", "customer", "does",
+        "first", "from", "have", "how", "into", "need", "once", "people", "should",
+        "system", "their", "them", "there", "these", "this", "what", "when", "where",
+        "which", "will", "with", "would",
+    }
+    question_terms = set(requirement_identity(text).split()) - stop_words
+    source_terms = set(requirement_identity(source_text).split()) - stop_words
+    return len(question_terms & source_terms)
+
+
+def _decision_identity_for_dedup(title: str, *, normalized: bool = False) -> str:
+    """Normalize generic decision nouns without collapsing distinct choices."""
+    identity = " ".join(title.split()) if normalized else requirement_identity(title)
+    tokens = identity.split()
+    if len(tokens) > 2 and tokens[-1] in {"behavior", "proces", "workflow"}:
+        tokens.pop()
+    return " ".join(tokens)
+
+
+DECISION_IDENTITY_ANCHORS = frozenset({
+    "access", "approval", "availability", "capacity", "confirmation", "frequency",
+    "method", "platform", "policy", "process", "retention", "timing",
+})
+
+
+def _decision_titles_are_close_aliases(
+    left: RequirementCandidate, right: RequirementCandidate
+) -> bool:
+    """Match only a uniquely shared decision core, not general topic overlap."""
+    left_tokens = set(_decision_identity_for_dedup(left.title).split())
+    right_tokens = set(_decision_identity_for_dedup(right.title).split())
+    shared = left_tokens & right_tokens
+    union = left_tokens | right_tokens
+    left_description = set(requirement_identity(left.description).split())
+    right_description = set(requirement_identity(right.description).split())
+    description_union = left_description | right_description
+    description_similarity = (
+        len(left_description & right_description) / len(description_union)
+        if description_union else 0
+    )
+    return (
+        len(shared) >= 2
+        and bool(shared & DECISION_IDENTITY_ANCHORS)
+        and len(shared) / len(union) >= 0.5
+        and description_similarity >= 0.5
+    )
 
 
 def reconcile_project_capability_decisions(db: Session, project_id: str) -> tuple[str, ...]:
@@ -581,6 +633,147 @@ def candidate_gap_targets(
         }
         first = targets[("project_context", "breadth")]
         first["breadth_first_exploration"] = exploration
+        if source_text is not None:
+            source_statements = []
+            raw_statements = re.split(r"(?<=[.!?])\s+|\n+", source_text)
+            for statement_index, statement in enumerate(raw_statements, start=1):
+                statement = statement.strip()
+                if not statement:
+                    continue
+                linked = []
+                for requirement in candidate.requirements:
+                    matched_quotes = [
+                        evidence.quote.strip()
+                        for evidence in requirement.evidence
+                        if evidence.quote.strip()
+                        and evidence.quote.strip() in statement
+                        and evidence.quote.strip() in source_text
+                    ]
+                    if matched_quotes:
+                        linked.append({
+                            "requirement_title": requirement.title,
+                            "requirement_status": requirement.status.value,
+                            "matched_quotes": matched_quotes,
+                        })
+                source_statements.append({
+                    "statement_id": f"source_statement:{statement_index}",
+                    "source_statement": statement[:600],
+                    "source_truncated": len(statement) > 600,
+                    "evidence_linked_requirements": linked,
+                })
+                if len(source_statements) >= 48:
+                    break
+            first["source_statement_coverage"] = {
+                "statements": source_statements,
+                "truncated": len([item for item in raw_statements if item.strip()]) > 48,
+                "instruction": (
+                    "Use this as a source-to-extraction audit, not as a list of requirements. "
+                    "An evidence-linked requirement may cover only part of a compound statement. "
+                    "Check each distinct activity, change, condition, and exception in the original "
+                    "statement; preserve client facts as facts and ask only when a material product "
+                    "decision remains unresolved."
+                ),
+            }
+        source_activity_nodes = [
+            node
+            for layer in exploration["layers"]
+            for node in layer
+            if node["level"] == 1 and node.get("evidence")
+        ]
+        all_interaction_pairs = [
+            (left, right)
+            for index, left in enumerate(source_activity_nodes)
+            for right in source_activity_nodes[index + 1 :]
+        ]
+        interaction_pairs = all_interaction_pairs
+        if len(all_interaction_pairs) > MAX_GAP_INTERACTION_PAIRS:
+            # Use disjoint adjacent comparisons so the bounded set covers as
+            # many major activities as possible; report the omitted pair count.
+            activity_pairs = list(pairwise(source_activity_nodes))
+            interaction_pairs = activity_pairs[::2][:MAX_GAP_INTERACTION_PAIRS]
+            if len(interaction_pairs) < MAX_GAP_INTERACTION_PAIRS:
+                chosen = {frozenset((left["id"], right["id"])) for left, right in interaction_pairs}
+                interaction_pairs.extend(
+                    pair for pair in all_interaction_pairs
+                    if frozenset((pair[0]["id"], pair[1]["id"])) not in chosen
+                    and len(interaction_pairs) < MAX_GAP_INTERACTION_PAIRS
+                )
+        first["relationship_and_lifecycle_review"] = {
+            "activities": [
+                {
+                    "activity_id": node["id"],
+                    "activity": node["label"],
+                    "evidence": node["evidence"],
+                    "related_proposals": [
+                        child["label"]
+                        for layer in exploration["layers"][1:]
+                        for child in layer
+                        if node["id"] in child.get("parent_ids", [])
+                    ],
+                }
+                for node in source_activity_nodes
+            ],
+            "scenario_simulation": {
+                "main_activity_order": [
+                    {"activity_id": node["id"], "activity": node["label"]}
+                    for node in source_activity_nodes
+                ],
+                "instruction": (
+                    "Build one normal end-to-end journey using only these supported activities. "
+                    "Then replay every change, exception, or conditional event stated in the source "
+                    "at the relevant point in that journey. Trace effects on later activities, "
+                    "approvals, work already underway, responsibilities, resources, cost, and timing. "
+                    "Return a separate decision for each independently answerable consequence."
+                ),
+            },
+            "interaction_pairs": [
+                {
+                    "pair_id": f"{left['id']}|{right['id']}",
+                    "activity_ids": [left["id"], right["id"]],
+                    "activities": [left["label"], right["label"]],
+                    "source_statement_ids": [
+                        node["id"] for node in (left, right)
+                        if node["id"].startswith("source_statement:")
+                    ],
+                }
+                for left, right in interaction_pairs[:MAX_GAP_INTERACTION_PAIRS]
+            ],
+            "interaction_pair_count": len(interaction_pairs),
+            "potential_interaction_pair_count": len(all_interaction_pairs),
+            "interaction_pairs_truncated": len(all_interaction_pairs) > len(interaction_pairs),
+            "compare_activities_for": [
+                "state change: what becomes different after each material activity",
+                "dependency: what later work or another activity relies on that state or resource",
+                "invalidation: whether a change makes prior approval, quote, schedule, or work stale",
+                "concurrency: whether people or activities can claim or change the same resource at once",
+                "ownership: who acts, approves, or takes responsibility at each handoff",
+            ],
+            "trace_each_relevant_activity_through": [
+                "trigger and prerequisites",
+                "inputs, actor, rules, and action",
+                "handoff and expected outcome",
+                "material changes, failures, and recovery",
+            ],
+            "consequence_chain": [
+                "what changed",
+                "which work, people, resources, approvals, cost, or timing are affected",
+                "who decides or acts next",
+                "what state or outcome follows",
+            ],
+            "coverage_rule": (
+                "Examine each source-supported activity and material relationship. "
+                "Do not infer a feature from a checklist item. Leave irrelevant areas "
+                "out, mark unresolved material decisions explicitly, and keep conditional "
+                "branches closed until their prerequisite is answered."
+            ),
+        }
+        first["assessment_target_catalog"] = [
+            {
+                "activity": node["label"],
+                "concerns": node.get("investigation_lenses", []),
+            }
+            for node in source_activity_nodes
+        ]
         provisional_decisions = {
             requirement_identity(item.title): SimpleNamespace(
                 id=requirement_identity(item.title), status=item.status.value,
@@ -715,6 +908,64 @@ def merge_supplemental_candidate(
     initial: AnalysisCandidate, supplemental: AnalysisCandidate, source_text: str | None = None
 ) -> AnalysisCandidate:
     """Add novel candidate identities while preserving all initial analysis values."""
+    existing_decisions: dict[str, list[str]] = {}
+    existing_decision_candidates: list[RequirementCandidate] = []
+    for item in initial.requirements:
+        if (
+            item.kind != "decision"
+            or item.status.value not in {"missing", "unclear", "confirmed"}
+            or getattr(item, "applicability", "applicable") == "not_applicable"
+            or item.disposition in {"excluded", "conflicting"}
+        ):
+            continue
+        key = _decision_identity_for_dedup(item.title)
+        if len(key.split()) >= 2:
+            existing_decisions.setdefault(key, []).append(item.title)
+            existing_decision_candidates.append(item)
+
+    aliases: dict[str, str] = {}
+    for item in supplemental.requirements:
+        if (
+            item.kind != "decision"
+            or item.status.value not in {"missing", "unclear"}
+            or getattr(item, "applicability", "applicable") == "not_applicable"
+            or item.disposition in {"excluded", "conflicting"}
+        ):
+            continue
+        key = _decision_identity_for_dedup(item.title)
+        matches = existing_decisions.get(key, [])
+        if not matches:
+            matches = [
+                existing.title
+                for existing in existing_decision_candidates
+                if _decision_titles_are_close_aliases(item, existing)
+            ]
+        if len(key.split()) >= 2 and len(matches) == 1 and matches[0] != item.title:
+            aliases[item.title] = matches[0]
+
+    if aliases:
+        data = supplemental.model_dump(mode="json")
+        data["requirements"] = [
+            item for item in data["requirements"]
+            if item.get("title") not in aliases
+        ]
+        for collection, fields in (
+            ("questions", ("related_titles",)),
+            ("workflows", ("related_requirement_titles",)),
+            ("capabilities", ("supporting_requirement_titles", "unresolved_decisions")),
+            ("architecture_components", ("supporting_requirement_titles", "required_decision_titles")),
+        ):
+            for item in data[collection]:
+                for field in fields:
+                    item[field] = list(dict.fromkeys(
+                        aliases.get(title, title) for title in item.get(field, [])
+                    ))
+        for assessment in data.get("investigation_assessments", []):
+            for field in ("decision_title", "prerequisite_decision"):
+                if assessment.get(field) in aliases:
+                    assessment[field] = aliases[assessment[field]]
+        supplemental = AnalysisCandidate.model_validate(data)
+
     merged = initial.model_dump(mode="json")
     capability_candidates = list(merged["capabilities"])
     for item in supplemental.capabilities:
@@ -841,9 +1092,15 @@ def merge_supplemental_candidate(
                 # Keep the original decision identity. A longer sentence is not
                 # evidence of better wording: only replace a generic prompt with
                 # a specific question about the activity or relationship.
+                improves_context = (
+                    _question_source_context_score(value["text"], source_text) >= 2
+                    and _question_source_context_score(value["text"], source_text)
+                    > _question_source_context_score(existing_item["text"], source_text)
+                )
                 if (
-                    _generic_question_wording(existing_item["text"])
-                    and not _generic_question_wording(value["text"])
+                    (_generic_question_wording(existing_item["text"])
+                     and not _generic_question_wording(value["text"]))
+                    or improves_context
                 ):
                     related_titles = list(existing_item.get("related_titles", []))
                     related_identities = {requirement_identity(title) for title in related_titles}
@@ -2251,6 +2508,26 @@ def expand_capability_requirements(
 
         for identity, sources in grouped.items():
             row = by_identity.get(identity)
+            if row is None:
+                # A semantic or registry-derived decision may already cover a
+                # generated slot even when its display title ends differently.
+                # Reuse only one open, in-scope decision with the same conservative
+                # normalized base; ambiguous matches remain separate for review.
+                equivalent_rows = [
+                    item for item in rows
+                    if item.kind == "decision"
+                    and item.status in {"missing", "unclear", "confirmed"}
+                    and item.applicability != "not_applicable"
+                    and item.disposition not in {"excluded", "conflicting"}
+                    and _decision_identity_for_dedup(
+                        item.identity_key or item.title, normalized=bool(item.identity_key)
+                    )
+                    == _decision_identity_for_dedup(identity, normalized=True)
+                    and len(_decision_identity_for_dedup(identity, normalized=True).split()) >= 2
+                ]
+                if len(equivalent_rows) == 1:
+                    row = equivalent_rows[0]
+                    by_identity[identity] = row
             active_sources = [item for item in sources if item[2] is True]
             conditional_sources = [item for item in sources if item[2] is None]
             relevant_sources = [*active_sources, *conditional_sources]
@@ -2362,9 +2639,7 @@ def expand_capability_requirements(
     return ExpansionResult(tuple(sorted(changed)), tuple(sorted(active)), truncated)
 
 
-def investigation_report(candidate: AnalysisCandidate, targets: list[dict]) -> dict:
-    """Report model assessments as reviewable analysis, never verified coverage."""
-    titles = {requirement_identity(r.title): r for r in candidate.requirements}
+def _target_concerns_by_activity(targets: list[dict]) -> dict[str, set[str]]:
     concerns_by_activity: dict[str, set[str]] = {}
 
     def add_concerns(activity: str, concerns: list[str]) -> None:
@@ -2388,6 +2663,88 @@ def investigation_report(candidate: AnalysisCandidate, targets: list[dict]) -> d
                 title,
                 investigation.get("investigation_lenses", investigation.get("lenses", [])),
             )
+    return concerns_by_activity
+
+
+def materialize_unresolved_assessments(
+    candidate: AnalysisCandidate, targets: list[dict]
+) -> tuple[AnalysisCandidate, int]:
+    """Promote complete, target-linked unresolved assessments to normal candidates.
+
+    Gemini sometimes returns a useful unresolved assessment but omits its parallel
+    requirement or question array entry. Preserve that finding through the same
+    canonical validation and persistence pipeline. Incomplete or unlinked assessments
+    remain review metadata and cannot create project state.
+    """
+    allowed = _target_concerns_by_activity(targets)
+    data = candidate.model_dump(mode="json")
+    decisions = {
+        requirement_identity(item["title"]): item
+        for item in data["requirements"]
+        if item.get("kind") == "decision"
+    }
+    questions = data["questions"]
+    promoted = 0
+    for assessment in candidate.investigation_assessments:
+        if (
+            assessment.status != "unresolved"
+            or not assessment.decision_title
+            or not assessment.question
+            or not assessment.unknown.strip()
+            or not assessment.impact.strip()
+        ):
+            continue
+        activity_identity = requirement_identity(assessment.activity)
+        if assessment.concern not in allowed.get(activity_identity, set()):
+            continue
+        title = assessment.decision_title.strip()
+        identity = requirement_identity(title)
+        if not identity:
+            continue
+        existing = decisions.get(identity)
+        if existing and existing.get("status") == "confirmed":
+            continue
+        if existing is None:
+            existing = {
+                "title": title,
+                "description": assessment.unknown.strip(),
+                "category": "discovered_decision",
+                "status": "missing",
+                "kind": "decision",
+                "importance": "medium",
+                "decision_owner": "client",
+                "evidence": [],
+                "uncertainty_reason": assessment.impact.strip(),
+                "disposition": "included",
+            }
+            data["requirements"].append(existing)
+            decisions[identity] = existing
+            promoted += 1
+        if not any(
+            identity in {
+                requirement_identity(linked)
+                for linked in question.get("related_titles", [])
+            }
+            for question in questions
+        ):
+            questions.append({
+                "text": assessment.question.strip(),
+                "why_it_matters": assessment.impact.strip(),
+                "priority": "medium",
+                "related_titles": [existing["title"]],
+                "internal_intent": assessment.unknown.strip(),
+                "question_type": "short_text",
+                "options": [],
+                "help_text": "",
+            })
+            promoted += 1
+    return AnalysisCandidate.model_validate(data), promoted
+
+
+def investigation_report(candidate: AnalysisCandidate, targets: list[dict]) -> dict:
+    """Report model assessments as reviewable analysis, never verified coverage."""
+    titles = {requirement_identity(r.title): r for r in candidate.requirements}
+    concerns_by_activity = _target_concerns_by_activity(targets)
     activities = set(concerns_by_activity)
     accepted, issues = [], []
     for assessment in candidate.investigation_assessments:

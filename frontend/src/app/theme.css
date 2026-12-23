@@ -95,6 +95,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .backend-hint code { background: #2a201d; }
 .alert-error, .public-error { background: #321b19; border-color: #71342b; color: #ffad96; }
 .alert-success { background: #2a241c; border-color: #57402d; color: #efc69d; }
+.alert-warning { background: #382c1c; border-color: #72522c; color: #f2ce91; }
 .results-tabs { border-color: var(--line-dark); }
 .results-tabs > button:not(.copy-tab) { color: #b4a49c; }
 .results-tabs > .tab-active { color: #ff8c65 !important; border-bottom-color: #ff6843 !important; }

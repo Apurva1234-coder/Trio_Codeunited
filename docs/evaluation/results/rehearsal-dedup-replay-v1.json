@@ -1,0 +1,549 @@
+{
+  "baseline_prompt_commit": "3d122441146e580196f692e8ba22e785d4124688",
+  "method": "captured raw Gemini supplemental candidate replayed through updated persisted Hybrid path; no provider request",
+  "case_id": "client_rehearsal_studio",
+  "before_question_count": 9,
+  "after_question_count": 8,
+  "before_questions": [
+    {
+      "text": "Should people be able to change or cancel an appointment after booking it?",
+      "priority": "high",
+      "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "change_or_cancel",
+          "label": "They can change or cancel it"
+        },
+        {
+          "value": "cancel_only",
+          "label": "They can cancel it, but not reschedule"
+        },
+        {
+          "value": "contact_business",
+          "label": "They should contact us to make a change"
+        },
+        {
+          "value": "no_changes",
+          "label": "Bookings cannot be changed"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ],
+      "related_requirement_identities": [
+        "appointment change"
+      ]
+    },
+    {
+      "text": "When should people be able to book an appointment, and who decides which times are available?",
+      "priority": "high",
+      "internal_intent": "Determine when appointments may be booked and who controls available times.",
+      "question_type": "short_text",
+      "options": [],
+      "related_requirement_identities": [
+        "appointment availability"
+      ]
+    },
+    {
+      "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+      "priority": "high",
+      "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "one_customer",
+          "label": "One customer per time slot"
+        },
+        {
+          "value": "multiple_customers",
+          "label": "Several customers can book the same time"
+        },
+        {
+          "value": "varies_by_appointment",
+          "label": "It depends on the appointment"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ],
+      "related_requirement_identities": [
+        "appointment booking capacity"
+      ]
+    },
+    {
+      "text": "How many people should each booking allow for?",
+      "priority": "high",
+      "internal_intent": "Clarify the party size or group size for a booking.",
+      "question_type": "short_text",
+      "options": [],
+      "related_requirement_identities": [
+        "booking party size"
+      ]
+    },
+    {
+      "text": "How should last-minute cancellations be handled by the system?",
+      "priority": "high",
+      "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+      "question_type": "long_text",
+      "options": [],
+      "related_requirement_identities": [
+        "cancellation policy and fee structure"
+      ]
+    },
+    {
+      "text": "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+      "priority": "high",
+      "internal_intent": "Determine whether appointments are confirmed automatically or after staff review.",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "automatic",
+          "label": "Confirm it straight away"
+        },
+        {
+          "value": "staff_approval",
+          "label": "A staff member should approve it first"
+        },
+        {
+          "value": "varies_by_appointment",
+          "label": "It depends on the appointment"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ],
+      "related_requirement_identities": [
+        "booking confirmation behavior"
+      ]
+    },
+    {
+      "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+      "priority": "high",
+      "internal_intent": "Clarify confirmation workflow between self-service musician booking and receptionist review.",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "Automatic confirmation",
+          "value": "automatic"
+        },
+        {
+          "label": "Receptionist approval required",
+          "value": "manual_approval"
+        }
+      ],
+      "related_requirement_identities": [
+        "booking confirmation proces"
+      ]
+    },
+    {
+      "text": "What administrative capabilities does the receptionist need in the new digital system?",
+      "priority": "high",
+      "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+      "question_type": "long_text",
+      "options": [],
+      "related_requirement_identities": [
+        "receptionist role and permission"
+      ]
+    },
+    {
+      "text": "How should bands request or secure extra time when their rehearsal runs over?",
+      "priority": "medium",
+      "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+      "question_type": "long_text",
+      "options": [],
+      "related_requirement_identities": [
+        "booking extension workflow"
+      ]
+    }
+  ],
+  "after_questions": [
+    {
+      "text": "Should people be able to change or cancel an appointment after booking it?",
+      "priority": "high",
+      "internal_intent": "Determine whether customers may change or cancel a booking and any important limits.",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "change_or_cancel",
+          "label": "They can change or cancel it"
+        },
+        {
+          "value": "cancel_only",
+          "label": "They can cancel it, but not reschedule"
+        },
+        {
+          "value": "contact_business",
+          "label": "They should contact us to make a change"
+        },
+        {
+          "value": "no_changes",
+          "label": "Bookings cannot be changed"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ],
+      "related_requirement_identities": [
+        "appointment change"
+      ]
+    },
+    {
+      "text": "When should people be able to book an appointment, and who decides which times are available?",
+      "priority": "high",
+      "internal_intent": "Determine when appointments may be booked and who controls available times.",
+      "question_type": "short_text",
+      "options": [],
+      "related_requirement_identities": [
+        "appointment availability"
+      ]
+    },
+    {
+      "text": "Can more than one customer book the same time, or should each time be reserved for one customer?",
+      "priority": "high",
+      "internal_intent": "Determine whether each available time slot can serve one or multiple customers.",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "value": "one_customer",
+          "label": "One customer per time slot"
+        },
+        {
+          "value": "multiple_customers",
+          "label": "Several customers can book the same time"
+        },
+        {
+          "value": "varies_by_appointment",
+          "label": "It depends on the appointment"
+        },
+        {
+          "value": "undecided",
+          "label": "I'm not sure yet"
+        }
+      ],
+      "related_requirement_identities": [
+        "appointment booking capacity"
+      ]
+    },
+    {
+      "text": "How many people should each booking allow for?",
+      "priority": "high",
+      "internal_intent": "Clarify the party size or group size for a booking.",
+      "question_type": "short_text",
+      "options": [],
+      "related_requirement_identities": [
+        "booking party size"
+      ]
+    },
+    {
+      "text": "How should last-minute cancellations be handled by the system?",
+      "priority": "high",
+      "internal_intent": "Clarify business rules around penalties or schedule adjustments for late cancellations.",
+      "question_type": "long_text",
+      "options": [],
+      "related_requirement_identities": [
+        "cancellation policy and fee structure"
+      ]
+    },
+    {
+      "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+      "priority": "high",
+      "internal_intent": "Clarify confirmation workflow between self-service musician booking and receptionist review.",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "Automatic confirmation",
+          "value": "automatic"
+        },
+        {
+          "label": "Receptionist approval required",
+          "value": "manual_approval"
+        }
+      ],
+      "related_requirement_identities": [
+        "booking confirmation proces"
+      ]
+    },
+    {
+      "text": "What administrative capabilities does the receptionist need in the new digital system?",
+      "priority": "high",
+      "internal_intent": "Identify administrative versus customer-facing permissions and workflows.",
+      "question_type": "long_text",
+      "options": [],
+      "related_requirement_identities": [
+        "receptionist role and permission"
+      ]
+    },
+    {
+      "text": "How should bands request or secure extra time when their rehearsal runs over?",
+      "priority": "medium",
+      "internal_intent": "Understand workflow rules for extending active or upcoming bookings.",
+      "question_type": "long_text",
+      "options": [],
+      "related_requirement_identities": [
+        "booking extension workflow"
+      ]
+    }
+  ],
+  "persisted_requirements": [
+    {
+      "identity": "digital reservation management",
+      "title": "Digital reservation management",
+      "description": "Transition from paper-based management by the receptionist to digital management.",
+      "status": "confirmed",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": [
+        {
+          "source_id": "97d0f33b-eb34-4b2e-8a1d-03a93330516d",
+          "quote": "My receptionist currently manages everything on paper.",
+          "start_offset": 248,
+          "end_offset": 302,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "identity": "extended time handling",
+      "title": "Extended time handling",
+      "description": "Sometimes bands need extra time during their rehearsal.",
+      "status": "confirmed",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": [
+        {
+          "source_id": "97d0f33b-eb34-4b2e-8a1d-03a93330516d",
+          "quote": "Sometimes bands need extra time",
+          "start_offset": 158,
+          "end_offset": 189,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "identity": "last minute cancellation",
+      "title": "Last minute cancellations",
+      "description": "Sometimes bookings get cancelled at the last minute.",
+      "status": "confirmed",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": [
+        {
+          "source_id": "97d0f33b-eb34-4b2e-8a1d-03a93330516d",
+          "quote": "and sometimes bookings get cancelled at the last minute.",
+          "start_offset": 191,
+          "end_offset": 247,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "identity": "room booking",
+      "title": "Room booking",
+      "description": "Musicians should be able to book a room for a particular time.",
+      "status": "confirmed",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": [
+        {
+          "source_id": "97d0f33b-eb34-4b2e-8a1d-03a93330516d",
+          "quote": "Musicians should be able to book a room for a particular time.",
+          "start_offset": 43,
+          "end_offset": 105,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "identity": "room specification",
+      "title": "Room specifications",
+      "description": "Each room has different equipment and hourly rates.",
+      "status": "confirmed",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": [
+        {
+          "source_id": "97d0f33b-eb34-4b2e-8a1d-03a93330516d",
+          "quote": "Each room has different equipment and hourly rates.",
+          "start_offset": 106,
+          "end_offset": 157,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "identity": "booking confirmation proces",
+      "title": "Booking confirmation process",
+      "description": "Determine whether musician bookings are confirmed instantly or require receptionist approval.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "uncertain",
+      "review_state": "clear",
+      "evidence": []
+    },
+    {
+      "identity": "booking extension workflow",
+      "title": "Booking extension workflow",
+      "description": "Determine how bands can request or secure extra time when needed and whether availability permits it.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "uncertain",
+      "review_state": "clear",
+      "evidence": []
+    },
+    {
+      "identity": "booking party size",
+      "title": "Booking party size",
+      "description": "Clarify how many people can be included in one booking.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "uncertain",
+      "review_state": "clear",
+      "evidence": []
+    },
+    {
+      "identity": "cancellation policy and fee structure",
+      "title": "Cancellation policy and fee structure",
+      "description": "Determine how last-minute cancellations are handled regarding refunds, penalties, or freeing up the room.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "uncertain",
+      "review_state": "clear",
+      "evidence": []
+    },
+    {
+      "identity": "receptionist role and permission",
+      "title": "Receptionist role and permissions",
+      "description": "Define what administrative actions the receptionist can perform in the digital system compared to musicians.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "uncertain",
+      "review_state": "clear",
+      "evidence": []
+    },
+    {
+      "identity": "appointment availability",
+      "title": "Appointment availability",
+      "description": "When appointments can be booked and how available times are determined.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": []
+    },
+    {
+      "identity": "appointment change",
+      "title": "Changing or cancelling appointments",
+      "description": "Whether and how people can reschedule or cancel a booking.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": []
+    },
+    {
+      "identity": "appointment booking capacity",
+      "title": "Appointment booking capacity",
+      "description": "Whether a time slot can serve multiple customers or must be reserved for one booking.",
+      "status": "missing",
+      "applicability": "applicable",
+      "disposition": "included",
+      "review_state": "clear",
+      "evidence": []
+    }
+  ],
+  "supplemental_candidate": {
+    "unsupported_claim_titles": [],
+    "decision_aliases": [],
+    "investigation_assessments": [
+      {
+        "activity": "Room booking",
+        "concern": "approval_and_authorization",
+        "status": "unresolved",
+        "unknown": "Whether bookings require receptionist approval or are confirmed automatically.",
+        "impact": "Changes booking state machine and notification requirements.",
+        "prerequisite_decision": null,
+        "decision_title": "Booking confirmation process",
+        "question": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?"
+      }
+    ],
+    "complexity_assessments": [
+      {
+        "node_id": "booking_cancel",
+        "status": "relevant_unresolved",
+        "explanation": "Last minute cancellations are mentioned, but the exact policy and fee structure are undecided.",
+        "evidence": [
+          {
+            "quote": "and sometimes bookings get cancelled at the last minute.",
+            "source_id": null
+          }
+        ],
+        "decision_title": "Cancellation policy and fee structure"
+      }
+    ],
+    "project_type": "booking_system",
+    "domain_candidates": [],
+    "goals": [],
+    "workflows": [],
+    "overview": "",
+    "objective": "",
+    "requirements": [
+      {
+        "title": "Booking confirmation process",
+        "description": "Determine whether musician bookings are confirmed instantly or require receptionist approval.",
+        "category": "Booking Management",
+        "status": "missing",
+        "kind": "decision",
+        "canonical_value": null,
+        "importance": "high",
+        "decision_owner": "client",
+        "evidence": [],
+        "uncertainty_reason": "Required to determine whether automated booking confirmation or manual staff review is needed.",
+        "disposition": "uncertain",
+        "parent_goal_key": "enable_online_booking"
+      }
+    ],
+    "architecture_components": [],
+    "capabilities": [],
+    "deliverables": [],
+    "questions": [
+      {
+        "text": "Should room bookings be confirmed automatically upon selection, or do they require approval from the receptionist?",
+        "why_it_matters": "Determines whether the system should instantly lock in reservations or route them through an approval queue.",
+        "priority": "high",
+        "related_titles": [
+          "Booking confirmation process"
+        ],
+        "internal_intent": "Clarify confirmation workflow between self-service musician booking and receptionist review.",
+        "question_type": "single_choice",
+        "options": [
+          {
+            "label": "Automatic confirmation",
+            "value": "automatic"
+          },
+          {
+            "label": "Receptionist approval required",
+            "value": "manual_approval"
+          }
+        ],
+        "help_text": "Select how bookings become finalized."
+      }
+    ]
+  },
+  "provider_usage": {
+    "model": "gemini-3.5-flash-lite",
+    "input_tokens": 9548,
+    "output_tokens": 668,
+    "latency_ms": 3256,
+    "provider_requests": 1
+  }
+}

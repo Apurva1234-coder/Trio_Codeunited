@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ClarificationQuestion, Project, QuestionnaireDraft
 
-CLIENT_QUESTION_BATCH_SIZE = 12
+CLIENT_QUESTION_BATCH_SIZE = 20
 
 
 def blocker_counts_by_requirement(blockers: list[dict]) -> dict[str, int]:

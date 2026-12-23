@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     ai_max_input_tokens: int = 12_000
     ai_max_output_tokens: int = 8_000
     ai_recovery_output_tokens: int = 12_000
+    # Keep the same reasoning depth for extraction, gap investigation, and
+    # written-answer interpretation so earlier stages do not cap later analysis.
+    ai_thinking_level: str = "high"
+    ai_gap_max_output_tokens: int = 8_000
     ai_max_retries: int = 1
     ai_request_timeout_ms: int = 60_000
     complexity_max_depth: int = Field(default=3, ge=1, le=8)

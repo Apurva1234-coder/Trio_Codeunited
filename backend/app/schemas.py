@@ -662,6 +662,7 @@ class AnalysisResponse(BaseModel):
     cache_hit: bool
     model_id: str
     brief: BriefRead
+    gap_investigation: dict = Field(default_factory=dict)
 
 
 class RequirementUpdate(BaseModel):

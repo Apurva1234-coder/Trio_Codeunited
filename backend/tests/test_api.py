@@ -568,10 +568,12 @@ def test_retry_discovery_preserves_initial_analysis(monkeypatch):
             "source_text": "I want a bakery website where customers can browse cakes and place orders online."
         })
         assert first.status_code == 200, first.text
+        assert first.json()["gap_investigation"]["status"] == "failed"
         assert any(r["title"] == "Cake browsing" for r in first.json()["brief"]["requirements"])
         retry_path = base + f"/sources/{first.json()['source_id']}/retry-discovery"
         retried = client.post(retry_path)
         assert retried.status_code == 200, retried.text
+        assert retried.json()["gap_investigation"]["status"] == "completed"
         assert calls == {"initial": 1, "gap": 2}
         assert client.post(retry_path).status_code == 409
 
@@ -2646,7 +2648,7 @@ def test_answer_refill_keeps_questionnaire_bounded_and_avoids_duplicate_rows(mon
         initial = client.get(base + "/questionnaire-draft").json()["questions"]
         standard = [q for q in initial if "budget" in q["text"].casefold() or "ready for" in q["text"].casefold()]
         project_specific = [q for q in initial if q not in standard]
-        assert len(project_specific) <= 12
+        assert len(project_specific) == len(titles)
         assert project_specific
         assert len(standard) == 2
         with TestingSession() as db:
@@ -2660,11 +2662,11 @@ def test_answer_refill_keeps_questionnaire_bounded_and_avoids_duplicate_rows(mon
         backlog = next(r for r in result.json()["brief"]["requirements"] if r["title"] == "Recovery behavior")
         promoted = client.patch(f"/api/v1/requirements/{backlog["id"]}", json={"importance": "critical"})
         assert promoted.status_code == 200
-        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) <= 14
+        assert len(client.get(base + "/questionnaire-draft").json()["questions"]) <= 22
         changed = client.patch(f"/api/v1/requirements/{req_id}", json={"disposition": "excluded"})
         assert changed.status_code == 200
         refreshed = client.get(base + "/questionnaire-draft").json()["questions"]
-        assert len(refreshed) <= 14
+        assert len(refreshed) <= 22
         assert not any(req_id in q["related_requirement_ids"] for q in refreshed)
         assert len({tuple(q["related_requirement_ids"]) for q in refreshed}) == len(refreshed)
 

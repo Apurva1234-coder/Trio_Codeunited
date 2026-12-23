@@ -1,0 +1,251 @@
+{
+  "protocol": "Four varied saved source briefs; fixed saved initial Gemini candidate; current supplemental prompt; current persisted Hybrid path; no live initial extraction. Provider retry count set to zero in-process so a failed call is retried externally after exactly six seconds.",
+  "model": "gemini-3.5-flash-lite",
+  "cases": [
+    {
+      "id": "client_editorial_platform",
+      "source": "I manage a small magazine. Writers submit articles, editors suggest changes, and the chief editor approves articles before publication. Writers should be able to revise their articles. We need to keep track of older versions. Publication itself happens on a separate website.",
+      "initial_requirement_titles": [
+        "Article submission",
+        "Editor change suggestions",
+        "Writer revision capability",
+        "Chief editor approval",
+        "Version history tracking",
+        "External publication target",
+        "User authentication and role assignment",
+        "Publication integration mechanism"
+      ],
+      "runs": [
+        {
+          "attempt": 1,
+          "error": {
+            "type": "ProviderFailure",
+            "status": null,
+            "message": "Gemini analysis failed validation: ServerError"
+          },
+          "final_question_count": 6,
+          "question_backlog_count": 6,
+          "final_questions": [
+            "Is there a date or event you need the project ready for?",
+            "Which pages or information should visitors find on the website?",
+            "Are there any styles, colors, or example websites you would like us to follow?",
+            "Do you have a budget range or spending limit for this project?",
+            "How should approved articles be transferred to the separate publication website?",
+            "Will you provide the website text and photos, or would you like help preparing them?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "client_equipment_lending",
+      "source": "Our college department lends cameras, tripods and microphones to students. Students request equipment, and a faculty member approves the request before collection. Equipment sometimes returns damaged or late. We already have a spreadsheet containing all our equipment.",
+      "initial_requirement_titles": [
+        "Student equipment request capability",
+        "Faculty approval requirement",
+        "Existing spreadsheet import or migration",
+        "Damage and late return tracking",
+        "Software interface selection",
+        "Damage and late return handling process"
+      ],
+      "runs": [
+        {
+          "attempt": 1,
+          "error": {
+            "type": "ProviderFailure",
+            "status": null,
+            "message": "Gemini analysis failed validation: ServerError"
+          },
+          "final_question_count": 4,
+          "question_backlog_count": 4,
+          "final_questions": [
+            "How should damaged or late equipment returns be recorded and handled in the system?",
+            "How should users primarily access and interact with the equipment lending system?",
+            "Is there a date or event you need the project ready for?",
+            "Do you have a budget range or spending limit for this project?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "client_rehearsal_studio",
+      "source": "I run a rehearsal studio with three rooms. Musicians should be able to book a room for a particular time. Each room has different equipment and hourly rates. Sometimes bands need extra time, and sometimes bookings get cancelled at the last minute. My receptionist currently manages everything on paper.",
+      "initial_requirement_titles": [
+        "Room booking",
+        "Room specifications",
+        "Extended time handling",
+        "Last minute cancellations",
+        "Digital reservation management",
+        "Cancellation policy and fee structure",
+        "Booking extension workflow",
+        "Receptionist role and permissions"
+      ],
+      "runs": [
+        {
+          "attempt": 1,
+          "error": {
+            "type": "ProviderFailure",
+            "status": null,
+            "message": "Gemini analysis failed validation: ServerError"
+          },
+          "final_question_count": 8,
+          "question_backlog_count": 8,
+          "final_questions": [
+            "Should people be able to change or cancel an appointment after booking it?",
+            "When should people be able to book an appointment, and who decides which times are available?",
+            "Can more than one customer book the same time, or should each time be reserved for one customer?",
+            "How many people should each booking allow for?",
+            "How should last-minute cancellations be handled by the system?",
+            "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+            "What administrative capabilities does the receptionist need in the new digital system?",
+            "How should bands request or secure extra time when their rehearsal runs over?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "client_smart_irrigation",
+      "source": "I need a system that monitors soil moisture in my greenhouse and automatically starts irrigation when the soil becomes too dry. I also want to switch the pump on manually. Internet connectivity is unreliable. Different plants need different amounts of water.",
+      "initial_requirement_titles": [
+        "Automatic soil moisture monitoring",
+        "Automatic irrigation trigger",
+        "Manual pump switch",
+        "Offline resilience for unreliable internet",
+        "Plant-specific watering requirements",
+        "Local controller autonomy",
+        "Manual override mechanism"
+      ],
+      "runs": [
+        {
+          "attempt": 1,
+          "raw_candidate": {
+            "unsupported_claim_titles": [],
+            "decision_aliases": [],
+            "investigation_assessments": [
+              {
+                "activity": "Automatic soil moisture monitoring",
+                "concern": "Sampling frequency and data representation",
+                "status": "unresolved",
+                "unknown": "Sampling interval and calibration mechanism for moisture readings.",
+                "impact": "Affects hardware power design, sensor responsiveness, and threshold accuracy.",
+                "prerequisite_decision": null,
+                "decision_title": "Sensor sampling and calibration",
+                "question": "How frequently should soil moisture be sampled, and should readings use raw sensor values or calibrated moisture percentages?"
+              },
+              {
+                "activity": "Plant-specific watering requirements",
+                "concern": "Threshold management interface",
+                "status": "unresolved",
+                "unknown": "How users define, update, and assign distinct watering thresholds for different plants.",
+                "impact": "Determines configuration capabilities and whether a software management interface is required.",
+                "prerequisite_decision": null,
+                "decision_title": "Plant watering threshold configuration",
+                "question": "How should plant-specific watering thresholds be configured and assigned?"
+              }
+            ],
+            "complexity_assessments": [],
+            "project_type": "",
+            "domain_candidates": [],
+            "goals": [],
+            "workflows": [],
+            "overview": "",
+            "objective": "",
+            "requirements": [
+              {
+                "title": "Sensor sampling and calibration",
+                "description": "Determine how frequently soil moisture is sampled and whether readings use raw values or calibrated percentages.",
+                "category": "Monitoring",
+                "status": "missing",
+                "kind": "decision",
+                "canonical_value": null,
+                "importance": "medium",
+                "decision_owner": "client",
+                "evidence": [],
+                "uncertainty_reason": "Knowing the sampling frequency and calibration method affects power consumption, hardware selection, and threshold accuracy.",
+                "disposition": "uncertain",
+                "parent_goal_key": "maintain_soil_moisture"
+              },
+              {
+                "title": "Plant watering threshold configuration",
+                "description": "Determine how plant-specific moisture thresholds are defined and assigned to zones.",
+                "category": "Configuration",
+                "status": "missing",
+                "kind": "decision",
+                "canonical_value": null,
+                "importance": "high",
+                "decision_owner": "client",
+                "evidence": [],
+                "uncertainty_reason": "Different plants need different amounts of water, but the user interface or configuration mechanism for assigning these thresholds is currently unspecified.",
+                "disposition": "uncertain",
+                "parent_goal_key": "maintain_soil_moisture"
+              }
+            ],
+            "architecture_components": [],
+            "capabilities": [],
+            "deliverables": [],
+            "questions": [
+              {
+                "text": "How frequently should soil moisture be sampled, and should readings use raw sensor values or calibrated moisture percentages?",
+                "why_it_matters": "Affects sensor battery life, sampling intervals, and how precisely different plant watering needs are evaluated.",
+                "priority": "medium",
+                "related_titles": [
+                  "Sensor sampling and calibration"
+                ],
+                "internal_intent": "Clarify technical parameters for soil monitoring.",
+                "question_type": "single_choice",
+                "options": [
+                  {
+                    "label": "Continuous real-time sampling",
+                    "value": "continuous"
+                  },
+                  {
+                    "label": "Periodic interval sampling (e.g., hourly)",
+                    "value": "periodic"
+                  }
+                ],
+                "help_text": "Periodic sampling conserves power for battery-operated sensors."
+              },
+              {
+                "text": "How should plant-specific watering thresholds be configured and assigned?",
+                "why_it_matters": "Different plants need different amounts of water, determining whether a configuration UI or file-based setup is needed.",
+                "priority": "high",
+                "related_titles": [
+                  "Plant watering threshold configuration"
+                ],
+                "internal_intent": "Understand how users manage distinct plant water requirements.",
+                "question_type": "single_choice",
+                "options": [
+                  {
+                    "label": "Via a software configuration interface (web/mobile)",
+                    "value": "software_interface"
+                  },
+                  {
+                    "label": "Hardcoded profiles on the local controller",
+                    "value": "hardcoded_profiles"
+                  }
+                ],
+                "help_text": "Defines how plant water requirements are mapped to system control logic."
+              }
+            ]
+          },
+          "usage": {
+            "model": "gemini-3.5-flash-lite",
+            "input_tokens": 10385,
+            "output_tokens": 1070,
+            "latency_ms": 16456,
+            "provider_requests": 1
+          },
+          "final_question_count": 6,
+          "question_backlog_count": 6,
+          "final_questions": [
+            "How should the system operate locally when internet connectivity is lost?",
+            "How should plant-specific watering thresholds be configured and assigned?",
+            "Is there a date or event you need the project ready for?",
+            "Do you have a budget range or spending limit for this project?",
+            "How frequently should soil moisture be sampled, and should readings use raw sensor values or calibrated moisture percentages?",
+            "How should the manual pump switch be accessed?"
+          ]
+        }
+      ]
+    }
+  ]
+}

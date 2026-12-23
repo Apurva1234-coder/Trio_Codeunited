@@ -123,6 +123,7 @@ from app.services.discovery import (
     contextualize_question_batch,
     expand_capability_requirements,
     investigation_report,
+    materialize_unresolved_assessments,
     merge_supplemental_candidate,
     reconcile_project_capability_decisions,
     validate_complexity_assessments,
@@ -378,6 +379,9 @@ async def _run_targeted_gap_investigation(
     try:
         supplemental = restore_source_quotations(supplemental, source_text)
         merged = merge_supplemental_candidate(candidate, supplemental, source_text)
+        merged, materialized_assessments = materialize_unresolved_assessments(
+            merged, targets
+        )
         merged = propose_evidence_linked_user_workflow(merged, source_text)
     except ValueError as exc:
         logger.warning("Targeted candidates could not be consolidated (%s)", type(exc).__name__)
@@ -385,6 +389,7 @@ async def _run_targeted_gap_investigation(
                         error_type=type(exc).__name__, latency_ms=latency_ms)
         return candidate, metadata, input_tokens, output_tokens, latency_ms
     metadata["coverage"] = investigation_report(merged, targets)
+    metadata["materialized_assessment_candidates"] = materialized_assessments
     metadata["complexity_assessments"] = validate_complexity_assessments(
         merged, targets, source_text
     )
@@ -2238,13 +2243,23 @@ async def analyze_project(
         candidate = restore_source_quotations(candidate, source_text)
         candidate = add_source_backed_responsibility_facts(candidate, source_text)
         candidate = contextualize_quality_questions(candidate, source_text)
+        candidate_before_registry = candidate
         registry_result = augment_analysis_candidate(
             candidate, source_text, existing_requirement_details=existing_requirement_details
         )
+        # Registry expansion can restate an already discovered decision with a
+        # generic suffix (for example, "confirmation behavior" vs "confirmation
+        # process"). Reconcile it against the pre-registry candidate before
+        # persistence so one underlying choice does not become two client questions.
+        candidate = merge_supplemental_candidate(
+            candidate_before_registry, registry_result.candidate, source_text
+        )
+        candidate = candidate.model_copy(
+            update={"project_type": registry_result.candidate.project_type}
+        )
         candidate = contextualize_quality_questions(
             add_source_backed_responsibility_facts(
-                assign_implementation_decision_owners(registry_result.candidate, source_text),
-                source_text,
+                assign_implementation_decision_owners(candidate, source_text), source_text
             ),
             source_text,
         )
@@ -2463,6 +2478,7 @@ async def analyze_project(
         source_id=source.id,
         cache_hit=cache_hit,
         model_id=model_id,
+        gap_investigation=gap_investigation,
         brief=brief_from_result(
             analysis_result,
             requirement_rows,

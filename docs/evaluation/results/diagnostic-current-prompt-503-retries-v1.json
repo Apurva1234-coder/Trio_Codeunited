@@ -1,0 +1,347 @@
+{
+  "protocol": "Retry only after provider failure, with a six-second wait. Same saved initial candidate and persisted path.",
+  "results": [
+    {
+      "scenario": "client_editorial_platform",
+      "attempt": 1,
+      "error": {
+        "type": "ProviderFailure",
+        "message": "Gemini analysis failed validation: ServerError"
+      },
+      "final_question_count": 6,
+      "question_backlog_count": 6,
+      "final_questions": [
+        "Is there a date or event you need the project ready for?",
+        "Which pages or information should visitors find on the website?",
+        "Are there any styles, colors, or example websites you would like us to follow?",
+        "Do you have a budget range or spending limit for this project?",
+        "How should approved articles be transferred to the separate publication website?",
+        "Will you provide the website text and photos, or would you like help preparing them?"
+      ]
+    },
+    {
+      "scenario": "client_editorial_platform",
+      "attempt": 2,
+      "error": {
+        "type": "ProviderFailure",
+        "message": "Gemini analysis failed validation: ServerError"
+      },
+      "final_question_count": 6,
+      "question_backlog_count": 6,
+      "final_questions": [
+        "Is there a date or event you need the project ready for?",
+        "Which pages or information should visitors find on the website?",
+        "Are there any styles, colors, or example websites you would like us to follow?",
+        "Do you have a budget range or spending limit for this project?",
+        "How should approved articles be transferred to the separate publication website?",
+        "Will you provide the website text and photos, or would you like help preparing them?"
+      ]
+    },
+    {
+      "scenario": "client_equipment_lending",
+      "attempt": 1,
+      "error": {
+        "type": "ProviderFailure",
+        "message": "Gemini analysis failed validation: ServerError"
+      },
+      "final_question_count": 4,
+      "question_backlog_count": 4,
+      "final_questions": [
+        "How should damaged or late equipment returns be recorded and handled in the system?",
+        "How should users primarily access and interact with the equipment lending system?",
+        "Is there a date or event you need the project ready for?",
+        "Do you have a budget range or spending limit for this project?"
+      ]
+    },
+    {
+      "scenario": "client_equipment_lending",
+      "attempt": 2,
+      "raw_candidate": {
+        "unsupported_claim_titles": [],
+        "decision_aliases": [],
+        "investigation_assessments": [
+          {
+            "activity": "Existing spreadsheet import or migration",
+            "concern": "Ongoing data maintenance and synchronization",
+            "status": "unresolved",
+            "unknown": "Whether the spreadsheet is a one-time migration source or an ongoing synchronized live data source.",
+            "impact": "Determines whether data synchronization architecture or simple one-time import tooling must be developed.",
+            "prerequisite_decision": null,
+            "decision_title": "Equipment spreadsheet ongoing management",
+            "question": "Should the existing equipment spreadsheet be used as a one-time migration source or maintained as an ongoing live data source, and who is responsible for updating equipment records?"
+          },
+          {
+            "activity": "Faculty approval requirement",
+            "concern": "Faculty member assignment and routing",
+            "status": "unresolved",
+            "unknown": "Whether any faculty member can approve any request or if requests are routed to specific assigned faculty.",
+            "impact": "Affects notification dispatch, authorization rules, and approval queue design.",
+            "prerequisite_decision": null,
+            "decision_title": "Faculty assignment for equipment requests",
+            "question": "Can any faculty member approve any student equipment request, or must requests be routed to specific designated faculty members?"
+          }
+        ],
+        "complexity_assessments": [],
+        "project_type": "general",
+        "domain_candidates": [],
+        "goals": [],
+        "workflows": [],
+        "overview": "",
+        "objective": "",
+        "requirements": [
+          {
+            "title": "Equipment spreadsheet ongoing management",
+            "description": "Determine whether the existing equipment spreadsheet is a one-time migration source or an ongoing synchronized database, and who maintains it.",
+            "category": "Data Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source notes an existing spreadsheet of equipment, but doesn't state whether it remains the active record or gets replaced upon system import.",
+            "disposition": "included",
+            "parent_goal_key": "manage_equipment_lending"
+          },
+          {
+            "title": "Faculty assignment for equipment requests",
+            "description": "Determine how faculty members are assigned or notified to approve specific student equipment requests.",
+            "category": "Workflows",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "The source states a faculty member approves requests, but not whether any faculty member can approve or if specific items/students require specific faculty assignment.",
+            "disposition": "included",
+            "parent_goal_key": "manage_equipment_lending"
+          }
+        ],
+        "architecture_components": [],
+        "capabilities": [],
+        "deliverables": [],
+        "questions": [
+          {
+            "text": "Should the existing equipment spreadsheet be used as a one-time migration source or maintained as an ongoing live data source, and who is responsible for updating equipment records?",
+            "why_it_matters": "Determines whether data integration/sync mechanisms or simple import tooling is needed.",
+            "priority": "medium",
+            "related_titles": [
+              "Equipment spreadsheet ongoing management"
+            ],
+            "internal_intent": "Clarify spreadsheet lifecycle and ownership after system adoption.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "One-time migration into the new system",
+                "value": "one_time"
+              },
+              {
+                "label": "Ongoing live synchronization with the spreadsheet",
+                "value": "ongoing_sync"
+              }
+            ],
+            "help_text": "Select how the spreadsheet will relate to the new system over time."
+          },
+          {
+            "text": "Can any faculty member approve any student equipment request, or must requests be routed to specific designated faculty members?",
+            "why_it_matters": "Affects notification routing, permission levels, and approval queue design.",
+            "priority": "medium",
+            "related_titles": [
+              "Faculty assignment for equipment requests"
+            ],
+            "internal_intent": "Establish faculty approval routing rules.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Any faculty member can approve any request",
+                "value": "any_faculty"
+              },
+              {
+                "label": "Requests must be assigned to specific department faculty",
+                "value": "designated_faculty"
+              }
+            ],
+            "help_text": "Specify how faculty approval responsibilities are distributed."
+          }
+        ]
+      },
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 9187,
+        "output_tokens": 1077,
+        "latency_ms": 11552,
+        "provider_requests": 1
+      },
+      "final_question_count": 6,
+      "question_backlog_count": 6,
+      "final_questions": [
+        "How should damaged or late equipment returns be recorded and handled in the system?",
+        "How should users primarily access and interact with the equipment lending system?",
+        "Is there a date or event you need the project ready for?",
+        "Can any faculty member approve any student equipment request, or must requests be routed to specific designated faculty members?",
+        "Do you have a budget range or spending limit for this project?",
+        "Should the existing equipment spreadsheet be used as a one-time migration source or maintained as an ongoing live data source, and who is responsible for updating equipment records?"
+      ]
+    },
+    {
+      "scenario": "client_rehearsal_studio",
+      "attempt": 1,
+      "error": {
+        "type": "ProviderFailure",
+        "message": "Gemini analysis failed validation: ServerError"
+      },
+      "final_question_count": 8,
+      "question_backlog_count": 8,
+      "final_questions": [
+        "Should people be able to change or cancel an appointment after booking it?",
+        "When should people be able to book an appointment, and who decides which times are available?",
+        "Can more than one customer book the same time, or should each time be reserved for one customer?",
+        "How many people should each booking allow for?",
+        "How should last-minute cancellations be handled by the system?",
+        "Should an appointment be confirmed straight away, or should someone on your team approve it first?",
+        "What administrative capabilities does the receptionist need in the new digital system?",
+        "How should bands request or secure extra time when their rehearsal runs over?"
+      ]
+    },
+    {
+      "scenario": "client_rehearsal_studio",
+      "attempt": 2,
+      "raw_candidate": {
+        "unsupported_claim_titles": [],
+        "decision_aliases": [],
+        "investigation_assessments": [],
+        "complexity_assessments": [],
+        "project_type": "general",
+        "domain_candidates": [],
+        "goals": [],
+        "workflows": [],
+        "overview": "",
+        "objective": "",
+        "requirements": [
+          {
+            "title": "Appointment booking capacity",
+            "description": "Determine whether a rehearsal room can be booked by multiple independent parties at the same time or if each room is exclusively reserved for one booking per time slot.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Knowing whether rooms are exclusive or shared per time slot dictates calendar conflict detection and slot management logic.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Booking confirmation process",
+            "description": "Determine whether bookings made by musicians are instantly confirmed or require manual review and confirmation by the receptionist.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "high",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Determines whether automated booking creation immediately blocks slots or if a pending state requiring staff approval is necessary.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          },
+          {
+            "title": "Appointment rescheduling policy",
+            "description": "Determine whether and under what conditions musicians can reschedule an existing booking.",
+            "category": "Booking Management",
+            "status": "missing",
+            "kind": "decision",
+            "canonical_value": null,
+            "importance": "medium",
+            "decision_owner": "client",
+            "evidence": [],
+            "uncertainty_reason": "Specifies whether modifications to confirmed times are allowed online or require contacting staff.",
+            "disposition": "uncertain",
+            "parent_goal_key": null
+          }
+        ],
+        "architecture_components": [],
+        "capabilities": [],
+        "deliverables": [],
+        "questions": [
+          {
+            "text": "Can multiple bands book the same rehearsal room at the same time, or is each room exclusively reserved for one booking per time slot?",
+            "why_it_matters": "Determines whether calendar conflict management must support shared occupancy or enforce exclusive room reservation per slot.",
+            "priority": "high",
+            "related_titles": [
+              "Appointment booking capacity"
+            ],
+            "internal_intent": "Clarify slot exclusivity and concurrent booking rules for the three rooms.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Exclusive (one booking per room per time slot)",
+                "value": "exclusive"
+              },
+              {
+                "label": "Shared occupancy",
+                "value": "shared"
+              }
+            ],
+            "help_text": "Select how room availability handles overlapping reservations."
+          },
+          {
+            "text": "Should room bookings submitted by musicians be confirmed instantly by the system, or should they require manual approval from the receptionist?",
+            "why_it_matters": "Clarifies whether the reservation workflow requires a pending approval step or immediately locks the time slot.",
+            "priority": "high",
+            "related_titles": [
+              "Booking confirmation process"
+            ],
+            "internal_intent": "Determine if automated instant confirmation or staff moderation is required.",
+            "question_type": "single_choice",
+            "options": [
+              {
+                "label": "Instant automated confirmation",
+                "value": "instant"
+              },
+              {
+                "label": "Manual review by receptionist",
+                "value": "manual_review"
+              }
+            ],
+            "help_text": "Choose how bookings transition from request to confirmed."
+          },
+          {
+            "text": "Are musicians allowed to reschedule their existing bookings through the digital system, and if so, what rules apply?",
+            "why_it_matters": "Defines whether rescheduling is a self-service feature and what time limits or fees apply to modifications.",
+            "priority": "medium",
+            "related_titles": [
+              "Appointment rescheduling policy"
+            ],
+            "internal_intent": "Understand if modifications to existing confirmed bookings need to be supported online.",
+            "question_type": "long_text",
+            "options": [],
+            "help_text": "Describe if and how schedule changes can be made after booking."
+          }
+        ]
+      },
+      "usage": {
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 9839,
+        "output_tokens": 1064,
+        "latency_ms": 15640,
+        "provider_requests": 1
+      },
+      "final_question_count": 9,
+      "question_backlog_count": 9,
+      "final_questions": [
+        "Should people be able to change or cancel an appointment after booking it?",
+        "When should people be able to book an appointment, and who decides which times are available?",
+        "Can multiple bands book the same rehearsal room at the same time, or is each room exclusively reserved for one booking per time slot?",
+        "How many people should each booking allow for?",
+        "How should last-minute cancellations be handled by the system?",
+        "Should room bookings submitted by musicians be confirmed instantly by the system, or should they require manual approval from the receptionist?",
+        "What administrative capabilities does the receptionist need in the new digital system?",
+        "Are musicians allowed to reschedule their existing bookings through the digital system, and if so, what rules apply?",
+        "How should bands request or secure extra time when their rehearsal runs over?"
+      ]
+    }
+  ]
+}

@@ -202,9 +202,16 @@ export async function getReevaluation(projectId: string) {
 }
 
 export function analyzeProject(projectId: string, sourceText: string, excerpts: Excerpt[] = []) {
-  return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief; reevaluation?: Reevaluation | null }>(
+  return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief; reevaluation?: Reevaluation | null; gap_investigation: { status: string; error_category?: string } }>(
     `/api/v1/projects/${projectId}/analyses`,
     { method: "POST", body: JSON.stringify({ source_text: sourceText, source_type: "text", ...(excerpts.length ? { excerpts } : {}) }) },
+  );
+}
+
+export function retrySupplementalDiscovery(projectId: string, sourceId: string) {
+  return request<{ project: Project; source_id: string; cache_hit: boolean; model_id: string; brief: Brief; reevaluation?: Reevaluation | null; gap_investigation: { status: string; error_category?: string } }>(
+    `/api/v1/projects/${projectId}/sources/${sourceId}/retry-discovery`,
+    { method: "POST" },
   );
 }
 

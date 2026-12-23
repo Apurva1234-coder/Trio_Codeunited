@@ -112,6 +112,7 @@ h1 span { color: #787e87; font-weight: 500; }
 .alert svg { flex: 0 0 auto; margin-top: 1px; }
 .alert-error { background: #fff2ef; border: 1px solid #f3d4cc; color: #9d493c; }
 .alert-success { background: #eff8f1; border: 1px solid #d8ebdc; color: #4d7c5a; }
+.alert-warning { background: #fff6e8; border: 1px solid #f0d6a9; color: #805718; }
 .results-view { max-width: 1070px; margin: 0 auto; }
 .result-alert { margin: -18px 0 14px; }
 .result-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }

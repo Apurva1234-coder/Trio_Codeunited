@@ -44,6 +44,7 @@ import {
   getProjectBrief,
   getProjectReadiness,
   getReevaluation,
+  retrySupplementalDiscovery,
   type Reevaluation,
   revokeQuestionnaireLink,
   revokeApprovalLink,
@@ -98,6 +99,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [analysisIncomplete, setAnalysisIncomplete] = useState(false);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -136,6 +138,7 @@ export default function Home() {
     setTranslationDrafts({});
     setError("");
     setNotice("");
+    setAnalysisIncomplete(false);
     setMobileNav(false);
   }
 
@@ -223,6 +226,8 @@ export default function Home() {
       }
       const result = await analyzeProject(project.id, sourceText, excerpts);
       setReevaluation(result.reevaluation ?? null);
+      const discoveryIncomplete = ["failed", "skipped_state_changed"].includes(result.gap_investigation?.status);
+      setAnalysisIncomplete(discoveryIncomplete);
       setAddingInformation(false);
       setSourceText("");
       setFiles([]);
@@ -240,10 +245,44 @@ export default function Home() {
       setSourceRange(null);
       setTab("brief");
       setApiOnline(true);
-      setNotice(result.cache_hit ? "Loaded a verified cached analysis." : "Analysis complete. Review the evidence before sharing the brief.");
+      setNotice(discoveryIncomplete
+        ? "Initial analysis is saved, but deeper question discovery could not finish. Review these questions or retry the deeper pass."
+        : result.cache_hit
+          ? "Loaded a verified cached analysis."
+          : "Analysis complete. Review the evidence before sharing the brief.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't analyze this request.");
       setApiOnline(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retryDiscovery() {
+    if (!activeProject || !sourceId) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await retrySupplementalDiscovery(activeProject.id, sourceId);
+      const discoveryIncomplete = ["failed", "skipped_state_changed"].includes(result.gap_investigation?.status);
+      const [sources, graph, currentReadiness] = await Promise.all([
+        getProjectSources(activeProject.id),
+        getProjectArchitecture(activeProject.id),
+        getProjectReadiness(activeProject.id),
+      ]);
+      setActiveProject(result.project);
+      setBrief(result.brief);
+      setBriefEdits(result.brief.edited_text ?? null);
+      setProjectSources(sources);
+      setArchitecture(graph);
+      setReadiness(currentReadiness);
+      setReevaluation(result.reevaluation ?? null);
+      setAnalysisIncomplete(discoveryIncomplete);
+      setNotice(discoveryIncomplete
+        ? "Gemini's deeper discovery is still unavailable. Your saved project and questions are unchanged. You can retry later."
+        : "Deeper discovery completed. Review the updated questions and brief.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "We couldn't retry deeper discovery.");
     } finally {
       setBusy(false);
     }
@@ -611,7 +650,7 @@ export default function Home() {
                   <MediaInput files={files} change={setFiles} busy={busy} />
                   <div className="input-foot"><span>{length.toLocaleString()} / 30,000 characters</span><span><ShieldCheck size={13} /> Original wording is preserved</span></div>
                   {error && <div className="alert alert-error" role="alert"><X size={15} />{error}</div>}
-                  {notice && <div className="alert alert-success" role="status"><Check size={15} />{notice}</div>}
+                  {notice && <div className={`alert ${analysisIncomplete ? "alert-warning" : "alert-success"}`} role="status"><Check size={15} />{notice}</div>}
                   <div className="submit-row"><span className="submit-hint"><BadgeCheck size={15} /> Evidence is checked before it becomes a requirement.</span><button className="primary-button" type="submit" disabled={busy || (!pending && length < 20) || projectName.trim().length < 2}>{busy ? <><LoaderCircle size={16} className="spin" /> {pending ? "Processing" : "Analyzing"}</> : <>{pending ? "Extract and review" : "Analyze request"} <ArrowRight size={16} /></>}</button></div>
                 </form>
                 {apiOnline === false && <div className="backend-hint"><span className="pulse-dot" /><div><strong>Connect your local API</strong><p>Start the FastAPI service on port 8000, then add a Gemini API key to the project’s <code>.env</code>.</p></div></div>}
@@ -631,10 +670,10 @@ export default function Home() {
           ) : (
             <div className="results-view">
               {error && <div className="alert alert-error result-alert" role="alert"><X size={15} />{error}</div>}
-              {notice && <div className="alert alert-success result-alert" role="status"><Check size={15} />{notice}</div>}
+              {notice && <div className={`alert ${analysisIncomplete ? "alert-warning" : "alert-success"} result-alert`} role="status"><Check size={15} />{notice}</div>}
               <div className="result-heading">
                 <div><div className="eyebrow"><Sparkles size={14} /> PROJECT ANALYSIS</div><h1>{activeProject?.name ?? projectName}</h1><p>Review the source-backed findings and resolve the open decisions.</p></div>
-                <div><button className="secondary-button" onClick={() => {setProjectName(activeProject?.name ?? ""); setSourceText(""); setFiles([]); setError(""); setNotice(""); setAddingInformation(true);}}>Add information / reevaluate</button>
+                <div>{analysisIncomplete && sourceId && <button className="secondary-button" disabled={busy} onClick={retryDiscovery}>{busy ? "Retrying deeper discovery…" : "Retry deeper discovery"}</button>} <button className="secondary-button" onClick={() => {setProjectName(activeProject?.name ?? ""); setSourceText(""); setFiles([]); setError(""); setNotice(""); setAddingInformation(true);}}>Add information / reevaluate</button>
                 <button className="secondary-button" onClick={startNewProject}><Plus size={15} /> New brief</button></div>
               </div>
               {reevaluation && <section className="side-card" aria-label="Latest reevaluation">
