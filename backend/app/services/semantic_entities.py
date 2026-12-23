@@ -19,10 +19,10 @@ def entity_role(item: dict) -> EntityRole:
     title = str(item.get("title", "")).casefold().replace("_", " ")
     category = str(item.get("category", "")).casefold().replace("_", " ")
     description = str(item.get("description", "")).casefold()
-    if item.get("status") in {"missing", "unclear", "conflicting"}:
-        return "unresolved_decision"
     if item.get("kind") == "decision":
-        return "resolved_decision"
+        return "unresolved_decision" if item.get("status") in {"missing", "unclear", "conflicting"} else "resolved_decision"
+    if "kind" not in item and item.get("status") in {"missing", "unclear", "conflicting"}:
+        return "unresolved_decision"
     if re.search(r"\b(client|customer|owner)\b.{0,35}\b(provides?|supplies|supplied|will provide|will supply|is responsible)\b", title) or re.search(
         r"\b(client|customer|owner)[ -](provided|supplied|responsibilit)", title
     ):

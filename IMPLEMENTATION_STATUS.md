@@ -1,5 +1,13 @@
 # Implementation status
 
+## Blocker intelligence
+
+- Added scoped blocker evaluation, typed propagation and revision-consistent
+  graph and readiness snapshots. Traceability includes decisions, evidence,
+  questions and blocker impacts.
+- See [blocker intelligence](docs/BLOCKER_INTELLIGENCE.md) for behavior,
+  verification and limitations.
+
 ## Project reevaluation
 
 - Added existing-project intake, persisted assessment change reports and

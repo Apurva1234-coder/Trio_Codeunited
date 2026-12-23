@@ -107,6 +107,7 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
   } else if (mode === "blockers") {
     graph.blockers.forEach((blocker) => {
       visibleIds.add(blocker.component_id);
+      if (blocker.root_id && graph.nodes.some(node => node.id === blocker.root_id)) visibleIds.add(blocker.root_id);
       if (blocker.requirement_id) visibleIds.add(blocker.requirement_id);
       if (blocker.root_component_id) visibleIds.add(blocker.root_component_id);
       blocker.dependency_path.forEach((id) => visibleIds.add(id));
@@ -135,7 +136,14 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
     const blockerEdges = graph.blockers.flatMap((blocker, index) => {
       const path = blocker.dependency_path;
       const result: ProjectGraph["edges"] = [];
-      if (blocker.requirement_id) result.push({
+      const projectedRoot = blocker.root_id && graph.nodes.some(node => node.id === blocker.root_id);
+      if (projectedRoot) result.push({
+        id: `blocker-${blocker.root_id}-${path[0]}`,
+        source: blocker.root_id!, target: path[0] ?? blocker.component_id,
+        source_type: "blocker", target_type: "component", type: "blocks", blocking: true,
+        explanation: blocker.explanation,
+      });
+      else if (blocker.requirement_id) result.push({
         id: `blocker-${blocker.requirement_id}-${blocker.component_id}-${index}`,
         source: blocker.requirement_id,
         target: path[0] ?? blocker.component_id,
@@ -286,6 +294,7 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
   const [searchText, setSearchText] = useState("");
   const [category, setCategory] = useState("all");
   const [dependencyGroup, setDependencyGroup] = useState("all");
+  const [blockerState, setBlockerState] = useState("active");
   const [focus, setFocus] = useState(false);
   const [scope, setScope] = useState<Scope>("Direct");
   const index = useMemo(() => indexGraph(graph), [graph]);
@@ -346,11 +355,15 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
   const edges = useMemo(() => connections(visible.edges, names, edgeId, highlights.links, visible.originals), [visible.edges, names, edgeId, highlights.links, visible.originals]);
   const link = edgeId ? visible.originals.get(edgeId) : undefined;
   const selected = selectedId && visible.nodes.some(item => item.id === selectedId) ? index.nodes.get(selectedId) : undefined;
-  const blockers = !selected ? [] : graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.requirement_id === selectedId || blocker.root_component_id === selectedId || blocker.dependency_path.includes(selectedId ?? ""));
+  const blockers = !selected ? [] : graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.root_id === selectedId || blocker.requirement_id === selectedId || blocker.root_component_id === selectedId || blocker.dependency_path.includes(selectedId ?? ""));
   const questions = new Map(selected ? [
     ...(selected.related_questions ?? []),
     ...blockers.flatMap(blocker => blocker.questions ?? []),
   ].map(question => [question.id, question.text]) : []);
+  const roots = graph.blocker_roots ?? [];
+  const activeRoots = roots.filter(root => root.state === "active");
+  const affectedCount = new Set(graph.blockers.map(item => item.component_id)).size;
+  const selectedRoot = roots.find(root => root.id === selectedId || (root.requirement_id ?? root.root_component_id) === selectedId);
   function navigate(id: string) {
     if (!visible.nodes.some(node => node.id === id)) { clearFilters(); setMode("traceability"); }
     chooseNode(id);
@@ -411,6 +424,23 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
         {focus && <button className="architecture-clear-focus" onClick={() => setFocus(false)}>Show all</button>}
         <span className="architecture-graph-count">{visible.nodes.length} nodes · {visible.edges.length} links</span>
       </div>
+      {mode === "blockers" && graph.blocker_roots && <section className="architecture-blockers" aria-label="Blocker summary">
+        <strong>{activeRoots.length} active root blockers · {affectedCount} affected components</strong>
+        <label>Resolution status
+          <select aria-label="Blocker resolution status" value={blockerState} onChange={event => setBlockerState(event.target.value)}>
+            <option value="active">Active</option><option value="conditional">Conditional</option><option value="resolved">Resolved</option>
+          </select>
+        </label>
+        {roots.filter(root => root.state === blockerState).map(root => <button className="explore-link" key={root.id}
+            onClick={() => {const id = graph.nodes.some(node => node.id === root.id) ? root.id : root.requirement_id ?? root.root_component_id; if (id) {clearFilters(); chooseNode(id); if (root.state !== "active") setMode("traceability");}}}>
+          {root.title} · {root.severity} · {root.owner} · {root.affected_component_ids.length} affected
+        </button>)}
+        {!activeRoots.length && <p>{graph.blocker_calculation_state === "not_analyzed" ? "Analyze a brief to calculate blockers." :
+            graph.nodes.some(node => node.type === "requirement" && ["missing", "unclear"].includes(node.status))
+              ? "No active development blockers. Clarifications remain open." :
+              roots.length > 0 && roots.every(root => root.state === "resolved")
+                ? "All evaluated blockers are resolved." : "No active development blockers."}</p>}
+      </section>}
       <div className="explorer-actions graph-filters">
         {mode === "dependencies" && <label>Dependency groups
           <select aria-label="Dependency groups" value={dependencyGroup} onChange={event => {clear(); setDependencyGroup(event.target.value);}}>
@@ -490,6 +520,13 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
           {link ? <RelationshipInfo link={link} names={names} select={navigate} /> : <>
           <h3>{selected?.label ?? "Project structure"}</h3>
           <p>{selected?.description ?? "Select a component to inspect its purpose, evidence and open decisions."}</p>
+          {selectedRoot && <div className="architecture-blockers">
+            <strong>{selectedRoot.title} · {selectedRoot.state}</strong>
+            <p>{selectedRoot.explanation}</p>
+            <p>{selectedRoot.category.replaceAll("_", " ")} · {selectedRoot.severity} · Owner {selectedRoot.owner}</p>
+            <p>Resolution · {selectedRoot.resolution_condition}</p>
+            {selectedRoot.questions.map(question => <button className="explore-link" key={question.id} onClick={() => onQuestion(question.id)}>{question.text}</button>)}
+          </div>}
           {selected?.type === "component" && <div className="proposal-note">Logical component · {selected.readiness_status?.replaceAll("_", " ") ?? selected.status} · review: {selected.review_status ?? "pending"}</div>}
           {selected?.type === "component" && selected.applicability && <label className="component-applicability">Applicability
             <select value={selected.applicability} onChange={event => void onReview(selected.id, undefined, undefined, event.target.value as "applicable" | "conditional" | "not_applicable" | "undecided")}>
@@ -519,6 +556,9 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
                     <button className="explore-link" onClick={() => {clearFilters(); setMode("blockers"); chooseNode(id);}}>{names.get(id) ?? "Unavailable"}</button>
                   </span>)}</div>
                   <p>{item.explanation}</p>
+                  {item.activity && <p>Activity · {item.activity}</p>}
+                  {item.resolution_condition && <p>Resolution · {item.resolution_condition}</p>}
+                  {item.owner && <small>{item.severity} · {item.owner}</small>}
                 </div>)}
               </div>;
             })}

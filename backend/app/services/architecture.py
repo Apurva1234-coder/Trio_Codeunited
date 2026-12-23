@@ -24,15 +24,16 @@ from app.registries.service import (
     capability_keys_for_requirement,
 )
 from app.schemas import AnalysisCandidate, ArchitectureComponentCandidate
+from app.services.blocker_intelligence import blocker_projection
 from app.services.dependency_intelligence import (
     cyclic_hard_edges,
     dependency_edges,
     dependency_view,
     explicit_prerequisite,
-    hard_adjacency,
     verified_requirement,
 )
 from app.services.semantic_entities import entity_role, valid_component_label
+from app.services.trace_projection import trace_entities
 
 
 def _edge_key(edge: dict) -> tuple:
@@ -1202,115 +1203,33 @@ def project_graph(db: Session, project_id: str) -> dict:
                 "text": question.text,
             })
     requirements_by_id = {row.id: row for row in requirements}
-    component_labels = {row.id: row.label for row in components}
-    components_by_id = {row.id: row for row in components}
     edge_records = [row.__dict__ for row in edges]
     active_ids = {row.id for row in components if row.status != "rejected" and row.applicability != "not_applicable"}
-    dependents = hard_adjacency(edge_records, active_ids)
-    direct_blockers = [
-        edge for edge in edges
-        if edge.target_type == "component"
-        and edge.source_type == "requirement"
-        and (
-            edge.blocking
-            or edge.relationship_type == "requires"
-            and edge.source_id in requirements_by_id
-            and _is_unresolved_prerequisite(requirements_by_id[edge.source_id])
-        )
-        and edge.target_id in components_by_id
-        and components_by_id[edge.target_id].status != "rejected"
-        and components_by_id[edge.target_id].applicability != "not_applicable"
-    ]
-    blockers_by_key: dict[tuple[str, str], dict] = {}
-    for root in direct_blockers:
-        queue = [(root.target_id, [root.target_id])]
-        visited = {root.target_id}
-        while queue:
-            component_id, path = queue.pop(0)
-            if component_id not in component_labels:
-                continue
-            explanation = root.explanation
-            if len(path) > 1:
-                labels = [component_labels[item] for item in path if item in component_labels]
-                explanation += (
-                    f" This also blocks {component_labels[component_id]} because it depends on "
-                    + " → ".join(labels[:-1]) + "."
-                )
-            blockers_by_key[(component_id, root.source_id)] = {
-                "component_id": component_id,
-                "requirement_id": root.source_id,
-                "root_component_id": None,
-                "explanation": explanation,
-                "dependency_path": path,
-                "questions": questions_by_requirement.get(root.source_id, []),
-            }
-            for dependent_id in sorted(dependents.get(component_id, [])):
-                if dependent_id not in visited:
-                    visited.add(dependent_id)
-                    queue.append((dependent_id, [*path, dependent_id]))
-    blocked_component_ids = {item["component_id"] for item in blockers_by_key.values()}
-    base_states = {
-        component_id: _component_readiness(row, requirements_by_id, component_id in blocked_component_ids)
-        for component_id, row in components_by_id.items()
-    }
-    # An unresolved hard prerequisite component blocks its downstream dependents even
-    # when the prerequisite's own uncertainty is not represented by a requirement edge.
-    for root_id, root_state in base_states.items():
-        root = components_by_id[root_id]
-        if root_state not in {"blocked", "awaiting_clarification", "unassessed", "rejected"}:
-            continue
-        if any(item.get("component_id") == root_id for item in blockers_by_key.values()):
-            # A precise unresolved requirement already explains this root component;
-            # avoid adding a second, less actionable component-level cause.
-            continue
-        if root_state in {"ready_to_develop", "rejected"}:
-            if root_state == "rejected":
-                pass
-            elif not root.review_issues:
-                continue
-        if root_state == "ready_to_develop":
-            continue
-        root_reason = next((
-            issue.get("reason", issue.get("title", "Component requires review."))
-            for issue in (root.review_issues or [])
-            if issue.get("status", "open") == "open" and issue.get("blocks_development", True)
-        ), f"{root.label} is {root_state.replace('_', ' ')} and is a hard prerequisite.")
-        root_requirement_ids = [
-            requirement_id for requirement_id in (root.active_requirement_ids or [])
-            if requirement_id in requirements_by_id
-            and _is_unresolved_prerequisite(requirements_by_id[requirement_id])
-        ]
-        root_questions = list({
-            question["id"]: question
-            for requirement_id in root_requirement_ids
-            for question in questions_by_requirement.get(requirement_id, [])
-        }.values())
-        queue = [(child, [root_id, child]) for child in sorted(dependents.get(root_id, []))]
-        visited = {root_id}
-        while queue:
-            component_id, path = queue.pop(0)
-            if component_id in visited or component_id not in components_by_id:
-                continue
-            visited.add(component_id)
-            blockers_by_key[(component_id, f"component:{root_id}")] = {
-                "component_id": component_id,
-                "requirement_id": root_requirement_ids[0] if root_requirement_ids else None,
-                "root_component_id": root_id,
-                "explanation": f"{root_reason} This blocks {components_by_id[component_id].label} through the hard dependency path.",
-                "dependency_path": path,
-                "questions": root_questions,
-            }
-            blocked_component_ids.add(component_id)
-            for dependent_id in sorted(dependents.get(component_id, [])):
-                queue.append((dependent_id, [*path, dependent_id]))
-    blockers = sorted(
-        blockers_by_key.values(),
-        key=lambda item: (item["component_id"], item.get("requirement_id") or item.get("root_component_id") or ""),
+    project = db.get(Project, project_id)
+    revision = project.state_revision if project else 0
+    policies = {c.key: c.generated_requirement_slots for c in CAPABILITY_REGISTRY.capabilities}
+    policies.update({("component", c.key): c for c in COMPONENT_REGISTRY.components})
+    policies.update({("targets", c.key): c.proposed_components for c in CAPABILITY_REGISTRY.capabilities})
+    roots, blockers, overrides = blocker_projection(
+        project_id, revision, requirements, components, capabilities, policies, edge_records,
+        questions_by_requirement,
     )
-    blocked_component_ids = {item["component_id"] for item in blockers}
+    blocked_component_ids = {cid for cid, state in overrides.items() if state == "blocked"}
+
+    def readiness(row):
+        base = _component_readiness(row, requirements_by_id, row.id in blocked_component_ids)
+        if row.status == "rejected" or row.applicability == "not_applicable":
+            return base
+        return overrides.get(row.id, base) if base != "blocked" else base
+
+    analysis_exists = db.scalar(select(AnalysisRun.id).where(AnalysisRun.project_id == project_id).limit(1))
+    calculation_state = "evaluated" if components or analysis_exists else "not_analyzed"
     nodes = [
         {"id": row.id, "type": "requirement", "label": row.title, "status": row.status,
          "description": row.description, "provenance": row.origin, "source_requirement_ids": [row.id],
+         "kind": row.kind, "applicability": row.applicability, "disposition": row.disposition,
+         "decision_owner": row.decision_owner,
+         "related_questions": questions_by_requirement.get(row.id, []),
          "entity_role": entity_role({"title": row.title, "description": row.description,
                                      "category": row.category, "kind": row.kind, "status": row.status}),
          "evidence": row.evidence or []}
@@ -1325,8 +1244,8 @@ def project_graph(db: Session, project_id: str) -> dict:
         for row in capabilities
     ] + [
         {"id": row.id, "type": "component", "component_key": row.component_key, "label": row.label,
-         "status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
-         "readiness_status": _component_readiness(row, requirements_by_id, row.id in blocked_component_ids),
+         "status": readiness(row),
+         "readiness_status": readiness(row),
          "review_status": row.status,
          "entity_role": "software_component", "applicability": row.applicability,
          "related_questions": list({
@@ -1341,14 +1260,18 @@ def project_graph(db: Session, project_id: str) -> dict:
          "review_issues": row.review_issues or [], "manually_reviewed": row.manually_reviewed}
         for row in components
     ]
+    trace_nodes, trace_edges = trace_entities(project_id, requirements, active_questions, roots)
     return {
-        "nodes": nodes,
+        "nodes": nodes + trace_nodes,
         "edges": [{
             "id": edge.id, "source": edge.source_id, "target": edge.target_id,
             "source_type": edge.source_type, "target_type": edge.target_type,
             "type": edge.relationship_type, "blocking": edge.blocking,
             "explanation": edge.explanation, "dependency_details": edge.dependency_details or {},
-        } for edge in edges],
+        } for edge in edges] + trace_edges,
         "blockers": blockers,
+        "blocker_roots": roots,
+        "project_revision": revision,
+        "blocker_calculation_state": calculation_state,
         "dependency_view": dependency_view(active_ids, edge_records),
     }

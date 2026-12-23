@@ -29,7 +29,7 @@ import {
   analyzeProject,
   createProject,
   getProjectSources,
-  getProjectArchitecture,
+  getProjectIntelligence,
   refreshProjectArchitecture,
   listProjects,
   updateBrief,
@@ -43,7 +43,6 @@ import {
   correctQuestionnaireTranslation,
   createApprovalLink,
   getProjectBrief,
-  getProjectReadiness,
   getReevaluation,
   retrySupplementalDiscovery,
   type Reevaluation,
@@ -168,20 +167,20 @@ export default function Home() {
       if (document.visibilityState === "hidden") return;
       const epoch = refreshEpoch.advance();
       try {
-        const [updatedBrief, responses, graph, currentReadiness, sources] = await Promise.all([
+        const [updatedBrief, responses, intelligence, sources] = await Promise.all([
           getProjectBrief(activeProjectId!), getQuestionnaireResponses(activeProjectId!),
-          getProjectArchitecture(activeProjectId!), getProjectReadiness(activeProjectId!), getProjectSources(activeProjectId!),
+          getProjectIntelligence(activeProjectId!), getProjectSources(activeProjectId!),
         ]);
         if (cancelled || epoch !== refreshEpoch.current()) return;
         setProjectSources(sources);
         setBrief(updatedBrief);
         setQuestionnaireResponses(responses);
         refreshEpoch.advance();
-        setArchitecture(graph);
-        setReadiness(currentReadiness);
+        setArchitecture(intelligence.graph);
+        setReadiness(intelligence.readiness);
         setGraphWarning("");
       } catch {
-        if (!cancelled && epoch === refreshEpoch.current()) setGraphWarning("Refresh failed. Showing the last available architecture.");
+        if (!cancelled && epoch === refreshEpoch.current()) setGraphWarning("Refresh failed. Blocker calculation and readiness may be stale. Showing the last available project snapshot.");
       }
     }
     void getQuestionnaireResponses(activeProjectId).then((responses) => {
@@ -235,11 +234,11 @@ export default function Home() {
       setActiveProject(result.project);
       setBrief(result.brief);
       setBriefEdits(result.brief.edited_text ?? null);
-      const [sources, graph] = await Promise.all([getProjectSources(project.id), getProjectArchitecture(project.id)]);
-      setReadiness(await getProjectReadiness(project.id));
+      const [sources, intelligence] = await Promise.all([getProjectSources(project.id), getProjectIntelligence(project.id)]);
+      setReadiness(intelligence.readiness);
       setProjectSources(sources);
       refreshEpoch.advance();
-      setArchitecture(graph);
+      setArchitecture(intelligence.graph);
       setGraphWarning("");
       setSourceId(result.source_id);
       setOriginalSource(sources.find((source) => source.id === result.source_id)?.original_text ?? sourceText);
@@ -266,17 +265,16 @@ export default function Home() {
     try {
       const result = await retrySupplementalDiscovery(activeProject.id, sourceId);
       const discoveryIncomplete = ["failed", "skipped_state_changed"].includes(result.gap_investigation?.status);
-      const [sources, graph, currentReadiness] = await Promise.all([
+      const [sources, intelligence] = await Promise.all([
         getProjectSources(activeProject.id),
-        getProjectArchitecture(activeProject.id),
-        getProjectReadiness(activeProject.id),
+        getProjectIntelligence(activeProject.id),
       ]);
       setActiveProject(result.project);
       setBrief(result.brief);
       setBriefEdits(result.brief.edited_text ?? null);
       setProjectSources(sources);
-      setArchitecture(graph);
-      setReadiness(currentReadiness);
+      setArchitecture(intelligence.graph);
+      setReadiness(intelligence.readiness);
       setReevaluation(result.reevaluation ?? null);
       setAnalysisIncomplete(discoveryIncomplete);
       setNotice(discoveryIncomplete
@@ -298,7 +296,7 @@ export default function Home() {
     setNotice("");
     setBusy(true);
     try {
-      const [loadedBrief, sources, graph, currentReadiness] = await Promise.all([getProjectBrief(project.id), getProjectSources(project.id), getProjectArchitecture(project.id), getProjectReadiness(project.id)]);
+      const [loadedBrief, sources, intelligence] = await Promise.all([getProjectBrief(project.id), getProjectSources(project.id), getProjectIntelligence(project.id)]);
       setActiveProject(project);
       setQuestionnaireResponses([]);
       setTranslationDrafts({});
@@ -308,8 +306,8 @@ export default function Home() {
       setBriefEdits(loadedBrief.edited_text ?? null);
       setProjectSources(sources);
       refreshEpoch.advance();
-      setArchitecture(graph);
-      setReadiness(currentReadiness);
+      setArchitecture(intelligence.graph);
+      setReadiness(intelligence.readiness);
       setSourceId(sources.at(-1)?.id);
       setOriginalSource(sources.at(-1)?.original_text ?? "");
       setSourceRange(null);
@@ -344,6 +342,14 @@ export default function Home() {
     setNotice("Markdown brief downloaded.");
   }
 
+  async function syncIntelligence(projectId: string) {
+    const epoch = refreshEpoch.current();
+    const snapshot = await getProjectIntelligence(projectId);
+    if (epoch !== refreshEpoch.current()) return;
+    setArchitecture(snapshot.graph);
+    setReadiness(snapshot.readiness);
+  }
+
   async function saveRequirement(id: string, patch: Partial<Pick<Requirement, "title" | "status">>) {
     try {
       const updated = await updateRequirement(id, patch);
@@ -353,8 +359,7 @@ export default function Home() {
       } : current);
       if (activeProject) {
         refreshEpoch.advance();
-        setArchitecture(await getProjectArchitecture(activeProject.id));
-        setReadiness(await getProjectReadiness(activeProject.id));
+        await syncIntelligence(activeProject.id);
       }
       setNotice("Requirement updated.");
     } catch (cause) {
@@ -367,9 +372,8 @@ export default function Home() {
     try {
       await updateWorkflow(id, patch);
       refreshEpoch.advance();
-      setArchitecture(await getProjectArchitecture(activeProject.id));
       setBrief(await getProjectBrief(activeProject.id));
-      setReadiness(await getProjectReadiness(activeProject.id));
+      await syncIntelligence(activeProject.id);
       setNotice(patch.review_state === "accepted" ? "Workflow approved for the project brief." : patch.review_state === "rejected" ? "Workflow excluded from the project brief." : "Workflow review saved.");
       return true;
     } catch (cause) {
@@ -382,10 +386,9 @@ export default function Home() {
     if (!activeProject) return;
     try {
       const epoch = refreshEpoch.advance();
-      const graph = await refreshProjectArchitecture(activeProject.id);
+      await refreshProjectArchitecture(activeProject.id);
       if (epoch !== refreshEpoch.current()) return;
-      setArchitecture(graph);
-      setReadiness(await getProjectReadiness(activeProject.id));
+      await syncIntelligence(activeProject.id);
       setBrief(await getProjectBrief(activeProject.id));
       setNotice("Architecture refreshed from current requirements.");
     } catch (cause) {
@@ -396,15 +399,14 @@ export default function Home() {
   async function reviewComponent(id: string, status?: "approved" | "rejected", acknowledgeIssueKeys?: string[], applicability?: "applicable" | "conditional" | "not_applicable" | "undecided") {
     try {
       const epoch = refreshEpoch.advance();
-      const reviewed = await updateArchitectureComponent(id, {
+      await updateArchitectureComponent(id, {
         ...(status ? { status } : {}),
         ...(applicability ? { applicability } : {}),
         ...(acknowledgeIssueKeys ? { acknowledge_issue_keys: acknowledgeIssueKeys } : {}),
       });
       if (epoch !== refreshEpoch.current()) return;
-      setArchitecture(reviewed);
       if (activeProject) {
-        setReadiness(await getProjectReadiness(activeProject.id));
+        await syncIntelligence(activeProject.id);
         setBrief(await getProjectBrief(activeProject.id));
       }
       setNotice(acknowledgeIssueKeys ? "Architecture issue reviewed." : status === "approved" ? "Architecture component approved." : "Architecture component rejected.");
@@ -416,12 +418,11 @@ export default function Home() {
   async function reviewCapability(id: string, reviewState: "approved" | "rejected") {
     try {
       const epoch = refreshEpoch.advance();
-      const reviewed = await updateProjectCapability(id, reviewState);
+      await updateProjectCapability(id, reviewState);
       if (epoch !== refreshEpoch.current()) return;
-      setArchitecture(reviewed);
       if (activeProject) {
         setBrief(await getProjectBrief(activeProject.id));
-        setReadiness(await getProjectReadiness(activeProject.id));
+        await syncIntelligence(activeProject.id);
       }
       setNotice(reviewState === "approved" ? "Capability approved; its relevant decisions are now available for clarification." : "Capability rejected and excluded from the current project scope.");
     } catch (cause) {
@@ -434,7 +435,11 @@ export default function Home() {
       const result = await updateQuestion(id, patch);
       setBrief((current) => current ? { ...current, open_questions: result.questions } : current);
       setNotice(patch.active === false ? "Question removed from the draft." : "Question draft updated.");
-      if (activeProject) setActiveProject({ ...activeProject, state_revision: result.project_revision });
+      if (activeProject) {
+        setActiveProject({ ...activeProject, state_revision: result.project_revision });
+        refreshEpoch.advance();
+        await syncIntelligence(activeProject.id);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save this question.");
     }
@@ -445,7 +450,7 @@ export default function Home() {
     try {
       const saved = await updateBrief(activeProject.id, briefEdits);
       setBrief(saved);
-      setReadiness(await getProjectReadiness(activeProject.id));
+      await syncIntelligence(activeProject.id);
       setNotice("Brief edits saved to this project.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save brief edits.");
@@ -467,15 +472,15 @@ export default function Home() {
   async function loadQuestionnaireResponses() {
     if (!activeProject) return;
     try {
-      const [responses, updatedBrief, graph, currentReadiness] = await Promise.all([
+      const [responses, updatedBrief, intelligence] = await Promise.all([
         getQuestionnaireResponses(activeProject.id), getProjectBrief(activeProject.id),
-        getProjectArchitecture(activeProject.id), getProjectReadiness(activeProject.id),
+        getProjectIntelligence(activeProject.id),
       ]);
       setQuestionnaireResponses(responses);
       setBrief(updatedBrief);
       refreshEpoch.advance();
-      setArchitecture(graph);
-      setReadiness(currentReadiness);
+      setArchitecture(intelligence.graph);
+      setReadiness(intelligence.readiness);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load client responses.");
     }
@@ -488,7 +493,7 @@ export default function Home() {
       setNotice("Translation correction saved. Review the linked decision before confirming it.");
       await loadQuestionnaireResponses();
       setBrief(await getProjectBrief(activeProject.id));
-      setReadiness(await getProjectReadiness(activeProject.id));
+      await syncIntelligence(activeProject.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save the translation correction.");
     }
@@ -503,7 +508,7 @@ export default function Home() {
       const share = await createApprovalLink(activeProject.id);
       setApprovalLink(share.url);
       setApprovalLinkId(share.id);
-      setReadiness(await getProjectReadiness(activeProject.id));
+      await syncIntelligence(activeProject.id);
       setNotice("Client scope review link created.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to create a scope review link.");

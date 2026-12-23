@@ -683,6 +683,9 @@ class ProjectGraphRead(BaseModel):
     edges: list[dict]
     blockers: list[dict]
     dependency_view: dict = Field(default_factory=dict)
+    blocker_roots: list[dict] = Field(default_factory=list)
+    project_revision: int = 0
+    blocker_calculation_state: Literal["evaluated", "not_analyzed"] = "not_analyzed"
 
 
 class ArchitectureComponentUpdate(BaseModel):

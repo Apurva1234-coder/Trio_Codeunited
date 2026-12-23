@@ -670,6 +670,15 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert data["brief"]["discovery_coverage"]["records"]
         assert "open_gaps" in data["brief"]["discovery_coverage"]["summary"]
         assert data["brief"]["deliverables"] == ["Online store"]
+        snapshot = client.get(f"/api/v1/projects/{project['id']}/intelligence").json()
+        assert snapshot["project_revision"] == snapshot["graph"]["project_revision"]
+        assert snapshot["project_revision"] == snapshot["readiness"]["project_revision"]
+        graph = snapshot["graph"]
+        payment = next(node for node in graph["nodes"] if node["label"] == "Payment processing")
+        assert any(root["state"] == "active" and payment["id"] in root["direct_component_ids"]
+                   for root in graph["blocker_roots"])
+        assert not any(root["title"] == "Timeline" and root["state"] == "active"
+                       for root in graph["blocker_roots"])
         assert any(
             "launch" in question["text"].casefold()
             and question["internal_intent"]
@@ -2023,9 +2032,16 @@ def test_client_payment_answer_expands_requirements_architecture_and_followup_qu
         graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
         assert any(
             node["label"] == "Payment processing"
-            and node["status"] == "unassessed"
+            and node["status"] == "awaiting_clarification"
             and node["review_status"] == "proposed"
             for node in graph["nodes"]
+        )
+        payment = next(node for node in graph["nodes"] if node["label"] == "Payment processing")
+        assert any(
+            root["state"] == "active"
+            and root["requirement_id"] == payment_children["Accepted payment methods"]["id"]
+            and payment["id"] in root["direct_component_ids"]
+            for root in graph["blocker_roots"]
         )
 
 

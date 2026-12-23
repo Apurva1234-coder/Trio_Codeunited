@@ -40,7 +40,9 @@
           "category": "accounts",
           "kind": "decision",
           "importance": "high",
-          "decision_owner": "client"
+          "decision_owner": "client",
+          "blocking_activity": "Finalize user accounts behavior for sign-in method",
+          "blocker_category": "client_decision"
         }
       ],
       "proposed_components": [
@@ -101,7 +103,9 @@
           "description": "How people recover saved work after changing or losing a device.",
           "category": "data",
           "importance": "high",
-          "decision_owner": "client"
+          "decision_owner": "client",
+          "blocking_activity": "Finalize cross-device synchronization behavior for data recovery",
+          "blocker_category": "client_decision"
         },
         {
           "key": "sync_behavior",
@@ -271,7 +275,9 @@
           "description": "Which online payment methods customers can use.",
           "category": "payments",
           "importance": "high",
-          "decision_owner": "client"
+          "decision_owner": "client",
+          "blocking_activity": "Finalize online payments behavior for accepted payment methods",
+          "blocker_category": "client_decision"
         },
         {
           "key": "payment_failure_handling",
@@ -280,7 +286,9 @@
           "description": "What customers should see if a payment does not complete.",
           "category": "payments",
           "importance": "high",
-          "decision_owner": "joint"
+          "decision_owner": "joint",
+          "blocking_activity": "Finalize online payments behavior for payment failure handling",
+          "blocker_category": "client_decision"
         },
         {
           "key": "refund_handling",
@@ -714,7 +722,9 @@
           "description": "When appointments can be booked and how available times are determined.",
           "category": "scheduling",
           "importance": "high",
-          "decision_owner": "client"
+          "decision_owner": "client",
+          "blocking_activity": "Finalize appointment booking behavior for appointment availability",
+          "blocker_category": "client_decision"
         },
         {
           "key": "appointment_changes",
@@ -733,7 +743,9 @@
           "category": "scheduling",
           "kind": "decision",
           "importance": "high",
-          "decision_owner": "client"
+          "decision_owner": "client",
+          "blocking_activity": "Finalize appointment booking behavior for appointment booking capacity",
+          "blocker_category": "client_decision"
         },
         {
           "key": "booking_confirmation_behavior",
@@ -802,7 +814,9 @@
           "category": "storage",
           "kind": "decision",
           "importance": "high",
-          "decision_owner": "joint"
+          "decision_owner": "joint",
+          "blocking_activity": "Finalize storage entitlement management behavior for storage limit behavior",
+          "blocker_category": "client_decision"
         }
       ],
       "proposed_components": [

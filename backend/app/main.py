@@ -839,6 +839,25 @@ def get_project_architecture(
     return project_graph(db, project_id)
 
 
+@app.get("/api/v1/projects/{project_id}/intelligence")
+def get_project_intelligence(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user)
+    for _ in range(3):
+        project = db.scalar(select(Project).where(Project.id == project_id).execution_options(populate_existing=True))
+        if not project:
+            raise HTTPException(404, "Project not found.")
+        revision = project.state_revision
+        graph = project_graph(db, project_id)
+        readiness = project_readiness(db, project, graph=graph)
+        current = db.scalar(select(Project.state_revision).where(Project.id == project_id))
+        if current == revision:
+            return {"project_revision": revision, "graph": graph, "readiness": readiness}
+        db.expire_all()
+    raise HTTPException(409, "Project changed during calculation. Refresh and try again.")
+
+
 @app.post("/api/v1/projects/{project_id}/architecture/refresh", response_model=ProjectGraphRead)
 def refresh_project_architecture(
     project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)

@@ -17,7 +17,7 @@ from app.services.architecture import project_graph
 WEIGHTS = {"low": 1, "medium": 2, "high": 3, "critical": 4}
 
 
-def project_readiness(db: Session, project: Project) -> dict:
+def project_readiness(db: Session, project: Project, graph: dict | None = None) -> dict:
     requirements = db.scalars(
         select(Requirement).where(Requirement.project_id == project.id)
     ).all()
@@ -41,7 +41,10 @@ def project_readiness(db: Session, project: Project) -> dict:
     )
     completeness = round(100 * resolved_weight / total_weight, 1) if total_weight else 0.0
 
-    graph = project_graph(db, project.id)
+    graph = graph if graph is not None else project_graph(db, project.id)
+    root_blockers = {}
+    for item in graph["blockers"]:
+        root_blockers.setdefault(item.get("root_id") or item.get("requirement_id") or item.get("root_component_id"), item)
     components = db.scalars(
         select(ArchitectureComponent).where(
             ArchitectureComponent.project_id == project.id,
@@ -121,7 +124,8 @@ def project_readiness(db: Session, project: Project) -> dict:
         "confirmed_count": sum(row.status == "confirmed" for row in applicable),
         "unclear_count": sum(row.status == "unclear" for row in applicable),
         "missing_count": sum(row.status == "missing" for row in applicable),
-        "critical_blockers": graph["blockers"],
+        "critical_blockers": list(root_blockers.values()),
+        "active_root_blocker_count": len(root_blockers),
         "unresolved_decisions": unresolved,
         "current_scope_approval": current_approval,
     }

@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { mockIntelligence } from "./intelligence-mock";
+
+test.beforeEach(async ({page}) => { await mockIntelligence(page); });
 
 const project = {
   id: "partial-analysis",

@@ -11,7 +11,9 @@ def readiness_scores(graph: dict, requirements: list) -> dict:
                 or node.get("applicability") == "not_applicable"):
             continue
         state = node.get("readiness_status", "unassessed")
-        ids = set(node.get("source_requirement_ids", []))
+        blocking_ids = {item.get("requirement_id") for item in graph["blockers"] if item["component_id"] == node["id"]}
+        ids = {key for key in node.get("source_requirement_ids", [])
+               if key not in by_id or getattr(by_id[key], "kind", "requirement") != "decision" or key in blocking_ids}
         reasons = []
         total = resolved = 0
         for key in sorted(ids):

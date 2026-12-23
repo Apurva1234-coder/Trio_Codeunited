@@ -58,6 +58,8 @@ class CapabilityRequirementSlot(RegistryModel):
     category: str = Field(default="general", min_length=1, max_length=80)
     importance: Literal["low", "medium", "high", "critical"] = "medium"
     decision_owner: Literal["client", "developer", "joint", "external_stakeholder"] = "client"
+    blocking_activity: str | None = Field(default=None, min_length=5, max_length=240)
+    blocker_category: Literal["client_decision", "dependency", "external", "content", "conflict", "technical"] = "client_decision"
 
     @model_validator(mode="after")
     def identity_matches_display_title(self):

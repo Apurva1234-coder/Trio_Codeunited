@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mockIntelligence } from "./intelligence-mock";
 
 test("refresh proposals and review component applicability", async ({page}) => {
   await workspace(page);
@@ -14,12 +15,14 @@ test("refresh proposals and review component applicability", async ({page}) => {
 
 async function workspace(page: Page, count = 4, parallel = false, impact = false, evidence = false, workflow = false, dependency = false) {
   let status = "unassessed";
+  let reviewStatus = "proposed";
+  let applicability = "applicable";
   await page.route("**/api/v1/**", route => {
     const path = new URL(route.request().url()).pathname;
     const project = path.includes("/beta/") ? "beta" : "alpha";
     const nodes = Array.from({length: count}, (_, index) => ({
       id: "module-" + index, type: "component", label: project + " " + index,
-      status, review_status: "proposed", applicability: "applicable", category: index % 2 ? "data" : "processing",
+      status, review_status: index === 0 ? reviewStatus : "proposed", applicability: index === 0 ? applicability : "applicable", category: index % 2 ? "data" : "processing",
       provenance: "registry", description: "Module number " + index, source_requirement_ids: evidence && index === 1 ? ["req"] : [],
     }));
     const edges = nodes.slice(1).map((node, index) => ({
@@ -46,8 +49,8 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
     }));
     if (path.includes("/architecture/components/")) {
       const patch = route.request().postDataJSON();
-      if (patch.status) nodes[0].review_status = patch.status;
-      if (patch.applicability) nodes[0].applicability = patch.applicability;
+      if (patch.status) nodes[0].review_status = reviewStatus = patch.status;
+      if (patch.applicability) nodes[0].applicability = applicability = patch.applicability;
       return route.fulfill({json:{nodes,edges,blockers}});
     }
     if (path.endsWith("/architecture/refresh")) return route.fulfill({json:{nodes,edges,blockers}});
@@ -68,6 +71,7 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
     };
     return route.fulfill({json: responses[path.split("/").pop()!] ?? []});
   });
+  await mockIntelligence(page);
   await page.goto("/");
   const open = page.locator('button[aria-label="Open navigation"]');
   if ((page.viewportSize()?.width ?? 1280) <= 900 && await open.isVisible()) await open.tap();
@@ -92,6 +96,37 @@ test("dependency groups separate independent components and expose evidence", as
   await expect(page.locator(".react-flow__node")).toHaveCount(1);
   await expect(page.locator(".react-flow__node")).toContainText("alpha 3");
   await expect(page.locator(".react-flow__edge")).toHaveCount(0);
+});
+
+test("blocker view shows the canonical root and its scoped impact", async ({page}) => {
+  const refresh = await workspace(page);
+  const node = (id: string, type: string, label: string) => ({
+    id, type, label, status: "active", description: label, provenance: "registry", source_requirement_ids: [],
+  });
+  const root = {id: "blocker-1", requirement_id: "decision-1", title: "Access policy",
+    category: "client_decision", severity: "high", owner: "client", state: "active",
+    explanation: "Access policy is required for enforcement.", resolution_condition: "Confirm access policy.",
+    evidence: [], resolution_evidence: [], direct_component_ids: ["module-0"],
+    affected_component_ids: ["module-0"], questions: [{id: "question-1", text: "Who has access?"}]};
+  await page.route("**/projects/alpha/intelligence", route => route.fulfill({json: {
+    project_revision: 2, readiness: {project_revision: 2, current_scope_approval: "pending",
+      workflow_coverage: null, architecture_readiness: null, requirement_completeness: 0,
+      architecture_component_states: {}, category_readiness: [], critical_blockers: [], unresolved_decisions: []},
+    graph: {project_revision: 2, blocker_calculation_state: "evaluated",
+      nodes: [node("module-0", "component", "Enforcement"), node("decision-1", "requirement", "Access policy"),
+        node("blocker-1", "blocker", "Access policy")],
+      edges: [], blocker_roots: [root], blockers: [{id: "blocker-1", root_id: "blocker-1",
+        requirement_id: "decision-1", component_id: "module-0", dependency_path: ["module-0"],
+        explanation: root.explanation, questions: root.questions}]},
+  }}));
+  await refresh();
+  await page.getByRole("tab", {name: "Blockers"}).click();
+  await expect(page.getByLabel("Blocker summary")).toContainText("1 active root blockers · 1 affected components");
+  await page.getByRole("button", {name: /Access policy · high/}).click();
+  await expect(page.locator(".architecture-details")).toContainText("Confirm access policy.");
+  await expect(page.locator(".architecture-details")).toContainText("Who has access?");
+  await page.getByLabel("Blocker resolution status").selectOption("resolved");
+  await expect(page.getByRole("button", {name: /Access policy · high/})).toHaveCount(0);
 });
 
 test("drag, refresh, fit and reset keep the project graph separate", async ({page}) => {
@@ -124,7 +159,7 @@ test("drag, refresh, fit and reset keep the project graph separate", async ({pag
   await page.getByText("Reset layout").click();
   await expect.poll(position).toBe(original);
   await page.getByRole("button", {name:"Project beta"}).click();
-  await page.getByRole("tab", {name:/Architecture/}).click();
+  await page.getByRole("tab", {name:/^Architecture\s+\d/}).click();
   await expect(node).toContainText("beta 0");
 });
 

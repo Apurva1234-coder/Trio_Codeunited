@@ -44,11 +44,14 @@ export type Workflow = { id: string; identity_key: string; actor: string; goal: 
 export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "required_information" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "business_rules" | "state_transitions" | "recovery_paths" | "acceptance_criteria" | "review_state">>;
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
+  project_revision?: number;
+  blocker_calculation_state?: "evaluated" | "not_analyzed";
+  blocker_roots?: { id: string; requirement_id: string | null; root_component_id?: string; title: string; category: string; severity: string; owner: string; state: "active" | "resolved" | "conditional"; explanation: string; resolution_condition: string; evidence: Evidence[]; resolution_evidence: Evidence[]; direct_component_ids: string[]; affected_component_ids: string[]; questions: {id: string; text: string}[] }[];
   // Additional component dimensions are supplied independently of requirement status.
-  nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; applicability?: string; entity_role?: string; related_questions?: {id: string; text: string}[]; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; decision_proposals?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
+  nodes: { id: string; type: "requirement" | "capability" | "component" | "evidence" | "question" | "blocker"; label: string; status: string; readiness_status?: string; review_status?: string; applicability?: string; entity_role?: string; related_questions?: {id: string; text: string}[]; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; decision_proposals?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
   edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string; dependency_details?: { kind?: string; rule?: string; applicability?: string; requirement_ids?: string[]; workflow_ids?: string[]; evidence?: { requirement_id: string; evidence: Evidence[] }[]; relationship_evidence?: Evidence[] } }[];
   dependency_view?: { connected_groups: string[][]; independent_component_ids: string[] };
-  blockers: { component_id: string; requirement_id: string | null; root_component_id?: string | null; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
+  blockers: { id?: string; root_id?: string; classification?: string; category?: string; severity?: string; state?: string; owner?: string; activity?: string; resolution_condition?: string; evidence?: Evidence[]; component_id: string; requirement_id: string | null; root_component_id?: string | null; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
 };
 export type Brief = {
   overview: string;
@@ -264,6 +267,12 @@ export function updateBrief(projectId: string, editedText: string) {
 
 export function getProjectReadiness(projectId: string) {
   return request<Readiness>(`/api/v1/projects/${projectId}/readiness`);
+}
+
+export function getProjectIntelligence(projectId: string) {
+  return request<{project_revision: number; graph: ProjectGraph; readiness: Readiness}>(
+    `/api/v1/projects/${projectId}/intelligence`
+  );
 }
 
 export function createQuestionnaireLink(projectId: string, preferredLanguage: QuestionnaireLanguage = "en") {

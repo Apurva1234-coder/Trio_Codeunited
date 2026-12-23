@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { mockIntelligence } from "./intelligence-mock";
+
+test.beforeEach(async ({page}) => { await mockIntelligence(page); });
 
 test("workspace route renders without Next instant validation errors", async ({ page }) => {
   const runtimeErrors: string[] = [];

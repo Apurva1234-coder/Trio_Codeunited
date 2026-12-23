@@ -228,8 +228,12 @@ def hard_adjacency(edges, active_ids):
     """Hard edges are prerequisite -> dependent throughout the application."""
     adjacency = defaultdict(set)
     for edge in edges:
+        details = edge.get("dependency_details") or {}
+        hard = edge.get("relationship_type") in HARD_TYPES and details.get("applicability", "applicable") == "applicable"
+        hard = hard or (edge.get("relationship_type") == "conditional_on"
+                        and details.get("kind") == "hard" and details.get("applicability") == "applicable")
         if (edge.get("source_type") == edge.get("target_type") == "component"
-                and edge.get("relationship_type") in HARD_TYPES
+                and hard
                 and edge["source_id"] in active_ids and edge["target_id"] in active_ids):
             adjacency[edge["source_id"]].add(edge["target_id"])
     return adjacency
