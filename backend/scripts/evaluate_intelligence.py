@@ -660,6 +660,10 @@ def _run_persisted_approach(
         return candidate, "evaluation-candidate", 0, 0, 0
 
     replacements = [patch.object(api, "analyze_with_gemini", canned_analysis)]
+    if approach == "Registry-only":
+        # This offline benchmark deliberately exercises the registry without a
+        # provider. Production analysis still requires a usable initial result.
+        replacements.append(patch.object(api, "_has_verified_analysis", lambda *_args: True))
     if approach != "Hybrid" or not include_supplemental_gap_pass:
         async def no_supplemental_gap_pass(source_text, initial_candidate, project_context):
             return (

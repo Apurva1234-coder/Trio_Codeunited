@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { CloudUpload } from "lucide-react";
 import { originalUrl, previewUrl, sendFile, uploadPolicy, uploadStatus, type MediaLocation, type Source, type Upload } from "@/lib/api";
 
 export type Attachment = Partial<Upload> & { file: File; status: string; playback?: string; originals?: string[] };
@@ -69,6 +70,7 @@ function Preview({item}: {item: Attachment}) {
 
 export function MediaInput({files, change, busy}: {files: Attachment[]; change: Change; busy: boolean}) {
   const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
   const [policy, setPolicy] = useState<Awaited<ReturnType<typeof uploadPolicy>>>();
   useEffect(() => {
     void uploadPolicy().then(setPolicy).catch(() => undefined);
@@ -97,9 +99,13 @@ export function MediaInput({files, change, busy}: {files: Attachment[]; change: 
     setError(errors.join(" "));
   }
   return <fieldset disabled={busy} className="media-input">
-    <label onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); add(event.dataTransfer.files); }}>
-      Drop files here or choose files
-      <input type="file" multiple accept={accept} onChange={event => { if (event.target.files) add(event.target.files); event.target.value = ""; }} />
+    <label className={dragging ? "media-dropzone dragging" : "media-dropzone"}
+      onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
+      onDragLeave={event => { if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
+      onDrop={event => { event.preventDefault(); setDragging(false); add(event.dataTransfer.files); }}>
+      <span className="media-drop-heading"><span className="media-drop-icon"><CloudUpload size={20} /></span>
+        <span><strong>Choose files</strong> or drag and drop</span></span>
+      <input className="sr-only" type="file" multiple accept={accept} onChange={event => { if (event.target.files) add(event.target.files); event.target.value = ""; }} />
       <small>PDF, images, video and voice notes including OGG, Opus, M4A, MP3 and WAV · 10 files · {limit / 1024 ** 2} MiB each · {(policy?.max_seconds ?? 1800) / 60} min per recording. Extraction saves originals and sends media to Gemini.</small>
     </label>
     <details><summary>Supported file extensions</summary>{accept.split(",").join(", ")}</details>

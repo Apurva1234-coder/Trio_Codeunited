@@ -1,5 +1,44 @@
 # Implementation status
 
+## Interactive workspace background
+
+- Added a WebGL fluid simulation with pointer-driven flow, tap ripples and
+  ambient motion. It adapts rendering resolution and pauses when hidden.
+- Reduced motion, unsupported graphics and low-powered devices use a static
+  background. The clarification toolbar uses the default language for links.
+
+## Local workspace access
+
+- Local development can use the explicit development-only authentication
+  bypass to open the workspace without a sign-in screen. Production retains
+  authentication enforcement.
+
+## Analysis failure handling
+
+- Initial analyses without verifiable requirements are rejected before
+  reconciliation or caching. Saved source text remains available for retry.
+- Projects without a completed requirements analysis reopen in intake instead
+  of displaying an empty results dashboard.
+
+## Workflow review presentation
+
+- Workflow review offers a journey diagram and a detailed view with source
+  evidence, behavior, and review actions. Diagrams adapt to available width.
+- Editing, approval and exclusion retain the existing workflow API and state.
+
+## Interactive analysis activity
+
+- Intake shows a live request state, elapsed time and an animated, explorable
+  source/evidence/brief guide while analysis runs.
+- The guide supports pausing and reduced motion. It does not estimate model progress.
+
+## Workspace presentation and sharing
+
+- Refined workspace typography, spacing, responsive controls and the media drop area.
+- Questionnaire and scope-review links have a dedicated field, copy feedback,
+  email composition and native sharing when supported. Link revocation remains available.
+- Browser regression coverage includes clipboard denial and narrow screens.
+
 ## Blocker intelligence
 
 - Added scoped blocker evaluation, typed propagation and revision-consistent

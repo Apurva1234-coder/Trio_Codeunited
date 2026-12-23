@@ -190,6 +190,12 @@ test("developer can edit and approve an evidence-backed workflow", async ({ page
   await page.getByRole("button", { name: "Sticker creator" }).click();
   await page.getByRole("tab", { name: /Workflows/ }).click();
   await expect(page.getByText("Review required")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Diagram", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("list", { name: "Journey steps" }).getByText("Choose a photo")).toBeVisible();
+  await page.getByRole("button", { name: "Details", exact: true }).click();
+  await expect(page.getByText("The chosen photo cannot be opened.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "View source" })).toBeVisible();
+  await page.getByRole("button", { name: "Diagram", exact: true }).click();
   await page.getByRole("button", { name: "Edit steps" }).click();
   await page.getByLabel("Workflow steps").fill("Choose a photo\nEdit it\nShare it");
   await page.getByRole("button", { name: "Save workflow" }).click();

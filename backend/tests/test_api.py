@@ -496,6 +496,56 @@ def test_analysis_without_key_returns_configuration_error(monkeypatch):
         assert "GEMINI_API_KEY" in response.json()["detail"]
 
 
+@pytest.mark.parametrize("requirements", [
+    [],
+    [{"title": "Invented feature", "status": "confirmed",
+      "evidence": [{"quote": "Text absent from the source"}]}],
+])
+def test_empty_or_unverified_analysis_is_not_published(monkeypatch, requirements):
+    async def empty_analysis(_source):
+        return AnalysisCandidate.model_validate({"requirements": requirements}), "test", 1, 1, 1
+
+    monkeypatch.setattr(main_module, "analyze_with_gemini", empty_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Incomplete analysis"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        response = client.post(base + "/analyses", json={
+            "source_text": "Customers should be able to browse the product catalogue."
+        })
+        assert response.status_code == 502
+        assert "verifiable source evidence" in response.json()["detail"]
+        assert client.get(base + "/brief").status_code == 409
+        assert len(client.get(base + "/sources").json()) == 1
+    with TestingSession() as db:
+        assert not db.query(AnalysisRun).filter_by(project_id=project["id"]).count()
+        assert not db.query(main_module.AnalysisCache).filter_by(project_id=project["id"]).count()
+
+
+def test_failed_analysis_can_be_retried_without_publishing_empty_brief(monkeypatch):
+    calls = 0
+
+    async def analysis(_source):
+        nonlocal calls
+        calls += 1
+        requirements = [] if calls == 1 else [{
+            "title": "Browse products", "status": "confirmed",
+            "evidence": [{"quote": "browse the product catalogue"}],
+        }]
+        return AnalysisCandidate.model_validate({"requirements": requirements}), "test", 1, 1, 1
+
+    monkeypatch.setattr(main_module, "analyze_with_gemini", analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Retry analysis"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        body = {"source_text": "Customers should be able to browse the product catalogue."}
+        assert client.post(base + "/analyses", json=body).status_code == 502
+        response = client.post(base + "/analyses", json=body)
+        assert response.status_code == 200, response.text
+        assert response.json()["brief"]["requirements"]
+        assert client.get(base + "/brief").json()["requirements"]
+        assert len(client.get(base + "/sources").json()) == 1
+
+
 def test_bakery_analysis_recovers_from_truncated_initial_response(monkeypatch):
     from app.ai import provider
 
@@ -1576,7 +1626,11 @@ def test_question_templates_are_persisted_editable_and_stable_on_cached_reanalys
 
 def test_client_followup_reconciles_domain_slot_to_the_same_stable_requirement(monkeypatch):
     async def fake_analysis(source_text):
-        requirements = []
+        requirements = [{
+            "title": "Mobile application",
+            "status": "confirmed",
+            "evidence": [{"quote": "mobile app"}],
+        }] if "mobile app" in source_text else []
         if "Android only" in source_text:
             requirements = [
                 {
@@ -1982,7 +2036,9 @@ def test_client_payment_answer_expands_requirements_architecture_and_followup_qu
     async def fake_analysis(_source_text):
         return (
             AnalysisCandidate.model_validate(
-                {"project_type": "e-commerce", "overview": "A pottery shop."}
+                {"project_type": "e-commerce", "overview": "A pottery shop.",
+                 "requirements": [{"title": "Online pottery store", "status": "confirmed",
+                                   "evidence": [{"quote": "online store that sells pottery"}]}]}
             ),
             "test-model",
             1,

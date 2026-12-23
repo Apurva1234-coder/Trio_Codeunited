@@ -1,0 +1,58 @@
+/* The canvas sits behind the workspace and never participates in hit testing. */
+.app-shell { position: relative; isolation: isolate; background: #0c0c0d; }
+.app-shell > .sidebar, .app-shell > .main-column { position: relative; z-index: 1; }
+.app-shell > .sidebar { position: sticky; }
+.app-shell .content-wrap { background: transparent; }
+.interactive-fluid {
+  position: fixed; z-index: 0; inset: 66px 0 0 260px; overflow: hidden;
+  pointer-events: none; user-select: none; opacity: .76;
+  background:
+    radial-gradient(ellipse 76% 27% at 88% 14%, #682719 0%, #351611 28%, transparent 70%),
+    radial-gradient(ellipse 54% 32% at 98% 67%, #30130f 0%, transparent 73%),
+    #100c0c;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 250px, #0009 480px, #0007 100%);
+}
+.interactive-fluid canvas { display: block; width: 100%; height: 100%; opacity: 0; }
+.interactive-fluid[data-mode="fallback"]::before {
+  content: ""; position: absolute; inset: -12%; pointer-events: none; opacity: .38;
+  background: repeating-radial-gradient(ellipse at 92% 18%, transparent 0 24px, #d95c302e 26px, transparent 32px 49px);
+  animation: fluid-drift 22s ease-in-out infinite alternate;
+}
+@keyframes fluid-drift {
+  from { transform: translate3d(0,0,0) rotate(-2deg) scale(1); }
+  to { transform: translate3d(-2%,2%,0) rotate(3deg) scale(1.06); }
+}
+.interactive-fluid[data-mode="webgl"] canvas { opacity: 1; }
+.interactive-fluid[data-mode="webgl"] { background: #100c0c; }
+.fluid-fallback-glow, .fluid-fallback-ripple {
+  display: none; position: absolute; left: var(--fluid-x, 75%); top: var(--fluid-y, 25%);
+  pointer-events: none; border-radius: 50%;
+}
+.interactive-fluid[data-mode="fallback"] .fluid-fallback-glow {
+  display: block; width: 180px; height: 180px; transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, #ff71364d, #b42e1826 40%, transparent 72%);
+  opacity: 0; transition: opacity .35s ease;
+}
+.interactive-fluid[data-pointer="active"] .fluid-fallback-glow { opacity: 1; }
+.interactive-fluid[data-mode="fallback"] .fluid-fallback-ripple {
+  display: block; width: 110px; height: 110px; opacity: 0; transform: translate(-50%, -50%);
+  border: 2px solid #ff8755; box-shadow: 0 0 20px #e54b2c55, inset 0 0 18px #e54b2c44;
+}
+.app-shell .workspace-hero {
+  background: linear-gradient(105deg, rgba(29,20,19,.96) 0%, rgba(35,20,17,.67) 50%, rgba(42,19,15,.22) 100%);
+  backdrop-filter: blur(2px);
+}
+.app-shell .workspace-hero::before { opacity: .42; }
+.app-shell .intake-card, .app-shell .process-card {
+  background-color: rgba(24,23,23,.96);
+}
+@media (max-width: 800px) {
+  .interactive-fluid { left: 0; }
+  .app-shell > .sidebar { position: fixed; z-index: 20; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interactive-fluid canvas { display: none; }
+  .interactive-fluid[data-mode="fallback"]::before { animation: none; }
+  .interactive-fluid .fluid-fallback-glow, .interactive-fluid .fluid-fallback-ripple { display: none !important; }
+  .app-shell .workspace-hero { backdrop-filter: none; }
+}

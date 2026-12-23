@@ -127,6 +127,13 @@ export type QuestionnaireResponse = { id: string; client_name: string; submitted
 export type Readiness = { scores?: { overall: number | null; assessed_count: number; module_count: number; modules: { id: string; label: string; status: string; score: number | null; resolved_weight: number; total_weight: number; approved: boolean; reasons: string[] }[] }; project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; workflow_coverage: number | null; workflow_count: number; reviewed_workflow_count: number; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string | null; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
 export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -139,7 +146,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(responseError(data.detail, response.status));
+    throw new ApiError(responseError(data.detail, response.status), response.status);
   }
   return data as T;
 }

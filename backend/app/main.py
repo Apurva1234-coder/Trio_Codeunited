@@ -258,6 +258,17 @@ def _cached_candidate(cache: AnalysisCache) -> tuple[AnalysisCandidate, dict]:
     return candidate, envelope
 
 
+def _has_verified_analysis(candidate: AnalysisCandidate, source_id: str, source_text: str) -> bool:
+    """Require a verified finding or an explicit unresolved decision for ambiguous briefs."""
+    restored = restore_source_quotations(candidate, source_text)
+    accepted, _ = verify_requirements(restored, source_id, source_text)
+    return any(
+        (row["status"] in {"confirmed", "unclear"} and row["evidence"])
+        or row["status"] == "missing"
+        for row in accepted
+    )
+
+
 def _semantic_project_context(db: Session, project_id: str) -> dict:
     requirements = db.scalars(
         select(Requirement)
@@ -2153,12 +2164,18 @@ async def analyze_project(
             AnalysisCache.project_id == project_id, AnalysisCache.cache_key == cache_key
         )
     )
+    invalid_cache = False
+    if cached:
+        cached_candidate, _ = _cached_candidate(cached)
+        if not _has_verified_analysis(cached_candidate, source.id, source_text):
+            cached = None
+            invalid_cache = True
     project_context = _semantic_project_context(db, project_id)
     context_fingerprint = sha256(
         json.dumps(project_context, sort_keys=True, ensure_ascii=False).encode("utf-8")
     ).hexdigest()
     base_candidate: AnalysisCandidate
-    cache_refresh = False
+    cache_refresh = invalid_cache
     if cached:
         candidate, envelope = _cached_candidate(cached)
         model_id = envelope.get("model_id", settings.gemini_default_model)
@@ -2235,6 +2252,13 @@ async def analyze_project(
             ) from exc
         finally:
             extraction_context.reset(context_token)
+        if not _has_verified_analysis(candidate, source.id, source_text):
+            db.rollback()
+            raise HTTPException(
+                502,
+                "Gemini did not return any requirements with verifiable source evidence. "
+                "Your source was preserved. Please retry the analysis.",
+            )
         base_candidate = candidate
         initial_usage = {
             "prompt_tokens": input_tokens or 0,
@@ -2259,6 +2283,14 @@ async def analyze_project(
             "gap_investigation": gap_investigation,
             "context_fingerprint": context_fingerprint,
         }
+
+    if not _has_verified_analysis(candidate, source.id, source_text):
+        db.rollback()
+        raise HTTPException(
+            502,
+            "Gemini did not return any requirements with verifiable source evidence. "
+            "Your source was preserved. Please retry the analysis.",
+        )
 
     db.rollback()
     try:
@@ -2645,6 +2677,12 @@ def get_brief(
         .where(Requirement.project_id == project_id)
         .order_by(Requirement.created_at, Requirement.id)
     ).all()
+    if analysis is None or not requirements:
+        raise HTTPException(
+            409,
+            "This project has no completed analysis with requirements yet. "
+            "Review the saved source and retry analysis.",
+        )
     goals = db.scalars(
         select(ProjectGoal)
         .where(ProjectGoal.project_id == project_id)

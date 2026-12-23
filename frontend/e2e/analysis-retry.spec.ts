@@ -25,7 +25,11 @@ function analysis(gapStatus: "failed" | "completed", questions: string[], revisi
       goals: [],
       workflows: [],
       deliverables: [],
-      requirements: [],
+      requirements: [{
+        id: "requirement-quotes", title: "Furniture quote requests",
+        status: "confirmed", description: "Customers request furniture quotes.",
+        evidence: [{ source_id: "source-furniture", quote: "quote and order website", verified: true }],
+      }],
       open_questions: questions.map((text, index) => ({
         id: `question-${index + 1}`,
         text,
