@@ -129,6 +129,36 @@ test("blocker view shows the canonical root and its scoped impact", async ({page
   await expect(page.getByRole("button", {name: /Access policy · high/})).toHaveCount(0);
 });
 
+test("architecture and dependencies use the earlier projection while other tabs retain the canonical graph", async ({page}) => {
+  const refresh = await workspace(page);
+  const component = {id: "module-0", type: "component", label: "Canonical component", status: "blocked",
+    description: "Component", provenance: "registry", source_requirement_ids: []};
+  const root = {id: "blocker-1", requirement_id: "decision-1", title: "Decision", category: "client_decision",
+    severity: "high", owner: "client", state: "active", explanation: "Decision required",
+    resolution_condition: "Confirm decision", evidence: [], resolution_evidence: [],
+    direct_component_ids: ["module-0"], affected_component_ids: ["module-0"], questions: []};
+  const graph = {nodes: [component, {...component, id: "decision-1", type: "requirement", label: "Decision"},
+    {...component, id: "blocker-1", type: "blocker", label: "Decision blocker"}], edges: [],
+    blocker_roots: [root], blockers: [{root_id: root.id, requirement_id: "decision-1", component_id: "module-0",
+      dependency_path: ["module-0"], explanation: "Decision required"}],
+    exploration_graph: {nodes: [{...component, label: "Earlier component", status: "awaiting_developer_review"}],
+      edges: [], blockers: []}};
+  await page.route("**/projects/alpha/intelligence", route => route.fulfill({json: {
+    project_revision: 2, graph, readiness: {project_revision: 2, current_scope_approval: "pending",
+      workflow_coverage: null, architecture_readiness: null, requirement_completeness: 0,
+      architecture_component_states: {}, category_readiness: [], critical_blockers: [], unresolved_decisions: []},
+  }}));
+  await refresh();
+  const node = page.locator('.react-flow__node[data-id="module-0"]');
+  await expect(node).toContainText("Earlier component");
+  await page.getByRole("tab", {name: "Dependencies", exact: true}).click();
+  await expect(node).toContainText("Earlier component");
+  await page.getByRole("tab", {name: "Blockers", exact: true}).click();
+  await expect(node).toContainText("Canonical component");
+  await page.getByRole("tab", {name: "Traceability", exact: true}).click();
+  await expect(page.locator('.react-flow__node[data-id="blocker-1"]')).toContainText("Decision blocker");
+});
+
 test("drag, refresh, fit and reset keep the project graph separate", async ({page}) => {
   const refresh = await workspace(page);
   const node = page.locator('.react-flow__node[data-id="module-0"]');

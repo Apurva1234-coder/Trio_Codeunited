@@ -674,6 +674,13 @@ def test_text_workflow_verifies_saves_and_reuses_cached_analysis(monkeypatch):
         assert snapshot["project_revision"] == snapshot["graph"]["project_revision"]
         assert snapshot["project_revision"] == snapshot["readiness"]["project_revision"]
         graph = snapshot["graph"]
+        exploration = graph["exploration_graph"]
+        assert {node["id"] for node in exploration["nodes"] if node["type"] == "component"} == {
+            node["id"] for node in graph["nodes"] if node["type"] == "component"
+        }
+        assert not any(node["type"] in {"blocker", "question", "evidence"} for node in exploration["nodes"])
+        canonical = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
+        assert {key: value for key, value in graph.items() if key != "exploration_graph"} == canonical
         payment = next(node for node in graph["nodes"] if node["label"] == "Payment processing")
         assert any(root["state"] == "active" and payment["id"] in root["direct_component_ids"]
                    for root in graph["blocker_roots"])

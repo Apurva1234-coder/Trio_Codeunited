@@ -276,7 +276,7 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
   </>;
 }
 
-export default function ArchitectureGraph({ graph, onReview, onReviewCapability, onQuestion, onRefresh, ...traceProps }: TraceProps & {
+export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onReviewCapability, onQuestion, onRefresh, ...traceProps }: TraceProps & {
   graph: ProjectGraph;
   onRefresh?: () => Promise<void>;
   onQuestion: (id: string) => void;
@@ -286,6 +286,8 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
   const [directory, setDirectory] = useState(false);
   const [fullscreen,setFullscreen] = useState(false);
   const [mode, setMode] = useState<ViewMode>("architecture");
+  const graph = (mode === "architecture" || mode === "dependencies")
+    ? canonicalGraph.exploration_graph ?? canonicalGraph : canonicalGraph;
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [edgeId, setEdgeId] = useState<string | null>(null);
   function chooseNode(id: string) { setEdgeId(null); setSelectedId(id); setScope("Direct"); setFocus(false); }

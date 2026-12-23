@@ -111,3 +111,13 @@ Use existing analyzed projects for read-only checks. Review actions change proje
 - [ ] Use Tab, arrow keys, Enter and Escape with visible focus. Check reduced motion, phone and tablet layouts and touch selection.
 - [ ] On disposable data only, approve and reject separate components and capabilities. Save a workflow change and reopen Architecture to verify refresh.
 - [ ] In an isolated browser session, briefly simulate offline mode during a focus refresh. Check the warning and previous graph. Reconnect and refocus to recover.
+# Architecture and dependency view projection
+
+The Architecture and Dependencies tabs use the exploration projection from
+the version before the blocker intelligence upgrade. This restores the earlier
+component readiness labels and relationship presentation. Blockers and
+Traceability continue to use the canonical intelligence graph.
+
+Both projections are calculated from the same saved project revision. The
+earlier view can therefore show a component awaiting developer review while
+the Blockers tab shows an unresolved decision affecting that component.

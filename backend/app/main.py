@@ -128,6 +128,7 @@ from app.services.discovery import (
     reconcile_project_capability_decisions,
     validate_complexity_assessments,
 )
+from app.services.exploration_graph import project_exploration_graph
 from app.services.goals import goal_read, reconcile_project_goals, verify_goal_candidates
 from app.services.project_state import record_project_change, requirement_state_signature
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
@@ -851,8 +852,10 @@ def get_project_intelligence(
         revision = project.state_revision
         graph = project_graph(db, project_id)
         readiness = project_readiness(db, project, graph=graph)
+        exploration = project_exploration_graph(db, project_id)
         current = db.scalar(select(Project.state_revision).where(Project.id == project_id))
         if current == revision:
+            graph["exploration_graph"] = exploration
             return {"project_revision": revision, "graph": graph, "readiness": readiness}
         db.expire_all()
     raise HTTPException(409, "Project changed during calculation. Refresh and try again.")

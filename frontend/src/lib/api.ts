@@ -44,6 +44,7 @@ export type Workflow = { id: string; identity_key: string; actor: string; goal: 
 export type WorkflowPatch = Partial<Pick<Workflow, "actor" | "goal" | "trigger" | "preconditions" | "required_information" | "steps" | "expected_outcome" | "alternatives" | "failure_scenarios" | "business_rules" | "state_transitions" | "recovery_paths" | "acceptance_criteria" | "review_state">>;
 export type Question = { id: string; text: string; why_it_matters: string; priority: string; related_requirement_ids: string[]; internal_intent: string; question_type: string; options: { value: string; label: string }[]; help_text: string; manually_reviewed: boolean; active?: boolean };
 export type ProjectGraph = {
+  exploration_graph?: ProjectGraph;
   project_revision?: number;
   blocker_calculation_state?: "evaluated" | "not_analyzed";
   blocker_roots?: { id: string; requirement_id: string | null; root_component_id?: string; title: string; category: string; severity: string; owner: string; state: "active" | "resolved" | "conditional"; explanation: string; resolution_condition: string; evidence: Evidence[]; resolution_evidence: Evidence[]; direct_component_ids: string[]; affected_component_ids: string[]; questions: {id: string; text: string}[] }[];
