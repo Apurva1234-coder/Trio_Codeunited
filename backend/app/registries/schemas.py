@@ -263,6 +263,12 @@ class RegistryBundle(RegistryModel):
         return self
 
 
+class ComponentConnection(RegistryModel):
+    target: str
+    relationship: Literal["communicates_with", "reads_from", "writes_to", "integrates_with", "requires"]
+    explanation: str = Field(min_length=8, max_length=500)
+
+
 class ComponentDefinition(RegistryModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     label: str = Field(min_length=2, max_length=160)
@@ -274,8 +280,13 @@ class ComponentDefinition(RegistryModel):
     ] = "other"
     trigger_capabilities: list[str] = Field(default_factory=list)
     trigger_domains: list[str] = Field(default_factory=list)
+    inferred_from_all: list[str] = Field(default_factory=list)
+    context_terms: list[str] = Field(default_factory=list)
     depends_on: list[str] = Field(default_factory=list)
+    depends_on_when_present: list[str] = Field(default_factory=list)
+    connections: list[ComponentConnection] = Field(default_factory=list)
     blocked_by_requirement_identities: list[str] = Field(default_factory=list)
+    related_decision_identities: list[str] = Field(default_factory=list)
 
 
 class ComponentRegistry(RegistryModel):
@@ -288,10 +299,15 @@ class ComponentRegistry(RegistryModel):
         if len(keys) != len(self.components):
             raise ValueError("Component keys must be unique.")
         for component in self.components:
-            unknown = set(component.depends_on) - keys
+            unknown = (set(component.depends_on) | set(component.depends_on_when_present)
+                       | {edge.target for edge in component.connections}) - keys
             if unknown:
                 raise ValueError(f"Component {component.key} uses unknown dependencies: {', '.join(sorted(unknown))}.")
-        dependencies = {item.key: item.depends_on for item in self.components}
+            if any(edge.target == component.key for edge in component.connections):
+                raise ValueError(f"Component {component.key} cannot connect to itself.")
+        dependencies = {
+            item.key: [*item.depends_on, *item.depends_on_when_present] for item in self.components
+        }
         visiting: set[str] = set()
         visited: set[str] = set()
 

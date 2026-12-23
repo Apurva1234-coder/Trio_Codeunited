@@ -7,7 +7,8 @@ def readiness_scores(graph: dict, requirements: list) -> dict:
     by_id = {row.id: row for row in requirements}
     modules = []
     for node in graph["nodes"]:
-        if node["type"] != "component" or node.get("review_status") == "rejected":
+        if (node["type"] != "component" or node.get("review_status") == "rejected"
+                or node.get("applicability") == "not_applicable"):
             continue
         state = node.get("readiness_status", "unassessed")
         ids = set(node.get("source_requirement_ids", []))
@@ -39,6 +40,9 @@ def readiness_scores(graph: dict, requirements: list) -> dict:
             reasons.append("No assessed supporting requirements are available.")
         else:
             score = round(100 * resolved / total * (1 if approved else 0.5), 1)
+            if node.get("applicability") in {"conditional", "undecided"}:
+                score = min(score, 50.0)
+                reasons.append("Component applicability requires a developer decision.")
         if not reasons:
             reasons.append("Supporting requirements are confirmed and the module is approved.")
         modules.append({"id": node["id"], "label": node["label"], "status": state,

@@ -282,7 +282,8 @@ class DomainCandidate(BaseModel):
 class ArchitectureDependencyCandidate(BaseModel):
     component_key: str = Field(pattern=r"^[a-z][a-z0-9_]*$", max_length=80)
     relationship_type: Literal[
-        "depends_on", "optional_depends_on", "conditional_on", "integrates_with"
+        "depends_on", "optional_depends_on", "conditional_on", "integrates_with",
+        "communicates_with", "reads_from", "writes_to", "requires"
     ]
     explanation: str = Field(min_length=8, max_length=500)
 
@@ -685,6 +686,7 @@ class ProjectGraphRead(BaseModel):
 
 class ArchitectureComponentUpdate(BaseModel):
     status: Literal["proposed", "approved", "rejected"] | None = None
+    applicability: Literal["applicable", "conditional", "not_applicable", "undecided"] | None = None
     label: str | None = Field(default=None, min_length=2, max_length=160)
     description: str | None = Field(default=None, min_length=2, max_length=1000)
     acknowledge_issue_keys: list[str] = Field(default_factory=list, max_length=20)

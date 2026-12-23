@@ -839,6 +839,24 @@ def get_project_architecture(
     return project_graph(db, project_id)
 
 
+@app.post("/api/v1/projects/{project_id}/architecture/refresh", response_model=ProjectGraphRead)
+def refresh_project_architecture(
+    project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    if not project:
+        raise HTTPException(404, "Project not found.")
+    changed, ids = resolve_project_architecture(db, project)
+    if changed:
+        record_project_change(
+            db, project, origin="system", operation_type="architecture_recalculated",
+            affected_ids=ids, summary="Refreshed architecture from the current requirements.",
+        )
+    db.commit()
+    return project_graph(db, project_id)
+
+
 @app.get("/api/v1/projects/{project_id}/questionnaire-draft", response_model=QuestionnaireDraftRead)
 def get_questionnaire_draft(
     project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)

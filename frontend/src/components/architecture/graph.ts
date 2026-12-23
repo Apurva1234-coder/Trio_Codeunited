@@ -43,7 +43,7 @@ export function trace(index: Index, start: string | null, scope: Scope, blockers
       for (const edge of (incoming ? index.incoming : index.outgoing).get(current) ?? []) {
         const next = incoming ? edge.source : edge.target;
         if (!index.nodes.has(next)) continue;
-        if (scope !== "Connected" && scope !== "Direct" && edge.type !== "depends_on") continue;
+        if (scope !== "Connected" && scope !== "Direct" && !["depends_on", "requires"].includes(edge.type)) continue;
         const role = scope === "Connected" && current !== start ? "connected" : direction;
         if (!links.has(edge.id)) links.set(edge.id, role);
         if (!nodes.has(next)) {

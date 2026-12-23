@@ -942,6 +942,12 @@ def test_verified_secondary_domain_composes_architecture_components(monkeypatch)
             AnalysisCandidate.model_validate(
                 {
                 "project_type": "mobile app",
+                    "requirements": [
+                        {"title": "Mobile app", "description": "Build a mobile app.",
+                         "status": "confirmed", "evidence": [{"quote": "mobile app"}]},
+                        {"title": "Online store", "description": "Connect to the online store.",
+                         "status": "confirmed", "evidence": [{"quote": "online store"}]},
+                    ],
                     "domain_candidates": [
                         {
                     "domain_id": "e_commerce",
@@ -2017,7 +2023,7 @@ def test_client_payment_answer_expands_requirements_architecture_and_followup_qu
         graph = client.get(f"/api/v1/projects/{project['id']}/architecture").json()
         assert any(
             node["label"] == "Payment processing"
-            and node["status"] == "blocked"
+            and node["status"] == "awaiting_clarification"
             and node["review_status"] == "proposed"
             for node in graph["nodes"]
         )

@@ -52,7 +52,9 @@ def project_readiness(db: Session, project: Project) -> dict:
         node["readiness_status"]
         for node in graph["nodes"] if node["type"] == "component"
     )
-    assessed_components = len(components)
+    assessed_components = sum(
+        row.applicability != "not_applicable" and row.status != "rejected" for row in components
+    )
     architecture_readiness = (
         round(100 * component_states.get("ready_to_develop", 0) / assessed_components, 1)
         if assessed_components else None
@@ -107,8 +109,8 @@ def project_readiness(db: Session, project: Project) -> dict:
         "reviewed_workflow_count": sum(row.review_state == "accepted" for row in applicable_workflows),
         "development_ready": (
             completeness >= 100
-            and bool(components)
-            and component_states.get("ready_to_develop", 0) == len(components)
+            and bool(assessed_components)
+            and component_states.get("ready_to_develop", 0) == assessed_components
             and not graph["blockers"]
             and not conflicts
             and not unresolved

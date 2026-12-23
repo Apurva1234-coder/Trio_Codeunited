@@ -22,6 +22,12 @@ import {
   Database,
   Image,
   LockKeyhole,
+  List,
+  Maximize2,
+  Minimize2,
+  LayoutGrid,
+  ChevronDown,
+  RefreshCw,
   Puzzle,
   Smartphone,
   Search,
@@ -124,7 +130,7 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
   if (mode === "architecture") {
     edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component");
   } else if (mode === "dependencies") {
-    edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component" && ["depends_on", "optional_depends_on", "conditional_on"].includes(edge.type));
+    edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component" && ["depends_on", "requires", "optional_depends_on", "conditional_on"].includes(edge.type));
   } else if (mode === "blockers") {
     const blockerEdges = graph.blockers.flatMap((blocker, index) => {
       const path = blocker.dependency_path;
@@ -196,7 +202,7 @@ async function layoutNodes({ ids, links }: Topology) {
   return new Map((graph.children ?? []).map(node => [node.id, { x: node.x ?? 0, y: node.y ?? 0 }]));
 }
 
-function Diagram({ topology, items, edges, arrangement, select, inspect, highlights, selected }: {
+function Diagram({ topology, items, edges, arrangement, select, inspect, highlights, selected, clear }: {
   selected?: string;
   topology: string;
   items: DisplayItem[];
@@ -205,6 +211,7 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
   highlights: Map<string, Highlight>;
   inspect: (id: string) => void;
   select: (id: string) => void;
+  clear: () => void;
 }) {
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>([]);
   const [fallback, setFallback] = useState(false);
@@ -252,6 +259,7 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
       onMoveEnd={(_, viewport) => { arrangement.pan(viewport); }}
       fitView={!initial} fitViewOptions={{padding: 0.16, minZoom: 0.01, maxZoom: 1.15}}
       onNodeClick={(_, node) => select(node.id)}
+      onPaneClick={clear}
       nodesDraggable nodesConnectable={false} elementsSelectable deleteKeyCode={null}
       minZoom={0.01} maxZoom={2}>
       <Background color="#594942" gap={22} />
@@ -260,10 +268,11 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
   </>;
 }
 
-export default function ArchitectureGraph({ graph, onReview, onReviewCapability, onQuestion, ...traceProps }: TraceProps & {
+export default function ArchitectureGraph({ graph, onReview, onReviewCapability, onQuestion, onRefresh, ...traceProps }: TraceProps & {
   graph: ProjectGraph;
+  onRefresh?: () => Promise<void>;
   onQuestion: (id: string) => void;
-  onReview: (id: string, status?: "approved" | "rejected", acknowledgeIssueKeys?: string[]) => Promise<void>;
+  onReview: (id: string, status?: "approved" | "rejected", acknowledgeIssueKeys?: string[], applicability?: "applicable" | "conditional" | "not_applicable" | "undecided") => Promise<void>;
   onReviewCapability: (id: string, reviewState: "approved" | "rejected") => Promise<void>;
 }) {
   const [directory, setDirectory] = useState(false);
@@ -330,7 +339,10 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
   const link = edgeId ? visible.originals.get(edgeId) : undefined;
   const selected = selectedId && visible.nodes.some(item => item.id === selectedId) ? index.nodes.get(selectedId) : undefined;
   const blockers = !selected ? [] : graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.requirement_id === selectedId || blocker.root_component_id === selectedId || blocker.dependency_path.includes(selectedId ?? ""));
-  const questions = new Map(selected ? blockers.flatMap(blocker => blocker.questions ?? []).map(question => [question.id, question.text]) : []);
+  const questions = new Map(selected ? [
+    ...(selected.related_questions ?? []),
+    ...blockers.flatMap(blocker => blocker.questions ?? []),
+  ].map(question => [question.id, question.text]) : []);
   function navigate(id: string) {
     if (!visible.nodes.some(node => node.id === id)) { clearFilters(); setMode("traceability"); }
     chooseNode(id);
@@ -371,13 +383,30 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
         ))}
         </div>
         <label className="architecture-search"><Search size={14} aria-hidden="true" /><span className="sr-only">Search architecture components</span><input value={searchText} onChange={(event) => { clear(); setSearchText(event.target.value); }} placeholder="Find modules or entities" /></label>
-        {<label className="architecture-group"><span className="sr-only">Filter component group</span><select value={category} onChange={(event) => { clear(); setCategory(event.target.value); }}><option value="all">All groups</option>{categories.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>}
+        <details className="module-groups graph-menu"><summary><ChevronDown size={14}/> Groups</summary>
+          <div className="graph-menu-content">
+            <label>Component group<select aria-label="Filter component group" value={category} onChange={(event) => { clear(); setCategory(event.target.value); }}><option value="all">All groups</option>{categories.map((item) => <option key={item} value={item}>{item.replaceAll("_", " ")}</option>)}</select></label>
+            {visible.groups.size > 0 && <>
+              <button onClick={() => {clear(); setCollapsed(new Set(visible.groups.keys()));}}>Collapse groups</button>
+              <button onClick={() => setCollapsed(new Set())}>Expand all</button>
+              {[...visible.groups].map(([group, members]) => <button key={group} aria-pressed={collapsed.has(group)}
+                onClick={() => toggleGroup(group)}>{group.replaceAll("_"," ")} ({members.length})</button>)}
+            </>}
+          </div>
+        </details>
+        <label className="architecture-group"><span className="sr-only">Filter status</span>
+          <select aria-label="Filter status" value={filters.status} onChange={event => {clear(); setFilters({...filters, status:event.target.value});}}>
+            <option value="">All statuses</option>
+            {[...new Set(filterOptions.status)].sort().map(value => <option key={value} value={value}>{value.replaceAll("_"," ")}</option>)}
+          </select>
+        </label>
         {focus && <button className="architecture-clear-focus" onClick={() => setFocus(false)}>Show all</button>}
         <span className="architecture-graph-count">{visible.nodes.length} nodes · {visible.edges.length} links</span>
       </div>
       <div className="explorer-actions graph-filters">
-        {(Object.keys(filterOptions) as Array<keyof typeof filters>).map(key =>
-          <label key={key}>{key === "blocking" ? "Blockers" : key}
+        <details className="graph-menu"><summary><ChevronDown size={14}/> Advanced filters</summary><div className="graph-menu-content">
+        {(["review", "entity", "relationship"] as const).map(key =>
+          <label key={key}>{key}
             <select aria-label={"Filter " + key} value={filters[key]} onChange={event => {
               clear(); setFilters({...filters, [key]:event.target.value});
             }}>
@@ -387,14 +416,12 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
             </select>
           </label>)}
         <button onClick={clearFilters}>Clear filters</button>
-        {visible.groups.size > 0 && <details className="module-groups"><summary>Group modules ({visible.groups.size})</summary>
-          <div className="explorer-actions">
-            <button onClick={() => {clear(); setCollapsed(new Set(visible.groups.keys()));}}>Collapse groups</button>
-            <button onClick={() => setCollapsed(new Set())}>Expand all</button>
-            {[...visible.groups].map(([category, members]) => <button key={category} aria-pressed={collapsed.has(category)}
-              onClick={() => toggleGroup(category)}>{category.replaceAll("_"," ")} ({members.length})</button>)}
-          </div>
-        </details>}
+        </div></details>
+        {mode === "blockers" && <label>Blocker view
+          <select aria-label="Filter blocking" value={filters.blocking} onChange={event => {clear(); setFilters({...filters, blocking:event.target.value});}}>
+            <option value="">All blockers</option><option value="roots">Root blockers</option><option value="affected">Affected components</option>
+          </select>
+        </label>}
       </div>
       <div className="explorer-actions">
         {selected && <>
@@ -402,11 +429,11 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
             <button key={value} aria-pressed={scope === value} onClick={() => setScope(value)}>{value}</button>)}
           <button aria-pressed={focus} onClick={() => setFocus(!focus)}>Focus chain</button>
         </>}
-        {(selected || link) && <button onClick={clear}>Clear selection</button>}
-        <button aria-pressed={directory} onClick={() => setDirectory(!directory)}>Browse as list</button>
-        <button aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)}>{fullscreen ? "Exit fullscreen" : "Fullscreen"}</button>
-        <button onClick={() => autoLayout(false)}>Auto layout</button>
-        <button onClick={() => autoLayout(true)}>Reset layout</button>
+        <button className="graph-icon" title="Browse as list" aria-label="Browse as list" aria-pressed={directory} onClick={() => setDirectory(!directory)}><List size={18}/></button>
+        <button className="graph-icon" title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)}>{fullscreen ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}</button>
+        <button className="graph-icon" title="Auto layout" aria-label="Auto layout" onClick={() => autoLayout(false)}><LayoutGrid size={18}/></button>
+        {onRefresh && <button className="graph-icon" title="Refresh architecture proposals" aria-label="Refresh architecture proposals" onClick={() => void onRefresh()}><RefreshCw size={18}/></button>}
+        <details className="graph-menu"><summary>Layout <ChevronDown size={14}/></summary><div className="graph-menu-content"><button onClick={() => autoLayout(true)}>Reset layout</button></div></details>
       </div>
       {directory && <section className="explorer-directory" aria-label="Modules and relationships">
         <div><strong>Entities</strong>{visible.nodes.map(item =>
@@ -427,11 +454,11 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
           if (id) { event.preventDefault(); chooseEdge(id); }
         }} aria-label="Interactive project architecture graph">
           {visible.nodes.length ? <Diagram key={mode + generation + topology} topology={topology}
-              items={visible.nodes} selected={selected?.id} edges={edges} arrangement={arrangement} select={selectVisible} inspect={chooseEdge} highlights={highlights.nodes} /> : <div className="graph-empty" role="status">{filtering ? "No matches. Clear filters to restore the graph." : mode === "blockers" ? "No active architecture blockers were identified." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
+              items={visible.nodes} selected={selected?.id} edges={edges} arrangement={arrangement} select={selectVisible} inspect={chooseEdge} clear={clear} highlights={highlights.nodes} /> : <div className="graph-empty" role="status">{filtering ? "No matches. Clear filters to restore the graph." : mode === "blockers" ? "No active architecture blockers were identified." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
         </div>
         <aside className="architecture-details" aria-label="Architecture inspector">
           <details className="diagram-key"><summary>Legend &amp; direction</summary>
-            <p>Arrows point from a prerequisite to the module that needs it.</p>
+            <p>Required by arrows point from a prerequisite to its dependent. Data and communication arrows describe the source component’s action.</p>
             <div className="architecture-legend">
               {statuses.map(status => <span key={status} className={"architecture-node-" + status}><i />{status.replaceAll("_"," ")}</span>)}
               {[...legend].map(([type,look]) => <span key={type}>
@@ -447,6 +474,12 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
           <h3>{selected?.label ?? "Project structure"}</h3>
           <p>{selected?.description ?? "Select a component to inspect its purpose, evidence and open decisions."}</p>
           {selected?.type === "component" && <div className="proposal-note">Logical component · {selected.readiness_status?.replaceAll("_", " ") ?? selected.status} · review: {selected.review_status ?? "pending"}</div>}
+          {selected?.type === "component" && selected.applicability && <label className="component-applicability">Applicability
+            <select value={selected.applicability} onChange={event => void onReview(selected.id, undefined, undefined, event.target.value as "applicable" | "conditional" | "not_applicable" | "undecided")}>
+              <option value="applicable">Applicable</option><option value="conditional">Conditional</option>
+              <option value="not_applicable">Not applicable</option><option value="undecided">Undecided</option>
+            </select>
+          </label>}
           {selected?.type === "capability" && <div className="proposal-note">Project capability · review: {selected.review_status ?? "pending"} · not a client-approved requirement</div>}
           {selected?.type === "capability" && selected.decision_proposals?.length ? <div className="architecture-blockers"><strong>Potential decisions after approval</strong>{selected.decision_proposals.map((decision) => <p key={decision}>{decision}</p>)}</div> : null}
           {selected?.type === "component" && selected.review_status !== "approved" && selected.review_status !== "rejected" && <div className="architecture-review-actions"><button onClick={() => onReview(selected.id, "approved")}>Approve component</button><button onClick={() => onReview(selected.id, "rejected")}>Reject component</button></div>}

@@ -1,5 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test("refresh proposals and review component applicability", async ({page}) => {
+  await workspace(page);
+  const refresh = page.waitForRequest(request => request.url().endsWith("/architecture/refresh"));
+  await page.getByRole("button", {name:"Refresh architecture proposals"}).click();
+  expect((await refresh).method()).toBe("POST");
+  await page.locator('.react-flow__node[data-id="module-0"]').click();
+  const update = page.waitForRequest(request => request.url().includes("/architecture/components/"));
+  await page.getByLabel("Applicability").selectOption("conditional");
+  expect((await update).postDataJSON()).toEqual({applicability:"conditional"});
+  await expect(page.getByLabel("Applicability")).toHaveValue("conditional");
+});
+
 async function workspace(page: Page, count = 4, parallel = false, impact = false, evidence = false, workflow = false) {
   let status = "unassessed";
   await page.route("**/api/v1/**", route => {
@@ -7,7 +19,7 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
     const project = path.includes("/beta/") ? "beta" : "alpha";
     const nodes = Array.from({length: count}, (_, index) => ({
       id: "module-" + index, type: "component", label: project + " " + index,
-      status, review_status: "proposed", category: index % 2 ? "data" : "processing",
+      status, review_status: "proposed", applicability: "applicable", category: index % 2 ? "data" : "processing",
       provenance: "registry", description: "Module number " + index, source_requirement_ids: evidence && index === 1 ? ["req"] : [],
     }));
     const edges = nodes.slice(1).map((node, index) => ({
@@ -27,9 +39,12 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
       page:index===0 ? 2 : undefined, start_s:index%2 ? 3.2 : undefined,
     }));
     if (path.includes("/architecture/components/")) {
-      nodes[0].review_status = route.request().postDataJSON().status;
+      const patch = route.request().postDataJSON();
+      if (patch.status) nodes[0].review_status = patch.status;
+      if (patch.applicability) nodes[0].applicability = patch.applicability;
       return route.fulfill({json:{nodes,edges,blockers}});
     }
+    if (path.endsWith("/architecture/refresh")) return route.fulfill({json:{nodes,edges,blockers}});
     if (path.endsWith("/workflows/wf")) {
       status = "ready_to_develop";
       return route.fulfill({json:route.request().postDataJSON()});
@@ -83,6 +98,7 @@ test("drag, refresh, fit and reset keep the project graph separate", async ({pag
   await expect.poll(position).toBe(original);
   await page.getByRole("tab", {name:"Architecture", exact:true}).click();
   await expect.poll(position).toBe(moved);
+  await page.getByText("Layout", {exact:true}).click();
   await page.getByText("Reset layout").click();
   await expect.poll(position).toBe(original);
   await page.getByRole("button", {name:"Project beta"}).click();
@@ -119,7 +135,7 @@ test("direct and transitive paths stop on cycles and honor blocker roots", async
   await expect(page.locator(".path-impact")).toHaveCount(2);
   await expect(page.locator(".architecture-blockers")).toContainText("Indirect");
   await expect(page.locator(".react-flow__edge")).toHaveCount(2);
-  await page.getByText("Clear selection").click();
+  await page.keyboard.press("Escape");
   await expect(page.locator(".path-impact")).toHaveCount(0);
 });
 
@@ -142,10 +158,11 @@ test("module inspector links neighbors, reviewed sources and media locations", a
 test("filters, group projection, original endpoints and restore", async ({page}) => {
   await workspace(page,4,true);
   const nodes = page.locator(".react-flow__node");
+  await page.getByText("Advanced filters").click();
   await page.getByLabel("Filter relationship").selectOption("optional_depends_on");
   await expect(nodes).toHaveCount(2);
   await page.getByRole("button", {name:"Clear filters"}).click();
-  await page.getByText(/Group modules/).click();
+  await page.getByText("Groups", {exact:true}).click();
   await page.getByText("Collapse groups").click();
   await expect(nodes).toHaveCount(2);
   await page.locator('.react-flow__edge[data-id="optional"] text').click();
@@ -168,7 +185,7 @@ test("filters, group projection, original endpoints and restore", async ({page})
 
 test("zoom, pan, center, minimap and fullscreen", async ({page}) => {
   await workspace(page);
-  await page.getByText("Fullscreen", {exact:true}).click();
+  await page.getByRole("button", {name:"Fullscreen", exact:true}).click();
   await expect(page.locator(".explorer-full")).toBeVisible();
   const zoom = page.getByLabel("Reset zoom to 100%");
   await zoom.click();
@@ -189,7 +206,7 @@ test("zoom, pan, center, minimap and fullscreen", async ({page}) => {
   const centered = await view.getAttribute("style");
   await map.click({position:{x:20,y:20}});
   await expect(view).not.toHaveAttribute("style",centered!);
-  await page.getByText("Exit fullscreen").click();
+  await page.getByRole("button", {name:"Exit fullscreen"}).click();
   await expect(page.locator(".explorer-full")).toHaveCount(0);
 });
 
@@ -223,7 +240,7 @@ test("keyboard selection, list, legend and escape", async ({page}) => {
   await expect(page.locator(".architecture-details h3")).toHaveText("Project structure");
   await page.getByText("Legend & direction").click();
   await expect(page.locator(".diagram-key")).toContainText("Required by");
-  await page.getByText("Browse as list").click();
+  await page.getByRole("button", {name:"Browse as list"}).click();
   await page.locator(".explorer-directory button").filter({hasText:"Needed for stage 0"}).click();
   await expect(page.locator(".relation-info")).toBeVisible();
   await page.getByRole("tab",{name:"Architecture",exact:true}).focus();
@@ -237,7 +254,7 @@ for (const width of [390,820]) {
     try {
       await page.route("**/api/v1/auth/me", route => route.fulfill({json:{id:"local"}}));
       await workspace(page);
-      await page.getByText("Browse as list").tap();
+      await page.getByRole("button", {name:"Browse as list"}).tap();
       await page.locator(".explorer-directory button").first().tap();
       await expect(page.locator(".architecture-details h3")).toHaveText("alpha 0");
       const box = (await page.locator(".architecture-canvas").boundingBox())!;

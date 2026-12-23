@@ -341,6 +341,7 @@ class ArchitectureComponent(Base):
     label: Mapped[str] = mapped_column(String(160), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str] = mapped_column(String(32), default="other", nullable=False)
+    applicability: Mapped[str] = mapped_column(String(24), default="undecided", nullable=False)
     evidence: Mapped[list] = mapped_column(json_type, default=list, nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="proposed")
     provenance: Mapped[str] = mapped_column(String(24), default="registry")
@@ -369,7 +370,7 @@ class ProjectRelationship(Base):
             name="uq_project_relationship",
         ),
         CheckConstraint(
-            "relationship_type IN ('requires', 'depends_on', 'optional_depends_on', 'conditional_on', 'integrates_with', 'enables', 'blocks', 'conflicts')",
+            "relationship_type IN ('requires', 'depends_on', 'optional_depends_on', 'conditional_on', 'integrates_with', 'communicates_with', 'reads_from', 'writes_to', 'enables', 'blocks', 'conflicts')",
             name="ck_project_relationship_type",
         ),
         CheckConstraint(

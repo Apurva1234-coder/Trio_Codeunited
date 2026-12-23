@@ -5,6 +5,7 @@ import re
 from app.engines import infer_disposition, requirement_identity
 from app.registries.service import CAPABILITY_REGISTRY
 from app.schemas import AnalysisCandidate
+from app.services.semantic_entities import entity_role
 
 
 def verify_capability_candidates(
@@ -62,6 +63,7 @@ def verify_capability_candidates(
             )
             if (
                 supporting_requirement.status.value == "missing"
+                or entity_role(supporting_requirement.model_dump(mode="json")) != "functional_requirement"
                 or disposition in {"excluded", "conflicting"}
                 or supporting_requirement.disposition in {"excluded", "conflicting"}
             ):

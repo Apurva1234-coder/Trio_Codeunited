@@ -198,12 +198,10 @@ def test_semantic_capability_proposal_is_evidence_linked_and_persisted_as_review
         node = next(item for item in graph["nodes"] if item["id"] == persisted.id)
         assert node["label"] == "Shared workspace management"
         assert node["review_status"] == "required"
-        proposed_component = next(
-            item for item in graph["nodes"]
-            if item["type"] == "component" and item["label"] == "Shared workspace management"
-        )
-        assert proposed_component["status"] == "awaiting_developer_review"
-        assert proposed_component["review_status"] == "proposed"
+        assert not any(
+            item["type"] == "component" and item["label"] == "Shared workspace management"
+            for item in graph["nodes"]
+        )  # A capability alone is not a software component proposal.
         assert any(
             edge["source"] == requirement.id and edge["target"] == persisted.id
             for edge in graph["edges"]
@@ -327,6 +325,12 @@ def test_component_blocker_uses_stable_requirement_identity_after_title_edit():
             review_state="clear",
         )
         db.add(requirement)
+        db.add(Requirement(
+            project_id=project.id, identity_key="mobile app", title="Mobile app",
+            description="Build a mobile app.", category="interface", status="confirmed",
+            kind="requirement", evidence=[{"quote": "Build a mobile app"}],
+            origin="client_stated", disposition="included",
+        ))
         db.flush()
 
         resolve_project_architecture(db, project, domain_keys=["mobile_application"])
@@ -402,7 +406,7 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
         payment_component = next(
             node for node in graph["nodes"] if node["label"] == "Payment processing"
         )
-        assert payment_component["status"] == "blocked"
+        assert payment_component["status"] == "awaiting_developer_review"
         assert payment_component["review_status"] == "proposed"
         payment_capability = next(
             node for node in graph["nodes"]
@@ -416,12 +420,12 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
         )
         component_row = db.get(ArchitectureComponent, payment_component["id"])
         component_row.status = "approved"
-        api_server = next(
-            row for row in db.scalars(select(ArchitectureComponent).where(
+        assert not any(
+            row.component_key == "api_server"
+            for row in db.scalars(select(ArchitectureComponent).where(
                 ArchitectureComponent.project_id == project.id
-            )).all() if row.component_key == "api_server"
+            )).all()
         )
-        api_server.status = "approved"
         db.flush()
         ready_graph = project_graph(db, project.id)
         ready_component = next(
@@ -435,10 +439,7 @@ def test_inactive_or_excluded_decisions_do_not_block_architecture():
             / len(component_nodes), 1
         )
         assert readiness["architecture_readiness"] == expected_readiness
-        assert readiness["architecture_component_states"] == {
-            "ready_to_develop": 2,
-            "unassessed": 1,
-        }
+        assert readiness["architecture_component_states"]["ready_to_develop"] == 1
         assert readiness["development_ready"] is False
     engine.dispose()
 

@@ -2,6 +2,16 @@
 
 **Responsibility:** Suggest project-specific logical architecture components that are not represented by the validated component registry.
 
+Classify the source claims first. Business goals, client and developer responsibilities,
+external dependencies, constraints, quality expectations, and unresolved decisions remain
+separate from software components. Providing product photos or specifying a launch date
+does not create a software module. A module that displays or manages images needs its own
+functional justification. Preserve the evidence and leave unconfirmed design choices open.
+
+Prefer specific logical responsibilities over generic application services. Distinguish
+hard development prerequisites from communication, data reads, data writes and integrations.
+Only suggest a relationship when its purpose and direction can be explained from the workflow.
+
 **Input contract:** The client source, extracted goals and workflows, evidence-backed requirements, and the known component identifiers supplied by the backend.
 
 **Output contract:** Always return the `architecture_components` field. Use an empty list only after checking whether each meaningful project responsibility is already represented by the supplied registry. Otherwise return zero or more candidates matching the structured schema. Each candidate has a stable snake_case key, a plain label, a concise responsibility, a category, exact supporting requirement titles, exact source quotations, optional required-decision titles, and typed dependencies.

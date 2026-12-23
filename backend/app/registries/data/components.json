@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.5.0",
+  "registry_version": "1.6.0",
   "components": [
     {
       "key": "web_frontend",
@@ -13,7 +13,19 @@
       "trigger_capabilities": [],
       "depends_on": [],
       "blocked_by_requirement_identities": [],
-      "category": "client_interface"
+      "category": "client_interface",
+      "context_terms": [
+        "website",
+        "web site",
+        "online store",
+        "web app",
+        "web application",
+        "web portal",
+        "online shop"
+      ],
+      "related_decision_identities": [
+        "pages and content"
+      ]
     },
     {
       "key": "mobile_application",
@@ -59,16 +71,9 @@
     {
       "key": "api_server",
       "label": "Application service",
-      "description": "A server-side service for shared behavior or integrations.",
+      "description": "Legacy generic service proposal; retained for historical references only.",
       "trigger_domains": [],
-      "trigger_capabilities": [
-        "accounts",
-        "cross_device_sync",
-        "online_payments",
-        "recurring_billing",
-        "external_integrations",
-        "image_generation"
-      ],
+      "trigger_capabilities": [],
       "depends_on": [],
       "blocked_by_requirement_identities": [
         "use across device",
@@ -87,13 +92,15 @@
         "inventory_management",
         "reporting"
       ],
-      "depends_on": [
-        "api_server"
-      ],
+      "depends_on": [],
       "blocked_by_requirement_identities": [
         "use across device"
       ],
-      "category": "data"
+      "category": "data",
+      "inferred_from_all": [
+        "catalogue",
+        "online_payments"
+      ]
     },
     {
       "key": "authentication",
@@ -117,13 +124,13 @@
       "trigger_capabilities": [
         "online_payments"
       ],
-      "depends_on": [
-        "api_server"
-      ],
-      "blocked_by_requirement_identities": [
-        "payment method"
-      ],
-      "category": "payments"
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "category": "payments",
+      "related_decision_identities": [
+        "payment method",
+        "accepted payment methods"
+      ]
     },
     {
       "key": "notification_service",
@@ -133,9 +140,7 @@
       "trigger_capabilities": [
         "notifications"
       ],
-      "depends_on": [
-        "api_server"
-      ],
+      "depends_on": [],
       "blocked_by_requirement_identities": [],
       "category": "integration"
     },
@@ -159,9 +164,7 @@
       "trigger_capabilities": [
         "image_generation"
       ],
-      "depends_on": [
-        "api_server"
-      ],
+      "depends_on": [],
       "blocked_by_requirement_identities": [],
       "category": "processing"
     },
@@ -206,6 +209,229 @@
         "billing collection method"
       ],
       "category": "application_service"
+    },
+    {
+      "key": "product_catalogue",
+      "label": "Product catalogue",
+      "description": "Presents and organizes products for browsing and selection.",
+      "category": "application_service",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "catalogue"
+      ],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [],
+      "context_terms": [],
+      "connections": [
+        {
+          "target": "database",
+          "relationship": "reads_from",
+          "explanation": "Catalogue browsing needs access to stored product information."
+        }
+      ]
+    },
+    {
+      "key": "product_media",
+      "label": "Product media handling",
+      "description": "Manages product images for display. Storage and editing choices require review.",
+      "category": "processing",
+      "trigger_domains": [],
+      "trigger_capabilities": [],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [
+        "catalogue"
+      ],
+      "context_terms": [
+        "product photos",
+        "product images",
+        "product pictures"
+      ],
+      "connections": [
+        {
+          "target": "product_catalogue",
+          "relationship": "communicates_with",
+          "explanation": "Product images are associated with catalogue entries."
+        }
+      ]
+    },
+    {
+      "key": "checkout",
+      "label": "Checkout",
+      "description": "Coordinates order submission and the payment handoff.",
+      "category": "application_service",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "checkout"
+      ],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [
+        "catalogue",
+        "online_payments"
+      ],
+      "context_terms": [],
+      "connections": [
+        {
+          "target": "product_catalogue",
+          "relationship": "reads_from",
+          "explanation": "Checkout uses product information to describe the selected items."
+        },
+        {
+          "target": "payment_integration",
+          "relationship": "integrates_with",
+          "explanation": "Online checkout hands payment processing to the payment integration."
+        }
+      ],
+      "depends_on_when_present": [
+        "product_catalogue"
+      ]
+    },
+    {
+      "key": "order_management",
+      "label": "Order management",
+      "description": "Tracks orders and their state after submission.",
+      "category": "application_service",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "order_management"
+      ],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [
+        "catalogue",
+        "online_payments"
+      ],
+      "context_terms": [],
+      "connections": [
+        {
+          "target": "database",
+          "relationship": "writes_to",
+          "explanation": "Order management records order state for later retrieval."
+        }
+      ],
+      "depends_on_when_present": [
+        "checkout"
+      ]
+    },
+    {
+      "key": "inventory",
+      "label": "Inventory management",
+      "description": "Tracks stock quantities and availability.",
+      "category": "application_service",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "inventory_management"
+      ],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [],
+      "context_terms": [],
+      "connections": [
+        {
+          "target": "database",
+          "relationship": "writes_to",
+          "explanation": "Inventory management records stock changes."
+        }
+      ]
+    },
+    {
+      "key": "store_administration",
+      "label": "Store administration",
+      "description": "Provides staff controls for maintaining catalogue and inventory information.",
+      "category": "client_interface",
+      "trigger_domains": [],
+      "trigger_capabilities": [],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [
+        "catalogue",
+        "inventory_management"
+      ],
+      "context_terms": [],
+      "connections": [
+        {
+          "target": "product_catalogue",
+          "relationship": "communicates_with",
+          "explanation": "Staff use administration to maintain catalogue information."
+        }
+      ]
+    },
+    {
+      "key": "fulfillment",
+      "label": "Order fulfilment",
+      "description": "Coordinates delivery or collection of orders.",
+      "category": "application_service",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "shipping_fulfillment"
+      ],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [],
+      "context_terms": [],
+      "connections": [
+        {
+          "target": "order_management",
+          "relationship": "reads_from",
+          "explanation": "Fulfilment uses the recorded order details."
+        }
+      ]
+    },
+    {
+      "key": "reporting",
+      "label": "Reporting",
+      "description": "Produces the reports requested by users.",
+      "category": "application_service",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "reporting"
+      ],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [],
+      "context_terms": []
+    },
+    {
+      "key": "access_control",
+      "label": "Access control",
+      "description": "Enforces the roles and permissions required by the product.",
+      "category": "security",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "role_permissions"
+      ],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [],
+      "context_terms": []
+    },
+    {
+      "key": "approval_workflows",
+      "label": "Approval workflows",
+      "description": "Coordinates review and approval of requested actions.",
+      "category": "application_service",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "approval_workflows"
+      ],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [],
+      "context_terms": []
+    },
+    {
+      "key": "data_exchange",
+      "label": "Data import and export",
+      "description": "Handles requested data exchange with external files or systems.",
+      "category": "integration",
+      "trigger_domains": [],
+      "trigger_capabilities": [
+        "data_exchange"
+      ],
+      "depends_on": [],
+      "blocked_by_requirement_identities": [],
+      "inferred_from_all": [],
+      "context_terms": []
     }
   ]
 }

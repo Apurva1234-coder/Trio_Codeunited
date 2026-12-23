@@ -84,3 +84,13 @@ body:has(.explorer-full) { overflow:hidden; }
 @media(prefers-reduced-motion:reduce) {
   .architecture-workspace *, .architecture-workspace *::after { animation:none !important; transition:none !important; }
 }
+
+.architecture-workspace .graph-menu { position:relative; flex-basis:auto; }
+.graph-menu > summary { display:flex; align-items:center; gap:5px; cursor:pointer; padding:7px 10px; border:1px solid #785345; border-radius:7px; list-style:none; }
+.graph-menu > summary::-webkit-details-marker { display:none; }
+.graph-menu-content { display:grid; gap:8px; min-width:180px; padding:12px; background:#241c19; border:1px solid #785345; border-radius:8px; }
+.graph-menu-content label, .component-applicability { display:grid; gap:5px; }
+.graph-menu-content select, .component-applicability select { background:#241c19; color:#ffeadd; border:1px solid #785345; border-radius:6px; padding:6px; }
+.architecture-workspace .graph-icon { display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; padding:4px; }
+.architecture-workspace .graph-icon[aria-pressed=true] { outline:2px solid #ffb18b; }
+.architecture-workspace .graph-filters .graph-menu-content label { max-width:none; }

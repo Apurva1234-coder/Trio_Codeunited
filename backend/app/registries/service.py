@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from app.engines import infer_disposition, requirement_identity
+from app.engines import UNCERTAINTY_PATTERN, infer_disposition, requirement_identity
 from app.registries.schemas import (
     CapabilityRegistry,
     ComponentRegistry,
@@ -71,9 +71,9 @@ def load_registries() -> LoadedRegistries:
     for component in components.components:
         if set(component.trigger_domains) - domain_keys:
             raise ValueError(f"Component {component.key} refers to an unknown domain.")
-        if set(component.trigger_capabilities) - capability_keys:
+        if (set(component.trigger_capabilities) | set(component.inferred_from_all)) - capability_keys:
             raise ValueError(f"Component {component.key} refers to an unknown capability.")
-        if set(component.depends_on) - component_keys:
+        if (set(component.depends_on) | set(component.depends_on_when_present)) - component_keys:
             raise ValueError(f"Component {component.key} refers to an unknown component.")
     question_identities = {
         requirement_identity(item.requirement_identity) for item in questions.templates
@@ -183,10 +183,13 @@ def capability_keys_for_requirement(
     requirement: dict, *, evidence_only: bool = False
 ) -> set[str]:
     """Resolve reviewed capability aliases supported by one eligible requirement."""
+    from app.services.semantic_entities import entity_role
+
     if (
         requirement.get("status") != "confirmed"
         or requirement.get("applicability", "applicable") != "applicable"
         or requirement.get("disposition") in {"excluded", "uncertain", "conflicting"}
+        or entity_role(requirement) != "functional_requirement"
     ):
         return set()
     text = "" if evidence_only else " ".join(
@@ -610,6 +613,26 @@ def augment_analysis_candidate(
                 )
                 continue
 
+        uncertain_quote = next((
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?])\s+|\n+", source_text)
+            if UNCERTAINTY_PATTERN.search(sentence)
+            and _source_mentions_slot(sentence, slot)
+        ), None) if slot.kind == "decision" else None
+        if uncertain_quote:
+            generated_requirements.append({
+                "title": slot.title, "description": slot.description,
+                "category": slot.category, "kind": slot.kind, "status": "unclear",
+                "importance": slot.importance, "decision_owner": "client",
+                "evidence": [{"quote": uncertain_quote}],
+                "uncertainty_reason": "The client explicitly expressed uncertainty about this decision.",
+                "disposition": "uncertain",
+            })
+            generated_questions.append({
+                "text": slot.question, "why_it_matters": slot.why_it_matters,
+                "priority": slot.importance, "related_titles": [slot.title],
+            })
+            continue
         if _source_mentions_slot(source_text, slot):
             review_items.append(
                 {
