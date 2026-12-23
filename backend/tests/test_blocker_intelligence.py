@@ -99,6 +99,27 @@ def test_unassessed_prerequisite_only_blocks_through_hard_edges():
     assert [path["component_id"] for path in paths] == ["b"]
 
 
+def test_legacy_decisions_recover_only_unique_active_capability_matches():
+    row = decision("choice")
+    row.active_parent_capability_keys = []
+    row.parent_capability_keys = []
+    slot = CapabilityRequirementSlot(key="choice", identity="choice", title="Choice",
+                                     blocking_activity="Finalize choice behavior")
+    caps = [Record(capability_key="feature", active=True, review_state="clear")]
+    definitions = {
+        "feature": [slot], "other": [slot],
+        ("component", "a"): Record(trigger_capabilities=["feature"]),
+    }
+    roots, paths, states = blocker_projection("project", 2, [row], [component("a")], caps, definitions, [], {})
+    assert len(roots) == 1 and states == {"a": "awaiting_clarification"}
+    assert len(paths) == 1
+    caps.append(Record(capability_key="other", active=True, review_state="clear"))
+    assert not blocker_projection("project", 2, [row], [component("a")], caps, definitions, [], {})[0]
+    row.parent_capability_keys = ["inactive"]
+    caps.pop()
+    assert not blocker_projection("project", 2, [row], [component("a")], caps, definitions, [], {})[0]
+
+
 def test_trace_projection_uses_stable_ids_and_links_questions_evidence_and_roots():
     row = decision("choice")
     row.evidence = [{"source_id": "source", "quote": "Choose", "verified": True}]

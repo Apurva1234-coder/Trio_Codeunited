@@ -12,6 +12,9 @@ The existing reconciliation and registry remain authoritative. Capability slots
 can declare a blocking activity and category. A slot applies only to a decision
 linked to that active capability and to components identified by its registry
 contracts. Explicit reconciled constraints and conflicts are also considered.
+For older records missing both capability parent fields, an exact decision
+identity can recover a link when only one active capability declares that slot.
+Ambiguous matches and explicitly inactive parent links are left unresolved.
 The projection groups impacts by canonical decision ID and derives stable UUIDs
 from the project and decision. Technical review issues use component and issue
 keys. Evidence and questions retain their source identities.

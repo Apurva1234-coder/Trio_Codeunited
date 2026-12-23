@@ -58,6 +58,10 @@ def blocker_projection(project_id, revision, requirements, components, capabilit
     by_identity = defaultdict(list)
     for row in requirements:
         by_identity[requirement_identity(row.identity_key or row.title)].append(row)
+    slot_capabilities = defaultdict(set)
+    for cap_key in active_caps:
+        for slot in definitions.get(cap_key, []):
+            slot_capabilities[requirement_identity(slot.identity)].add(cap_key)
     for cap in capabilities:
         if cap.capability_key not in active_caps:
             continue
@@ -65,8 +69,15 @@ def blocker_projection(project_id, revision, requirements, components, capabilit
         for slot in definitions.get(cap.capability_key, []):
             if not slot.blocking_activity:
                 continue
-            for row in by_identity.get(requirement_identity(slot.identity), []):
-                if row.kind != "decision" or cap.capability_key not in (row.active_parent_capability_keys or []):
+            identity = requirement_identity(slot.identity)
+            for row in by_identity.get(identity, []):
+                active_parents = row.active_parent_capability_keys or []
+                historical_parents = getattr(row, "parent_capability_keys", None) or []
+                # Older records can lack both parent fields. Recover only a unique
+                # registry match among capabilities already active in this project.
+                legacy_match = (not active_parents and not historical_parents
+                                and slot_capabilities[identity] == {cap.capability_key})
+                if row.kind != "decision" or not (cap.capability_key in active_parents or legacy_match):
                     continue
                 for component in components.values():
                     definition = definitions.get(("component", component.component_key))
