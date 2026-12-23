@@ -1,5 +1,5 @@
 {
-  "registry_version": "1.6.0",
+  "registry_version": "1.7.0",
   "components": [
     {
       "key": "web_frontend",
@@ -25,6 +25,22 @@
       ],
       "related_decision_identities": [
         "pages and content"
+      ],
+      "dependency_ports": [
+        {
+          "subject": "product_information",
+          "operation": "call",
+          "capabilities": [
+            "catalogue"
+          ]
+        },
+        {
+          "subject": "order_submission",
+          "operation": "call",
+          "capabilities": [
+            "checkout"
+          ]
+        }
       ]
     },
     {
@@ -39,7 +55,23 @@
       "blocked_by_requirement_identities": [
         "supported mobile platform"
       ],
-      "category": "mobile"
+      "category": "mobile",
+      "dependency_ports": [
+        {
+          "subject": "product_information",
+          "operation": "call",
+          "capabilities": [
+            "catalogue"
+          ]
+        },
+        {
+          "subject": "order_submission",
+          "operation": "call",
+          "capabilities": [
+            "checkout"
+          ]
+        }
+      ]
     },
     {
       "key": "image_processing",
@@ -100,6 +132,14 @@
       "inferred_from_all": [
         "catalogue",
         "online_payments"
+      ],
+      "dependency_ports": [
+        {
+          "subject": "shared_records",
+          "operation": "provide_data",
+          "capabilities": [],
+          "conditional": false
+        }
       ]
     },
     {
@@ -114,7 +154,15 @@
       "blocked_by_requirement_identities": [
         "user account"
       ],
-      "category": "security"
+      "category": "security",
+      "dependency_ports": [
+        {
+          "subject": "identity",
+          "operation": "provide_service",
+          "capabilities": [],
+          "conditional": false
+        }
+      ]
     },
     {
       "key": "payment_integration",
@@ -130,6 +178,14 @@
       "related_decision_identities": [
         "payment method",
         "accepted payment methods"
+      ],
+      "dependency_ports": [
+        {
+          "subject": "payment_processing",
+          "operation": "provide_external",
+          "capabilities": [],
+          "conditional": false
+        }
       ]
     },
     {
@@ -180,7 +236,15 @@
       "blocked_by_requirement_identities": [
         "appointment availability"
       ],
-      "category": "application_service"
+      "category": "application_service",
+      "dependency_ports": [
+        {
+          "subject": "appointments",
+          "operation": "provide_service",
+          "capabilities": [],
+          "conditional": false
+        }
+      ]
     },
     {
       "key": "storage_entitlement_management",
@@ -194,7 +258,15 @@
       "blocked_by_requirement_identities": [
         "storage limit behavior"
       ],
-      "category": "storage"
+      "category": "storage",
+      "dependency_ports": [
+        {
+          "subject": "storage_allowance",
+          "operation": "provide_service",
+          "capabilities": [],
+          "conditional": false
+        }
+      ]
     },
     {
       "key": "recurring_billing_management",
@@ -208,7 +280,15 @@
       "blocked_by_requirement_identities": [
         "billing collection method"
       ],
-      "category": "application_service"
+      "category": "application_service",
+      "dependency_ports": [
+        {
+          "subject": "paid_access",
+          "operation": "provide_service",
+          "capabilities": [],
+          "conditional": false
+        }
+      ]
     },
     {
       "key": "product_catalogue",
@@ -223,11 +303,22 @@
       "blocked_by_requirement_identities": [],
       "inferred_from_all": [],
       "context_terms": [],
-      "connections": [
+      "dependency_ports": [
         {
-          "target": "database",
-          "relationship": "reads_from",
-          "explanation": "Catalogue browsing needs access to stored product information."
+          "subject": "product_information",
+          "operation": "provide_data",
+          "capabilities": [],
+          "conditional": false
+        },
+        {
+          "subject": "shared_records",
+          "operation": "read",
+          "capabilities": [],
+          "conditional": false
+        },
+        {
+          "subject": "product_information",
+          "operation": "provide_service"
         }
       ]
     },
@@ -248,11 +339,12 @@
         "product images",
         "product pictures"
       ],
-      "connections": [
+      "dependency_ports": [
         {
-          "target": "product_catalogue",
-          "relationship": "communicates_with",
-          "explanation": "Product images are associated with catalogue entries."
+          "subject": "product_information",
+          "operation": "read",
+          "capabilities": [],
+          "conditional": true
         }
       ]
     },
@@ -271,20 +363,27 @@
         "online_payments"
       ],
       "context_terms": [],
-      "connections": [
+      "dependency_ports": [
         {
-          "target": "product_catalogue",
-          "relationship": "reads_from",
-          "explanation": "Checkout uses product information to describe the selected items."
+          "subject": "product_information",
+          "operation": "read",
+          "capabilities": [],
+          "conditional": false
         },
         {
-          "target": "payment_integration",
-          "relationship": "integrates_with",
-          "explanation": "Online checkout hands payment processing to the payment integration."
+          "subject": "payment_processing",
+          "operation": "integrate",
+          "capabilities": [
+            "online_payments"
+          ],
+          "conditional": false
+        },
+        {
+          "subject": "order_submission",
+          "operation": "provide_service",
+          "capabilities": [],
+          "conditional": false
         }
-      ],
-      "depends_on_when_present": [
-        "product_catalogue"
       ]
     },
     {
@@ -302,15 +401,25 @@
         "online_payments"
       ],
       "context_terms": [],
-      "connections": [
+      "dependency_ports": [
         {
-          "target": "database",
-          "relationship": "writes_to",
-          "explanation": "Order management records order state for later retrieval."
+          "subject": "shared_records",
+          "operation": "write",
+          "capabilities": [],
+          "conditional": false
+        },
+        {
+          "subject": "order_submission",
+          "operation": "call",
+          "capabilities": [],
+          "conditional": false
+        },
+        {
+          "subject": "order_information",
+          "operation": "provide_data",
+          "capabilities": [],
+          "conditional": false
         }
-      ],
-      "depends_on_when_present": [
-        "checkout"
       ]
     },
     {
@@ -326,11 +435,12 @@
       "blocked_by_requirement_identities": [],
       "inferred_from_all": [],
       "context_terms": [],
-      "connections": [
+      "dependency_ports": [
         {
-          "target": "database",
-          "relationship": "writes_to",
-          "explanation": "Inventory management records stock changes."
+          "subject": "shared_records",
+          "operation": "write",
+          "capabilities": [],
+          "conditional": false
         }
       ]
     },
@@ -348,11 +458,12 @@
         "inventory_management"
       ],
       "context_terms": [],
-      "connections": [
+      "dependency_ports": [
         {
-          "target": "product_catalogue",
-          "relationship": "communicates_with",
-          "explanation": "Staff use administration to maintain catalogue information."
+          "subject": "product_information",
+          "operation": "write",
+          "capabilities": [],
+          "conditional": false
         }
       ]
     },
@@ -369,11 +480,12 @@
       "blocked_by_requirement_identities": [],
       "inferred_from_all": [],
       "context_terms": [],
-      "connections": [
+      "dependency_ports": [
         {
-          "target": "order_management",
-          "relationship": "reads_from",
-          "explanation": "Fulfilment uses the recorded order details."
+          "subject": "order_information",
+          "operation": "read",
+          "capabilities": [],
+          "conditional": false
         }
       ]
     },
@@ -403,7 +515,15 @@
       "depends_on": [],
       "blocked_by_requirement_identities": [],
       "inferred_from_all": [],
-      "context_terms": []
+      "context_terms": [],
+      "dependency_ports": [
+        {
+          "subject": "identity",
+          "operation": "call",
+          "capabilities": [],
+          "conditional": false
+        }
+      ]
     },
     {
       "key": "approval_workflows",

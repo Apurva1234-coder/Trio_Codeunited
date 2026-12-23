@@ -46,7 +46,8 @@ export type Question = { id: string; text: string; why_it_matters: string; prior
 export type ProjectGraph = {
   // Additional component dimensions are supplied independently of requirement status.
   nodes: { id: string; type: "requirement" | "capability" | "component"; label: string; status: string; readiness_status?: string; review_status?: string; applicability?: string; entity_role?: string; related_questions?: {id: string; text: string}[]; description: string; category?: string; evidence?: Evidence[]; provenance: string; source_requirement_ids: string[]; historical_requirement_ids?: string[]; decision_proposals?: string[]; review_issues?: { key: string; title: string; reason: string; status: string; blocks_development: boolean }[]; manually_reviewed?: boolean }[];
-  edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string }[];
+  edges: { id: string; source: string; target: string; source_type: string; target_type: string; type: string; blocking: boolean; explanation: string; dependency_details?: { kind?: string; rule?: string; applicability?: string; requirement_ids?: string[]; workflow_ids?: string[]; evidence?: { requirement_id: string; evidence: Evidence[] }[]; relationship_evidence?: Evidence[] } }[];
+  dependency_view?: { connected_groups: string[][]; independent_component_ids: string[] };
   blockers: { component_id: string; requirement_id: string | null; root_component_id?: string | null; explanation: string; dependency_path: string[]; questions?: { id: string; text: string }[] }[];
 };
 export type Brief = {

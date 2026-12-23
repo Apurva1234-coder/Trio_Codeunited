@@ -392,6 +392,13 @@ class ProjectRelationship(Base):
     blocking: Mapped[bool] = mapped_column(default=False, nullable=False)
     explanation: Mapped[str] = mapped_column(Text, default="")
     provenance: Mapped[str] = mapped_column(String(24), default="registry")
+    dependency_details: Mapped[dict] = mapped_column(
+        json_type, default=dict, server_default="{}", nullable=False
+    )
+    active: Mapped[bool] = mapped_column(default=True, server_default="true", nullable=False)
+    revision_history: Mapped[list] = mapped_column(
+        json_type, default=list, server_default="[]", nullable=False
+    )
 
 
 class QuestionnaireDraft(Base):

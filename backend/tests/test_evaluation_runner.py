@@ -73,15 +73,9 @@ def test_evaluation_approaches_persist_independent_component_sets():
     assert {item["key"] for item in hybrid["persisted_components"]} == {
         "custom_marine_processing", "custom_spectrogram_analysis"
     }
-    assert gemini["persisted_dependency_pairs"] == [
-        {
-            "prerequisite_key": "custom_marine_processing",
-            "prerequisite_label": "Marine data processing engine",
-            "dependent_key": "custom_spectrogram_analysis",
-            "dependent_label": "Spectrogram analysis module",
-            "relationship_type": "depends_on",
-        }
-    ]
+    # The source describes processing order at runtime. It does not establish
+    # a development prerequisite between these proposed components.
+    assert gemini["persisted_dependency_pairs"] == []
 
 
 def test_registry_and_gemini_baselines_do_not_run_hybrid_gap_investigation(monkeypatch):

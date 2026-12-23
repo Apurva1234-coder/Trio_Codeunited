@@ -682,6 +682,7 @@ class ProjectGraphRead(BaseModel):
     nodes: list[dict]
     edges: list[dict]
     blockers: list[dict]
+    dependency_view: dict = Field(default_factory=dict)
 
 
 class ArchitectureComponentUpdate(BaseModel):

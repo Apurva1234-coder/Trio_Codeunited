@@ -6,7 +6,7 @@ export type Link = ProjectGraph["edges"][number];
 const styles: Record<string, [string, string, string]> = {
   depends_on: ["Required by", "#f6b18e", ""],
   optional_depends_on: ["Optionally used by", "#95c8ff", "8 5"],
-  conditional_on: ["Condition for", "#ffd475", "2 4"],
+  conditional_on: ["May be required by", "#ffd475", "2 4"],
   integrates_with: ["Integrates with", "#c7abff", "10 4 2 4"],
   communicates_with: ["Communicates with", "#c7abff", "10 4 2 4"],
   reads_from: ["Reads from", "#95c8ff", "5 3"],
@@ -52,7 +52,7 @@ export const edgeTypes = {relationship: RelationshipEdge};
 export function connections(links: Link[], names: Map<string,string>, selected: string | null, paths: Map<string, Highlight>, originals: Map<string, Link>): Edge[] {
   const totals = new Map<string, number>();
   const used = new Map<string, number>();
-  const key = (link: Link) => JSON.stringify([link.source, link.target]);
+  const key = (link: Link) => JSON.stringify([link.source, link.target].sort());
   for (const link of links) totals.set(key(link), (totals.get(key(link)) ?? 0) + 1);
   return links.map(link => {
     const actual = originals.get(link.id) ?? link;
@@ -83,6 +83,13 @@ export function RelationshipInfo({link, names, select}: {
     <strong>{relation(link).label} →</strong>
     <button onClick={() => select(link.target)}>{names.get(link.target)}</button>
     <p>{link.explanation}</p>
+    {link.dependency_details?.kind && <small>{link.dependency_details.kind} · {link.dependency_details.applicability ?? "applicable"}</small>}
+    {link.dependency_details?.evidence?.map(item => <div key={item.requirement_id}>
+      <button onClick={() => select(item.requirement_id)}>{names.get(item.requirement_id) ?? "Supporting requirement"}</button>
+      {item.evidence.filter(e => e.verified).map((e, index) => <p key={index}>“{e.quote}”</p>)}
+    </div>)}
+    {link.dependency_details?.relationship_evidence?.filter(e => e.verified).map((e, index) =>
+      <p key={index}>“{e.quote}”</p>)}
     <small>{link.blocking ? "Blocking relationship" : "No explicit blocking flag"}</small>
   </section>;
 }

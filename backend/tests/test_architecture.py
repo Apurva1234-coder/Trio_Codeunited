@@ -714,7 +714,7 @@ def test_recalculation_detects_a_hard_cycle_in_persisted_components():
             project_id=project.id, identity_key="special processing", title="Special processing",
             description="A specialized processing capability.", category="processing",
             status="confirmed", importance="high", decision_owner="client",
-            evidence=[{"quote": "special processing"}], origin="client_stated",
+            evidence=[{"quote": "One requires Two before development. Two requires One before development.", "verified": True}], origin="client_stated",
             disposition="included", review_state="clear",
         )
         db.add(requirement)
@@ -723,7 +723,7 @@ def test_recalculation_detects_a_hard_cycle_in_persisted_components():
             ArchitectureComponent(
                 project_id=project.id, component_key=f"custom_{key}", label=key.title(),
                 description="A reviewed custom processing component.", status="proposed",
-                provenance="ai", active=True, requirement_ids=[requirement.id],
+                provenance="ai", active=True, applicability="applicable", requirement_ids=[requirement.id],
                 active_requirement_ids=[requirement.id],
             ) for key in ("one", "two")
         ]
@@ -804,7 +804,7 @@ def test_custom_architecture_proposals_and_typed_dependencies_survive_recalculat
             applicability="applicable",
             importance="high",
             decision_owner="client",
-            evidence=[{"quote": "download maps before travelling"}],
+            evidence=[{"quote": "Trip planner requires Offline map renderer before development. Offline map renderer requires Map download limits before development.", "verified": True}],
             origin="ai",
             disposition="included",
             review_state="clear",
@@ -834,7 +834,7 @@ def test_custom_architecture_proposals_and_typed_dependencies_survive_recalculat
                 "category": "processing",
                 "requirement_ids": [supported.id],
                 "required_decision_ids": [decision.id],
-                "evidence": [{"source_id": "s1", "quote": "download maps before travelling", "start_offset": 0, "end_offset": 31, "verified": True}],
+                "evidence": [{"source_id": "s1", "quote": "Offline map renderer requires Map download limits before development.", "start_offset": 0, "end_offset": 67, "verified": True}],
                 "dependencies": [],
             },
             {
@@ -844,7 +844,7 @@ def test_custom_architecture_proposals_and_typed_dependencies_survive_recalculat
                 "category": "application_service",
                 "requirement_ids": [supported.id],
                 "required_decision_ids": [],
-                "evidence": [{"source_id": "s1", "quote": "download maps before travelling", "start_offset": 0, "end_offset": 31, "verified": True}],
+                "evidence": [{"source_id": "s1", "quote": "Trip planner requires Offline map renderer before development.", "start_offset": 0, "end_offset": 60, "verified": True}],
                 "dependencies": [{
                     "component_key": "offline_map_renderer",
                     "relationship_type": "depends_on",
@@ -853,6 +853,12 @@ def test_custom_architecture_proposals_and_typed_dependencies_survive_recalculat
             },
         ]
 
+        resolve_project_architecture(db, project, domain_keys=["general"], component_candidates=candidates)
+        db.flush()
+        for component in db.scalars(select(ArchitectureComponent)).all():
+            component.applicability = "applicable"
+            component.status = "approved"
+        db.flush()
         resolve_project_architecture(db, project, domain_keys=["general"], component_candidates=candidates)
         graph = project_graph(db, project.id)
         custom = {node["label"]: node for node in graph["nodes"] if node["type"] == "component"}
@@ -865,7 +871,7 @@ def test_custom_architecture_proposals_and_typed_dependencies_survive_recalculat
             for item in graph["blockers"]
         )
         assert any(
-            node["review_status"] == "proposed" and node["provenance"] == "ai"
+            node["review_status"] == "approved" and node["provenance"] == "ai"
             for node in custom.values()
         )
 

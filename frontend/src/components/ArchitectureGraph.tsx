@@ -130,7 +130,7 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
   if (mode === "architecture") {
     edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component");
   } else if (mode === "dependencies") {
-    edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component" && ["depends_on", "requires", "optional_depends_on", "conditional_on"].includes(edge.type));
+    edges = edges.filter((edge) => edge.source_type === "component" && edge.target_type === "component" && ["depends_on", "requires", "optional_depends_on", "conditional_on", "communicates_with", "reads_from", "writes_to", "integrates_with"].includes(edge.type));
   } else if (mode === "blockers") {
     const blockerEdges = graph.blockers.flatMap((blocker, index) => {
       const path = blocker.dependency_path;
@@ -285,6 +285,7 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
   function chooseEdge(id: string) { clear(); setEdgeId(id); }
   const [searchText, setSearchText] = useState("");
   const [category, setCategory] = useState("all");
+  const [dependencyGroup, setDependencyGroup] = useState("all");
   const [focus, setFocus] = useState(false);
   const [scope, setScope] = useState<Scope>("Direct");
   const index = useMemo(() => indexGraph(graph), [graph]);
@@ -308,10 +309,17 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
     setFilters(initialFilters);
     setSearchText("");
     setCategory("all");
+    setDependencyGroup("all");
     setCollapsed(new Set());
     clear();
   }
-  const base = useMemo(() => modeGraph(graph, mode, searchText, category, focused), [graph, mode, searchText, category, focused]);
+  const dependencySelection = useMemo(() => {
+    if (mode !== "dependencies" || dependencyGroup === "all" || !graph.dependency_view) return focused;
+    const ids = dependencyGroup === "independent" ? graph.dependency_view.independent_component_ids :
+      graph.dependency_view.connected_groups[Number(dependencyGroup)] ?? [];
+    return new Set(ids.filter(id => !focused || focused.has(id)));
+  }, [mode, dependencyGroup, graph.dependency_view, focused]);
+  const base = useMemo(() => modeGraph(graph, mode, searchText, category, dependencySelection), [graph, mode, searchText, category, dependencySelection]);
   const visible = useMemo(() => projectView(base,filters,graph.blockers,collapsed), [base,filters,graph.blockers,collapsed]);
   const filterOptions = {
     status: graph.nodes.map(node => node.readiness_status ?? node.status),
@@ -404,6 +412,15 @@ export default function ArchitectureGraph({ graph, onReview, onReviewCapability,
         <span className="architecture-graph-count">{visible.nodes.length} nodes · {visible.edges.length} links</span>
       </div>
       <div className="explorer-actions graph-filters">
+        {mode === "dependencies" && <label>Dependency groups
+          <select aria-label="Dependency groups" value={dependencyGroup} onChange={event => {clear(); setDependencyGroup(event.target.value);}}>
+            <option value="all">All components</option>
+            {graph.dependency_view?.connected_groups.map((group, index) =>
+              <option key={index} value={index}>Connected group {index + 1} · {group.length} components</option>)}
+            <option value="independent">Independent components · {graph.dependency_view?.independent_component_ids.length ?? 0}</option>
+          </select>
+        </label>}
+        {mode === "dependencies" && <small>Arrows show relationship direction. Hard prerequisites run toward the dependent. Data, runtime and external links run toward the provider.</small>}
         <details className="graph-menu"><summary><ChevronDown size={14}/> Advanced filters</summary><div className="graph-menu-content">
         {(["review", "entity", "relationship"] as const).map(key =>
           <label key={key}>{key}

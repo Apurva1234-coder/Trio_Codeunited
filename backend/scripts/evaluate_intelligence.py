@@ -155,7 +155,10 @@ def _collect_state(factory, project_id: str) -> dict:
             .order_by(ClarificationQuestion.position)
         ).all()
         relationships = db.scalars(
-            select(ProjectRelationship).where(ProjectRelationship.project_id == project_id)
+            select(ProjectRelationship).where(
+                ProjectRelationship.project_id == project_id,
+                ProjectRelationship.active.is_(True),
+            )
         ).all()
         dependency_pairs = []
         for edge in relationships:

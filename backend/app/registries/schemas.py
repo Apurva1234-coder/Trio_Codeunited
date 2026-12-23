@@ -269,6 +269,14 @@ class ComponentConnection(RegistryModel):
     explanation: str = Field(min_length=8, max_length=500)
 
 
+class DependencyPort(RegistryModel):
+    subject: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    operation: Literal["provide_data", "read", "write", "provide_service", "call",
+                       "provide_external", "integrate", "require"]
+    capabilities: list[str] = Field(default_factory=list)
+    conditional: bool = False
+
+
 class ComponentDefinition(RegistryModel):
     key: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     label: str = Field(min_length=2, max_length=160)
@@ -285,6 +293,7 @@ class ComponentDefinition(RegistryModel):
     depends_on: list[str] = Field(default_factory=list)
     depends_on_when_present: list[str] = Field(default_factory=list)
     connections: list[ComponentConnection] = Field(default_factory=list)
+    dependency_ports: list[DependencyPort] = Field(default_factory=list)
     blocked_by_requirement_identities: list[str] = Field(default_factory=list)
     related_decision_identities: list[str] = Field(default_factory=list)
 

@@ -17,3 +17,4 @@ __pycache__/
 var/
 .DS_Store
 *.log
+.local-run/

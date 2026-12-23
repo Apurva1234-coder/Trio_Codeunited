@@ -12,7 +12,7 @@ test("refresh proposals and review component applicability", async ({page}) => {
   await expect(page.getByLabel("Applicability")).toHaveValue("conditional");
 });
 
-async function workspace(page: Page, count = 4, parallel = false, impact = false, evidence = false, workflow = false) {
+async function workspace(page: Page, count = 4, parallel = false, impact = false, evidence = false, workflow = false, dependency = false) {
   let status = "unassessed";
   await page.route("**/api/v1/**", route => {
     const path = new URL(route.request().url()).pathname;
@@ -27,6 +27,12 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
       source_type: "component", target_type: "component", type: "depends_on",
       blocking: false, explanation: "Needed for stage " + index,
     }));
+    if (dependency) {
+      edges.pop();
+      edges[0].type = "reads_from";
+      Object.assign(edges[0], {dependency_details: {kind:"data", applicability:"applicable",
+        evidence:[{requirement_id:"req", evidence:[{quote:"Verified data access", verified:true}]}]}});
+    }
     if (parallel) edges.push({...edges[0], id:"optional", type:"optional_depends_on", explanation:"Optional integration"});
     if (impact) edges.push({...edges[0], id:"cycle", source:"module-4", target:"module-0"});
     const blockers = impact ? [1,4].map(number => ({
@@ -55,7 +61,10 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
       sources: [{id:"source", original_text:"🌍 " + quote, media_refs:refs}],
       brief: {project_type:"general", objective:"Fixture", completion_note:"Test", overview: "Test", goals: [], workflows: workflow ? [{id:"wf",identity_key:"flow",actor:"User",goal:"Review",trigger:"Open",preconditions:[],steps:["Start"],expected_outcome:"Viewed",alternatives:[],failure_scenarios:[],related_goal_ids:[],related_requirement_ids:[],evidence:[],origin:"ai",review_state:status === "unassessed" ? "required" : "accepted"}] : [], requirements: evidence ? [{id:"req",title:"Payment",status:"confirmed", evidence:[{quote,source_id:"source",start_offset:2,end_offset:12}]}] : [], deliverables: [], open_questions: [], review_items: []},
       readiness: {current_scope_approval:"pending", workflow_coverage:null, architecture_readiness:null, requirement_completeness:0, architecture_component_states: {}, category_readiness: [], critical_blockers: [], unresolved_decisions: []},
-      architecture: {nodes, edges, blockers},
+      architecture: {nodes, edges, blockers, dependency_view: dependency ? {
+        connected_groups: [nodes.slice(0, -1).map(node => node.id)],
+        independent_component_ids: [nodes[nodes.length - 1].id],
+      } : undefined},
     };
     return route.fulfill({json: responses[path.split("/").pop()!] ?? []});
   });
@@ -71,6 +80,19 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   };
 }
+
+test("dependency groups separate independent components and expose evidence", async ({page}) => {
+  await workspace(page, 4, false, false, false, false, true);
+  await page.getByRole("tab", {name:"Dependencies"}).click();
+  await expect(page.locator('.react-flow__edge[data-id="link-0"]')).toHaveAttribute("aria-label", /Reads from/);
+  await page.locator('.react-flow__edge[data-id="link-0"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".relation-info")).toContainText("Verified data access");
+  await page.getByLabel("Dependency groups").selectOption("independent");
+  await expect(page.locator(".react-flow__node")).toHaveCount(1);
+  await expect(page.locator(".react-flow__node")).toContainText("alpha 3");
+  await expect(page.locator(".react-flow__edge")).toHaveCount(0);
+});
 
 test("drag, refresh, fit and reset keep the project graph separate", async ({page}) => {
   const refresh = await workspace(page);
