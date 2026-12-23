@@ -1,0 +1,18 @@
+.preview {
+  position: relative;
+  height: auto;
+  aspect-ratio: 460 / 258;
+  touch-action: pan-y;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

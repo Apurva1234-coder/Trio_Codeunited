@@ -1,6 +1,56 @@
 /* Project analysis refinements */
 .project-title-with-info { display: flex; align-items: center; gap: .55rem; }
-.project-title-with-info .icon-button { width: 30px; height: 30px; flex: none; color: var(--muted, #b7aaa2); }
+.project-title-with-info .project-information-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 38px;
+  height: 30px;
+  flex: none;
+  border: 1px solid #70402e;
+  border-radius: 8px;
+  background: #35231c;
+  color: #ff875d;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.project-title-with-info .project-information-trigger:hover,
+.project-title-with-info .project-information-trigger:focus-visible {
+  background: #482a1e;
+  border-color: #ed7549;
+  color: #ffad86;
+}
+.project-information-trigger [role="tooltip"] {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border: 1px solid #67402f;
+  border-radius: 6px;
+  background: #2a1d18;
+  color: #f8dfcc;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms ease, visibility 160ms ease;
+}
+.project-information-trigger:hover [role="tooltip"],
+.project-information-trigger:focus-visible [role="tooltip"] {
+  opacity: 1;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-title-with-info .project-information-trigger,
+  .project-information-trigger [role="tooltip"] { transition: none; }
+}
 .project-readiness, .project-brief-editor, .reevaluation-report, .project-info-dialog { --ready-accent: #f56b43; }
 .project-readiness, .reevaluation-report { border: 1px solid #39302d; border-radius: 16px; background: #191817; padding: 18px 20px; margin: 0 0 16px; }
 .project-readiness h2, .reevaluation-report h2, .project-info-dialog h2 { margin: 0; font-size: 1.15rem; }

@@ -10,8 +10,11 @@ import WorkflowReview from "@/components/WorkflowReview";
 import WorkflowPreview from "@/components/WorkflowPreview";
 import ShareLink, { copyToClipboard } from "@/components/ShareLink";
 import AnalysisCompanion, { type AnalysisStage } from "@/components/AnalysisCompanion";
+import AnalysisReview from "@/components/AnalysisReview";
 import {
   ArrowDownToLine,
+  ArrowDown,
+  ArrowUp,
   ArrowRight,
   BadgeCheck,
   BookOpenText,
@@ -22,8 +25,8 @@ import {
   FileText,
   FolderKanban,
   GitBranch,
-  Info,
   Layers3,
+  Link2,
   LoaderCircle,
   Menu,
   Pencil,
@@ -32,6 +35,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Trash2,
   X,
 } from "lucide-react";
 import {
@@ -126,6 +130,7 @@ export default function Home() {
   const [filter, setFilter] = useState<Status | "all">("all");
   const [busy, setBusy] = useState(false);
   const [analysisStage, setAnalysisStage] = useState<AnalysisStage | null>(null);
+  const [revealAnalysis, setRevealAnalysis] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [analysisIncomplete, setAnalysisIncomplete] = useState(false);
@@ -141,6 +146,12 @@ export default function Home() {
   const [reevaluation, setReevaluation] = useState<Reevaluation | null>(null);
   const [questionnaireResponses, setQuestionnaireResponses] = useState<QuestionnaireResponse[]>([]);
   const [translationDrafts, setTranslationDrafts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!revealAnalysis) return;
+    const timer = window.setTimeout(() => setRevealAnalysis(false), 400);
+    return () => window.clearTimeout(timer);
+  }, [revealAnalysis]);
 
   function startNewProject() {
     setSourceOpen(false);
@@ -262,8 +273,6 @@ export default function Home() {
       const discoveryIncomplete = ["failed", "skipped_state_changed"].includes(result.gap_investigation?.status);
       setAnalysisIncomplete(discoveryIncomplete);
       setAddingInformation(false);
-      setSourceText("");
-      setFiles([]);
       setActiveProject(result.project);
       setBrief(result.brief);
       setBriefEdits(result.brief.edited_text ?? null);
@@ -283,6 +292,13 @@ export default function Home() {
         : result.cache_hit
           ? "Loaded a verified cached analysis."
           : "Analysis complete. Review the evidence before sharing the brief.");
+      setAnalysisStage("complete");
+      // Leave a short moment for the completion pose before opening the brief.
+      await new Promise<void>(resolve => window.setTimeout(resolve,
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 120 : 900));
+      setRevealAnalysis(true);
+      setSourceText("");
+      setFiles([]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't analyze this request.");
       setApiOnline(true);
@@ -495,10 +511,16 @@ export default function Home() {
       if (activeProject) {
         setActiveProject({ ...activeProject, state_revision: result.project_revision });
         refreshEpoch.advance();
-        await syncIntelligence(activeProject.id);
+        try {
+          await syncIntelligence(activeProject.id);
+        } catch {
+          setError("Question saved, but the project overview could not be refreshed.");
+        }
       }
+      return true;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save this question.");
+      return false;
     }
   }
 
@@ -707,7 +729,7 @@ export default function Home() {
         </header>
 
         <div className="content-wrap">
-          {!brief || addingInformation ? (
+          {!brief || addingInformation || analysisStage === "finishing" || analysisStage === "complete" ? (
             <div className="intake-workspace">
               <section className="workspace-hero">
                 <div className="hero-copy">
@@ -749,11 +771,11 @@ export default function Home() {
             </div>
             </div>
           ) : (
-            <div className="results-view">
+            <div className={revealAnalysis ? "results-view analysis-results-reveal" : "results-view"}>
               {error && <div className="alert alert-error result-alert" role="alert"><X size={15} />{error}</div>}
               {notice && <div className={`alert ${analysisIncomplete ? "alert-warning" : "alert-success"} result-alert`} role="status"><Check size={15} />{notice}</div>}
               <div className="result-heading">
-                <div><div className="eyebrow"><Sparkles size={14} /> PROJECT ANALYSIS</div><div className="project-title-with-info"><h1>{activeProject?.name ?? projectName}</h1><button className="icon-button" aria-label="Project information" title="Project information" onClick={openProjectInformation}><Info size={17} /></button></div><p>Review the source-backed findings and resolve the open decisions.</p></div>
+                <div><div className="eyebrow"><Sparkles size={14} /> PROJECT ANALYSIS</div><div className="project-title-with-info"><h1>{activeProject?.name ?? projectName}</h1><button className="icon-button project-information-trigger" aria-label="View project information" aria-describedby="project-information-tooltip" onClick={openProjectInformation}><FileText size={17} aria-hidden="true" /><ChevronDown size={12} aria-hidden="true" /><span id="project-information-tooltip" role="tooltip">View project information</span></button></div><p>Review the source-backed findings and resolve the open decisions.</p></div>
                 <div>{analysisIncomplete && sourceId && <button className="secondary-button" disabled={busy} onClick={retryDiscovery}>{busy ? "Retrying deeper discovery…" : "Retry deeper discovery"}</button>} <button className="secondary-button" onClick={() => {setProjectName(activeProject?.name ?? ""); setSourceText(""); setFiles([]); setError(""); setNotice(""); setAddingInformation(true);}}>Add information / reevaluate</button>
                 <button className="secondary-button" onClick={startNewProject}><Plus size={15} /> New brief</button></div>
               </div>
@@ -785,7 +807,7 @@ export default function Home() {
                 </div>
               </div>}
               {tab === "requirements" && <div className="requirement-panel"><div className="panel-heading"><div><h2>Requirement review</h2><p>Select a finding to inspect its source evidence. You can edit the title or status.</p></div><label className="filter-select"><span className="sr-only">Filter requirements by status</span><select value={filter} onChange={(e) => setFilter(e.target.value as Status | "all")}><option value="all">All statuses</option><option value="confirmed">Confirmed</option><option value="unclear">Unclear</option><option value="missing">Missing</option></select><ChevronDown size={14} /></label></div>
-                {brief.review_items.length > 0 && <div className="uncertainty-note" role="status"><strong>Analysis items requiring review</strong>{brief.review_items.map((item, index) => <p key={`${item.title}-${index}`}><b>{item.title}:</b> {item.reason}</p>)}</div>}
+                <AnalysisReview findings={brief.review_items} />
                 <div className="requirement-list">{filteredRequirements.map((item) => <RequirementCard key={item.id} requirement={item} goalDescription={brief.goals.find((goal) => goal.id === item.parent_goal_id)?.description} onSave={saveRequirement} onViewSource={(sourceId, start, end) => { const source = projectSources.find((candidate) => candidate.id === sourceId); if (source) { setSourceId(source.id); setOriginalSource(source.original_text); } setSourceRange([start, end]); setTab("source"); }} />)}{!filteredRequirements.length && <div className="empty-state"><Layers3 size={22} /><strong>No requirements in this filter</strong><span>Try another status or inspect the full list.</span></div>}</div>
               </div>}
               {tab === "workflows" && <WorkflowReview workflows={brief.workflows} goals={brief.goals} onSave={saveWorkflow} onViewSource={(sourceId, start, end) => {
@@ -797,7 +819,7 @@ export default function Home() {
                 setSourceId(source.id); setOriginalSource(source.original_text); setSourceRange(range); setTab("source");
                 requestAnimationFrame(() => document.querySelector(".source-highlight")?.scrollIntoView({block: "center"}));
               }} onQuestion={id => { setTab("questions"); requestAnimationFrame(() => document.getElementById("question-" + id)?.focus()); }} key={activeProjectId} graph={architecture} onRefresh={refreshArchitecture} onReview={reviewComponent} onReviewCapability={reviewCapability} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
-              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review the current open questions before sharing the next client link.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}>Create client link</button></div></div>{clientLink && <ShareLink url={clientLink} kind="questionnaire" onRevoke={revokeClientLink} />}{questionnaireResponses[0] && <QuestionHistory response={questionnaireResponses[0]} openQuestions={brief.open_questions} />}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>No questions are currently queued for the client.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
+              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review the current open questions before sharing the next client link.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}><Link2 size={15} aria-hidden="true" />Create client link</button></div></div>{clientLink && <ShareLink url={clientLink} kind="questionnaire" onRevoke={revokeClientLink} />}{questionnaireResponses[0] && <QuestionHistory response={questionnaireResponses[0]} openQuestions={brief.open_questions} />}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>No questions are currently queued for the client.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
               {sourceOpen && <ProjectInformation projectId={activeProject?.id} sources={projectSources} sourceId={sourceId} original={originalSource} range={sourceRange}
                 onSelect={source => { setSourceId(source.id); setOriginalSource(source.original_text); setSourceRange(null); }}
                 onClose={() => setSourceOpen(false)} onCopy={copy} />}
@@ -827,12 +849,12 @@ function QuestionHistory({ response, openQuestions }: { response: QuestionnaireR
   </section>;
 }
 
-function QuestionCard({ question, index, count, onSave, onCopy }: { question: import("@/lib/api").Question; index: number; count: number; onSave: (id: string, patch: { text?: string; why_it_matters?: string; priority?: string; active?: boolean; position?: number }) => Promise<void>; onCopy: () => void }) {
+function QuestionCard({ question, index, count, onSave, onCopy }: { question: import("@/lib/api").Question; index: number; count: number; onSave: (id: string, patch: { text?: string; why_it_matters?: string; priority?: string; active?: boolean; position?: number }) => Promise<boolean>; onCopy: () => void }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(question.text);
   const [why, setWhy] = useState(question.why_it_matters);
   const [priority, setPriority] = useState(question.priority);
-  return <article tabIndex={-1} id={"question-" + question.id} className="question-card"><div className="question-index">{String(index + 1).padStart(2, "0")}</div><div className="question-body"><div className="question-meta"><span className={`priority priority-${question.priority}`}>{question.priority} priority</span><span>{question.related_requirement_ids.length} related decision{question.related_requirement_ids.length === 1 ? "" : "s"}</span>{question.manually_reviewed && <span>Edited</span>}</div>{editing ? <div className="question-edit"><textarea aria-label="Client-facing question" value={text} onChange={(event) => setText(event.target.value)} /><input aria-label="Why this question matters" value={why} onChange={(event) => setWhy(event.target.value)} /><label>Priority<select value={priority} onChange={(event) => setPriority(event.target.value)}><option>critical</option><option>high</option><option>medium</option><option>low</option></select></label><div><button onClick={async () => { await onSave(question.id, { text, why_it_matters: why, priority }); setEditing(false); }}>Save question</button><button onClick={() => { setText(question.text); setWhy(question.why_it_matters); setPriority(question.priority); setEditing(false); }}>Cancel</button></div></div> : <><h3>{question.text}</h3>{question.why_it_matters && <p>{question.why_it_matters}</p>}{question.options.length > 0 && <div className="question-options">{question.options.map((option) => <span key={option.value}>{option.label}</span>)}</div>}{question.help_text && <p className="question-help">{question.help_text}</p>}<details className="question-intent"><summary>Internal intent</summary><p>{question.internal_intent}</p></details></>}</div><div className="question-actions"><button className="icon-button" aria-label="Copy question" onClick={onCopy}><Clipboard size={15} /></button>{!editing && <button className="icon-button" aria-label="Edit question" onClick={() => setEditing(true)}>Edit</button>}{index > 0 && <button className="icon-button" aria-label="Move question up" onClick={() => onSave(question.id, { position: index - 1 })}>↑</button>}{index < count - 1 && <button className="icon-button" aria-label="Move question down" onClick={() => onSave(question.id, { position: index + 1 })}>↓</button>}<button className="icon-button" aria-label="Remove question" onClick={() => onSave(question.id, { active: false })}>Remove</button></div></article>;
+  return <article tabIndex={-1} id={"question-" + question.id} className="question-card"><div className="question-index">{String(index + 1).padStart(2, "0")}</div><div className="question-body"><div className="question-meta"><span className={`priority priority-${question.priority}`}>{question.priority} priority</span><span>{question.related_requirement_ids.length} related decision{question.related_requirement_ids.length === 1 ? "" : "s"}</span>{question.manually_reviewed && <span>Edited</span>}</div>{editing ? <div className="question-edit"><textarea aria-label="Client-facing question" value={text} onChange={(event) => setText(event.target.value)} /><input aria-label="Why this question matters" value={why} onChange={(event) => setWhy(event.target.value)} /><label>Priority<select value={priority} onChange={(event) => setPriority(event.target.value)}><option>critical</option><option>high</option><option>medium</option><option>low</option></select></label><div><button onClick={async () => { if (await onSave(question.id, { text, why_it_matters: why, priority })) setEditing(false); }}>Save question</button><button onClick={() => { setText(question.text); setWhy(question.why_it_matters); setPriority(question.priority); setEditing(false); }}>Cancel</button></div></div> : <><h3>{question.text}</h3>{question.why_it_matters && <p>{question.why_it_matters}</p>}{question.options.length > 0 && <div className="question-options">{question.options.map((option) => <span key={option.value}>{option.label}</span>)}</div>}{question.help_text && <p className="question-help">{question.help_text}</p>}<details className="question-intent"><summary>Internal intent</summary><p>{question.internal_intent}</p></details></>}</div><div className="question-actions"><button className="icon-button" aria-label="Copy question" onClick={onCopy}><Clipboard size={15} /></button>{!editing && <button className="icon-button" aria-label="Edit question" onClick={() => setEditing(true)}><Pencil size={15} aria-hidden="true" />Edit</button>}{index > 0 && <button className="icon-button" aria-label="Move question up" onClick={() => onSave(question.id, { position: index - 1 })}><ArrowUp size={15} aria-hidden="true" /></button>}{index < count - 1 && <button className="icon-button" aria-label="Move question down" onClick={() => onSave(question.id, { position: index + 1 })}><ArrowDown size={15} aria-hidden="true" /></button>}<button className="icon-button" aria-label="Remove question" onClick={() => onSave(question.id, { active: false })}><Trash2 size={15} aria-hidden="true" />Remove</button></div></article>;
 }
 
 function RequirementCard({ requirement, goalDescription, onSave, onViewSource }: { requirement: Requirement; goalDescription?: string; onSave: (id: string, patch: Partial<Pick<Requirement, "title" | "status">>) => Promise<void>; onViewSource: (sourceId: string, start: number, end: number) => void }) {

@@ -1,0 +1,63 @@
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 28px);
+  min-height: 158px;
+  padding: 4px 12px;
+  overflow: hidden;
+  border: 1px solid #63372a;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 35% 85%, #48271b 0%, #241914 48%, #1b1614 100%);
+}
+
+.character {
+  position: relative;
+  flex: 0 0 clamp(130px, 29%, 210px);
+  height: 150px;
+}
+
+.scene, .fallback { position: absolute; inset: 0; }
+.scene { pointer-events: none; }
+.scene canvas { display: block; }
+.fallback { display: grid; place-items: center; }
+.fallback > div { width: 100%; border: 0; background: transparent; }
+.bubble {
+  position: relative;
+  max-width: 300px;
+  padding: 12px 16px;
+  border: 1px solid #85513a;
+  border-radius: 14px;
+  background: #302019;
+  color: #ffe1c6;
+  font-size: 14px;
+  line-height: 1.45;
+  box-shadow: 0 4px 16px #100b0960;
+}
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: calc(50% - 6px);
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border-left: 1px solid #85513a;
+  border-bottom: 1px solid #85513a;
+  background: #302019;
+}
+.message { display: block; animation: appear .4s ease both; }
+.success { border-color: #ff9850; }
+.paused .message { animation-play-state: paused; }
+@keyframes appear {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 480px) {
+  .stage { gap: 8px; padding: 4px 8px; }
+  .character { flex-basis: 120px; height: 140px; }
+  .bubble { padding: 9px 11px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message { animation: none; }
+}

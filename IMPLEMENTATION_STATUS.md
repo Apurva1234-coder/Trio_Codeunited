@@ -1,5 +1,11 @@
 # Implementation status
 
+## Clarification question controls
+
+- Refined question cards, priority labels, editing controls, and mobile actions.
+- Added visible icons to question actions and client link creation.
+- Keep the question editor open when saving fails; report refresh failures separately after a successful save.
+
 ## Interactive workspace background
 
 - Added a WebGL fluid simulation with pointer-driven flow, tap ripples and
@@ -357,6 +363,8 @@ See [Requirement Discovery V3 evaluation notes](docs/evaluation/REQUIREMENT_DISC
 - Verification: Ruff passes; backend suite passes (55 passed, 1 opt-in PostgreSQL test skipped). One live request produced the dangling reference; a second synthetic request received a provider `ServerError`. No successful live workflow extraction or AI quality evaluation is claimed.
 
 ## Working
+
+- The analysis loading panel includes a locally animated 3D fire mascot, rotating messages, and a 2D fallback for reduced motion or unavailable WebGL.
 - Next.js App Router workspace with responsive project creation, review, and source views.
 - FastAPI REST API backed by PostgreSQL and an Alembic initial migration.
 - Gemini provider adapter using the configured `gemini-3.5-flash-lite` default model, structured JSON output, versioned prompts, bounded retries, and request timeout.

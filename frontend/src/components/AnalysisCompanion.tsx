@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BookOpenText, FileText, Pause, Play, ScanSearch, Sparkles } from "lucide-react";
+import FireMascot from "./FireMascot";
 
-export type AnalysisStage = "preparing" | "extracting" | "analyzing" | "discovery" | "finishing";
+export type AnalysisStage = "preparing" | "extracting" | "analyzing" | "discovery" | "finishing" | "complete";
 
 const stages: Record<AnalysisStage, string> = {
   preparing: "Preparing your project",
@@ -11,6 +12,7 @@ const stages: Record<AnalysisStage, string> = {
   analyzing: "Gemini is analyzing your request",
   discovery: "Gemini is exploring open decisions",
   finishing: "Loading the reviewed project",
+  complete: "Your brief is ready to review",
 };
 
 const views = [
@@ -24,7 +26,7 @@ export default function AnalysisCompanion({ stage, source, attachmentCount }: {
   source: string;
   attachmentCount: number;
 }) {
-  const [selected, setSelected] = useState(0);
+  const [preview, setPreview] = useState<{ stage: AnalysisStage; index: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const panel = useRef<HTMLElement>(null);
@@ -39,17 +41,24 @@ export default function AnalysisCompanion({ stage, source, attachmentCount }: {
   }, []);
 
   const excerpt = source.trim().replace(/\s+/g, " ");
+  // The analysis request covers several server steps without reporting each one.
+  const currentStep = stage === "preparing" || stage === "extracting" ? 0
+    : stage === "finishing" || stage === "complete" ? 2 : null;
+  const selected = preview?.stage === stage ? preview.index : (currentStep ?? 1);
   const ViewIcon = views[selected].icon;
-  return <section ref={panel} className={`analysis-companion ${paused ? "animation-paused" : ""}`} aria-label="Analysis activity">
+  return <section ref={panel} className={`analysis-companion ${paused ? "animation-paused" : ""} ${stage === "complete" ? "is-complete" : ""}`} aria-label="Analysis activity">
     <div className="companion-heading">
       <span className="companion-mark"><Sparkles size={20} /></span>
-      <div><span className="companion-kicker">ANALYSIS IN PROGRESS</span><h2 role="status">{stages[stage]}</h2></div>
+      <div><span className="companion-kicker">{stage === "complete" ? "ANALYSIS COMPLETE" : "ANALYSIS IN PROGRESS"}</span><h2 role="status">{stages[stage]}</h2></div>
       <span className="companion-time" aria-label={`Elapsed time ${elapsed} seconds`}>{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</span>
     </div>
+    <FireMascot paused={paused} stage={stage} elapsed={elapsed} />
     <div className="companion-path" aria-label="Explore how the analysis works">
       {views.map(({title, icon: Icon}, index) => <button key={title} type="button"
         className={selected === index ? "companion-step selected" : "companion-step"}
-        aria-pressed={selected === index} onClick={() => setSelected(index)}>
+        data-progress={stage === "complete" || (currentStep !== null && index < currentStep) ? "done" : index === currentStep ? "active" : "pending"}
+        aria-current={index === currentStep ? "step" : undefined}
+        aria-pressed={selected === index} onClick={() => setPreview({ stage, index })}>
         <span className="companion-step-icon"><Icon size={19} /></span><span>{title}</span>
       </button>)}
     </div>
@@ -63,7 +72,9 @@ export default function AnalysisCompanion({ stage, source, attachmentCount }: {
       </div>
     </div>
     <div className="companion-footer">
-      <span>{elapsed >= 20 ? "Large requests can take a little longer. Your analysis is still running." : "Explore the steps while your request runs."}</span>
+      <span>{stage === "complete" ? "Opening your reviewed results."
+        : elapsed >= 20 ? "Large requests can take a little longer. Your analysis is still running."
+        : "Explore the steps while your request runs."}</span>
       <button type="button" onClick={() => setPaused(value => !value)}>
         {paused ? <Play size={14} /> : <Pause size={14} />}{paused ? "Resume animation" : "Pause animation"}
       </button>

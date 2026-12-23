@@ -128,6 +128,19 @@ body { font-size: 15px; line-height: 1.5; }
   color: #d6bcb0; font-size: 13px; font-weight: 650;
 }
 .companion-step.selected { border-color: #f07450; color: #ffe4d5; background: #39231c; }
+.companion-step[data-progress="active"] .companion-step-icon,
+.companion-step[data-progress="done"] .companion-step-icon { color: #ffd0a4; background: #71351f; }
+.companion-step[data-progress="active"] { box-shadow: inset 0 0 0 1px #ef7849; }
+.analysis-companion.is-complete { animation: companion-exit .9s ease both; }
+.analysis-results-reveal { animation: analysis-reveal .35s ease-out both; }
+@keyframes analysis-reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes companion-exit {
+  0%, 75% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-5px); }
+}
 .companion-step-icon { width: 28px; height: 28px; border-radius: 7px; }
 .companion-preview { align-items: flex-start; padding: 13px; border: 1px solid #49332d; border-radius: 10px; background: #171413; }
 .companion-preview > svg { flex: 0 0 auto; color: #ff9874; margin-top: 2px; }
@@ -140,7 +153,8 @@ body { font-size: 15px; line-height: 1.5; }
 @keyframes companion-flow { to { background-position: 30px 0; } }
 @keyframes companion-glow { 50% { box-shadow: 0 0 0 5px #ff684322; } }
 @media (prefers-reduced-motion: reduce) {
-  .analysis-companion::before, .companion-mark, .companion-path::before { animation: none; }
+  .analysis-companion::before, .companion-mark, .companion-path::before,
+  .analysis-companion.is-complete, .analysis-results-reveal { animation: none; }
 }
 
 @media (max-width: 1050px) {
@@ -282,4 +296,163 @@ body { font-size: 15px; line-height: 1.5; }
 @media (max-width: 600px) {
   .requirement-panel .requirement-card { padding: 14px; }
   .requirement-panel .evidence-quote .quote-offset { margin-left: 0; }
+}
+
+
+/* Clarification question cards and controls */
+.question-panel .question-card {
+  background: #1b1817;
+  border: 1px solid #44352f;
+  border-radius: 16px;
+  padding: 18px 20px;
+  gap: 14px;
+  box-shadow: none;
+}
+.question-panel .question-card:hover { border-color: #67483b; }
+.question-panel .question-index {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #65402e;
+  background: #34231b;
+  color: #ff9b71;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.question-panel .question-meta { flex-wrap: wrap; gap: 7px; }
+.question-panel .question-meta > span {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border: 1px solid #493b35;
+  border-radius: 999px;
+  background: #27211e;
+  color: #cbbcb1;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.question-panel .question-meta > .priority-high,
+.question-panel .question-meta > .priority-critical {
+  background: #38211e;
+  color: #ff9b89;
+  border-color: #61352e;
+}
+.question-panel .question-meta > .priority-medium {
+  background: #35291b;
+  color: #edc17b;
+  border-color: #59442a;
+}
+.question-panel .question-meta > .priority-low {
+  background: #292726;
+  color: #c1bbb6;
+  border-color: #45413e;
+}
+.question-panel .question-card h3 {
+  color: #f8eadb;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: -.25px;
+  margin: 11px 0 5px;
+}
+.question-panel .question-card p {
+  color: #c6b8ad;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.question-panel .question-options { gap: 7px; margin-top: 11px; }
+.question-panel .question-options span {
+  background: #28211d;
+  border: 1px solid #4b3930;
+  border-radius: 999px;
+  padding: 6px 11px;
+  color: #e2cfc0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.question-panel .question-actions { gap: 6px; align-items: stretch; }
+.question-panel .question-actions .icon-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 5px 8px;
+  border: 1px solid #49382f;
+  border-radius: 8px;
+  background: #28201c;
+  color: #e1c9b8;
+  font-size: 12px;
+}
+.question-panel .question-actions .icon-button:hover {
+  border-color: #88543d;
+  background: #35251d;
+  color: #ffd2b9;
+}
+.question-panel .question-actions [aria-label="Remove question"] {
+  color: #ff9b89;
+  border-color: #61352e;
+  background: #34201d;
+}
+.question-panel .question-actions [aria-label="Remove question"]:hover {
+  border-color: #a64a39;
+  background: #48251f;
+}
+.question-panel .question-intent {
+  margin-top: 11px;
+  color: #c4b2a5;
+  font-size: 13px;
+}
+.question-panel .question-intent summary { color: #e2b59b; padding: 3px 0; }
+.question-panel .question-intent summary::marker { color: #f18b64; }
+.question-panel .question-intent p {
+  margin: 6px 0 0;
+  padding: 8px 11px;
+  border-left: 2px solid #674332;
+  border-radius: 5px;
+  background: #241c18;
+}
+.question-panel .question-edit textarea,
+.question-panel .question-edit input,
+.question-panel .question-edit select {
+  font-size: 14px;
+  border-color: #513b31;
+  background: #241c18;
+  color: #f8eadb;
+}
+.question-panel .question-edit label { font-size: 13px; color: #c6b8ad; }
+.question-panel .question-edit button { font-size: 13px; }
+.question-panel .question-toolbar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.question-panel .question-actions .icon-button:focus-visible,
+.question-panel .question-intent summary:focus-visible,
+.question-panel .question-toolbar > button:focus-visible {
+  outline: 2px solid #ff936b;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .question-panel .question-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px;
+    gap: 9px;
+  }
+  .question-panel .question-index { width: 30px; height: 30px; }
+  .question-panel .question-actions {
+    grid-column: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .question-panel .question-actions .icon-button { padding: 5px; }
 }
