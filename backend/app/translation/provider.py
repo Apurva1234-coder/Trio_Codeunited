@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import gc
 import importlib.util
+import re
 from functools import lru_cache
 from pathlib import Path
 from threading import RLock
 from typing import Protocol
 
 from app.translation.languages import LANGUAGES, normalize_language_code
+
+_MALFORMED_OUTPUT = re.compile(r"\\\s*u[0-9a-fA-F]{4}|\.{12,}|…{6,}")
 
 
 class TranslationError(RuntimeError):
@@ -93,12 +96,14 @@ class IndicTrans2Provider:
         en_indic_path: str,
         indic_en_path: str,
         model_version: str,
-        max_output_tokens: int = 256,
+        max_sequence_length: int = 256,
+        max_batch_items: int = 4,
     ):
         self.en_indic_path = en_indic_path
         self.indic_en_path = indic_en_path
         self._model_version = model_version
-        self.max_output_tokens = max_output_tokens
+        self.max_sequence_length = max_sequence_length
+        self.max_batch_items = max_batch_items
         self._lock = RLock()
         self._loaded_checkpoint: str | None = None
         self._tokenizer = None
@@ -150,7 +155,10 @@ class IndicTrans2Provider:
 
         try:
             import torch
-            from IndicTransToolkit import IndicProcessor
+            try:
+                from IndicTransToolkit import IndicProcessor
+            except ImportError:
+                from IndicTransToolkit.IndicTransToolkit import IndicProcessor
             from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
         except ImportError as exc:
             raise TranslationUnavailable(
@@ -189,6 +197,8 @@ class IndicTrans2Provider:
         target_language = normalize_language_code(target_language)
         if source_language == target_language:
             return list(texts)
+        if not texts:
+            return []
         if source_language != "en" and target_language != "en":
             raise TranslationUnavailable(
                 "IndicTrans2 translation uses English as its pivot language."
@@ -198,31 +208,61 @@ class IndicTrans2Provider:
         with self._lock:
             self._load(source_language, target_language)
             try:
-                processed = self._processor.preprocess_batch(
-                    texts, src_lang=source_code, tgt_lang=target_code
-                )
-                inputs = self._tokenizer(
-                    processed,
-                    truncation=True,
-                    padding="longest",
-                    return_tensors="pt",
-                    return_attention_mask=True,
-                )
-                with self._torch.inference_mode():
-                    generated = self._model.generate(
-                        **inputs,
-                        use_cache=True,
-                        min_length=0,
-                        max_new_tokens=self.max_output_tokens,
-                        num_beams=5,
-                        num_return_sequences=1,
+                if self.max_batch_items < 1:
+                    raise TranslationError("The configured translation batch size must be positive.")
+                outputs: list[str] = []
+                for offset in range(0, len(texts), self.max_batch_items):
+                    chunk = texts[offset : offset + self.max_batch_items]
+                    processed = self._processor.preprocess_batch(
+                        chunk,
+                        src_lang=source_code,
+                        tgt_lang=target_code,
+                        visualize=False,
                     )
-                decoded = self._tokenizer.batch_decode(
-                    generated,
-                    skip_special_tokens=True,
-                    clean_up_tokenization_spaces=True,
-                )
-                return self._processor.postprocess_batch(decoded, lang=target_code)
+                    inputs = self._tokenizer(
+                        processed,
+                        truncation=False,
+                        padding="longest",
+                        return_tensors="pt",
+                        return_attention_mask=True,
+                    )
+                    input_length = int(inputs["input_ids"].shape[1])
+                    if input_length > self.max_sequence_length:
+                        raise TranslationError(
+                            "A question exceeds the IndicTrans2 input limit; it was not truncated."
+                        )
+                    with self._torch.inference_mode():
+                        generated = self._model.generate(
+                            **inputs,
+                            use_cache=True,
+                            min_length=0,
+                            max_length=self.max_sequence_length,
+                            num_beams=5,
+                            num_return_sequences=1,
+                        )
+                    eos_ids = self._model.generation_config.eos_token_id
+                    if eos_ids is not None:
+                        eos_set = {eos_ids} if isinstance(eos_ids, int) else set(eos_ids)
+                        if any(not any(int(token) in eos_set for token in row) for row in generated):
+                            raise TranslationError(
+                                "IndicTrans2 reached its output limit before finishing a translation."
+                            )
+                    decoded = self._tokenizer.batch_decode(
+                        generated,
+                        skip_special_tokens=True,
+                        clean_up_tokenization_spaces=True,
+                    )
+                    translated = self._processor.postprocess_batch(decoded, lang=target_code)
+                    if len(translated) != len(chunk) or any(not item.strip() for item in translated):
+                        raise TranslationError(
+                            "IndicTrans2 returned an empty or incomplete translation batch."
+                        )
+                    if any(_MALFORMED_OUTPUT.search(item) for item in translated):
+                        raise TranslationError(
+                            "IndicTrans2 returned malformed or repetitive text; the translation was withheld."
+                        )
+                    outputs.extend(translated)
+                return outputs
             except TranslationError:
                 raise
             except Exception as exc:

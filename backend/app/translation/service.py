@@ -17,11 +17,50 @@ from app.translation.provider import TranslationError, TranslationProvider
 PREPROCESSING_VERSION = "protect-terms-v1"
 TERMINOLOGY_VERSION = "briefready-v1"
 MAX_TEXT_CHARACTERS = 2_000
-MAX_BATCH_ITEMS = 80
+# Public questionnaire output is submitted as one logical batch. The provider
+# splits this into much smaller inference batches to bound CPU/RAM use.
+MAX_BATCH_ITEMS = 512
 PROJECT_CACHE_LIMIT = 2_000
 CACHE_TTL_DAYS = 180
 
 _PROTECTED_TERMS = ("WhatsApp", "PayPal", "Google", "Android", "UPI", "Visa", "iOS")
+_STANDARD_OPTION_LABELS = {
+    "other": {
+        "hi": "अन्य",
+        "mr": "इतर",
+        "bn": "অন্যান্য",
+        "ta": "மற்றவை",
+        "te": "ఇతర",
+    },
+    "something else": {
+        "hi": "कुछ और",
+        "mr": "काहीतरी वेगळे",
+        "bn": "অন্য কিছু",
+        "ta": "வேறு ஏதாவது",
+        "te": "మరేదైనా",
+    },
+    "not sure yet": {
+        "hi": "अभी तय नहीं है",
+        "mr": "अजून ठरलेले नाही",
+        "bn": "এখনও নিশ্চিত নই",
+        "ta": "இன்னும் உறுதியாகத் தெரியவில்லை",
+        "te": "ఇంకా ఖచ్చితంగా తెలియదు",
+    },
+    "i am not sure yet": {
+        "hi": "अभी तय नहीं है",
+        "mr": "अजून ठरलेले नाही",
+        "bn": "এখনও নিশ্চিত নই",
+        "ta": "இன்னும் உறுதியாகத் தெரியவில்லை",
+        "te": "ఇంకా ఖచ్చితంగా తెలియదు",
+    },
+    "i'm not sure yet": {
+        "hi": "अभी तय नहीं है",
+        "mr": "अजून ठरलेले नाही",
+        "bn": "এখনও নিশ্চিত নই",
+        "ta": "இன்னும் உறுதியாகத் தெரியவில்லை",
+        "te": "ఇంకా ఖచ్చితంగా తెలియదు",
+    },
+}
 _PROTECTED_PATTERN = re.compile(
     r"https?://[^\s]+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|"
     r"(?:\+?\d[\d .()-]{7,}\d)|"
@@ -30,6 +69,11 @@ _PROTECTED_PATTERN = re.compile(
     + "|".join(r"(?<!\w)" + re.escape(term) + r"(?!\w)" for term in _PROTECTED_TERMS),
     re.IGNORECASE,
 )
+
+
+def _standard_option_translation(text: str, target_language: str) -> str | None:
+    """Translate a few canonical questionnaire labels without model inference."""
+    return _STANDARD_OPTION_LABELS.get(_normalise_text(text).casefold(), {}).get(target_language)
 
 
 def _normalise_text(text: str) -> str:
@@ -48,7 +92,10 @@ def _protect_terms(text: str, project_name: str) -> tuple[str, dict[str, str]]:
 
     def replace(match: re.Match[str]) -> str:
         nonlocal sequence
-        placeholder = f"BRIEFREADYTERM{sequence:03d}ENDTOKEN"
+        # IndicTrans2's toolkit and checkpoints understand the compact <IDn>
+        # sentinel shape. Long application-specific words can be translated or
+        # dropped by the model, so use a separate high range and restore after.
+        placeholder = f"<ID{900 + sequence}>"
         sequence += 1
         replacements[placeholder] = match.group(0)
         return placeholder
@@ -103,13 +150,21 @@ def translate_project_texts(
     if source_language == target_language:
         return normalised_texts
 
+    standard_labels = {
+        index: translated
+        for index, text in enumerate(normalised_texts)
+        if (translated := _standard_option_translation(text, target_language)) is not None
+    } if source_language == "en" else {}
+
     keys = [
         _cache_key(text, source_language, target_language, provider.model_version, project.name)
         for text in normalised_texts
     ]
     cached: dict[str, str] = {}
     now = datetime.now(UTC)
-    for cache_key, _, _ in set(keys):
+    for cache_key, _, _ in {
+        keys[index] for index in range(len(keys)) if index not in standard_labels
+    }:
         row = db.scalar(
             select(TranslationCache).where(
                 TranslationCache.project_id == project.id,
@@ -122,7 +177,11 @@ def translate_project_texts(
             row.hit_count += 1
             row.last_used_at = now
 
-    missing_indices = [index for index, (key, _, _) in enumerate(keys) if key not in cached]
+    missing_indices = [
+        index
+        for index, (key, _, _) in enumerate(keys)
+        if index not in standard_labels and key not in cached
+    ]
     unique_missing: dict[str, int] = {}
     for index in missing_indices:
         unique_missing.setdefault(keys[index][0], index)
@@ -194,8 +253,14 @@ def translate_project_texts(
             cached[cache_key] = translated
         _prune_project_cache(db, project.id)
     if allow_partial:
-        return [cached.get(key[0]) for key in keys]
-    return [cached[key[0]] for key in keys]
+        return [
+            standard_labels.get(index, cached.get(key[0]))
+            for index, key in enumerate(keys)
+        ]
+    return [
+        standard_labels[index] if index in standard_labels else cached[key[0]]
+        for index, key in enumerate(keys)
+    ]
 
 
 def _prune_project_cache(db: Session, project_id: str) -> None:

@@ -1,3 +1,4 @@
+import os
 from collections.abc import Generator
 from types import SimpleNamespace
 
@@ -1894,11 +1895,15 @@ def test_multilingual_questionnaire_preserves_original_answer_and_canonical_valu
             json={"expires_in_days": 7, "preferred_language": "mr"},
         )
         assert share.status_code == 201, share.text
+        # Canonical analysis, persistence, and link creation remain English;
+        # the model is called only when the client requests localized display.
+        assert provider.calls == []
         token = share.json()["url"].rsplit("/", 1)[-1]
         public_view = client.get(f"/api/v1/public/questionnaires/{token}?language_code=hi")
         assert public_view.status_code == 200, public_view.text
         assert public_view.json()["translation_status"] == "translated"
         assert public_view.json()["language_code"] == "hi"
+        assert provider.calls and all(call[:2] == ("en", "hi") for call in provider.calls)
         option_questions = [q for q in public_view.json()["questions"] if q["options"]]
         assert option_questions
         assert all(
@@ -1958,6 +1963,98 @@ def test_multilingual_questionnaire_preserves_original_answer_and_canonical_valu
         assert corrected_answer["translated_text"] == "2027-02-15"
         assert corrected_answer["corrected_translation"] == "February 15, 2027"
         assert corrected_answer["translation_status"] == "corrected"
+
+
+@pytest.mark.skipif(
+    os.environ.get("BRIEFREADY_TRANSLATION_LIVE") != "1",
+    reason="Set BRIEFREADY_TRANSLATION_LIVE=1 with pinned local checkpoints to run real inference.",
+)
+def test_live_indictrans_questionnaire_display_and_answer_roundtrip(monkeypatch):
+    provider = main_module.configured_provider(main_module.settings)
+    assert provider.availability()["available"] is True
+
+    async def fake_analysis(_source_text):
+        return (
+            AnalysisCandidate.model_validate(
+                {
+                    "project_type": "website",
+                    "overview": "A bakery site.",
+                    "requirements": [
+                        {"title": "Launch date", "category": "timeline", "status": "missing"},
+                        {
+                            "title": "Supported mobile platforms",
+                            "category": "platform",
+                            "status": "missing",
+                        },
+                    ],
+                }
+            ),
+            "test-model",
+            1,
+            1,
+            1,
+        )
+
+    async def no_supplemental(_source_text, candidate, *_args):
+        return candidate, {"status": "not_needed"}, 0, 0, 0
+
+    monkeypatch.setattr(main_module, "analyze_with_gemini", fake_analysis)
+    monkeypatch.setattr(main_module, "_run_targeted_gap_investigation", no_supplemental)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Live translation test"}).json()
+        analysis = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "A bakery website is needed."},
+        )
+        assert analysis.status_code == 200, analysis.text
+        draft = client.get(f"/api/v1/projects/{project['id']}/questionnaire-draft").json()
+        date_question = next(question for question in draft["questions"] if question["question_type"] == "date")
+        platform_question = next(
+            question
+            for question in draft["questions"]
+            if question["text"] == "Should the app work on Android phones, iPhones, or both?"
+        )
+        share = client.post(
+            f"/api/v1/projects/{project['id']}/questionnaire-links",
+            json={"expires_in_days": 7, "preferred_language": "hi"},
+        )
+        assert share.status_code == 201, share.text
+        token = share.json()["url"].rsplit("/", 1)[-1]
+        localized = client.get(f"/api/v1/public/questionnaires/{token}?language_code=hi")
+        assert localized.status_code == 200, localized.text
+        localized_questions = localized.json()["questions"]
+        localized_platform = next(q for q in localized_questions if q["id"] == platform_question["id"])
+        assert localized.json()["translation_status"] in {"translated", "partial"}
+        assert localized_platform["text"] != platform_question["text"]
+        assert [item["value"] for item in localized_platform["options"]] == [
+            item["value"] for item in platform_question["options"]
+        ]
+        answer = client.post(
+            f"/api/v1/public/questionnaires/{token}/responses",
+            headers={"Idempotency-Key": "live-indictrans-questionnaire"},
+            json={
+                "language_code": "hi",
+                "answers": [
+                    {"question_id": platform_question["id"], "value": "android", "note": ""},
+                    {
+                        "question_id": date_question["id"],
+                        "value": "१५ फ़रवरी २०२७",
+                        "note": "",
+                    },
+                ],
+            },
+        )
+        assert answer.status_code == 200, answer.text
+        responses = client.get(f"/api/v1/projects/{project['id']}/questionnaire-responses")
+        assert responses.status_code == 200, responses.text
+        saved = responses.json()[0]["answers"]
+        saved_date = next(item for item in saved if item["question_id"] == date_question["id"])
+        saved_platform = next(
+            item for item in saved if item["question_id"] == platform_question["id"]
+        )
+        assert saved_date["answer_text"] == "१५ फ़रवरी २०२७"
+        assert saved_date["translated_text"]
+        assert saved_platform["answer_value"] == "android"
 
 
 def test_translation_failure_saves_original_answer_without_resolving_decision(monkeypatch):

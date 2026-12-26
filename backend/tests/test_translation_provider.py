@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -8,7 +9,11 @@ import app.main as main_module
 from app.ai import provider as ai_provider
 from app.translation.languages import LANGUAGES, normalize_language_code
 from app.translation.provider import TranslationUnavailable
-from app.translation.service import _protect_terms, _restore_terms
+from app.translation.service import (
+    _protect_terms,
+    _restore_terms,
+    _standard_option_translation,
+)
 
 
 def test_initial_language_registry_and_normalization():
@@ -30,6 +35,49 @@ def test_protected_brand_and_project_terms_can_repeat():
     assert "BriefReady" not in masked
     assert len(protected) == 4
     assert _restore_terms(masked, protected) == original
+
+
+@pytest.mark.parametrize(
+    ("label", "language", "expected"),
+    [
+        ("Other", "hi", "अन्य"),
+        ("Not sure yet", "mr", "अजून ठरलेले नाही"),
+        ("I am not sure yet", "bn", "এখনও নিশ্চিত নই"),
+        ("I'm not sure yet", "ta", "இன்னும் உறுதியாகத் தெரியவில்லை"),
+        ("Something else", "te", "మరేదైనా"),
+    ],
+)
+def test_standard_questionnaire_option_labels_keep_their_intent(label, language, expected):
+    assert _standard_option_translation(label, language) == expected
+
+
+def test_standard_option_translation_does_not_call_model_or_change_scope():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+    from sqlalchemy.pool import StaticPool
+
+    from app.database import Base
+    from app.models import Project
+    from app.translation.service import translate_project_texts
+
+    class UnusedProvider:
+        model_version = "test"
+
+        def translate_batch(self, *_args):
+            raise AssertionError("Canonical labels must use the deterministic locale map.")
+
+    engine = create_engine("sqlite://", poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Canonical options")
+        db.add(project)
+        db.flush()
+        translated = translate_project_texts(
+            db, project, ["Other", "Not sure yet"], "en", "hi", UnusedProvider()
+        )
+    engine.dispose()
+
+    assert translated == ["अन्य", "अभी तय नहीं है"]
 
 
 def test_public_translation_requests_have_a_bounded_process_limit():
@@ -66,6 +114,116 @@ def test_indic_provider_fails_explicitly_without_optional_runtime(monkeypatch):
         assert "optional IndicTrans2 CPU runtime" in str(error)
     else:
         raise AssertionError("Missing translation dependencies did not fail safely")
+
+
+def test_indic_provider_uses_small_batches_and_never_silently_truncates():
+    from app.translation.provider import IndicTrans2Provider, TranslationError
+
+    class Inputs(dict):
+        def __getitem__(self, key):
+            if key == "input_ids":
+                return SimpleNamespace(
+                    shape=(len(super().__getitem__("input_ids_data")), super().__getitem__("token_count"))
+                )
+            return super().__getitem__(key)
+
+    class Processor:
+        def __init__(self):
+            self.batch_sizes = []
+
+        def preprocess_batch(self, texts, **_kwargs):
+            self.batch_sizes.append(len(texts))
+            return texts
+
+        def postprocess_batch(self, texts, **_kwargs):
+            return texts
+
+    class Tokenizer:
+        def __call__(self, texts, **kwargs):
+            assert kwargs["truncation"] is False
+            return Inputs(
+                input_ids_data=texts,
+                token_count=257 if any("long" in text for text in texts) else 8,
+            )
+
+        def batch_decode(self, generated, **_kwargs):
+            return [f"translated-{row[1]}" for row in generated]
+
+    class Model:
+        generation_config = SimpleNamespace(eos_token_id=1)
+
+        def generate(self, input_ids_data, **kwargs):
+            assert kwargs["use_cache"] is True
+            return [[0, index, 1] for index, _text in enumerate(input_ids_data)]
+
+    provider = IndicTrans2Provider("unused-en-indic", "unused-indic-en", "test-pinned")
+    processor = Processor()
+    provider._processor = processor
+    provider._tokenizer = Tokenizer()
+    provider._model = Model()
+    provider._torch = SimpleNamespace(inference_mode=nullcontext)
+    provider._load = lambda *_args: None
+
+    result = provider.translate_batch([f"q-{index}" for index in range(9)], "en", "hi")
+    assert processor.batch_sizes == [4, 4, 1]
+    assert len(result) == 9
+
+    with pytest.raises(TranslationError, match="not truncated"):
+        provider.translate_batch(["long question"], "en", "hi")
+
+
+def test_empty_batch_does_not_load_translation_model():
+    from app.translation.provider import IndicTrans2Provider
+
+    provider = IndicTrans2Provider("unused-en-indic", "unused-indic-en", "test-pinned")
+    provider._load = lambda *_args: (_ for _ in ()).throw(AssertionError("model should stay idle"))
+    assert provider.translate_batch([], "en", "hi") == []
+
+
+def test_indic_provider_rejects_malformed_unicode_output():
+    from app.translation.provider import IndicTrans2Provider, TranslationError
+
+    class Inputs(dict):
+        def __getitem__(self, key):
+            if key == "input_ids":
+                return SimpleNamespace(shape=(1, 4))
+            return super().__getitem__(key)
+
+    class Processor:
+        def preprocess_batch(self, texts, **_kwargs):
+            return texts
+
+        def postprocess_batch(self, texts, **_kwargs):
+            return texts
+
+    class Tokenizer:
+        def __call__(self, _texts, **_kwargs):
+            return Inputs(input_ids=[[0, 1]])
+
+        def batch_decode(self, _tokens, **_kwargs):
+            return [r"work \ u093C"]
+
+    class Model:
+        generation_config = SimpleNamespace(eos_token_id=1)
+
+        def generate(self, **_kwargs):
+            return [[1]]
+
+    provider = IndicTrans2Provider("unused-en-indic", "unused-indic-en", "test-pinned")
+    provider._processor = Processor()
+    provider._tokenizer = Tokenizer()
+    provider._model = Model()
+    provider._torch = SimpleNamespace(inference_mode=nullcontext)
+    provider._load = lambda *_args: None
+
+    with pytest.raises(TranslationError, match="malformed or repetitive"):
+        provider.translate_batch(["question"], "mr", "en")
+
+
+def test_provider_output_guard_rejects_repeated_punctuation():
+    from app.translation.provider import _MALFORMED_OUTPUT
+
+    assert _MALFORMED_OUTPUT.search("Other" + "." * 24)
 
 
 def test_structured_output_validation_gets_one_bounded_retry(monkeypatch):
