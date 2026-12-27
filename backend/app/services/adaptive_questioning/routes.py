@@ -17,6 +17,9 @@ from app.schemas import QuestionnaireAnswerInput, QuestionnaireSubmitRead
 from app.services.adaptive_questioning.engine import project_session
 from app.services.adaptive_questioning.finalization import materialize, reconcile
 from app.services.adaptive_questioning.models import AdaptiveQuestionnaireSession
+from app.services.conflict_session import (
+    add_conflict_questions, conflict_interpretations, finish_resolutions, session_conflicts, session_overrides,
+)
 from app.services.public_questionnaire import validate_share_current
 from app.translation.languages import normalize_language_code
 from app.translation.provider import TranslationError, configured_provider
@@ -94,8 +97,16 @@ def _projection(db, project, share, session):
         from app.services.architecture import project_graph
         from app.services.questionnaire import blocker_counts_by_requirement
         counts = blocker_counts_by_requirement(project_graph(db, project.id)["blockers"])
-    return project_session(project.id, rows, share.question_snapshot or [],
-                           session.answers or {}, sources, assessments, pre_submission, counts)
+    overrides = session_overrides(db, project.id, session.answers or {})
+    projection = project_session(project.id, rows, share.question_snapshot or [],
+                                 session.answers or {}, sources, assessments, pre_submission, counts, overrides)
+    temporary, temporary_overrides = session_conflicts(rows, projection, session.answers or {})
+    if temporary_overrides:
+        overrides.update(temporary_overrides)
+        projection = project_session(project.id, rows, share.question_snapshot or [],
+            session.answers or {}, sources, assessments, pre_submission, counts, overrides)
+    return add_conflict_questions(db, project.id, share.question_snapshot or [], projection,
+                                  session.answers or {}, temporary)
 
 
 def _render(db, project, share, session, projection, language, previous=None):
@@ -317,11 +328,24 @@ async def submit_session(token: str, body: Finish, request: Request,
                 for qid, _ in texts:
                     translations[qid] = {"status": "pending"}
         from app.main import _interpret_written_questionnaire_answers
+        conflict_values, resolutions = conflict_interpretations(db, project.id, projection, session.answers)
+        for conflict, _, _, _ in resolutions:
+            if isinstance(conflict, dict):
+                row = db.scalar(select(Requirement).where(Requirement.id == conflict["requirement_id"],
+                    Requirement.project_id == project.id).with_for_update())
+                if not row:
+                    raise ValueError("The conflict decision is no longer available.")
+                # The existing reconciler can now apply the explicitly validated
+                # resolution without treating it as an unsolicited overwrite.
+                row.status, row.disposition, row.review_state = "unclear", "conflicting", "required"
+        ordinary_answers = [a for a in answers if a.question_id not in conflict_values]
         supplemental, interpretations = await _interpret_written_questionnaire_answers(
-            db, project.id, answers, questions, translations
+            db, project.id, ordinary_answers, questions, translations
         )
+        interpretations.update(conflict_values)
         response, count, _ = reconcile(db, project, share, draft, questions, answers,
             idempotency_key, body.client_name, language, translations, supplemental, interpretations)
+        finish_resolutions(db, project.id, response, resolutions)
         session.state = "submitted"
         session.submission_key = idempotency_key
         db.commit()

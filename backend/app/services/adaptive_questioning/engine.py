@@ -302,7 +302,7 @@ def _applicable_in_session(identity, row, overlay, active_caps):
 
 
 def project_session(project_id, rows, initial, answers, sources, assessments=None, pre_submission=False,
-                    blocker_counts=None):
+                    blocker_counts=None, decision_overrides=None):
     """Evaluate only supported branches against an in-memory answer overlay."""
     suppressed = set()
     # The shared snapshot can contain multiple wordings for one decision. Prefer
@@ -425,6 +425,10 @@ def project_session(project_id, rows, initial, answers, sources, assessments=Non
                 branch_value = ["online", "delivery"] if key == "payment method" and value == "both" else value
                 overlay[key] = _projection(row, branch_value)
                 affected.add(key)
+    for key, row in by_identity.items():
+        if row.id in (decision_overrides or {}):
+            overlay[key] = _projection(row, decision_overrides[row.id])
+            affected.add(key)
 
     generated = {}
     blocked = False
@@ -641,7 +645,7 @@ def project_session(project_id, rows, initial, answers, sources, assessments=Non
         return project_session(project_id, rows,
             [q for q in initial if q["id"] not in hidden],
             {key: value for key, value in answers.items() if key not in hidden}, sources, assessments,
-            pre_submission, blocker_counts)
+            pre_submission, blocker_counts, decision_overrides)
     # Initial questions remain in their original order. Only reachable generated branches
     # are included in this projection; historical answers are kept in the session.
     visible = _question_tree(questions, initial, active)

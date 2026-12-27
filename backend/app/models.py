@@ -311,6 +311,9 @@ class RequirementConflict(Base):
     previous_disposition: Mapped[str] = mapped_column(String(24), nullable=False)
     incoming_disposition: Mapped[str] = mapped_column(String(24), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False)
+    review_details: Mapped[dict] = mapped_column(
+        json_type, default=dict, server_default="{}", nullable=False
+    )
     resolution_status: Mapped[str] = mapped_column(String(24), default="open")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     requirement: Mapped[Requirement] = relationship(back_populates="conflicts")

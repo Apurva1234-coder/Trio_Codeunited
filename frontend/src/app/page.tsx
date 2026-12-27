@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import InteractiveFluidBackground from "@/components/InteractiveFluidBackground";
 import ProjectInformation from "@/components/ProjectInformation";
 import ProjectReadinessDashboard from "@/components/ProjectReadinessDashboard";
+import DecisionReview from "@/components/DecisionReview";
 import ReevaluationReport from "@/components/ReevaluationReport";
 import WorkflowReview from "@/components/WorkflowReview";
 import WorkflowPreview from "@/components/WorkflowPreview";
@@ -34,6 +35,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  ShieldAlert,
   Sparkles,
   Trash2,
   X,
@@ -76,7 +78,7 @@ import { MediaInput, type Attachment, prepare, selected } from "@/components/Med
 
 const ArchitectureGraph = dynamic(() => import("@/components/ArchitectureGraph"), { ssr: false });
 
-type Tab = "brief" | "requirements" | "workflows" | "architecture" | "questions" | "source";
+type Tab = "brief" | "requirements" | "workflows" | "architecture" | "questions" | "conflicts" | "source";
 type Status = "confirmed" | "unclear" | "missing";
 
 const statusLabels: Record<Status, string> = {
@@ -107,6 +109,7 @@ export default function Home() {
   const [sourceRange, setSourceRange] = useState<[number, number] | null>(null);
   const [briefEdits, setBriefEdits] = useState<string | null>(null);
   const [tab, setTabState] = useState<Tab>("brief");
+  const [openConflictCount, setOpenConflictCount] = useState<number | null>(null);
   const [sourceOpen, setSourceOpen] = useState(false);
   function setTab(next: Tab) {
     if (next === "source") { setSourceOpen(true); return; }
@@ -339,7 +342,7 @@ export default function Home() {
     }
   }
 
-  async function openProject(project: Project) {
+  async function openProject(project: Project, preserveTab = false) {
     setSourceOpen(false);
     setAddingInformation(false);
     setReevaluation(null);
@@ -385,7 +388,7 @@ export default function Home() {
       setOriginalSource(sources.at(-1)?.original_text ?? "");
       setSourceRange(null);
       setProjectName(project.name);
-      setTab("brief");
+      if (!preserveTab) setTab("brief");
       setMobileNav(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to open this project.");
@@ -790,6 +793,7 @@ export default function Home() {
               <button role="tab" aria-selected={tab === "workflows"} className={tab === "workflows" ? "tab-active" : ""} onClick={() => setTab("workflows")}><GitBranch size={15} />Workflows <span>{brief.workflows.length}</span></button>
               <button role="tab" aria-selected={tab === "architecture"} className={tab === "architecture" ? "tab-active" : ""} onClick={() => setTab("architecture")}><Layers3 size={15} />Architecture <span>{architecture?.nodes.filter((node) => node.type === "component").length ?? 0}</span></button>
               <button role="tab" aria-selected={tab === "questions"} className={tab === "questions" ? "tab-active" : ""} onClick={() => setTab("questions")}><MessageSquareText size={15} />Questions <span>{brief.open_questions.length}</span></button>
+                <button role="tab" aria-selected={tab === "conflicts"} className={tab === "conflicts" ? "tab-active" : ""} onClick={() => setTab("conflicts")}><ShieldAlert size={15} />Conflicts &amp; Reviews <span>{activeProjectId && openConflictCount != null ? openConflictCount : "—"}</span></button>
                 <div className="tabs-spacer" />
               </div>
               {tab === "brief" && approvalLink && <ShareLink url={approvalLink} kind="approval" onRevoke={revokeClientApprovalLink} />}
@@ -820,6 +824,11 @@ export default function Home() {
                 requestAnimationFrame(() => document.querySelector(".source-highlight")?.scrollIntoView({block: "center"}));
               }} onQuestion={id => { setTab("questions"); requestAnimationFrame(() => document.getElementById("question-" + id)?.focus()); }} key={activeProjectId} graph={architecture} onRefresh={refreshArchitecture} onReview={reviewComponent} onReviewCapability={reviewCapability} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
               {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review the current open questions before sharing the next client link.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}><Link2 size={15} aria-hidden="true" />Create client link</button></div></div>{clientLink && <ShareLink url={clientLink} kind="questionnaire" onRevoke={revokeClientLink} />}{questionnaireResponses[0] && <QuestionHistory response={questionnaireResponses[0]} openQuestions={brief.open_questions} />}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>No questions are currently queued for the client.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
+              <div hidden={tab !== "conflicts"}>
+                {activeProjectId ? <DecisionReview key={activeProjectId} projectId={activeProjectId} refreshKey={refreshEpoch.current()}
+                  onCount={setOpenConflictCount} onChanged={() => { if (activeProject) void openProject(activeProject, true); }} />
+                  : <p>Conflict reviews are unavailable for this draft.</p>}
+              </div>
               {sourceOpen && <ProjectInformation projectId={activeProject?.id} sources={projectSources} sourceId={sourceId} original={originalSource} range={sourceRange}
                 onSelect={source => { setSourceId(source.id); setOriginalSource(source.original_text); setSourceRange(null); }}
                 onClose={() => setSourceOpen(false)} onCopy={copy} />}

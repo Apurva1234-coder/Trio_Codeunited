@@ -209,6 +209,7 @@ function QuestionnaireContent() {
       style={question.depth ? { marginInlineStart: `${Math.min(question.depth, 4) * 14}px` } : undefined}
     >
       <legend><span>{question.number}</span>{question.text}</legend>
+      {question.conflict_id && <p className="public-warning" role="status">⚠ {checkCopy[language].needed}</p>}
       {question.clarification ? <div className="adaptive-question-label">{additionalHeading[language]}</div> : question.adaptive && <div className="adaptive-question-label">{followUpLabel[language]}</div>}
       {saving && savingQuestion === question.id && <div className="adaptive-question-loading" role="status">
         <LoaderCircle className="spin" size={14} />{updatingLabel[language]}

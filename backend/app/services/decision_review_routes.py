@@ -1,0 +1,88 @@
+"""Authenticated workspace review for existing requirement conflicts."""
+from datetime import UTC, datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.authentication import get_current_user, require_project_membership
+from app.database import get_db
+from app.models import Project, Requirement, RequirementConflict, User
+from app.services.architecture import resolve_project_architecture
+from app.services.change_impact import change_impact
+from app.services.discovery import expand_capability_requirements
+from app.services.project_state import record_project_change
+from app.services.reconciliation import _add_evidence, mark_manual_fields
+
+router = APIRouter(prefix="/api/v1/projects", tags=["decision review"])
+
+
+class ReviewAction(BaseModel):
+    revision: int = Field(ge=0)
+    action: Literal["previous", "incoming", "revised", "request_client", "defer"]
+    text: str = Field(default="", max_length=2000)
+
+
+@router.get("/{project_id}/decision-conflicts")
+def list_conflicts(project_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_project_membership(db, project_id, user)
+    project = db.get(Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found.")
+    rows = db.execute(select(RequirementConflict, Requirement).join(Requirement).where(
+        Requirement.project_id == project_id).order_by(RequirementConflict.created_at.desc())).all()
+    return {"revision": project.state_revision, "conflicts": [
+        {"id": c.id, "requirement_id": r.id, "title": r.title, "owner": r.decision_owner,
+         "status": c.resolution_status, "summary": c.summary, "source_id": c.source_id,
+         "details": c.review_details or {},
+         "impact": change_impact(db, project_id, [r.id]) if c.resolution_status == "open" else None}
+        for c, r in rows]}
+
+
+@router.post("/{project_id}/decision-conflicts/{conflict_id}/review")
+def review_conflict(project_id: str, conflict_id: str, body: ReviewAction,
+                    user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    if not project or project.state_revision != body.revision:
+        raise HTTPException(409, "The project changed. Reload the conflict review.")
+    pair = db.execute(select(RequirementConflict, Requirement).join(Requirement).where(
+        RequirementConflict.id == conflict_id, Requirement.project_id == project_id).with_for_update()).first()
+    if not pair or pair[0].resolution_status != "open":
+        raise HTTPException(409, "This conflict is no longer open.")
+    conflict, row = pair
+    details = dict(conflict.review_details or {})
+    if body.action not in {"request_client", "defer"} and row.decision_owner != "developer":
+        raise HTTPException(403, "Client-owned decisions must be resolved through the client questionnaire.")
+    if body.action == "revised" and not body.text.strip():
+        raise HTTPException(422, "Enter the revised requirement.")
+    if body.action in {"previous", "incoming", "revised"}:
+        if not details.get("previous_text"):
+            raise HTTPException(422, "This older conflict needs manual requirement review.")
+        others = db.scalars(select(RequirementConflict).where(RequirementConflict.requirement_id == row.id,
+            RequirementConflict.resolution_status == "open", RequirementConflict.id != conflict.id)).all()
+        if others:
+            raise HTTPException(409, "Resolve the other conflicts for this decision first.")
+        row.description = (details["previous_text"] if body.action == "previous" else details["incoming_text"]
+                           if body.action == "incoming" else body.text.strip())
+        row.canonical_value = (details.get("previous_value") if body.action == "previous" else
+                               details.get("incoming_value") if body.action == "incoming" else None)
+        row.status, row.disposition, row.review_state = "confirmed", "included", "clear"
+        row.uncertainty_reason = None
+        mark_manual_fields(row, {"status", "description", "disposition", "canonical_value"})
+        if body.action == "incoming":
+            _add_evidence(db, row, details.get("incoming_evidence", []))
+        conflict.resolution_status = "resolved"
+        db.flush()
+        expand_capability_requirements(db, project_id, affected_requirement_ids={row.id})
+        resolve_project_architecture(db, project)
+    details["workspace_action"] = {"action": body.action, "actor_id": user.id,
+                                   "origin": "developer", "at": datetime.now(UTC).isoformat()}
+    conflict.review_details = details
+    record_project_change(db, project, origin="developer",
+        operation_type="requirement_updated" if conflict.resolution_status == "resolved" else "conflict_review_requested",
+        affected_ids=[row.id, conflict.id], summary="Reviewed a requirement conflict.")
+    db.commit()
+    return {"revision": project.state_revision, "status": conflict.resolution_status}

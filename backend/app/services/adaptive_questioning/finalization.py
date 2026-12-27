@@ -20,6 +20,7 @@ from app.services.questionnaire import (
     select_question_batch,
 )
 from app.services.reconciliation import reconcile_requirements
+from app.services.decision_review import reconcile_reviewed_requirements
 from app.services.capabilities import verify_capability_candidates
 
 
@@ -71,7 +72,8 @@ def materialize(db, project, draft, projection, answers, share):
         if question is None:
             question = ClarificationQuestion(
                 id=item["id"], draft_id=draft.id,
-                stable_key=sha256(f"adaptive:{ids[0]}".encode()).hexdigest(),
+                stable_key=sha256((f"conflict:{item['conflict_id']}" if item.get("conflict_id")
+                                  else f"adaptive:{ids[0]}").encode()).hexdigest(),
                 internal_intent=by_id[ids[0]].identity_key,
                 text=item["text"], why_it_matters="", question_type=item["question_type"],
                 options=item.get("options", []), help_text=item.get("help_text", ""),
@@ -120,7 +122,7 @@ def reconcile(db, project, share, draft, questions, answers, key, name, language
             r for r in supplemental.requirements if requirement_identity(r.title) not in target_map
         ]})
         accepted, _ = verify_requirements(extra, source.id, source.original_text)
-        _, mapping, _ = reconcile_requirements(db, project, source, accepted)
+        _, mapping, _ = reconcile_reviewed_requirements(db, project, source, accepted)
         target_map.update(mapping)
         if mapping and supplemental.capabilities:
             caps, _ = verify_capability_candidates(supplemental, source.id, source.original_text, target_map)

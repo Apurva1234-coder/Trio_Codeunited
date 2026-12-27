@@ -2,6 +2,22 @@ import { uploadPresigned } from "@vercel/blob/client";
 
 export type Status = "confirmed" | "unclear" | "missing";
 export type Project = { id: string; name: string; created_at: string; state_revision: number };
+export type DecisionConflict = {
+  id: string; requirement_id: string; title: string; owner: string; status: string; summary: string; source_id: string;
+  details: { previous_text?: string; incoming_text?: string; category?: string;
+    previous_evidence?: Evidence[]; incoming_evidence?: Evidence[] };
+  impact: { component_paths: { id: string; label: string; path: string[] }[]; workflow_ids: string[];
+    question_ids: string[]; capability_ids: string[] } | null;
+};
+export function getDecisionConflicts(projectId: string) {
+  return request<{ revision: number; conflicts: DecisionConflict[] }>(`/api/v1/projects/${projectId}/decision-conflicts`);
+}
+export function reviewDecisionConflict(projectId: string, id: string, revision: number,
+  action: "previous" | "incoming" | "revised" | "request_client" | "defer", text = "") {
+  return request<{ revision: number; status: string }>(`/api/v1/projects/${projectId}/decision-conflicts/${id}/review`, {
+    method: "POST", body: JSON.stringify({ revision, action, text }),
+  });
+}
 export type ProjectChange = {
   id: string;
   revision: number;
@@ -405,6 +421,7 @@ export function submitPublicQuestionnaire(token: string, answers: { question_id:
 
 export type AdaptiveAnswer = { question_id: string; value: string | string[] | number | boolean | null; note: string };
 export type AdaptiveQuestion = PublicQuestion & {
+  conflict_id?: string;
   clarification?: boolean;
   parent_id?: string | null;
   decision_id: string | null;

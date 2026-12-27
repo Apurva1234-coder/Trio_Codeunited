@@ -144,6 +144,9 @@ from app.services.questionnaire import (
 )
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
+from app.services.decision_review import reconcile_reviewed_requirements
+from app.services.decision_review_routes import router as decision_review_router
+from app.services.change_impact import change_impact
 from app.services.reevaluation import assessment_changes, assessment_snapshot
 from app.services.workflows import (
     propose_evidence_linked_user_workflow,
@@ -218,6 +221,7 @@ def _enforce_guest_session_limit(request: Request) -> None:
 app = FastAPI(title="BriefReady API", version="0.2.0")
 app.include_router(upload_router)
 app.include_router(adaptive_questionnaire_router)
+app.include_router(decision_review_router)
 allowed_origins = {settings.frontend_url.rstrip("/")}
 if settings.app_env.casefold() == "development":
     allowed_origins.update({"http://localhost:3000", "http://127.0.0.1:3000"})
@@ -2446,9 +2450,8 @@ async def analyze_project(
         )
         review_items.extend(goal_review)
         review_items.extend(registry_result.review_items)
-        requirement_rows, candidate_to_requirement, match_review = reconcile_requirements(
-            db, project, source, accepted
-        )
+        reconcile_update = reconcile_reviewed_requirements if prior_run else reconcile_requirements
+        requirement_rows, candidate_to_requirement, match_review = reconcile_update(db, project, source, accepted)
         verified_workflows, workflow_review = verify_workflow_candidates(
             candidate, source.id, source_text, candidate_to_requirement, goal_ids
         )
@@ -2617,6 +2620,8 @@ async def analyze_project(
         if before_assessment is not None:
             db.flush()
             reevaluation = assessment_changes(before_assessment, assessment_snapshot(db, project))
+            changed_ids = [item["id"] for item in reevaluation["requirements"]]
+            reevaluation["change_impact"] = change_impact(db, project.id, changed_ids)
             analysis_result["reevaluation"] = reevaluation
         analysis = AnalysisRun(
             project_id=project_id,
@@ -2836,6 +2841,10 @@ def update_requirement(
     updates = body.model_dump(exclude_unset=True)
     if not updates:
         return requirement_read(row)
+    if row.decision_owner in {"client", "joint"} and any(
+        c.resolution_status == "open" and (c.review_details or {}).get("key") for c in row.conflicts
+    ) and (updates.get("status") == "confirmed" or "canonical_value" in updates or "description" in updates):
+        raise HTTPException(403, "Resolve this client-owned conflict through the client questionnaire.")
     if (
         updates.get("status") in {"confirmed", "unclear"}
         and not row.evidence_links
