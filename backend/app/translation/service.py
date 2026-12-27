@@ -14,7 +14,7 @@ from app.models import Project, TranslationCache
 from app.translation.languages import normalize_language_code
 from app.translation.provider import TranslationError, TranslationProvider
 
-PREPROCESSING_VERSION = "protect-terms-v1"
+PREPROCESSING_VERSION = "protect-terms-v2"
 TERMINOLOGY_VERSION = "briefready-v1"
 MAX_TEXT_CHARACTERS = 2_000
 # Public questionnaire output is submitted as one logical batch. The provider
@@ -25,6 +25,27 @@ CACHE_TTL_DAYS = 180
 
 _PROTECTED_TERMS = ("WhatsApp", "PayPal", "Google", "Android", "UPI", "Visa", "iOS")
 _STANDARD_OPTION_LABELS = {
+    "ios only": {
+        "hi": "केवल iOS",
+        "mr": "फक्त iOS",
+        "bn": "শুধুমাত্র iOS",
+        "ta": "iOS மட்டும்",
+        "te": "iOS మాత్రమే",
+    },
+    "android only": {
+        "hi": "केवल Android",
+        "mr": "फक्त Android",
+        "bn": "শুধুমাত্র Android",
+        "ta": "Android மட்டும்",
+        "te": "Android మాత్రమే",
+    },
+    "both ios and android": {
+        "hi": "iOS और Android दोनों",
+        "mr": "iOS आणि Android दोन्ही",
+        "bn": "iOS এবং Android উভয়ই",
+        "ta": "iOS மற்றும் Android இரண்டும்",
+        "te": "iOS మరియు Android రెండూ",
+    },
     "other": {
         "hi": "अन्य",
         "mr": "इतर",
@@ -92,10 +113,12 @@ def _protect_terms(text: str, project_name: str) -> tuple[str, dict[str, str]]:
 
     def replace(match: re.Match[str]) -> str:
         nonlocal sequence
-        # IndicTrans2's toolkit and checkpoints understand the compact <IDn>
-        # sentinel shape. Long application-specific words can be translated or
-        # dropped by the model, so use a separate high range and restore after.
-        placeholder = f"<ID{900 + sequence}>"
+        # Numeric bracket markers survive IndicTrans2's translation of token
+        # text; alphabetic placeholders such as <ID900> can be transliterated.
+        placeholder = f"[[{900 + sequence}]]"
+        while placeholder in text or placeholder in replacements:
+            sequence += 1
+            placeholder = f"[[{900 + sequence}]]"
         sequence += 1
         replacements[placeholder] = match.group(0)
         return placeholder
@@ -109,9 +132,25 @@ def _protect_terms(text: str, project_name: str) -> tuple[str, dict[str, str]]:
 def _restore_terms(text: str, replacements: dict[str, str]) -> str:
     result = text
     for placeholder, original in replacements.items():
-        if result.count(placeholder) != 1:
+        if placeholder.startswith("[[") and placeholder.endswith("]]" ):
+            marker_body = placeholder[2:-2]
+            marker = re.compile(
+                r"\[\[\s*"
+                + r"\s*".join(re.escape(character) for character in marker_body)
+                + r"\s*\]\]",
+                re.IGNORECASE,
+            )
+        else:
+            marker_body = placeholder[1:-1]
+            marker = re.compile(
+                r"<\s*"
+                + r"\s*".join(re.escape(character) for character in marker_body)
+                + r"\s*>",
+                re.IGNORECASE,
+            )
+        if len(marker.findall(result)) != 1:
             raise TranslationError("The translation did not preserve a protected term.")
-        result = result.replace(placeholder, original)
+        result = marker.sub(lambda _match, term=original: term, result, count=1)
     return result
 
 
@@ -213,6 +252,8 @@ def translate_project_texts(
             (keys[index] for index in unique_missing.values()), outputs, term_maps, strict=True
         ):
             if output is None:
+                if not allow_partial:
+                    raise TranslationError("The translation provider could not translate every text.")
                 continue
             try:
                 translated = _restore_terms(_normalise_text(output), term_map)

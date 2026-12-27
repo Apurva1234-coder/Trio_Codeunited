@@ -41,9 +41,41 @@ def test_protected_brand_and_project_terms_can_repeat():
     assert _restore_terms(masked, protected) == original
 
 
+def test_protected_term_restoration_accepts_model_spacing_around_placeholder():
+    from app.translation.service import _restore_terms
+
+    assert _restore_terms("Initially only support [[ 9 0 0 ]] phones.", {"[[900]]": "Android"}) == (
+        "Initially only support Android phones."
+    )
+
+
+def test_protected_term_restoration_still_rejects_missing_or_duplicate_placeholder():
+    from app.translation.service import _restore_terms
+
+    with pytest.raises(TranslationError, match="did not preserve"):
+        _restore_terms("Initially only support phones.", {"[[900]]": "Android"})
+    with pytest.raises(TranslationError, match="did not preserve"):
+        _restore_terms("[[900]] and [[ 9 0 0 ]]", {"[[900]]": "Android"})
+
+
 @pytest.mark.parametrize(
     ("label", "language", "expected"),
     [
+        ("iOS only", "hi", "केवल iOS"),
+        ("iOS only", "mr", "फक्त iOS"),
+        ("iOS only", "bn", "শুধুমাত্র iOS"),
+        ("iOS only", "ta", "iOS மட்டும்"),
+        ("iOS only", "te", "iOS మాత్రమే"),
+        ("Android only", "hi", "केवल Android"),
+        ("Android only", "mr", "फक्त Android"),
+        ("Android only", "bn", "শুধুমাত্র Android"),
+        ("Android only", "ta", "Android மட்டும்"),
+        ("Android only", "te", "Android మాత్రమే"),
+        ("Both iOS and Android", "hi", "iOS और Android दोनों"),
+        ("Both iOS and Android", "mr", "iOS आणि Android दोन्ही"),
+        ("Both iOS and Android", "bn", "iOS এবং Android উভয়ই"),
+        ("Both iOS and Android", "ta", "iOS மற்றும் Android இரண்டும்"),
+        ("Both iOS and Android", "te", "iOS మరియు Android రెండూ"),
         ("Other", "hi", "अन्य"),
         ("Not sure yet", "mr", "अजून ठरलेले नाही"),
         ("I am not sure yet", "bn", "এখনও নিশ্চিত নই"),
@@ -281,6 +313,44 @@ def test_remote_provider_batches_authenticated_calls_and_checks_model_version(mo
     assert [call[2]["texts"] for call in requests] == [["one", "two"], ["three"]]
     assert all(call[1]["Authorization"] == "Bearer test-secret" for call in requests)
     assert all(call[3] == 180 for call in requests)
+
+
+def test_remote_provider_preserves_partial_item_failures(monkeypatch):
+    import httpx
+
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "translations": ["प्रश्न", None, "दोनों"],
+                "model_version": "pinned-checkpoints-v1",
+            }
+
+    class ItemResponse(Response):
+        def __init__(self, texts):
+            self.texts = texts
+
+        def json(self):
+            values = {"question": "प्रश्न", "uncertain": None, "both": "दोनों"}
+            return {
+                "translations": [values[text] for text in self.texts],
+                "model_version": "pinned-checkpoints-v1",
+            }
+
+    monkeypatch.setattr(
+        httpx, "post", lambda _url, *, json, **_kwargs: ItemResponse(json["texts"])
+    )
+    remote = RemoteIndicTrans2Provider(
+        "https://translation.example", "test-secret", "pinned-checkpoints-v1"
+    )
+
+    assert remote.translate_batch(["question", "uncertain", "both"], "en", "hi") == [
+        "प्रश्न", None, "दोनों"
+    ]
+    with pytest.raises(TranslationError, match="could not translate"):
+        remote.translate("uncertain", "en", "hi")
 
 
 def test_remote_provider_rejects_model_version_mismatch(monkeypatch):

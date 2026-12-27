@@ -14,6 +14,7 @@ from typing import Annotated
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
+from app.translation.languages import normalize_language_code
 from app.translation.provider import IndicTrans2Provider, TranslationError
 
 MODEL_VERSION = os.getenv("TRANSLATION_MODEL_VERSION", "unconfigured")
@@ -21,7 +22,10 @@ provider = IndicTrans2Provider(
     en_indic_path=os.getenv("TRANSLATION_EN_INDIC_MODEL_PATH", ""),
     indic_en_path=os.getenv("TRANSLATION_INDIC_EN_MODEL_PATH", ""),
     model_version=MODEL_VERSION,
-    max_batch_items=4,
+    # Heterogeneous question-and-option batches can make the 200M CPU model
+    # return malformed output. Keep each generation isolated while retaining
+    # request-level batching at the questionnaire service boundary.
+    max_batch_items=1,
 )
 
 app = FastAPI(title="BriefReady IndicTrans2", docs_url=None, redoc_url=None)
@@ -36,7 +40,7 @@ class TranslationRequest(BaseModel):
 
 
 class TranslationResponse(BaseModel):
-    translations: list[str]
+    translations: list[str | None]
     model_version: str
 
 
@@ -64,13 +68,23 @@ def translate(
 ) -> TranslationResponse:
     _authorize(authorization)
     try:
-        translated = provider.translate_batch(
-            request.texts, request.source_language, request.target_language
-        )
+        source = normalize_language_code(request.source_language)
+        target = normalize_language_code(request.target_language)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail="Unsupported translation language.") from exc
-    except TranslationError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    if source == target or (source != "en" and target != "en"):
+        raise HTTPException(status_code=422, detail="Unsupported translation direction.")
+
+    translated: list[str | None] = []
+    for text in request.texts:
+        try:
+            output = provider.translate_batch([text], source, target)
+            value = output[0] if len(output) == 1 else None
+            translated.append(value if isinstance(value, str) and value.strip() else None)
+        except TranslationError:
+            translated.append(None)
+    if not any(translated):
+        raise HTTPException(status_code=503, detail="No complete translations were produced.")
     if len(translated) != len(request.texts):
         raise HTTPException(status_code=503, detail="Translation output was incomplete.")
     return TranslationResponse(translations=translated, model_version=MODEL_VERSION)

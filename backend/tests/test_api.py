@@ -126,6 +126,63 @@ def test_media_roundtrip(tmp_path, monkeypatch):
         assert client.post(base + "/analyses", json=body).status_code == 422
 
 
+def test_private_blob_upload_roundtrip_persists_processing_metadata(monkeypatch):
+    from types import SimpleNamespace
+
+    from app import uploads
+    from app.schemas import AnalysisRequest
+
+    class Download:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        def __aiter__(self):
+            async def chunks():
+                yield b"durable image bytes"
+            return chunks()
+
+    monkeypatch.setenv("BLOB_STORE_ID", "test-private-store")
+    monkeypatch.setattr(uploads, "SessionLocal", TestingSession)
+    monkeypatch.setattr(uploads, "extract", lambda *_args: [
+        {"kind": "ocr", "text": "Customers can reserve custom cakes for pickup."}
+    ])
+    monkeypatch.setattr(uploads.blob, "stream_blob", lambda *_args, **_kwargs: Download())
+
+    async def head(pathname):
+        return SimpleNamespace(pathname=pathname, size=len(b"durable image bytes"))
+
+    monkeypatch.setattr(uploads.blob, "head_blob", head)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Private blob upload"}).json()
+        base = f"/api/v1/projects/{project['id']}/uploads"
+        identifier = "b" * 32
+        payload = {"id": identifier, "filename": "request.png", "size": len(b"durable image bytes"),
+                   "content_type": "image/png"}
+        policy = client.get("/api/v1/upload-policy").json()
+        assert policy["storage_mode"] == "direct_blob"
+        authorized = client.post(base + "/blob-authorize", json=payload)
+        assert authorized.status_code == 200
+        pathname = authorized.json()["pathname"]
+        complete = client.post(base + f"/{identifier}/complete", json={"pathname": pathname})
+        assert complete.status_code == 202
+        persisted = client.get(base + f"/{identifier}").json()
+        assert persisted["status"] == "ready"
+        assert persisted["blob_path"] == pathname
+        request = AnalysisRequest.model_validate({
+            "source_text": "",
+            "excerpts": [{"upload_id": identifier, "index": 0,
+                          "text": "Customers can reserve custom cakes for pickup."}],
+        })
+        with TestingSession() as db:
+            text, references = uploads.normalize_input(project["id"], request, db)
+        assert text == "Customers can reserve custom cakes for pickup."
+        assert references[0]["filename"] == "request.png"
+        assert references[0]["upload_id"] == identifier
+
+
 @pytest.mark.parametrize("mime", [None, "application/octet-stream", "audio/ogg", "audio/mpeg"])
 def test_add_recording_to_project(tmp_path, monkeypatch, mime):
     from test_recordings import recording

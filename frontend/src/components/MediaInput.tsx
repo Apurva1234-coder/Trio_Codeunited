@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { CloudUpload } from "lucide-react";
-import { originalUrl, previewUrl, sendFile, uploadPolicy, uploadStatus, type MediaLocation, type Source, type Upload } from "@/lib/api";
+import { fetchProtectedUpload, originalUrl, previewUrl, sendFile, uploadPolicy, uploadStatus, type MediaLocation, type Source, type Upload } from "@/lib/api";
 
 export type Attachment = Partial<Upload> & { file: File; status: string; playback?: string; originals?: string[] };
 type Change = Dispatch<SetStateAction<Attachment[]>>;
@@ -15,13 +15,14 @@ export function selected(files: Attachment[]) {
 }
 
 export async function prepare(project: string, files: Attachment[], change: Change) {
+  const policy = await uploadPolicy();
   for (const item of files) {
     if (item.parts) continue;
     const update = (patch: Partial<Attachment>) => change(current =>
       current.map(row => row.file === item.file ? { ...row, ...patch } : row));
     try {
       update({error: undefined, status: "Uploading", playback: undefined});
-      let job = await sendFile(project, item.file, status => update({status}));
+      let job = await sendFile(project, item.file, status => update({status}), policy.storage_mode);
       const deadline = Date.now() + 30 * 60 * 1000;
       while (!job.parts && !job.error) {
         if (Date.now() > deadline) throw new Error("Processing timed out. Retry with a smaller file.");
@@ -48,6 +49,8 @@ function locationLabel(part: MediaLocation) {
 function Preview({item}: {item: Attachment}) {
   const {file, playback, media_type: mediaType} = item;
   const [failed, setFailed] = useState(false);
+  const [remotePlayback, setRemotePlayback] = useState("");
+  const [remoteError, setRemoteError] = useState("");
   const attach = useCallback((node: HTMLElement | null) => {
     if (!node) return;
     const url = URL.createObjectURL(new Blob([file], {type: /\.pdf$/i.test(file.name) ? "application/pdf" : file.type}));
@@ -56,11 +59,23 @@ function Preview({item}: {item: Attachment}) {
     else node.style.backgroundImage = "url(" + url + ")";
     return () => URL.revokeObjectURL(url);
   }, [file]);
+  useEffect(() => {
+    if (!failed || !playback) return;
+    let active = true;
+    let objectUrl = "";
+    setRemoteError("");
+    void fetchProtectedUpload(playback).then(blob => {
+      objectUrl = URL.createObjectURL(blob);
+      if (active) setRemotePlayback(objectUrl);
+      else URL.revokeObjectURL(objectUrl);
+    }).catch(reason => { if (active) setRemoteError(reason instanceof Error ? reason.message : "Preview unavailable."); });
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [failed, playback]);
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) return <div ref={attach} role="img" aria-label={file.name} style={{background: "center / contain no-repeat", height: 140}} />;
   if (/\.pdf$/i.test(file.name)) return <a ref={attach} target="_blank" rel="noopener noreferrer">Preview PDF</a>;
   if (failed) return playback ? <>
     <small>Converted WAV preview · first minute</small>
-    <audio key={playback} src={playback} controls style={{width:"100%"}} />
+    {remotePlayback ? <audio key={remotePlayback} src={remotePlayback} controls style={{width:"100%"}} /> : <small>{remoteError || "Loading protected preview…"}</small>}
   </> : <small>Browser playback unavailable. You can still extract and review this file.</small>;
   if (mediaType === "video" || (!mediaType && !file.type.startsWith("audio/") && /\.(mp4|webm|mov|mkv|3gp|3g2)$/i.test(file.name))) {
     return <video ref={attach} controls onError={() => setFailed(true)} width="100%" />;
@@ -134,6 +149,17 @@ export function MediaInput({files, change, busy}: {files: Attachment[]; change: 
 }
 
 export function References({source, project, range}: {source?: Source; project?: string; range: [number, number] | null}) {
+  const [error, setError] = useState("");
   return <div className="media-refs">{source?.media_refs?.filter(ref => !range || (ref.start < range[1] && ref.end > range[0])).map((ref, index) =>
-    <a key={index} href={originalUrl(project!, ref.upload_id)}>{ref.filename} · {locationLabel(ref)}{ref.edited && " · corrected"} ↓</a>)}</div>;
+    <a key={index} href={originalUrl(project!, ref.upload_id)} onClick={event => {
+      event.preventDefault(); setError("");
+      void fetchProtectedUpload(originalUrl(project!, ref.upload_id)).then(content => {
+        const objectUrl = URL.createObjectURL(content);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = ref.filename;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      }).catch(reason => setError(reason instanceof Error ? reason.message : "Unable to download this upload."));
+    }}>{ref.filename} · {locationLabel(ref)}{ref.edited && " · corrected"} ↓</a>)}{error && <p role="alert">{error}</p>}</div>;
 }

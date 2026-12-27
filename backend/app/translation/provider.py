@@ -28,7 +28,7 @@ class TranslationProvider(Protocol):
 
     def translate_batch(
         self, texts: list[str], source_language: str, target_language: str
-    ) -> list[str]: ...
+    ) -> list[str | None]: ...
 
     def translate(self, text: str, source_language: str, target_language: str) -> str: ...
 
@@ -334,7 +334,7 @@ class RemoteIndicTrans2Provider:
 
     def translate_batch(
         self, texts: list[str], source_language: str, target_language: str
-    ) -> list[str]:
+    ) -> list[str | None]:
         source = normalize_language_code(source_language)
         target = normalize_language_code(target_language)
         if source == target:
@@ -375,14 +375,20 @@ class RemoteIndicTrans2Provider:
             if (
                 not isinstance(output, list)
                 or len(output) != len(chunk)
-                or any(not isinstance(item, str) or not item.strip() for item in output)
+                or any(
+                    item is not None and (not isinstance(item, str) or not item.strip())
+                    for item in output
+                )
             ):
                 raise TranslationError("The remote translation service returned an incomplete batch.")
             translations.extend(output)
         return translations
 
     def translate(self, text: str, source_language: str, target_language: str) -> str:
-        return self.translate_batch([text], source_language, target_language)[0]
+        translated = self.translate_batch([text], source_language, target_language)[0]
+        if translated is None:
+            raise TranslationError("The remote translation service could not translate this text.")
+        return translated
 
 
 def configured_provider(settings) -> TranslationProvider:

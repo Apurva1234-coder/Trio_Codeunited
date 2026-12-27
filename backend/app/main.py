@@ -154,7 +154,7 @@ from app.services.workflows import (
 from app.translation.languages import normalize_language_code
 from app.translation.provider import TranslationError, configured_provider
 from app.translation.service import translate_project_texts
-from app.uploads import FORMATS, LIMIT, normalize_input
+from app.uploads import FORMATS, LIMIT, durable_uploads_enabled, normalize_input
 from app.uploads import router as upload_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -739,7 +739,8 @@ def _load_live_approval_link(db: Session, token: str):
 @app.get("/api/v1/upload-policy")
 def upload_policy():
     return {"extensions": sorted(FORMATS), "max_bytes": LIMIT,
-            "max_seconds": settings.recording_max_seconds}
+            "max_seconds": settings.recording_max_seconds,
+            "storage_mode": "direct_blob" if durable_uploads_enabled() else "backend"}
 
 
 @app.get("/api/v1/health")
@@ -2172,7 +2173,7 @@ async def analyze_project(
     if not project:
         raise HTTPException(404, "Project not found.")
 
-    source_text, references = normalize_input(project_id, body)
+    source_text, references = normalize_input(project_id, body, db)
     digest = sha256(source_text.encode("utf-8")).hexdigest()
     source = db.scalar(
         select(Source).where(Source.project_id == project_id, Source.content_hash == digest)

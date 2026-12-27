@@ -1,3 +1,5 @@
+import { uploadPresigned } from "@vercel/blob/client";
+
 export type Status = "confirmed" | "unclear" | "missing";
 export type Project = { id: string; name: string; created_at: string; state_revision: number };
 export type ProjectChange = {
@@ -234,7 +236,7 @@ export function uploadPath(project: string) {
 }
 
 export function uploadPolicy() {
-  return request<{extensions: string[]; max_bytes: number; max_seconds: number}>("/api/v1/upload-policy");
+  return request<{extensions: string[]; max_bytes: number; max_seconds: number; storage_mode: "backend" | "direct_blob"}>("/api/v1/upload-policy");
 }
 
 export function previewUrl(project: string, id: string) {
@@ -245,11 +247,39 @@ export function originalUrl(project: string, id: string) {
   return API + uploadPath(project) + "/" + id + "/original";
 }
 
+export async function fetchProtectedUpload(url: string): Promise<Blob> {
+  const target = new URL(url, window.location.origin);
+  if (target.origin !== new URL(API, window.location.origin).origin) throw new Error("Invalid upload URL.");
+  const accessToken = await guestAccessToken();
+  const response = await fetch(target, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) throw new ApiError(responseError((await response.json().catch(() => ({}))).detail, response.status), response.status);
+  return response.blob();
+}
+
 export function uploadStatus(project: string, id: string) {
   return request<Upload>(uploadPath(project) + "/" + id);
 }
 
-export function sendFile(project: string, file: File, progress: (message: string) => void) {
+export async function sendFile(project: string, file: File, progress: (message: string) => void, storageMode: "backend" | "direct_blob" = "backend") {
+  if (storageMode === "direct_blob") {
+    const id = crypto.randomUUID().replaceAll("-", "").toLowerCase();
+    const extension = file.name.slice(file.name.lastIndexOf(".") + 1).toLowerCase();
+    const pathname = `briefready/${project}/${id}/original.${extension}`;
+    const token = await guestAccessToken();
+    const uploaded = await uploadPresigned(pathname, file, {
+      access: "private",
+      handleUploadUrl: "/api/uploads/presign",
+      clientPayload: JSON.stringify({ project_id: project, id, filename: file.name, size: file.size, content_type: file.type }),
+      headers: { Authorization: `Bearer ${token}` },
+      contentType: file.type || "application/octet-stream",
+      multipart: file.size > 16 * 1024 * 1024,
+      onUploadProgress: (event) => progress(`Uploading ${Math.round(event.percentage)}%`),
+    });
+    return request<Upload>(`${uploadPath(project)}/${id}/complete`, {
+      method: "POST",
+      body: JSON.stringify({ pathname: uploaded.pathname }),
+    });
+  }
   return new Promise<Upload>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", API + uploadPath(project) + "?filename=" + encodeURIComponent(file.name));

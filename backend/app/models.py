@@ -73,6 +73,22 @@ class User(Base):
     )
 
 
+class UploadArtifact(Base):
+    """Durable processing metadata for an uploaded file stored in object storage."""
+
+    __tablename__ = "upload_artifacts"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    details: Mapped[dict] = mapped_column(json_type, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc
+    )
+
+
 class ProjectMembership(Base):
     __tablename__ = "project_memberships"
     __table_args__ = (

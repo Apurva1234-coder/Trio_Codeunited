@@ -5,9 +5,13 @@
 ## Multimodal project intake
 
 Run `uv sync --dev` and `uv run alembic upgrade head` from `backend` before
-starting the API. Use the existing Gemini key. PyAV wheels provide FFmpeg libraries.
-Keep `UPLOAD_ROOT` (default `backend/var/uploads` when running from backend)
-on a private persistent volume outside the web root. Back it up with the database.
+starting the API. Use the existing Gemini key. PyAV wheels provide FFmpeg
+libraries. Local development stores uploads below `UPLOAD_ROOT` (default
+`backend/var/uploads`); keep that directory private. Production uses private
+Vercel Blob storage and persists upload processing metadata in Neon, so media
+remains available across serverless requests and deployments. The public Vercel
+upload flow sends file bytes directly to Blob rather than through a Vercel
+Function request body.
 
 Name a project, optionally paste text, drop files, then choose **Extract and review**.
 Check the OCR and speech against the original. Edit any errors or clear unwanted

@@ -68,9 +68,14 @@ process lifetime after first use. This avoids checkpoint reloads when a client
 switches between an Indic question and a written answer. It uses
 four-item inference batches, rejects input truncation, and treats incomplete,
 malformed Unicode, and pathologically repeated-punctuation output as a
-translation failure. A few canonical labels (`Other`, `Something else`, and
-`Not sure yet`) use fixed language mappings, so these labels do not depend on
-model inference. They retain their original option values.
+translation failure. The Azure API isolates each text into a single-item model
+generation: real mixed question/option batches produced malformed or incomplete
+outputs on the two-thread CPU VM. Questionnaire requests remain batched at the
+application boundary, with per-item failures retained rather than corrupting
+the other translations. Common canonical labels (including `iOS only`,
+`Android only`, `Both iOS and Android`, `Other`, `Something else`, and `Not
+sure yet`) use fixed language mappings, so these labels do not depend on model
+inference. They retain their original option values.
 
 ## Split production topology
 
@@ -197,8 +202,8 @@ canonical labels, malformed output rejection, and unchanged option values.
 Frontend language switching retains local draft answers and option values;
 that interaction is covered by the existing Playwright client workflow test
 (`1 passed`). The live API test passed in 33.87 seconds with actual model
-inference and an in-memory test database; the full backend suite passed
-`430 passed, 2 skipped`.
+inference and an in-memory test database; the latest full backend suite passed
+`460 passed, 2 skipped`.
 
 ## Azure translation-only deployment
 
@@ -257,13 +262,50 @@ that original Indic text is retained and English translation is available to
 the reconciliation path. Language switching is served from the translation
 cache when available; a cache miss calls the authenticated Azure service.
 
-Vercel's serverless local filesystem is not durable across function
-replacements. Media uploads currently use local file storage, so multimedia
-upload persistence is not verified as production-ready. The text analysis,
-questionnaire, and translation flow verified above do not use that storage
-path. The deployment uses a Neon free plan and Vercel Hobby; provider limits
-and free-plan terms can change. Azure remains under the enabled student
-spending limit and is scheduled for deallocation after five days. Its OS disk
-and static IP may continue to incur small charges until explicitly removed.
+Production media uploads use private Vercel Blob storage for bytes and Neon
+PostgreSQL for upload metadata and extracted parts. The Next.js frontend creates
+a short-lived direct-upload authorization; the browser sends file bytes directly
+to Blob, and the authenticated FastAPI backend verifies and processes the object.
+Originals and previews are streamed through project-authorized API endpoints.
+This avoids the Vercel Function request-body limit for the upload itself. The
+configured application maximum remains 100 MiB per file. Vercel Blob Hobby
+currently includes 1 GB stored and 10 GB transferred per month; there is no
+overage charge, but service pauses if the allowance is exceeded. The extracted
+parts are persisted in Neon. Media processing still runs in a bounded,
+in-process background task and may require retry after a serverless interruption.
+
+The deployment uses a Neon free plan and Vercel Hobby; provider limits and
+terms can change. Azure remains under the enabled student spending limit and is
+scheduled for deallocation after five days. Its OS disk and static IP may
+continue to incur small charges until explicitly removed.
+
+## Production verification on 2026-12-27
+
+A fresh public browser session exercised project analysis, question sharing,
+questionnaire language switching, answer submission, and developer response
+review. A synthetic sticker-app analysis produced 12 requirements, one
+workflow, five questions, and a four-node architecture graph. The client
+submitted the canonical `manual_editing` option and a Hindi note. The developer
+response view retained the original Hindi text and displayed the English
+translation as `translated`; one requirement was updated. This confirms the
+actual response path, not only direct model inference.
+
+For a separate synthetic questionnaire, cold language switches across Hindi,
+Marathi, Bengali, Tamil, and Telugu all returned HTTP 200, changed question
+text, and preserved every canonical option value. First-use translation took
+16.1–20.5 seconds for that questionnaire. A warm Hindi switch took 210 ms;
+subsequent cached language reads took 0.5–1.5 seconds. The standard platform
+choices `iOS only`, `Android only`, and `Both iOS and Android` now have fixed
+Indic display labels. This removed a Bengali partial result where the model
+had translated the question but left two option labels unchanged. These timing
+and functionality checks do not establish human-rated translation quality.
+
+The full backend suite passed `460 passed, 2 skipped`; Ruff passed for all
+changed Python files; frontend TypeScript and production build passed. The
+local Playwright run completed `37 passed, 8 failed` out of 45. Failures were
+in existing analysis-activity assertions, architecture/readiness fixtures,
+project-refinement fixtures, and a graph stress case under four workers. The
+live public workflow above passed independently. The Playwright failures remain
+open and are not represented as a successful browser-suite run.
 
 Sources: [official English→Indic model card](https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M), [official Indic→English model card](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M), [Vercel FastAPI deployment](https://vercel.com/docs/frameworks/backend/fastapi), [Vercel Function limits](https://vercel.com/docs/functions/limitations), and [Vercel Postgres integrations](https://vercel.com/docs/postgres).

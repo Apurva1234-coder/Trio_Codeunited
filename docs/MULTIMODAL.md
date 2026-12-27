@@ -4,6 +4,27 @@ All upload endpoints require project write access. The existing local authentica
 bypass is for development only. Obtain permission to send client media to Gemini.
 Files and OCR results may contain sensitive information.
 
+## Production storage
+
+Production uses a private Vercel Blob store for file bytes and Neon PostgreSQL for
+upload metadata and extracted parts. The browser requests a short-lived upload
+authorization through the Next.js `/api/uploads/presign` route, uploads directly
+to Blob, then asks the FastAPI backend to verify and process the object. This
+avoids sending large media bodies through a Vercel Function, whose request-body
+limit is lower than BriefReady's configured 100 MiB per-file limit. The Blob is
+private; original and preview downloads are streamed by the authenticated API
+after project access is checked. Blob OIDC is configured on the Vercel projects,
+so no long-lived Blob write token is placed in browser code.
+
+Local development retains the filesystem-backed upload path and its existing
+`UPLOAD_ROOT` setting. A local filesystem is not durable when used by a
+serverless deployment. Production upload status and extracted parts are stored
+in PostgreSQL; media bytes remain in Blob across function replacements and
+redeployments. The current Vercel Hobby Blob allowance is 1 GB stored and 10 GB
+of transfer per month; exceeding the allowance pauses Blob service for the
+remainder of the billing period rather than charging overage. Keep uploads
+limited to consented project media and monitor usage.
+
 1. POST binary bytes to `/api/v1/projects/{project_id}/uploads?filename=...`.
    The API streams up to 100 MiB per file into a generated private path.
 2. Poll GET `/api/v1/projects/{project_id}/uploads/{id}` for status, errors and
@@ -38,11 +59,12 @@ Files and OCR results may contain sensitive information.
   Very brief or subtle changes can be missed. Limits include 30 minutes, 120,000
   frames and 40 distinct sampled scenes. Codec support depends on PyAV.
 - The frontend processes files sequentially. Each API process runs up to four
-  background extractions. Jobs are in-process and can be interrupted by restart.
-  Retry interrupted jobs. Removing a selection does not delete stored files.
-  Originals and status metadata remain until administratively removed.
-  Before public deployment use isolated workers, storage quotas, retention
-  controls and a durable queue. Do not expose the upload volume as static files.
+  background extractions. Jobs are in-process and can be interrupted by restart;
+  retry interrupted jobs. Removing a selection does not delete stored files.
+  Originals and status metadata remain until administratively removed. Production
+  media bytes are durable in private Blob storage, but extraction jobs are not a
+  durable queue and may need a user retry after a function interruption. Do not
+  expose local upload directories as static files.
 
 ## Recording format matrix
 
