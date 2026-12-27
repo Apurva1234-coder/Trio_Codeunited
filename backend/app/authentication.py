@@ -23,7 +23,9 @@ def verify_password(password: str, encoded: str) -> bool:
     return PASSWORD_HASHER.verify(password, encoded)
 
 
-def issue_session(db: Session, user: User) -> str:
+def issue_session(
+    db: Session, user: User, lifetime: timedelta = SESSION_LIFETIME
+) -> str:
     now = datetime.now(UTC)
     db.execute(
         delete(AuthSession).where(
@@ -35,7 +37,7 @@ def issue_session(db: Session, user: User) -> str:
         AuthSession(
             user_id=user.id,
             token_hash=sha256(token.encode()).hexdigest(),
-            expires_at=now + SESSION_LIFETIME,
+            expires_at=now + lifetime,
         )
     )
     return token

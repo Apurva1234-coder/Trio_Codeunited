@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import UUID4, BaseModel, EmailStr, Field, field_validator
 
 
 class RequirementStatus(StrEnum):
@@ -29,6 +29,10 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class GuestSessionCreate(BaseModel):
+    device_id: UUID4
+
+
 class UserRead(BaseModel):
     id: str
     email: EmailStr
@@ -39,6 +43,12 @@ class SessionRead(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserRead
+
+
+class GuestSessionRead(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
 
 
 class ShareCreate(BaseModel):

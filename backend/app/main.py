@@ -79,6 +79,8 @@ from app.schemas import (
     ArchitectureComponentUpdate,
     BriefRead,
     BriefUpdate,
+    GuestSessionCreate,
+    GuestSessionRead,
     LoginRequest,
     ProjectCapabilityUpdate,
     ProjectChangeRead,
@@ -159,6 +161,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 logger = logging.getLogger("briefready")
 settings = get_settings()
 _login_attempts: dict[str, list[float]] = {}
+_guest_session_attempts: dict[str, deque[float]] = defaultdict(deque)
+_guest_session_lock = Lock()
 _translation_request_attempts: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 _translation_request_lock = Lock()
 
@@ -186,6 +190,29 @@ def _enforce_translation_request_limit(request: Request, operation: str) -> None
             ]
             for item_key in expired_keys:
                 _translation_request_attempts.pop(item_key, None)
+
+
+def _enforce_guest_session_limit(request: Request) -> None:
+    client_ip = request.client.host if request.client else "unknown"
+    now = monotonic()
+    with _guest_session_lock:
+        attempts = _guest_session_attempts[client_ip]
+        while attempts and now - attempts[0] >= 600:
+            attempts.popleft()
+        if len(attempts) >= 12:
+            raise HTTPException(
+                429,
+                "Too many workspace sessions were started from this network. Please try later.",
+                headers={"Retry-After": "600"},
+            )
+        attempts.append(now)
+        if len(_guest_session_attempts) > 5000:
+            expired = [
+                key for key, values in _guest_session_attempts.items()
+                if not values or now - values[-1] >= 600
+            ]
+            for key in expired:
+                _guest_session_attempts.pop(key, None)
 
 app = FastAPI(title="BriefReady API", version="0.2.0")
 app.include_router(upload_router)
@@ -741,6 +768,32 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
         access_token=token,
         expires_in=12 * 60 * 60,
         user=UserRead(id=user.id, email=user.email),
+    )
+
+
+@app.post("/api/v1/auth/guest", response_model=GuestSessionRead, status_code=201)
+def create_guest_session(
+    body: GuestSessionCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Start or renew a browser-scoped workspace without a sign-in screen."""
+    if not settings.guest_sessions_enabled:
+        raise HTTPException(404, "Guest workspaces are not enabled.")
+    _enforce_guest_session_limit(request)
+    device_hash = sha256(str(body.device_id).encode()).hexdigest()
+    email = f"guest-{device_hash}@guest.briefready.com"
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email, password_hash=hash_password(token_urlsafe(48)))
+        db.add(user)
+        db.flush()
+    lifetime = timedelta(days=30)
+    token = issue_session(db, user, lifetime=lifetime)
+    db.commit()
+    return GuestSessionRead(
+        access_token=token,
+        expires_in=int(lifetime.total_seconds()),
     )
 
 

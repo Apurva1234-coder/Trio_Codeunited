@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import gc
 import importlib.util
 import re
 from functools import lru_cache
@@ -106,6 +105,7 @@ class IndicTrans2Provider:
         self.max_batch_items = max_batch_items
         self._lock = RLock()
         self._loaded_checkpoint: str | None = None
+        self._loaded_models: dict[str, tuple[object, object, object, object]] = {}
         self._tokenizer = None
         self._model = None
         self._processor = None
@@ -145,13 +145,12 @@ class IndicTrans2Provider:
 
     def _load(self, source_language: str, target_language: str) -> None:
         checkpoint = "en-indic" if source_language == "en" else "indic-en"
-        if checkpoint == self._loaded_checkpoint:
+        if checkpoint in self._loaded_models:
+            self._tokenizer, self._model, self._processor, self._torch = self._loaded_models[
+                checkpoint
+            ]
+            self._loaded_checkpoint = checkpoint
             return
-        if self._loaded_checkpoint is not None:
-            self._model = None
-            self._tokenizer = None
-            self._processor = None
-            gc.collect()
 
         try:
             import torch
@@ -181,6 +180,12 @@ class IndicTrans2Provider:
             self._processor = IndicProcessor(inference=True)
             self._torch = torch
             self._loaded_checkpoint = checkpoint
+            self._loaded_models[checkpoint] = (
+                self._tokenizer,
+                self._model,
+                self._processor,
+                self._torch,
+            )
         except Exception as exc:  # model-loading details may include private mounted paths
             self._model = None
             self._tokenizer = None

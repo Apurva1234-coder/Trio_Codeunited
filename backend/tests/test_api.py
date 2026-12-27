@@ -482,6 +482,56 @@ def test_auth_registration_login_project_isolation_and_logout(monkeypatch):
         app.dependency_overrides[get_current_user] = current_override
 
 
+def test_guest_sessions_are_browser_scoped_and_can_be_renewed(monkeypatch):
+    import uuid
+
+    monkeypatch.setattr(main_module.settings, "guest_sessions_enabled", True)
+    current_override = app.dependency_overrides.pop(get_current_user)
+    try:
+        with TestClient(app) as client:
+            first_device = str(uuid.uuid4())
+            started = client.post("/api/v1/auth/guest", json={"device_id": first_device})
+            assert started.status_code == 201, started.text
+            first = started.json()
+            assert first["expires_in"] == 30 * 24 * 60 * 60
+
+            project = client.post(
+                "/api/v1/projects",
+                json={"name": "Private guest workspace"},
+                headers={"Authorization": f"Bearer {first['access_token']}"},
+            )
+            assert project.status_code == 201
+
+            renewed = client.post("/api/v1/auth/guest", json={"device_id": first_device})
+            assert renewed.status_code == 201
+            assert client.get(
+                "/api/v1/projects",
+                headers={"Authorization": f"Bearer {renewed.json()['access_token']}"},
+            ).json()[0]["id"] == project.json()["id"]
+
+            other = client.post(
+                "/api/v1/auth/guest", json={"device_id": str(uuid.uuid4())}
+            )
+            assert other.status_code == 201
+            assert other.json()["access_token"] != first["access_token"]
+            assert client.get(
+                "/api/v1/projects",
+                headers={"Authorization": f"Bearer {other.json()['access_token']}"},
+            ).json() == []
+    finally:
+        app.dependency_overrides[get_current_user] = current_override
+
+
+def test_guest_sessions_are_disabled_unless_explicitly_enabled(monkeypatch):
+    monkeypatch.setattr(main_module.settings, "guest_sessions_enabled", False)
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/v1/auth/guest",
+            json={"device_id": "d4c53c1e-6858-4fa6-80be-a8a286b17e71"},
+        )
+    assert response.status_code == 404
+
+
 def test_analysis_without_key_returns_configuration_error(monkeypatch):
     async def missing_key(_source_text):
         raise ProviderNotConfigured("Set GEMINI_API_KEY in the project .env file to run analysis.")

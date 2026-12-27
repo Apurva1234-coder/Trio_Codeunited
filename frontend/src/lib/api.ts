@@ -101,7 +101,63 @@ export type Brief = {
   };
 };
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API = process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
+const GUEST_DEVICE_KEY = "briefready_guest_device_v1";
+const GUEST_SESSION_KEY = "briefready_guest_session_v1";
+type BrowserGuestSession = { access_token: string; expires_at: number };
+let guestSessionPromise: Promise<string> | null = null;
+
+function protectedWorkspaceRequest(path: string): boolean {
+  return process.env.NODE_ENV === "production"
+    && !path.startsWith("/api/v1/public/")
+    && path !== "/api/v1/health"
+    && path !== "/api/v1/upload-policy"
+    && path !== "/api/v1/auth/guest";
+}
+
+async function guestAccessToken(refresh = false): Promise<string> {
+  if (typeof window === "undefined") throw new Error("This workspace needs a browser session.");
+  if (guestSessionPromise) return guestSessionPromise;
+  guestSessionPromise = (async () => {
+    if (refresh) window.localStorage.removeItem(GUEST_SESSION_KEY);
+    const saved = window.localStorage.getItem(GUEST_SESSION_KEY);
+    if (saved) {
+      try {
+        const session = JSON.parse(saved) as BrowserGuestSession;
+        if (session.access_token && session.expires_at > Date.now() + 60_000) {
+          return session.access_token;
+        }
+      } catch {
+        window.localStorage.removeItem(GUEST_SESSION_KEY);
+      }
+    }
+    let deviceId = window.localStorage.getItem(GUEST_DEVICE_KEY);
+    if (!deviceId) {
+      deviceId = crypto.randomUUID();
+      window.localStorage.setItem(GUEST_DEVICE_KEY, deviceId);
+    }
+    const response = await fetch(`${API}/api/v1/auth/guest`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ device_id: deviceId }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || typeof payload.access_token !== "string") {
+      throw new ApiError(responseError(payload.detail, response.status), response.status);
+    }
+    const session: BrowserGuestSession = {
+      access_token: payload.access_token,
+      expires_at: Date.now() + Number(payload.expires_in ?? 0) * 1000,
+    };
+    window.localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(session));
+    return session.access_token;
+  })();
+  try {
+    return await guestSessionPromise;
+  } finally {
+    guestSessionPromise = null;
+  }
+}
 
 function responseError(detail: unknown, status: number): string {
   if (typeof detail === "string") return detail;
@@ -135,14 +191,24 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const needsSession = protectedWorkspaceRequest(path);
+  let accessToken = needsSession ? await guestAccessToken() : null;
   let response: Response;
+  const send = () => {
+    const headers = new Headers(init?.headers);
+    if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    return fetch(`${API}${path}`, { ...init, headers });
+  };
   try {
-    response = await fetch(`${API}${path}`, {
-      ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
-    });
-  } catch {
-    throw new Error("The BriefReady API is unreachable. Start the backend at http://localhost:8000.");
+    response = await send();
+    if (needsSession && response.status === 401) {
+      accessToken = await guestAccessToken(true);
+      response = await send();
+    }
+  } catch (cause) {
+    if (cause instanceof ApiError) throw cause;
+    throw new Error("The BriefReady API is unreachable. Please retry shortly.");
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

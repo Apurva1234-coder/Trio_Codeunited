@@ -63,7 +63,9 @@ TRANSLATION_EN_INDIC_MODEL_PATH=/home/USER/.cache/briefready/indictrans2/en_indi
 TRANSLATION_INDIC_EN_MODEL_PATH=/home/USER/.cache/briefready/indictrans2/indic_en-d66a2122ad6d
 ```
 
-The provider lazily keeps only the currently used direction loaded, uses
+The provider lazily loads each direction once and keeps both loaded for the
+process lifetime after first use. This avoids checkpoint reloads when a client
+switches between an Indic question and a written answer. It uses
 four-item inference batches, rejects input truncation, and treats incomplete,
 malformed Unicode, and pathologically repeated-punctuation output as a
 translation failure. A few canonical labels (`Other`, `Something else`, and

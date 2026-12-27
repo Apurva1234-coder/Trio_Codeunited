@@ -180,6 +180,23 @@ def test_empty_batch_does_not_load_translation_model():
     assert provider.translate_batch([], "en", "hi") == []
 
 
+def test_provider_reuses_each_loaded_direction_without_eviction():
+    from app.translation.provider import IndicTrans2Provider
+
+    provider = IndicTrans2Provider("unused-en-indic", "unused-indic-en", "test-pinned")
+    indic_en = (object(), object(), object(), object())
+    en_indic = (object(), object(), object(), object())
+    provider._loaded_models = {"indic-en": indic_en, "en-indic": en_indic}
+
+    provider._load("mr", "en")
+    assert provider._loaded_checkpoint == "indic-en"
+    assert (provider._tokenizer, provider._model, provider._processor, provider._torch) == indic_en
+    provider._load("en", "mr")
+    assert provider._loaded_checkpoint == "en-indic"
+    assert (provider._tokenizer, provider._model, provider._processor, provider._torch) == en_indic
+    assert set(provider._loaded_models) == {"en-indic", "indic-en"}
+
+
 def test_indic_provider_rejects_malformed_unicode_output():
     from app.translation.provider import IndicTrans2Provider, TranslationError
 

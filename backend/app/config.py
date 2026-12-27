@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_env: str = "development"
     local_auth_bypass: bool = False
+    guest_sessions_enabled: bool = False
     upload_root: str = "var/uploads"
     recording_max_seconds: int = Field(default=1800, ge=1, le=1800)
     upload_max_mib: int = Field(default=100, ge=1, le=100)

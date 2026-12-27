@@ -16,7 +16,7 @@ from app.config import get_settings
 from app.database import Base
 from app.models import Project
 from app.translation.languages import LANGUAGES
-from app.translation.provider import IndicTrans2Provider
+from app.translation.provider import IndicTrans2Provider, TranslationError
 from app.translation.service import translate_project_texts
 
 
@@ -71,7 +71,18 @@ def benchmark_direction(
     sample: str,
 ) -> dict:
     started = time.perf_counter()
-    translated = provider.translate_batch([sample], source, target)
+    try:
+        translated = provider.translate_batch([sample], source, target)
+    except TranslationError as exc:
+        return {
+            "source": source,
+            "target": target,
+            "status": "failed",
+            "error": str(exc),
+            "first_request_ms": round((time.perf_counter() - started) * 1000, 1),
+            "warm_request_ms": [],
+            "sample_output": None,
+        }
     first_request_ms = round((time.perf_counter() - started) * 1000, 1)
     warm_times = []
     for _ in range(3):
@@ -153,8 +164,11 @@ def main() -> None:
     # A deliberate direction switch reports the additional checkpoint-load and
     # first-generation cost after the reverse model has been active.
     started = time.perf_counter()
-    provider.translate_batch([english], "en", "hi")
-    results["direction_switch_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    try:
+        provider.translate_batch([english], "en", "hi")
+        results["direction_switch_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    except TranslationError as exc:
+        results["direction_switch_error"] = str(exc)
     results["memory_samples"].append(
         {"stage": "switched-back-to-en-indic", "rss_bytes": current_rss_bytes()}
     )
@@ -167,27 +181,51 @@ def main() -> None:
         values = []
         for iteration in range(6):
             started = time.perf_counter()
-            provider.translate_batch([text], source, target)
-            values.append(
-                {
-                    "iteration": iteration + 1,
-                    "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
-                    "rss_bytes": current_rss_bytes(),
-                }
-            )
+            try:
+                provider.translate_batch([text], source, target)
+                values.append(
+                    {
+                        "iteration": iteration + 1,
+                        "status": "translated",
+                        "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+                        "rss_bytes": current_rss_bytes(),
+                    }
+                )
+            except TranslationError as exc:
+                values.append(
+                    {
+                        "iteration": iteration + 1,
+                        "status": "failed",
+                        "error": str(exc),
+                        "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+                        "rss_bytes": current_rss_bytes(),
+                    }
+                )
         memory_stability.append({"source": source, "target": target, "iterations": values})
     results["memory_stability"] = memory_stability
     for language in indic_samples:
         started = time.perf_counter()
-        translated = provider.translate_batch(questionnaire, "en", language)
-        results["full_questionnaire"].append(
-            {
-                "target_language": language,
-                "text_items": len(questionnaire),
-                "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
-                "translations": translated,
-            }
-        )
+        try:
+            translated = provider.translate_batch(questionnaire, "en", language)
+            results["full_questionnaire"].append(
+                {
+                    "target_language": language,
+                    "status": "translated",
+                    "text_items": len(questionnaire),
+                    "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "translations": translated,
+                }
+            )
+        except TranslationError as exc:
+            results["full_questionnaire"].append(
+                {
+                    "target_language": language,
+                    "status": "failed",
+                    "text_items": len(questionnaire),
+                    "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "error": str(exc),
+                }
+            )
         results["memory_samples"].append(
             {"stage": f"questionnaire-{language}", "rss_bytes": current_rss_bytes()}
         )
