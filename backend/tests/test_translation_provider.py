@@ -8,7 +8,11 @@ from fastapi import HTTPException
 import app.main as main_module
 from app.ai import provider as ai_provider
 from app.translation.languages import LANGUAGES, normalize_language_code
-from app.translation.provider import TranslationUnavailable
+from app.translation.provider import (
+    RemoteIndicTrans2Provider,
+    TranslationError,
+    TranslationUnavailable,
+)
 from app.translation.service import (
     _protect_terms,
     _restore_terms,
@@ -241,6 +245,84 @@ def test_provider_output_guard_rejects_repeated_punctuation():
     from app.translation.provider import _MALFORMED_OUTPUT
 
     assert _MALFORMED_OUTPUT.search("Other" + "." * 24)
+
+
+def test_remote_provider_batches_authenticated_calls_and_checks_model_version(monkeypatch):
+    import httpx
+
+    requests = []
+
+    class Response:
+        def __init__(self, payload):
+            self.payload = payload
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self.payload
+
+    def post(url, *, headers, json, timeout):
+        requests.append((url, headers, json, timeout))
+        return Response(
+            {
+                "translations": [f"translated:{text}" for text in json["texts"]],
+                "model_version": "pinned-checkpoints-v1",
+            }
+        )
+
+    monkeypatch.setattr(httpx, "post", post)
+    remote = RemoteIndicTrans2Provider(
+        "https://translation.example", "test-secret", "pinned-checkpoints-v1", max_batch_items=2
+    )
+    result = remote.translate_batch(["one", "two", "three"], "en", "hi")
+
+    assert result == ["translated:one", "translated:two", "translated:three"]
+    assert [call[2]["texts"] for call in requests] == [["one", "two"], ["three"]]
+    assert all(call[1]["Authorization"] == "Bearer test-secret" for call in requests)
+    assert all(call[3] == 180 for call in requests)
+
+
+def test_remote_provider_rejects_model_version_mismatch(monkeypatch):
+    import httpx
+
+    class Response:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"translations": ["bonjour"], "model_version": "different-model"}
+
+    monkeypatch.setattr(httpx, "post", lambda *_args, **_kwargs: Response())
+    remote = RemoteIndicTrans2Provider(
+        "https://translation.example", "test-secret", "pinned-checkpoints-v1"
+    )
+    with pytest.raises(TranslationError, match="version did not match"):
+        remote.translate_batch(["hello"], "en", "hi")
+
+
+def test_remote_configuration_uses_no_local_model_runtime():
+    import importlib.util
+    import sys
+
+    from app.translation.provider import configured_provider
+
+    remote = configured_provider(
+        SimpleNamespace(
+            translation_provider="remote_indictrans2",
+            translation_model_version="pinned-checkpoints-v1",
+            translation_service_url="https://translation.example",
+            translation_service_api_key="test-secret",
+            translation_request_timeout_seconds=180,
+        )
+    )
+
+    assert isinstance(remote, RemoteIndicTrans2Provider)
+    assert remote.supports_direction("en", "te")
+    assert remote.supports_direction("mr", "en")
+    assert not remote.supports_direction("hi", "ta")
+    if importlib.util.find_spec("torch") is None:
+        assert "torch" not in sys.modules
 
 
 def test_structured_output_validation_gets_one_bounded_retry(monkeypatch):

@@ -7,6 +7,8 @@ from pathlib import Path
 from threading import RLock
 from typing import Protocol
 
+import httpx
+
 from app.translation.languages import LANGUAGES, normalize_language_code
 
 _MALFORMED_OUTPUT = re.compile(r"\\\s*u[0-9a-fA-F]{4}|\.{12,}|…{6,}")
@@ -277,6 +279,112 @@ class IndicTrans2Provider:
         return self.translate_batch([text], source_language, target_language)[0]
 
 
+class RemoteIndicTrans2Provider:
+    """Authenticated adapter for a separately hosted IndicTrans2 service."""
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model_version: str,
+        timeout_seconds: int = 180,
+        max_batch_items: int = 64,
+    ):
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        self._model_version = model_version
+        self.timeout_seconds = timeout_seconds
+        self.max_batch_items = max_batch_items
+
+    @property
+    def model_version(self) -> str:
+        return self._model_version
+
+    def supports_direction(self, source_language: str, target_language: str) -> bool:
+        try:
+            source = normalize_language_code(source_language)
+            target = normalize_language_code(target_language)
+        except ValueError:
+            return False
+        return source != target and (source == "en" or target == "en")
+
+    def availability(self) -> dict[str, str | bool | None]:
+        try:
+            response = httpx.get(
+                f"{self.base_url}/health",
+                headers={"Authorization": f"Bearer {self.api_key}"},
+                timeout=min(self.timeout_seconds, 10),
+            )
+            response.raise_for_status()
+            health = response.json()
+            available = (
+                health.get("status") == "ok"
+                and health.get("model_version") == self.model_version
+            )
+            reason = None if available else "The remote translation service is not ready."
+        except (httpx.HTTPError, ValueError):
+            available = False
+            reason = "The remote translation service could not be reached."
+        return {
+            "available": available,
+            "provider": "remote_indictrans2",
+            "model_version": self.model_version,
+            "reason": reason,
+        }
+
+    def translate_batch(
+        self, texts: list[str], source_language: str, target_language: str
+    ) -> list[str]:
+        source = normalize_language_code(source_language)
+        target = normalize_language_code(target_language)
+        if source == target:
+            return list(texts)
+        if not self.supports_direction(source, target):
+            raise TranslationUnavailable(
+                "IndicTrans2 translation uses English as its pivot language."
+            )
+        if not texts:
+            return []
+        if self.max_batch_items < 1:
+            raise TranslationError("The configured translation batch size must be positive.")
+
+        translations: list[str] = []
+        for offset in range(0, len(texts), self.max_batch_items):
+            chunk = texts[offset : offset + self.max_batch_items]
+            try:
+                response = httpx.post(
+                    f"{self.base_url}/v1/translate",
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    json={
+                        "texts": chunk,
+                        "source_language": source,
+                        "target_language": target,
+                    },
+                    timeout=self.timeout_seconds,
+                )
+                response.raise_for_status()
+                payload = response.json()
+            except (httpx.HTTPError, ValueError) as exc:
+                raise TranslationError(
+                    "The remote translation service could not complete the request."
+                ) from exc
+
+            if not isinstance(payload, dict) or payload.get("model_version") != self.model_version:
+                raise TranslationError("The remote translation model version did not match.")
+            output = payload.get("translations")
+            if (
+                not isinstance(output, list)
+                or len(output) != len(chunk)
+                or any(not isinstance(item, str) or not item.strip() for item in output)
+            ):
+                raise TranslationError("The remote translation service returned an incomplete batch.")
+            translations.extend(output)
+        return translations
+
+    def translate(self, text: str, source_language: str, target_language: str) -> str:
+        return self.translate_batch([text], source_language, target_language)[0]
+
+
 def configured_provider(settings) -> TranslationProvider:
     if settings.translation_provider == "indictrans2":
         if not settings.translation_model_version:
@@ -287,6 +395,19 @@ def configured_provider(settings) -> TranslationProvider:
             en_indic_path=settings.translation_en_indic_model_path,
             indic_en_path=settings.translation_indic_en_model_path,
             model_version=settings.translation_model_version,
+        )
+    if settings.translation_provider == "remote_indictrans2":
+        if not settings.translation_model_version:
+            raise TranslationUnavailable("Set TRANSLATION_MODEL_VERSION for the remote provider.")
+        if not settings.translation_service_url or not settings.translation_service_api_key:
+            raise TranslationUnavailable(
+                "Set TRANSLATION_SERVICE_URL and TRANSLATION_SERVICE_API_KEY."
+            )
+        return RemoteIndicTrans2Provider(
+            base_url=settings.translation_service_url,
+            api_key=settings.translation_service_api_key,
+            model_version=settings.translation_model_version,
+            timeout_seconds=settings.translation_request_timeout_seconds,
         )
     if settings.translation_provider == "identity":
         return IdentityProvider()

@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     translation_model_version: str | None = None
     translation_en_indic_model_path: str | None = None
     translation_indic_en_model_path: str | None = None
+    translation_service_url: str | None = None
+    translation_service_api_key: str | None = None
+    translation_request_timeout_seconds: int = Field(default=180, ge=5, le=300)
     translation_max_text_characters: int = 2_000
     frontend_url: str = "http://localhost:3000"
     backend_url: str = "http://localhost:8000"

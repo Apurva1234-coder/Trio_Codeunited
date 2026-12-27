@@ -72,6 +72,43 @@ translation failure. A few canonical labels (`Other`, `Something else`, and
 `Not sure yet`) use fixed language mappings, so these labels do not depend on
 model inference. They retain their original option values.
 
+## Split production topology
+
+The application backend can use the same provider contract remotely without
+installing PyTorch, Transformers, IndicTransToolkit, or model files:
+
+```dotenv
+TRANSLATION_PROVIDER=remote_indictrans2
+TRANSLATION_MODEL_VERSION=en-indic=2cfd0a20057756d756bf3e53528f492afc52f91a;indic-en=d66a2122ad6d28184f3dc3797b652bd80ae3f65f
+TRANSLATION_SERVICE_URL=https://translation.example.com
+TRANSLATION_SERVICE_API_KEY=<secret set only in the backend host>
+TRANSLATION_REQUEST_TIMEOUT_SECONDS=180
+```
+
+`backend/translation/api.py` is the standalone model service. It uses the
+existing local provider, accepts bounded batches, compares bearer keys in
+constant time, checks model-version identity, and returns no client text in
+errors or logs. The main backend continues to own project-scoped PostgreSQL
+caching, answer provenance, and reconciliation. The remote API is called only
+for uncached dynamic text. Local `TRANSLATION_PROVIDER=indictrans2` remains
+available for development.
+
+The model service uses its own environment from
+`backend/translation/requirements-service.txt`; the conventional backend uses
+only the main locked dependencies. On Ubuntu, install the service in a
+dedicated virtual environment, copy only the translation provider, language
+registry, and `backend/translation/api.py`, then run it behind Caddy with
+`backend/translation/briefready-translation.service`. Bind Uvicorn to loopback,
+allow public HTTPS only, and restrict SSH to the operator's current address.
+Keep the service key and model paths in a root-owned
+`/etc/briefready-translation.env`, never in Git or a frontend environment.
+
+The service uses one worker because each worker would load both checkpoints
+again. The Azure VM uses 8 GiB; the measured Python process high-water RSS was
+2,070,524 KiB after both translation directions were exercised. A 4 GiB VM was
+not selected: the 8 GiB VM fits the credit budget and leaves more operating
+headroom.
+
 ## Reproduction and measured results
 
 Run the benchmark from the repository root after provisioning. Set the two
@@ -163,23 +200,45 @@ that interaction is covered by the existing Playwright client workflow test
 inference and an in-memory test database; the full backend suite passed
 `430 passed, 2 skipped`.
 
-## One-day zero-cost hosting assessment (not deployed)
+## Azure translation-only deployment
 
-The two models fit comfortably in a single 8 GB-class CPU service by measured
-RSS, and the active SafeTensors files use about 2.03 GB. This establishes
-memory/disk feasibility, not an end-to-end free deployment. First-time 14-item
-translation takes 24–92 seconds on two CPU threads, and a cold instance must
-obtain gated files from Hugging Face or have the weights provisioned in its
-image/storage.
+The Azure VM hosts only the authenticated IndicTrans2 API. It does not host
+BriefReady's FastAPI application, Gemini integration, questionnaire logic, or
+PostgreSQL. The deployed instance is `Standard_B2s_v2` in Austria East
+(2 vCPUs, 8 GiB RAM, 30 GiB OS disk). Uvicorn binds to loopback; Caddy serves
+HTTPS at:
 
-Hugging Face currently documents CPU Basic as 2 vCPU/16 GB with no hourly
-hardware charge, but Gradio/Docker compute Spaces require a paid account
-subscription; free static Spaces cannot host this backend inference. Render's
-free web service is 512 MB RAM and uses ephemeral filesystem storage, so it
-does not meet the measured runtime/storage needs. Therefore this integration
-is technically runnable on the target RAM budget, but **a complete one-day,
-zero-cost cloud deployment is not established** without an already available
-eligible hosting entitlement and a practical persistent model-provisioning
-path. No deployment was attempted.
+`https://trio-briefready-translation-at-20261227.austriaeast.cloudapp.azure.com`
+
+Both `/health` and `/v1/translate` require the bearer key. An unauthenticated
+health request returned 401. systemd restarts the inference service after
+failure. A one-shot Azure managed-identity timer is scheduled to deallocate
+the VM at `2027-01-01 01:16:08 UTC`; the Azure for Students spending limit
+remains enabled. The five-day estimate is about $11.52 VM compute at the
+observed $0.096/hour, plus approximately $0.60 for a static IPv4 address and
+small disk/network charges. This remains below $20 if traffic and egress stay
+modest. Deallocating the VM does not remove the disk or public IP, so those can
+continue to incur small charges after the timer.
+
+Provisioned checkpoint directory sizes were 1,106,593,367 bytes
+(English→Indic) and 921,519,908 bytes (Indic→English), 2,028,113,275 bytes
+total. Actual HTTPS inference succeeded in both directions for Hindi, Marathi,
+Bengali, Tamil, and Telugu. On this two-thread VM, first English→Hindi took
+7.71 s; first-direction requests for Marathi, Bengali, Tamil, and Telugu took
+4.30, 4.04, 4.40, and 4.48 s. Indic→English requests took 0.91–1.76 s. A
+14-question English→Hindi API batch took 8.96 s and a repeated warm batch took
+8.85 s. The service process high-water RSS was 2,070,524 KiB. These are
+observed inference measurements, not a human-reviewed translation-quality
+score. The repeated batch still performs inference at this service; persistent
+translation cache hits belong to the main backend's PostgreSQL cache.
+
+The separate application backend has not yet been deployed. Its Render CLI
+authentication expired during this setup, so the public Vercel site is not yet
+connected to the application API or this model service. Public project
+creation, Gemini analysis, questionnaire submission, and database persistence
+therefore remain unverified. Render's free web service has 512 MB RAM and may
+spin down; it is intended only for the non-model application backend. Its free
+PostgreSQL plan has a 30-day lifetime. This deployment status must not be read
+as completion of the public end-to-end workflow.
 
 Sources: [official English→Indic model card](https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M), [official Indic→English model card](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M), [Hugging Face Spaces hardware and access rules](https://huggingface.co/docs/hub/spaces-overview), and [Render free service limits](https://render.com/docs/free).

@@ -1,0 +1,12 @@
+[Unit]
+Description=Deallocate the temporary BriefReady Azure translation VM
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/briefready-translation.env
+ExecStart=/usr/local/sbin/briefready-deallocate-azure-vm
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
