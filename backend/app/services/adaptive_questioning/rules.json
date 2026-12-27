@@ -1,0 +1,57 @@
+{
+  "decisions": [
+    {
+      "identity": "offline payment arrangement",
+      "parent": "payment method",
+      "operator": "any_of",
+      "values": ["collection", "delivery", "offline", "cash_on_delivery"],
+      "capability": null,
+      "text": "How should customers pay when collecting or receiving their order?",
+      "options": [
+        {"value": "cash", "label": "Cash"},
+        {"value": "card_terminal", "label": "Card at the time of payment"},
+        {"value": "other", "label": "Another arrangement"},
+        {"value": "undecided", "label": "I'm not sure yet"}
+      ]
+    },
+    {
+      "identity": "upi payment handling",
+      "parent": "accepted payment methods",
+      "operator": "any_of",
+      "values": ["upi"],
+      "capability": "online_payments",
+      "text": "How should UPI payments be handled?",
+      "options": [
+        {"value": "qr", "label": "Scan a QR code"},
+        {"value": "intent", "label": "Open a UPI payment app"},
+        {"value": "gateway", "label": "Use a payment gateway"},
+        {"value": "undecided", "label": "I'm not sure yet"}
+      ]
+    },
+    {
+      "identity": "payment gateway provider",
+      "conditions": [
+        {"parent": "upi payment handling", "values": ["gateway"]},
+        {"parent": "wallet payment integration", "values": ["gateway"]},
+        {"parent": "card payment handling", "values": ["gateway"]}
+      ],
+      "capability": null,
+      "text": "Which payment gateway would you prefer?",
+      "options": [
+        {"value": "razorpay", "label": "Razorpay"},
+        {"value": "cashfree", "label": "Cashfree"},
+        {"value": "payu", "label": "PayU"},
+        {"value": "no_preference", "label": "No preference"},
+        {"value": "other", "label": "Another gateway"}
+      ]
+    }
+  ],
+  "payment_options": [
+    {"value": "upi", "label": "UPI"},
+    {"value": "debit_card", "label": "Debit card"},
+    {"value": "credit_card", "label": "Credit card"},
+    {"value": "net_banking", "label": "Net banking"},
+    {"value": "wallets", "label": "Digital wallets"},
+    {"value": "undecided", "label": "I'm not sure yet"}
+  ]
+}

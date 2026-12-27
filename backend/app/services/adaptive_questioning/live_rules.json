@@ -1,0 +1,142 @@
+[
+  {
+    "identity": "wallet providers",
+    "parent": "accepted payment methods",
+    "values": ["wallets", "digital_wallets", "wallet", "digital_wallet"],
+    "category": "payments",
+    "text": "Which digital wallets should be supported?",
+    "multiple": true,
+    "known_pattern": "(?:paytm|amazon pay|phonepe|google pay).{0,35}(?:wallet|payment)|(?:wallet|pay).{0,35}(?:paytm|amazon pay|phonepe|google pay)",
+    "evidence_values": {"paytm": "paytm", "amazon_pay": "amazon pay", "phonepe": "phonepe", "google_pay": "google pay"},
+    "options": [
+      {"value": "paytm", "label": "Paytm"},
+      {"value": "amazon_pay", "label": "Amazon Pay"},
+      {"value": "phonepe", "label": "PhonePe"},
+      {"value": "google_pay", "label": "Google Pay"},
+      {"value": "other", "label": "Another wallet"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "wallet payment integration",
+    "parent": "wallet providers",
+    "values": ["paytm", "amazon_pay", "phonepe", "google_pay"],
+    "category": "payments",
+    "text": "Should wallet payments use an existing payment gateway or a direct integration?",
+    "known_pattern": "wallet.{0,50}(?:direct integration|payment gateway)|(?:direct integration|payment gateway).{0,50}wallet",
+    "evidence_values": {"gateway": "payment gateway", "direct": "direct integration"},
+    "options": [
+      {"value": "gateway", "label": "Existing payment gateway"},
+      {"value": "direct", "label": "Direct integration"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "card payment handling",
+    "parent": "accepted payment methods",
+    "values": ["cards", "credit_card", "debit_card"],
+    "category": "payments",
+    "text": "How should card payments be processed?",
+    "known_pattern": "card.{0,45}(?:gateway|processor|stripe|razorpay)",
+    "evidence_values": {"gateway": "payment gateway", "bank": "bank processor"},
+    "options": [
+      {"value": "gateway", "label": "Through a payment gateway"},
+      {"value": "bank", "label": "Through an existing bank processor"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "bank transfer confirmation",
+    "parent": "accepted payment methods",
+    "values": ["bank_transfer", "net_banking"],
+    "category": "payments",
+    "text": "How should bank transfers be confirmed?",
+    "known_pattern": "bank transfer.{0,45}(?:automatic|manual|staff|confirm)",
+    "evidence_values": {"automatic": "automatically", "manual": "manually"},
+    "options": [
+      {"value": "automatic", "label": "Automatically when payment arrives"},
+      {"value": "manual", "label": "A staff member confirms it"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "phone verification delivery",
+    "parent": "sign in method",
+    "values": ["phone_code", "phone", "phone_number"],
+    "category": "accounts",
+    "text": "How should people receive their sign-in verification code?",
+    "known_pattern": "(?:sign.in|verification).{0,40}(?:sms|text message|whatsapp)",
+    "options": [
+      {"value": "sms", "label": "Text message"},
+      {"value": "whatsapp", "label": "WhatsApp"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "notification channels",
+    "on_capability": "notifications",
+    "capability": "notifications",
+    "category": "notifications",
+    "text": "Which notification channels should be supported?",
+    "known_pattern": "notif(?:ication|ications).{0,45}(?:email|sms|whatsapp|push)",
+    "evidence_values": {"email": "email", "sms": "sms", "whatsapp": "whatsapp", "push": "push"},
+    "multiple": true,
+    "options": [
+      {"value": "email", "label": "Email"},
+      {"value": "sms", "label": "SMS"},
+      {"value": "whatsapp", "label": "WhatsApp"},
+      {"value": "push", "label": "Push notifications"},
+      {"value": "other", "label": "Another channel"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "notification email delivery",
+    "parent": "notification channels",
+    "values": ["email"],
+    "category": "notifications",
+    "text": "Which events should trigger an email notification?",
+    "options": []
+  },
+  {
+    "identity": "delivery coverage",
+    "on_capability": "shipping_fulfillment",
+    "capability": "shipping_fulfillment",
+    "category": "delivery",
+    "text": "Where should home delivery be available?",
+    "known_pattern": "deliver(?:y|ies).{0,45}(?:local|nationwide|international)",
+    "evidence_values": {"local": "local", "nationwide": "nationwide", "international": "international"},
+    "multiple": true,
+    "options": [
+      {"value": "local", "label": "Local delivery"},
+      {"value": "nationwide", "label": "Nationwide delivery"},
+      {"value": "international", "label": "International delivery"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "international shipping charges",
+    "parent": "delivery coverage",
+    "values": ["international"],
+    "category": "delivery",
+    "text": "How should international delivery charges be determined?",
+    "options": [
+      {"value": "fixed", "label": "A fixed charge"},
+      {"value": "destination", "label": "Based on destination"},
+      {"value": "carrier", "label": "Based on the delivery partner's rate"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  },
+  {
+    "identity": "booking approval details",
+    "parent": "booking confirmation behavior",
+    "values": ["staff_approval", "varies_by_appointment"],
+    "category": "scheduling",
+    "text": "What should happen while a booking is waiting for staff approval?",
+    "options": [
+      {"value": "hold", "label": "Hold the time slot"},
+      {"value": "release", "label": "Keep the slot available until approved"},
+      {"value": "undecided", "label": "No preference"}
+    ]
+  }
+]

@@ -106,6 +106,7 @@ from app.schemas import (
     UserRead,
     WorkflowUpdate,
 )
+from app.services.adaptive_questioning.routes import router as adaptive_questionnaire_router
 from app.services.architecture import (
     project_graph,
     resolve_project_architecture,
@@ -216,6 +217,7 @@ def _enforce_guest_session_limit(request: Request) -> None:
 
 app = FastAPI(title="BriefReady API", version="0.2.0")
 app.include_router(upload_router)
+app.include_router(adaptive_questionnaire_router)
 allowed_origins = {settings.frontend_url.rstrip("/")}
 if settings.app_env.casefold() == "development":
     allowed_origins.update({"http://localhost:3000", "http://127.0.0.1:3000"})

@@ -403,6 +403,53 @@ export function submitPublicQuestionnaire(token: string, answers: { question_id:
   return request<{ submitted: boolean; response_id: string; project_revision: number; updated_requirement_count: number }>(`/api/v1/public/questionnaires/${encodeURIComponent(token)}/responses`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ answers, client_name, language_code: language }) });
 }
 
+export type AdaptiveAnswer = { question_id: string; value: string | string[] | number | boolean | null; note: string };
+export type AdaptiveQuestion = PublicQuestion & {
+  clarification?: boolean;
+  parent_id?: string | null;
+  decision_id: string | null;
+  target_requirement_ids: string[];
+  depth: number;
+  number: string;
+  order: number;
+  adaptive?: boolean;
+  resolved: boolean;
+  answer?: AdaptiveAnswer | null;
+};
+export type AdaptiveSession = Omit<PublicQuestionnaire, "questions"> & {
+  revision: number;
+  questions: AdaptiveQuestion[];
+  answers: Record<string, AdaptiveAnswer>;
+  unanswered_ids: string[];
+  review_ids: string[];
+  correction_ids: string[];
+  clarification_check: { status: "unchecked" | "needs_answers" | "ready"; revision: number | null; round: number };
+  limit_reached: boolean;
+  complete: boolean;
+  changes: { activated_ids: string[]; deactivated_ids: string[]; resolved_ids: string[] };
+};
+
+const adaptivePath = (token: string) => `/api/v1/public/questionnaires/${encodeURIComponent(token)}/adaptive-session`;
+export function getAdaptiveSession(token: string, language: QuestionnaireLanguage) {
+  return request<AdaptiveSession>(`${adaptivePath(token)}?language_code=${language}`);
+}
+export function saveAdaptiveAnswer(token: string, language: QuestionnaireLanguage, answer: AdaptiveAnswer, revision: number, mutationId: string) {
+  return request<AdaptiveSession>(`${adaptivePath(token)}/answers?language_code=${language}`, {
+    method: "POST", body: JSON.stringify({ ...answer, revision, mutation_id: mutationId }),
+  });
+}
+export function checkAdaptiveSession(token: string, language: QuestionnaireLanguage, revision: number) {
+  return request<AdaptiveSession>(`${adaptivePath(token)}/check`, {
+    method: "POST", body: JSON.stringify({ revision, language_code: language }),
+  });
+}
+export function submitAdaptiveSession(token: string, language: QuestionnaireLanguage, clientName: string, revision: number, idempotencyKey: string) {
+  return request<{ submitted: boolean }>(`${adaptivePath(token)}/submit`, {
+    method: "POST", headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ revision, client_name: clientName, language_code: language }),
+  });
+}
+
 export function getQuestionnaireResponses(projectId: string) {
   return request<QuestionnaireResponse[]>(`/api/v1/projects/${projectId}/questionnaire-responses`);
 }

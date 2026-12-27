@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app import models  # noqa: F401
+from app.services.adaptive_questioning import models as adaptive_models  # noqa: F401
 from app.config import get_settings
 from app.database import Base
 
