@@ -232,13 +232,38 @@ observed inference measurements, not a human-reviewed translation-quality
 score. The repeated batch still performs inference at this service; persistent
 translation cache hits belong to the main backend's PostgreSQL cache.
 
-The separate application backend has not yet been deployed. Its Render CLI
-authentication expired during this setup, so the public Vercel site is not yet
-connected to the application API or this model service. Public project
-creation, Gemini analysis, questionnaire submission, and database persistence
-therefore remain unverified. Render's free web service has 512 MB RAM and may
-spin down; it is intended only for the non-model application backend. Its free
-PostgreSQL plan has a 30-day lifetime. This deployment status must not be read
-as completion of the public end-to-end workflow.
+The application deployment is split across three services:
 
-Sources: [official English→Indic model card](https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M), [official Indic→English model card](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M), [Hugging Face Spaces hardware and access rules](https://huggingface.co/docs/hub/spaces-overview), and [Render free service limits](https://render.com/docs/free).
+- The Next.js frontend is at `https://briefready-teamtrio.vercel.app`.
+- The existing FastAPI application is a separate Vercel Python Function at
+  `https://briefready-api-teamtrio.vercel.app`.
+- PostgreSQL is hosted by Neon and attached to the FastAPI Vercel project.
+- Azure hosts only the IndicTrans2 API and both model checkpoints.
+
+The FastAPI function image does not contain PyTorch, Transformers,
+IndicTransToolkit, or model files. `backend/vercel.json` pins the function to
+Singapore, sets a 300-second maximum duration, and includes the Markdown
+harness and JSON registries loaded dynamically. Production configuration is
+stored in Vercel project environment variables; no service credential belongs
+in the frontend bundle. The production Neon database is at the latest
+Alembic revision, and `alembic check` reports no model/schema drift.
+
+Public verification through a fresh browser session succeeded for project
+creation, live Gemini analysis, questionnaire-link creation, switching the
+client questionnaire to Hindi, and submitting a structured answer plus a
+written Indic-language answer. The API returned a persisted response and an
+updated project revision. The separate live integration test also confirms
+that original Indic text is retained and English translation is available to
+the reconciliation path. Language switching is served from the translation
+cache when available; a cache miss calls the authenticated Azure service.
+
+Vercel's serverless local filesystem is not durable across function
+replacements. Media uploads currently use local file storage, so multimedia
+upload persistence is not verified as production-ready. The text analysis,
+questionnaire, and translation flow verified above do not use that storage
+path. The deployment uses a Neon free plan and Vercel Hobby; provider limits
+and free-plan terms can change. Azure remains under the enabled student
+spending limit and is scheduled for deallocation after five days. Its OS disk
+and static IP may continue to incur small charges until explicitly removed.
+
+Sources: [official English→Indic model card](https://huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M), [official Indic→English model card](https://huggingface.co/ai4bharat/indictrans2-indic-en-dist-200M), [Vercel FastAPI deployment](https://vercel.com/docs/frameworks/backend/fastapi), [Vercel Function limits](https://vercel.com/docs/functions/limitations), and [Vercel Postgres integrations](https://vercel.com/docs/postgres).

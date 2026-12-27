@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "functions": {
+    "app/main.py": {
+      "maxDuration": 300,
+      "includeFiles": "{app/ai/harness/**/*.md,app/registries/data/*.json}",
+      "excludeFiles": "{tests/**,scripts/**,translation/**}"
+    }
+  }
+}
