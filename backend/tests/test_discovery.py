@@ -1494,7 +1494,7 @@ def test_explicitly_excluded_capability_does_not_activate_generation_component_r
     engine.dispose()
 
 
-def test_conditional_decisions_do_not_become_questions_or_readiness_items():
+def test_conditional_decisions_can_be_asked_without_inflating_readiness():
     engine = _database()
     with Session(engine) as db:
         project = Project(name="Conditional readiness test")
@@ -1527,7 +1527,10 @@ def test_conditional_decisions_do_not_become_questions_or_readiness_items():
         )
         readiness = project_readiness(db, project)
 
-        assert questions == []
+        conditional_ids = {row.id for row in children if row.applicability == "conditional"}
+        assert questions
+        assert all(set(question["related_requirement_ids"]) <= conditional_ids for question in questions)
+        assert all("confirm whether this applies" in question["help_text"] for question in questions)
         assert readiness["requirement_completeness"] == 0.0
         assert readiness["architecture_readiness"] is None
         assert readiness["development_ready"] is False
@@ -2428,6 +2431,38 @@ def test_unlinked_or_incomplete_unresolved_assessment_cannot_create_project_stat
     assert promoted == 0
     assert result.requirements == []
     assert result.questions == []
+
+
+def test_targeted_assessment_recovers_unsupported_unclear_decision():
+    from app.engines import build_questions, verify_requirements
+    from app.services.discovery import materialize_unresolved_assessments
+
+    source = "Technicians share parts from their vans."
+    targets = [{"supporting_requirement_titles": ["Shared spare parts"],
+                "requirement_investigation": {
+                    "focus_requirement": "Shared spare parts",
+                    "investigation_lenses": ["state_transitions_and_handoffs"],
+                }}]
+    candidate = AnalysisCandidate.model_validate({
+        "requirements": [
+            {"title": "Shared spare parts", "status": "confirmed", "evidence": [{"quote": source}]},
+            {"title": "Spare part reservation timing", "status": "unclear", "kind": "decision"},
+        ],
+        "investigation_assessments": [{
+            "activity": "Shared spare parts", "concern": "state_transitions_and_handoffs",
+            "status": "unresolved", "unknown": "When parts are reserved.",
+            "impact": "Parts may be double booked.", "decision_title": "Spare part reservation timing",
+            "question": "When should a spare part be reserved?",
+        }],
+    })
+    recovered, _ = materialize_unresolved_assessments(candidate, targets)
+    accepted, _ = verify_requirements(recovered, "source", source)
+    for row in accepted:
+        row["id"] = row["identity_key"]
+    questions = build_questions(recovered, accepted)
+    assert any(row["title"] == "Spare part reservation timing" and row["status"] == "missing"
+               and not row["evidence"] for row in accepted)
+    assert [q["text"] for q in questions] == ["When should a spare part be reserved?"]
 
 
 def test_explicit_assessment_maps_question_to_one_decision_without_word_guessing():

@@ -607,9 +607,21 @@ def resolve_project_architecture(
             if not any(rid in req_by_id and verified_requirement(req_by_id[rid]) for rid in support):
                 continue
             record = existing_capabilities.get(cap)
-            if (not record or not record.active or record.review_state == "rejected"
-                    or record.provenance.startswith("ai_") and record.review_state != "approved"):
+            if not record or not record.active or record.review_state == "rejected":
                 continue
+            if record.provenance.startswith("ai_") and record.review_state != "approved":
+                # A source-linked explicit capability can be shown as a
+                # conditional proposal while awaiting review. It remains
+                # unapproved and cannot activate capability decisions.
+                quotes = {(e.get("source_id"), e.get("quote")) for e in record.evidence or []
+                          if isinstance(e, dict) and e.get("verified") and e.get("quote")}
+                linked_quotes = {
+                    (e.get("source_id"), e.get("quote"))
+                    for rid in support if rid in req_by_id and verified_requirement(req_by_id[rid])
+                    for e in req_by_id[rid].evidence or [] if isinstance(e, dict) and e.get("verified")
+                }
+                if record.provenance != "ai_explicit" or not quotes.intersection(linked_quotes):
+                    continue
             key = f"capability_{cap}"
             if len(key) > 100:
                 from hashlib import sha256

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ELK from "elkjs/lib/elk.bundled.js";
 import {
   Background,
@@ -10,6 +10,7 @@ import {
   Handle,
   Position,
   ReactFlow,
+  ViewportPortal,
   type Edge,
   type Node,
   type NodeProps,
@@ -30,6 +31,7 @@ import {
   RefreshCw,
   Puzzle,
   Smartphone,
+  Users,
   Search,
   Workflow,
 } from "lucide-react";
@@ -38,6 +40,7 @@ import { Inspector, type TraceProps } from "./architecture/Inspector";
 import { Navigation } from "./architecture/Navigation";
 import "./architecture/explorer.css";
 import { connections, edgeTypes, relation, RelationshipInfo } from "./architecture/Relationship";
+import { arrangeArchitecture, CARD_WIDTH, CARD_HEIGHT, visualLayer } from "./architecture/visualLayout";
 import type { ProjectGraph } from "@/lib/api";
 
 type ProjectNode = ProjectGraph["nodes"][number];
@@ -49,9 +52,14 @@ type CanvasNodeData = {
   status: string;
   description: string;
   provenance: string;
+  vertical?: boolean;
+  reviewStatus?: string;
+  connectionPending?: boolean;
 };
 type CanvasNode = Node<CanvasNodeData, "architecture">;
 type ViewMode = "architecture" | "dependencies" | "blockers" | "traceability";
+type LayoutChoice = "automatic" | "manual";
+type PositionMap = Map<string, XYPosition>;
 
 const elk = new ELK();
 const iconByCategory: Record<string, typeof Blocks> = {
@@ -65,35 +73,34 @@ const iconByCategory: Record<string, typeof Blocks> = {
   payments: CreditCard,
   mobile: Smartphone,
   storage: Database,
+  people: Users,
   other: Puzzle,
 };
 
-const stateColor: Record<string, string> = {
-  confirmed: "#e7f2ea",
-  unclear: "#fff3d9",
-  missing: "#fbe7e4",
-  conflicting: "#f7e5e4",
-  blocked: "#f7e2df",
-  proposed: "#efedfa",
-  ready_to_develop: "#e7f2ea",
-  awaiting_clarification: "#fff3d9",
-  awaiting_developer_review: "#efedfa",
-  unassessed: "#f1f3f4",
-  rejected: "#ececee",
-};
-
 function ComponentNode({ data }: NodeProps<CanvasNode>) {
-  const Icon = iconByCategory[data.category ?? "other"] ?? Puzzle;
+  const Icon = visualLayer({category: data.category, label: data.label, type: data.kind}) === "people"
+    ? Users : iconByCategory[data.category ?? "other"] ?? Puzzle;
+  const statusLabel = ["blocked", "awaiting_clarification", "awaiting_developer_review"].includes(data.status)
+    ? data.status : data.reviewStatus || data.status || "unassessed";
   return (
-    <div className={`architecture-node architecture-node-${data.kind} architecture-node-${data.status}`} title={data.description}>
-      <Handle type="target" position={Position.Left} />
+    <div className={`architecture-node architecture-node-${data.kind} architecture-node-${data.status} architecture-display-status-${statusLabel}`} title={data.description}>
+      <Handle type="target" position={data.vertical ? Position.Top : Position.Left} />
+      {data.vertical && <>
+        <Handle id="left-target" type="target" position={Position.Left} />
+        <Handle id="right-target" type="target" position={Position.Right} />
+        <Handle id="left-source" type="source" position={Position.Left} />
+        <Handle id="right-source" type="source" position={Position.Right} />
+      </>}
       <div className="architecture-node-icon"><Icon size={16} aria-hidden="true" /></div>
       <div className="architecture-node-copy">
-        <span className="architecture-node-kind">{data.members ? "Module group" : data.kind === "component" ? data.category?.replaceAll("_", " ") || "component" : data.kind}</span>
         <strong>{data.label}</strong>
-        <span className="architecture-node-status">{data.members ? "Select to expand" : data.status.replaceAll("_", " ")}</span>
+        <span className="architecture-node-kind">{data.members ? "Component group" : (data.category || data.kind).replaceAll("_", " ")}</span>
+        {data.description && <span className="architecture-node-description">{data.description}</span>}
+        <span className="architecture-node-status">{data.members ? "Select to expand" :
+          statusLabel === "pending" ? "Review pending" : statusLabel.replaceAll("_", " ")}</span>
+        {data.connectionPending && !data.members && <span className="architecture-node-pending">Connection not mapped</span>}
       </div>
-      <Handle type="source" position={Position.Right} />
+      <Handle type="source" position={data.vertical ? Position.Bottom : Position.Right} />
     </div>
   );
 }
@@ -139,7 +146,7 @@ function modeGraph(graph: ProjectGraph, mode: ViewMode, searchText = "", categor
   return { nodes, edges };
 }
 
-type Topology = { ids: string[]; links: [string, string, string][] };
+type Topology = { ids: string[]; links: [string, string, string][]; layers?: Parameters<typeof arrangeArchitecture>[0]; columns?: number };
 class Arrangement {
   moved = new Map<string, XYPosition>();
   viewport?: Viewport;
@@ -157,16 +164,16 @@ class Arrangement {
   }
 }
 async function layoutNodes({ ids, links }: Topology) {
-  const nodeWidth = 228;
-  const nodeHeight = 84;
+  const nodeWidth = CARD_WIDTH;
+  const nodeHeight = CARD_HEIGHT;
   const graph = await elk.layout({
     id: "briefready-project",
     layoutOptions: {
       "elk.algorithm": "layered",
-      "elk.direction": "RIGHT",
+      "elk.direction": "DOWN",
       "elk.edgeRouting": "ORTHOGONAL",
-      "elk.layered.spacing.nodeNodeBetweenLayers": "168",
-      "elk.spacing.nodeNode": "28",
+      "elk.layered.spacing.nodeNodeBetweenLayers": "96",
+      "elk.spacing.nodeNode": "40",
       "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
       "elk.padding": "[top=32,left=32,bottom=32,right=32]",
@@ -177,7 +184,8 @@ async function layoutNodes({ ids, links }: Topology) {
   return new Map((graph.children ?? []).map(node => [node.id, { x: node.x ?? 0, y: node.y ?? 0 }]));
 }
 
-function Diagram({ topology, items, edges, arrangement, select, inspect, highlights, selected, clear }: {
+function Diagram({ topology, items, edges, arrangement, select, inspect, highlights, selected, clear, connectedIds,
+  layoutChoice, manualPositions, onManualMove }: {
   selected?: string;
   topology: string;
   items: DisplayItem[];
@@ -187,39 +195,52 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
   inspect: (id: string) => void;
   select: (id: string) => void;
   clear: () => void;
+  connectedIds: Set<string>;
+  layoutChoice: LayoutChoice;
+  manualPositions: PositionMap;
+  onManualMove: (nodes: CanvasNode[]) => void;
 }) {
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>([]);
   const [fallback, setFallback] = useState(false);
-  const [initial] = useState(() => topology === arrangement.topology ? arrangement.viewport : undefined);
+  const shape = useMemo<Topology>(() => JSON.parse(topology), [topology]);
+  // Architecture always starts from its current layout, never a viewport
+  // inherited from an earlier arrangement or another layout mode.
+  const [initial] = useState(() => !shape.layers && topology === arrangement.topology ? arrangement.viewport : undefined);
+  const visualLayout = useMemo(() => shape.layers ? arrangeArchitecture(shape.layers, shape.links, shape.columns) : null, [shape]);
   const lookup = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
   const displayed = useMemo(() => nodes.map(node => {
     const item = lookup.get(node.id)!;
     const status = item.readiness_status ?? item.status;
     const role = highlights.get(node.id) ?? (highlights.size ? "muted" : "");
-    return {...node, ariaLabel: item.label + " · " + (status || "Expand group").replaceAll("_"," ") + (role ? " · " + role : ""), className: role ? "path-" + role : "", data: {...node.data, ...item, kind: item.type, status},
-      style: {width: 228, height: 84, background: stateColor[status] ?? stateColor.proposed}};
-  }), [nodes, lookup, highlights]);
+    return {...node, ariaLabel: item.label + " · " + (status || "Expand group").replaceAll("_"," ") + (role ? " · " + role : ""), className: role ? "path-" + role : "", data: {...node.data, ...item, kind: item.type, status, reviewStatus: item.review_status, vertical: true, connectionPending: Boolean(shape.layers) && !connectedIds.has(item.id)},
+      style: {width: CARD_WIDTH, height: CARD_HEIGHT}};
+  }), [nodes, lookup, highlights, shape, connectedIds]);
 
   useEffect(() => {
     let cancelled = false;
-    const shape: Topology = JSON.parse(topology);
     const cached = arrangement.topology === topology && arrangement.layout;
     const started = performance.now();
-    const pending = cached ? Promise.resolve(cached) : layoutNodes(shape);
+    const pending = visualLayout
+      ? Promise.resolve(visualLayout.positions)
+      : cached ? Promise.resolve(cached) : layoutNodes(shape);
     pending.catch(() => {
       if (!cancelled) setFallback(true);
-      return new Map(shape.ids.map((id, index) => [id, {x: (index % 3) * 270, y: Math.floor(index / 3) * 120}]));
+      return new Map(shape.ids.map((id, index) => [id, {
+        x: (index % 3) * (CARD_WIDTH + 40), y: Math.floor(index / 3) * (CARD_HEIGHT + 64),
+      }]));
     }).then(positions => {
       if (cancelled) return;
       arrangement.remember(topology, positions);
       if (!cached) performance.measure("BriefReady layout " + shape.ids.length, {start:started, end:performance.now()});
       setNodes(shape.ids.map(id => ({
-        id, type: "architecture", position: arrangement.moved.get(id) ?? positions.get(id)!,
+        id, type: "architecture", position: visualLayout
+          ? (layoutChoice === "manual" ? manualPositions.get(id) : undefined) ?? positions.get(id)!
+          : arrangement.moved.get(id) ?? positions.get(id)!,
         data: {label: "", kind: "component", description: "", provenance: "", status: ""},
       })));
     });
     return () => { cancelled = true; };
-  }, [topology, arrangement, setNodes]);
+  }, [topology, shape, visualLayout, arrangement, setNodes, layoutChoice, manualPositions]);
 
   if (!nodes.length) return <div role="status" className="graph-empty">Arranging modules…</div>;
   return <>
@@ -228,16 +249,34 @@ function Diagram({ topology, items, edges, arrangement, select, inspect, highlig
       nodes={displayed} edges={edges} edgeTypes={edgeTypes} onEdgeClick={(_, edge) => inspect(edge.id)} nodeTypes={nodeTypes}
       onNodesChange={onNodesChange}
       onNodeDragStop={(_, node, moved) => {
-        for (const item of [node, ...moved]) arrangement.moved.set(item.id, item.position);
+        const changed = [node, ...moved];
+        if (visualLayout) onManualMove(changed);
+        else for (const item of changed) arrangement.moved.set(item.id, item.position);
       }}
       defaultViewport={initial}
       onMoveEnd={(_, viewport) => { arrangement.pan(viewport); }}
-      fitView={!initial} fitViewOptions={{padding: 0.16, minZoom: 0.01, maxZoom: 1.15}}
+      onInit={flow => {
+        if (initial) return;
+        void (async () => {
+          await flow.fitView({padding: 0.12, minZoom: shape.layers ? 0.9 : 0.01, maxZoom: 1.2});
+          const viewport = flow.getViewport();
+          if (shape.layers && layoutChoice === "automatic" && viewport.zoom <= 0.901) {
+            const bounds = flow.getNodesBounds(flow.getNodes());
+            await flow.setViewport({...viewport, y: 18 - (bounds.y - 48) * viewport.zoom});
+          }
+        })();
+      }}
       onNodeClick={(_, node) => select(node.id)}
       onPaneClick={clear}
       nodesDraggable nodesConnectable={false} elementsSelectable deleteKeyCode={null}
       minZoom={0.01} maxZoom={2}>
       <Background color="#594942" gap={22} />
+      {visualLayout && layoutChoice === "automatic" && <ViewportPortal>
+        {visualLayout.bands.map(band => <div key={band.key} className="architecture-layer-band"
+          style={{left: band.x, top: band.y, width: band.width, height: band.height}} aria-hidden="true">
+          <span>{band.label}</span>
+        </div>)}
+      </ViewportPortal>}
       <Navigation selected={selected} count={items.length} />
     </ReactFlow>
   </>;
@@ -274,6 +313,22 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   const focused = useMemo(() => focus && highlights.nodes.size ? new Set(highlights.nodes.keys()) : undefined, [focus, highlights]);
   const [arrangements] = useState(() => new Map<string, Arrangement>());
   const [generation, setGeneration] = useState(0);
+  const [layoutChoice, setLayoutChoice] = useState<LayoutChoice>("automatic");
+  const [manualPositions, setManualPositions] = useState<PositionMap>(() => new Map());
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [canvasWidth, setCanvasWidth] = useState(640);
+  const hasGraph = graph.nodes.length > 0;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !hasGraph) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.floor(entry.contentRect.width / 40) * 40;
+      if (width > 0) setCanvasWidth(width);
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [hasGraph]);
+  const columns = Math.max(1, Math.min(3, Math.floor((canvasWidth / 0.9 - 64 + 40) / (CARD_WIDTH + 40))));
   const categories = useMemo(
     () => [...new Set(graph.nodes.filter((node) => node.type === "component").map((node) => node.category).filter((value): value is string => Boolean(value)))].sort(),
     [graph.nodes],
@@ -317,20 +372,52 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
   };
   const filtering = searchText || category !== "all" || Object.values(filters).some(Boolean);
   const topology = useMemo(() => JSON.stringify({
+    layoutVersion: "vertical-v3",
     ids: visible.nodes.map(node => node.id).sort(),
     links: visible.edges.map(edge => [edge.id, edge.source, edge.target]).sort(),
-  }), [visible]);
+    layers: mode === "architecture" ? visible.nodes.map(node => ({id: node.id, layer: visualLayer(node)}))
+      .sort((a, b) => a.id.localeCompare(b.id)) : undefined,
+    columns: mode === "architecture" ? columns : undefined,
+  }), [visible, mode, columns]);
+  const automaticPositions = useMemo(() => {
+    const shape: Topology = JSON.parse(topology);
+    return shape.layers ? arrangeArchitecture(shape.layers, shape.links, shape.columns).positions : undefined;
+  }, [topology]);
+  const architecturePositions = useMemo(() => {
+    if (!automaticPositions || layoutChoice === "automatic") return automaticPositions;
+    return new Map([...automaticPositions].map(([id, position]) => [id, manualPositions.get(id) ?? position]));
+  }, [automaticPositions, layoutChoice, manualPositions]);
+  function moveManually(nodes: CanvasNode[]) {
+    setManualPositions(previous => {
+      const next = new Map(layoutChoice === "manual" ? previous : automaticPositions);
+      for (const node of nodes) next.set(node.id, node.position);
+      return next;
+    });
+    setLayoutChoice("manual");
+  }
+  function selectManualLayout() {
+    if (!manualPositions.size && automaticPositions) setManualPositions(new Map(automaticPositions));
+    setLayoutChoice("manual");
+  }
   const arrangement = useMemo<Arrangement>(() => arrangements.get(mode) ?? new Arrangement(), [arrangements, mode]);
   useEffect(() => { arrangements.set(mode, arrangement); }, [arrangements, mode, arrangement]);
   function autoLayout(reset: boolean) {
     arrangement.reset();
+    if (mode === "architecture") {
+      setLayoutChoice("automatic");
+      if (reset) setManualPositions(new Map());
+    }
     if (reset) {
       clearFilters();
     }
     setGeneration(value => value + 1);
   }
   const names = useMemo(() => new Map(graph.nodes.map(node => [node.id, node.label])), [graph.nodes]);
-  const edges = useMemo(() => connections(visible.edges, names, edgeId, highlights.links, visible.originals), [visible.edges, names, edgeId, highlights.links, visible.originals]);
+  const reviewedIds = useMemo(() => new Set(graph.nodes.filter(node =>
+    node.review_status === "approved" || node.status === "confirmed").map(node => node.id)), [graph.nodes]);
+  const connectedIds = useMemo(() => new Set(modeGraph(graph, "architecture").edges
+    .flatMap(edge => [edge.source, edge.target])), [graph]);
+  const edges = useMemo(() => connections(visible.edges, names, edgeId, highlights.links, visible.originals, architecturePositions, reviewedIds), [visible.edges, names, edgeId, highlights.links, visible.originals, architecturePositions, reviewedIds]);
   const link = edgeId ? visible.originals.get(edgeId) : undefined;
   const selected = selectedId && visible.nodes.some(item => item.id === selectedId) ? index.nodes.get(selectedId) : undefined;
   const blockers = !selected ? [] : graph.blockers.filter((blocker) => blocker.component_id === selectedId || blocker.root_id === selectedId || blocker.requirement_id === selectedId || blocker.root_component_id === selectedId || blocker.dependency_path.includes(selectedId ?? ""));
@@ -436,6 +523,10 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
                 ? "All evaluated blockers are resolved." : "No active development blockers."}</p>}
       </section>}
       <div className="explorer-actions graph-filters">
+        {mode === "architecture" && <div className="architecture-line-key" aria-label="Relationship line styles">
+          <span><i /> Verified and reviewed</span><span><i className="dashed" /> Proposed or conditional</span>
+          <span>Read from the top. Fit view shows the entire diagram.</span>
+        </div>}
         {mode === "dependencies" && <label>Dependency groups
           <select aria-label="Dependency groups" value={dependencyGroup} onChange={event => {clear(); setDependencyGroup(event.target.value);}}>
             <option value="all">All components</option>
@@ -474,7 +565,12 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
         <button className="graph-icon" title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)}>{fullscreen ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}</button>
         <button className="graph-icon" title="Auto layout" aria-label="Auto layout" onClick={() => autoLayout(false)}><LayoutGrid size={18}/></button>
         {onRefresh && <button className="graph-icon" title="Refresh architecture proposals" aria-label="Refresh architecture proposals" onClick={() => void onRefresh()}><RefreshCw size={18}/></button>}
-        <details className="graph-menu"><summary>Layout <ChevronDown size={14}/></summary><div className="graph-menu-content"><button onClick={() => autoLayout(true)}>Reset layout</button></div></details>
+        <details className="graph-menu"><summary>Layout <ChevronDown size={14}/></summary><div className="graph-menu-content">
+          {mode === "architecture" && <>
+            <button aria-pressed={layoutChoice === "automatic"} onClick={() => autoLayout(false)}>Automatic · top to bottom</button>
+            <button aria-pressed={layoutChoice === "manual"} onClick={selectManualLayout}>Manual positioning</button>
+          </>}
+          <button onClick={() => autoLayout(true)}>Reset layout</button></div></details>
       </div>
       {directory && <section className="explorer-directory" aria-label="Modules and relationships">
         <div><strong>Entities</strong>{visible.nodes.map(item =>
@@ -487,7 +583,7 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
         })}</div>
       </section>}
       <div className={"architecture-layout" + (link || selected ? " has-selection" : "")} id="diagram-panel" role="tabpanel" aria-label={mode}>
-        <div className="architecture-canvas" onKeyDown={event => {
+        <div ref={canvasRef} className="architecture-canvas" onKeyDown={event => {
           if (!["Enter", " "].includes(event.key)) return;
           const node = (event.target as Element).closest(".react-flow__node")?.getAttribute("data-id");
           if (node) { event.preventDefault(); selectVisible(node); return; }
@@ -495,7 +591,8 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
           if (id) { event.preventDefault(); chooseEdge(id); }
         }} aria-label="Interactive project architecture graph">
           {visible.nodes.length ? <Diagram key={mode + generation + topology} topology={topology}
-              items={visible.nodes} selected={selected?.id} edges={edges} arrangement={arrangement} select={selectVisible} inspect={chooseEdge} clear={clear} highlights={highlights.nodes} /> : <div className="graph-empty" role="status">{filtering ? "No matches. Clear filters to restore the graph." : mode === "blockers" ? "No active architecture blockers were identified." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
+              items={visible.nodes} selected={selected?.id} edges={edges} arrangement={arrangement} select={selectVisible} inspect={chooseEdge} clear={clear} highlights={highlights.nodes} connectedIds={connectedIds}
+              layoutChoice={layoutChoice} manualPositions={manualPositions} onManualMove={moveManually} /> : <div className="graph-empty" role="status">{filtering ? "No matches. Clear filters to restore the graph." : mode === "blockers" ? "No active architecture blockers were identified." : "No logical components are currently in this view. Review traceability or analyze project requirements."}</div>}
         </div>
         <aside className="architecture-details" aria-label="Architecture inspector">
           <details className="diagram-key"><summary>Legend &amp; direction</summary>

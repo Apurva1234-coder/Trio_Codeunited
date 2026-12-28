@@ -391,3 +391,19 @@ See [Requirement Discovery V3 evaluation notes](docs/evaluation/REQUIREMENT_DISC
 - Identity matching is deterministic and conservative; substantially different synonymous requirement titles may need manual reconciliation.
 - Source semantic validation is rule-based and limited. Human review remains necessary for nuanced language.
 - The configured default and advanced model are editable through environment settings; model availability can vary by account and provider.
+# Client answer reconciliation
+
+Written responses now use decision-specific interpretation and verified answer
+quotes. Draft reconciliation preserves historical questions and creates
+follow-ups for unresolved decisions. Submission summaries derive counts from
+persisted decisions and the active draft. Historical responses are not
+automatically reinterpreted on load. Live Gemini behavior and manual client
+questionnaire verification remain to be checked.
+
+# Client answer validation
+
+Adaptive previews and reconciliation share input validation. Submitted answers
+record validation outcomes, and the workspace reports duplicate deactivations
+and deferred decisions separately. Linked accepted workflows are flagged for
+review after their decisions are confirmed. The new answer-validation column
+requires the Alembic migration.

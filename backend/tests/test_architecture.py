@@ -198,10 +198,11 @@ def test_semantic_capability_proposal_is_evidence_linked_and_persisted_as_review
         node = next(item for item in graph["nodes"] if item["id"] == persisted.id)
         assert node["label"] == "Shared workspace management"
         assert node["review_status"] == "required"
-        assert not any(
-            item["type"] == "component" and item["label"] == "Shared workspace management"
-            for item in graph["nodes"]
-        )  # A capability alone is not a software component proposal.
+        proposal = next(item for item in graph["nodes"]
+                        if item["type"] == "component" and item["label"] == "Shared workspace management")
+        assert proposal["review_status"] == "proposed"
+        assert proposal["applicability"] == "conditional"
+        assert persisted.review_state == "required"  # Showing a proposal does not approve it.
         assert any(
             edge["source"] == requirement.id and edge["target"] == persisted.id
             for edge in graph["edges"]

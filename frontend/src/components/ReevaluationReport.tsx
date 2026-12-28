@@ -28,9 +28,10 @@ function requirementStatus(item: RequirementSnapshot | null) {
   return [readable(item.status), item.disposition === "conflicting" ? "Conflicting" : null, item.review === "required" ? "Review required" : null].filter(Boolean).join(" · ");
 }
 
-export default function ReevaluationReport({ report, brief, graph, onRequirement }: { report: Reevaluation; brief: Brief; graph: ProjectGraph | null; onRequirement: (id: string) => void }) {
+export default function ReevaluationReport({ report, brief, graph, currentReadiness, onRequirement }: { report: Reevaluation; brief: Brief; graph: ProjectGraph | null; currentReadiness: number | null; onRequirement: (id: string) => void }) {
   const before = report.previous_readiness;
-  const after = report.updated_readiness;
+  const after = currentReadiness ?? report.updated_readiness;
+  const hasLaterAssessment = currentReadiness != null && currentReadiness !== report.updated_readiness;
   const categories = new Map<string, Reevaluation["requirements"]>();
   for (const item of report.requirements) {
     const category = requirementCategory(item.before, item.after);
@@ -47,9 +48,10 @@ export default function ReevaluationReport({ report, brief, graph, onRequirement
   const change = before == null || after == null ? "unknown" : after > before ? "positive" : after < before ? "negative" : "unchanged";
   return <section className="reevaluation-report" aria-label="Latest reevaluation">
     <div className="reevaluation-top"><div><span className="report-kicker">Latest reevaluation</span><h2>Readiness comparison</h2></div>
-      <div className="report-comparison"><div><small>Previous</small><strong>{percentage(before)}</strong></div><ArrowRight size={19} /><div><small>Updated</small><strong>{percentage(after)}</strong></div></div>
+      <div className="report-comparison"><div><small>Previous</small><strong>{percentage(before)}</strong></div><ArrowRight size={19} /><div><small>{hasLaterAssessment ? "Current" : "Updated"}</small><strong>{percentage(after)}</strong></div></div>
       <span className={"report-delta " + change}>{signedChange(before, after)}</span>
     </div>
+    {hasLaterAssessment && <p>The latest saved analysis recorded {percentage(report.updated_readiness)}. The details below describe that analysis; the comparison includes subsequent project changes.</p>}
     <div className="report-blocker-stats">{blockerGroups.map(group => <div className={group.tone} key={group.label}><b>{group.items.length}</b> {group.label} blockers</div>)}</div>
     <details className="report-details"><summary><ChevronDown size={16} /> Assessment changes</summary>
       <div className="report-sections">

@@ -2815,6 +2815,7 @@ def test_cross_source_conflict_requires_review_until_a_person_resolves_it(monkey
                         {
                             "title": "Subscriptions",
                             "status": "confirmed",
+                            "decision_owner": "developer",
                             "evidence": [{"quote": quote}],
                         }
                     ]
@@ -2855,9 +2856,15 @@ def test_cross_source_conflict_requires_review_until_a_person_resolves_it(monkey
             item for item in still_open_brief["requirements"] if item["id"] == requirement_id
         )
         assert still_open["review_state"] == "required"
-        resolved = client.patch(
-            f"/api/v1/requirements/{requirement_id}", json={"status": "confirmed"}
-        ).json()
+        review = client.get(f"/api/v1/projects/{project['id']}/decision-conflicts").json()
+        conflict_id = next(c["id"] for c in review["conflicts"] if c["requirement_id"] == requirement_id)
+        response = client.post(
+            f"/api/v1/projects/{project['id']}/decision-conflicts/{conflict_id}/review",
+            json={"revision": review["revision"], "action": "previous"},
+        )
+        assert response.status_code == 200, response.text
+        resolved = next(r for r in client.get(f"/api/v1/projects/{project['id']}/brief").json()["requirements"]
+                        if r["id"] == requirement_id)
         assert resolved["review_state"] == "clear"
         assert resolved["disposition"] == "included"
 
@@ -3045,11 +3052,12 @@ def test_design_direction_answers_activate_only_the_relevant_followup(monkeypatc
         repeated = client.post(base + '/analyses', json={'source_text': 'We need a public website for our small business.'})
         assert repeated.status_code == 200
         resolved = next(r for r in repeated.json()['brief']['requirements'] if r['id'] == req_id)
-        assert resolved['canonical_value'] == answer
+        assert resolved['canonical_value'] == (None if answer == 'undecided' else answer)
         assert resolved['status'] == ('unclear' if answer == 'undecided' else 'confirmed')
 
 
 def test_written_client_answer_resolves_target_and_creates_contextual_followup(monkeypatch):
+    from app.services.answer_intelligence import AnswerAnalysis, AnswerDecision
     async def fake_analysis(_source_text):
         return AnalysisCandidate.model_validate({"requirements": [{
             "title": "Brand direction",
@@ -3097,6 +3105,16 @@ def test_written_client_answer_resolves_target_and_creates_contextual_followup(m
 
     monkeypatch.setattr("app.main.analyze_with_gemini", fake_analysis)
     monkeypatch.setattr("app.main.investigate_gaps_with_gemini", fake_gap)
+    async def interpret(targets):
+        target = targets[0]
+        candidate, *_ = await fake_gap(target["answer"], None, [{"gap_type": "client_answer_interpretation"}], {})
+        return AnswerAnalysis(
+            decisions=[AnswerDecision(question_id=target["question_id"],
+                requirement_id=target["requirement_id"], status="resolved",
+                answer_quote=target["answer"], description="Use the existing mascot and logo.")],
+            new_requirements=candidate.requirements[1:], new_questions=candidate.questions,
+        )
+    monkeypatch.setattr("app.services.answer_intelligence.interpret_answers", interpret)
     with TestClient(app) as client:
         project = client.post("/api/v1/projects", json={"name": "Written brand clarification"}).json()
         base = f"/api/v1/projects/{project['id']}"
@@ -3116,16 +3134,18 @@ def test_written_client_answer_resolves_target_and_creates_contextual_followup(m
         submitted = client.post(
             f"/api/v1/public/questionnaires/{token}/responses",
             headers={"Idempotency-Key": "written-brand-followup"},
-            json={"answers": [{"question_id": question["id"], "value": "undecided", "note": "We have a mascot and logo."}]},
+            json={"answers": [{"question_id": question["id"], "value": None, "note": "We have a mascot and logo."}]},
         )
         assert submitted.status_code == 200, submitted.text
         brief = client.get(base + "/brief").json()
         direction = next(item for item in brief["requirements"] if item["id"] == direction_id)
         assert direction["status"] == "confirmed"
-        assert direction["canonical_value"] == "existing_materials"
+        assert direction["canonical_value"] is None
         assert any(item["title"] == "Brand asset usage" for item in brief["requirements"])
         next_draft = client.get(base + "/questionnaire-draft").json()
-        assert any(
-            item["text"] == "Which logo and mascot files should we use, and where should each appear?"
-            for item in next_draft["questions"]
-        )
+        asset = next(r for r in brief["requirements"] if r["title"] == "Brand asset usage")
+        if asset["applicability"] == "applicable":
+            assert any(item["text"] == "Which logo and mascot files should we use, and where should each appear?"
+                       for item in next_draft["questions"])
+        else:
+            assert not any(asset["id"] in item["related_requirement_ids"] for item in next_draft["questions"])

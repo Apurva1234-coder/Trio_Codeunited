@@ -33,3 +33,11 @@ This comparison isolates the new branches. It does not reproduce the previous li
 - Refund branches require an identified payment or refund context. Other payment arrangements may need developer review.
 - The backend recomputes existing capability and architecture projections. Complexity updates restrict writes to affected branches.
 - No new database migration is required. Discovery paths and assessments use existing requirement and analysis metadata.
+# Recovery of incomplete candidate classifications
+
+Target-linked unresolved investigations may identify a missing decision even
+when the model also labels it unclear without a source quotation. Such
+decisions are materialized as missing, with no invented evidence, so the
+existing question builder can use the investigation's question. The same
+recovery runs when a cached candidate is reused. Unlinked or incomplete
+investigations remain review metadata.

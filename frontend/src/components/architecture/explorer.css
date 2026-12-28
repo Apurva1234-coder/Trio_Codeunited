@@ -99,3 +99,104 @@ body:has(.explorer-full) { overflow:hidden; }
 .view-summary label { display:flex; align-items:center; gap:8px; }
 .view-summary select { color:#ffeadd; background:#241c19; border:1px solid #785345; border-radius:6px; padding:7px; max-width:min(320px,75vw); }
 .view-summary button, .trace-actions button { color:#ffeadd; background:#34251f; border:1px solid #785345; border-radius:7px; padding:7px 10px; }
+
+/* Diagram presentation stays independent of the canonical graph. */
+.architecture-workspace .architecture-node {
+  position:relative;
+  align-items:flex-start;
+  padding:12px;
+  gap:10px;
+  color:#fcebe0;
+  background:linear-gradient(145deg,#30231f,#211a18);
+  border:1px solid #765447;
+  border-left:4px solid var(--state,#bfaeab);
+  border-radius:12px;
+  box-shadow:0 5px 16px #100b0960;
+}
+.architecture-workspace .architecture-node-icon {
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  color:#ffc19d;
+  background:#493026;
+  border:1px solid #80533e;
+  border-radius:8px;
+}
+.architecture-workspace .architecture-node-copy { min-width:0; gap:5px; }
+.architecture-workspace .architecture-node-copy strong {
+  color:#fff1e8;
+  font-size:14px;
+  line-height:1.2;
+  -webkit-line-clamp:2;
+}
+.architecture-node-description {
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+  color:#ddc6b8;
+  font-size:11px;
+  line-height:1.3;
+}
+.architecture-workspace .architecture-node-status {
+  display:inline-block;
+  align-self:flex-start;
+  color:var(--state,#d8c9bf);
+  background:#191413;
+  border-radius:20px;
+  padding:2px 7px;
+  text-transform:capitalize;
+  font-size:10px;
+  line-height:1.2;
+}
+.architecture-workspace .architecture-node .react-flow__handle {
+  width:7px;
+  height:7px;
+  background:#ffbc94;
+  border:1px solid #492d21;
+}
+.architecture-workspace .react-flow__node.selected .architecture-node,
+.architecture-workspace .react-flow__node:focus-visible .architecture-node {
+  border-color:#ffb18b;
+  box-shadow:0 0 0 2px #ffb18b,0 5px 16px #100b0960;
+}
+.architecture-workspace .react-flow__viewport-portal { pointer-events:none; z-index:-1; }
+.architecture-layer-band {
+  position:absolute;
+  box-sizing:border-box;
+  pointer-events:none;
+  border:1px solid #65463a;
+  border-radius:18px;
+  background:#32231e66;
+}
+.architecture-layer-band > span {
+  position:absolute;
+  top:12px;
+  left:20px;
+  color:#ffcfb1;
+  font-size:15px;
+  font-weight:650;
+  letter-spacing:.025em;
+}
+.architecture-workspace .relation-tag text { font-size:10px; }
+.architecture-workspace .react-flow__edge-path { stroke-linejoin:round; }
+.architecture-line-key { display:flex; flex-wrap:wrap; gap:12px; color:#ddc6b8; font-size:12px; }
+.architecture-line-key span { display:flex; align-items:center; gap:6px; }
+.architecture-line-key i { width:24px; border-top:2px solid #f6b18e; }
+.architecture-line-key i.dashed { border-top-style:dashed; }
+.architecture-workspace .architecture-node-copy { gap:4px; }
+.architecture-workspace .architecture-node-copy strong { font-size:15px; line-height:1.2; }
+.architecture-workspace .architecture-node-kind {
+  color:#e6b99f;
+  font-size:11px;
+  text-transform:capitalize;
+}
+.architecture-workspace .architecture-node-description { font-size:12px; line-height:1.3; }
+.architecture-workspace .architecture-node-status { font-size:11px; }
+.architecture-display-status-approved,.architecture-display-status-confirmed { --state:#89e1b8; }
+.architecture-display-status-pending,.architecture-display-status-awaiting_developer_review { --state:#d7bdff; }
+.architecture-display-status-awaiting_clarification { --state:#ffcf7b; }
+.architecture-display-status-blocked,.architecture-display-status-rejected { --state:#ff8c87; }
+.architecture-node-pending { color:#ffc18d; font-size:10px; line-height:1.2; }
+.architecture-workspace .path-muted .architecture-node { opacity:.55; }
+.architecture-workspace .path-selected .architecture-node { box-shadow:0 0 0 2px #ffb18b,0 5px 16px #100b0960; }

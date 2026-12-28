@@ -16,12 +16,13 @@ from app.services.discovery import expand_capability_requirements
 from app.services.project_state import record_project_change
 from app.services.public_questionnaire import apply_questionnaire_response
 from app.services.questionnaire import (
-    CLIENT_QUESTION_BATCH_SIZE, blocker_counts_by_requirement, reconcile_questionnaire_draft,
+    CLIENT_QUESTION_BATCH_SIZE, attach_followup_questions, blocker_counts_by_requirement, reconcile_questionnaire_draft,
     select_question_batch,
 )
 from app.services.reconciliation import reconcile_requirements
 from app.services.decision_review import reconcile_reviewed_requirements
 from app.services.capabilities import verify_capability_candidates
+from app.services.workflows import invalidate_linked_workflows, reconcile_workflow_decisions
 
 
 def materialize(db, project, draft, projection, answers, share):
@@ -129,6 +130,17 @@ def reconcile(db, project, share, draft, questions, answers, key, name, language
             resolve_project_architecture(db, project, semantic_capabilities=caps)
     affected = {rid for q in questions.values() for rid in q.related_requirement_ids or []}
     affected.update(target_map.values())
+    resolved_ids = {rid for q in questions.values() for rid in q.related_requirement_ids or []
+                    if (row := db.get(Requirement, rid)) and row.status == "confirmed"}
+    workflow_changes = invalidate_linked_workflows(db, project, resolved_ids)
+    if workflow_changes:
+        record_project_change(db, project, origin="system", operation_type="workflow_updated",
+            affected_ids=list(workflow_changes), summary="Flagged linked workflows for review after client answers.")
+    workflow_ids = reconcile_workflow_decisions(db, project)
+    affected.update(workflow_ids)
+    if workflow_ids:
+        record_project_change(db, project, origin="system", operation_type="workflow_decisions_reconciled",
+            affected_ids=list(workflow_ids), summary="Reconciled accepted workflow decisions after client answers.")
     expansion = expand_capability_requirements(db, project.id, affected_requirement_ids=affected)
     changed, ids = resolve_project_architecture(db, project)
     from app.main import (
@@ -157,6 +169,7 @@ def reconcile(db, project, share, draft, questions, answers, key, name, language
         blocker_counts=blocker_counts_by_requirement(project_graph(db, project.id)["blockers"]),
         limit=128,
     )
+    attach_followup_questions(generated, interpretations)
     latest = db.scalar(select(AnalysisRun).where(AnalysisRun.project_id == project.id)
                        .order_by(AnalysisRun.created_at.desc()))
     backlog = (latest.result or {}).get("question_backlog", []) if latest else []

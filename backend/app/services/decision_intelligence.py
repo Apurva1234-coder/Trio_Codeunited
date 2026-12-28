@@ -1,11 +1,14 @@
 """Evidence-constrained coverage recovery and batched decision matching."""
+import logging
 import re
 from decimal import Decimal, InvalidOperation
 
 from pydantic import BaseModel, Field
-from app.ai.provider import generate_intelligence_json
+
+from app.ai.provider import ProviderFailure, ProviderNotConfigured, generate_intelligence_json
 from app.schemas import RequirementCandidate
 
+logger = logging.getLogger("briefready")
 
 class CoverageResult(BaseModel):
     requirements: list[RequirementCandidate] = Field(default_factory=list)
@@ -22,6 +25,11 @@ class DecisionMatch(BaseModel):
 
 class MatchResult(BaseModel):
     matches: list[DecisionMatch] = Field(default_factory=list)
+
+
+class DecisionMatches(dict):
+    """Comparison results with an explicit incomplete-provider indicator."""
+    incomplete = False
 
 
 COVERAGE_INSTRUCTION = """Audit the supplied source against the already extracted requirements.
@@ -50,8 +58,6 @@ def source_sections(text, size=6000):
 async def recover_coverage(text, existing):
     recovered = []
     for section in source_sections(text):
-        if len(section.strip()) < 30:
-            continue
         relevant = []
         for item in existing:
             quotes = [q for q in item.get("quotes", []) if q and q in section]
@@ -80,65 +86,95 @@ candidate_index. Relations are conflict, duplicate, addition, or unclear. A conf
 requires incompatible explicit statements, including exclusive choices, policy polarity,
 limits, roles, technologies or scope. Compatible additions are not conflicts. Respect
 negation, conditions, units, and time scope. Do not infer exclusivity from an example
-or a missing value. For each match copy an exact previous_quote from the supplied
-existing quotes and incoming_quote from incoming quotes. Explain the relationship.
+or a missing value. For each match copy the shortest exact clause supporting the
+same decision from the supplied existing and incoming quotes. A quote may contain
+several decisions. Match only the relevant clause, never a neighboring decision.
+Return conflict only when both clauses make incompatible choices about that same
+decision. Questions, generic decision descriptions, unspecified values and no
+preference are not contradictory choices. Explain the specific incompatibility.
 Omit unrelated candidates. Never use unclear or missing answers as established facts."""
 
 
 async def match_decisions(rows, candidates):
     """Batch semantic interpretation; accept only IDs and quotations supplied to the model."""
+    from app.services.decision_review import active_evidence
+    def usable(status, disposition, evidence):
+        if status == "missing":
+            return False
+        quotes = [e["quote"] for e in evidence if e.get("verified") and e.get("quote", "").strip()]
+        if disposition in {"included", "excluded"}:
+            return bool(quotes)
+        # An uncertain classification may still quote an explicit decision.
+        # The semantic comparison must establish the actual contradiction.
+        return status == "unclear" and any(
+            re.search(r"\b(?:must|shall|will|only|prohibit(?:ed)?|required|cannot|never)\b", q, re.IGNORECASE)
+            and not re.search(r"\b(?:not decided|not specified|unsure|undecided|no preference)\b|\?", q, re.IGNORECASE)
+            for q in quotes)
+
     old = [{"id": r.id, "identity": r.identity_key, "title": r.title, "description": r.description,
-            "status": r.status, "value": r.canonical_value,
-            "quotes": [e["quote"] for e in (r.evidence or [])
-                       if e.get("verified") and e.get("quote")][:3]}
-           for r in rows if (r.status == "confirmed" and r.disposition not in {"uncertain", "conflicting"})
+            "category": r.category, "status": r.status, "value": r.canonical_value,
+            "quotes": [e["quote"] for e in active_evidence(r)][:3]}
+           for r in rows if usable(r.status, r.disposition, active_evidence(r))
            or any(c.resolution_status == "open" and (c.review_details or {}).get("previous_status") == "confirmed"
                   for c in r.conflicts)]
     old = [r for r in old if r["quotes"]]
     incoming = [(i, c) for i, c in enumerate(candidates)
-                if c["status"] == "confirmed" and c.get("evidence")]
-    # Retrieve a bounded set of plausible decisions before asking the model.
-    # Titles, descriptions and evidence all contribute to retrieval.
+                if usable(c["status"], c.get("disposition"), c.get("evidence", []))]
     def tokens(text):
         return set(re.findall(r"[a-z0-9]{3,}", text.casefold())) - {
             "the", "and", "for", "with", "should", "must", "will", "this", "from"}
     index = {r["id"]: tokens(" ".join([r["title"], r["description"] or "", *r["quotes"]]))
              for r in old}
-    allowed = {}
-    for i, c in incoming:
-        query = tokens(" ".join([c["title"], c["description"], *[e["quote"] for e in c["evidence"]]]))
-        ranked = sorted(old, key=lambda r: (
-            r["identity"] == c.get("identity_key"),
-            len(query & index[r["id"]]) / max(1, len(query | index[r["id"]])),
-            r["id"]), reverse=True)
-        allowed[i] = {r["id"] for r in ranked[:24]}
     found = {}
-    for start in range(0, len(incoming), 30):
-        batch = incoming[start:start + 30]
-        selected_ids = set().union(*(allowed[i] for i, _ in batch))
-        selected = [r for r in old if r["id"] in selected_ids]
-        for offset in range(0, len(selected), 80):
-            subset = selected[offset:offset + 80]
+    incomplete = False
+    # Partition the entire existing set. Retrieval orders batches but never
+    # excludes a decision solely because it fell outside a lexical shortlist.
+    for start in range(0, len(incoming), 12):
+        batch = incoming[start:start + 12]
+        queries = [tokens(" ".join([c["title"], c["description"], *[e["quote"] for e in c["evidence"]]]))
+                   for _, c in batch]
+        identities = {c["identity_key"] for _, c in batch}
+        categories = {c["category"] for _, c in batch}
+        ranked = sorted(old, key=lambda r: (
+            r["identity"] in identities,
+            r["category"] in categories,
+            max((len(q & index[r["id"]]) / max(1, len(q | index[r["id"]])) for q in queries), default=0)
+        ), reverse=True)
+        payload = [{"index": i, "title": c["title"], "description": c["description"],
+                    "category": c["category"], "value": c.get("canonical_value"),
+                    "quotes": [e["quote"] for e in c["evidence"]]} for i, c in batch]
+        by_index = dict(batch)
+        for offset in range(0, len(ranked), 64):
+            subset = ranked[offset:offset + 64]
             by_id = {r["id"]: r for r in subset}
-            by_index = {i: c for i, c in batch}
-            payload = [{"index": i, "title": c["title"], "description": c["description"],
-                        "value": c.get("canonical_value"),
-                        "quotes": [e["quote"] for e in c["evidence"]]} for i, c in batch]
-            result = await generate_intelligence_json(MATCH_INSTRUCTION,
-                {"existing": subset, "incoming": payload}, MatchResult)
+            try:
+                result = await generate_intelligence_json(MATCH_INSTRUCTION,
+                    {"existing": subset, "incoming": payload}, MatchResult)
+            except (ProviderFailure, ProviderNotConfigured) as exc:
+                incomplete = True
+                logger.warning("Decision comparison batch failed offset=%s count=%s error=%s",
+                               offset, len(subset), type(exc).__name__)
+                continue
             for match in result.matches:
                 prior = by_id.get(match.requirement_id)
                 current = by_index.get(match.candidate_index)
-                if match.requirement_id not in allowed.get(match.candidate_index, set()):
-                    continue
-                if not prior or not current or match.relation not in {"conflict", "duplicate", "addition", "unclear"}:
-                    continue
-                if not match.previous_quote.strip() or match.previous_quote not in prior["quotes"]:
-                    continue
-                if match.incoming_quote not in [e["quote"] for e in current["evidence"]]:
+                reason = None
+                if not prior or not current:
+                    reason = "unknown_id_or_index"
+                elif match.relation not in {"conflict", "duplicate", "addition", "unclear"}:
+                    reason = "invalid_relation"
+                elif not match.previous_quote.strip() or not any(match.previous_quote in q for q in prior["quotes"]):
+                    reason = "previous_quote_not_verified"
+                elif not match.incoming_quote.strip() or not any(match.incoming_quote in e["quote"] for e in current["evidence"]):
+                    reason = "incoming_quote_not_verified"
+                if reason:
+                    logger.warning("Rejected semantic match index=%s requirement=%s reason=%s",
+                                   match.candidate_index, match.requirement_id, reason)
                     continue
                 found.setdefault(match.candidate_index, {})[match.requirement_id] = match
-    return {i: list(matches.values()) for i, matches in found.items()}
+    result = DecisionMatches({i: list(matches.values()) for i, matches in found.items()})
+    result.incomplete = incomplete
+    return result
 
 
 UNITS = {
@@ -148,7 +184,7 @@ UNITS = {
     "%": ("percent", "1"), "percent": ("percent", "1"),
     "inr": ("INR", "1"), "₹": ("INR", "1"), "usd": ("USD", "1"), "$": ("USD", "1"),
 }
-NUMBER_WORDS = dict(zip("one two three four five six seven eight nine ten".split(), range(1, 11)))
+NUMBER_WORDS = dict(zip(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"], range(1, 11)))
 
 
 def quantities(text):

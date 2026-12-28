@@ -526,6 +526,7 @@ class QuestionnaireAnswer(Base):
         json_type, nullable=True
     )
     answer_text: Mapped[str] = mapped_column(Text, default="")
+    validation_result: Mapped[dict | None] = mapped_column(json_type, nullable=True)
     language_code: Mapped[str] = mapped_column(String(8), default="en", nullable=False)
     translated_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     translation_status: Mapped[str] = mapped_column(

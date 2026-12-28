@@ -203,7 +203,7 @@ def save_answer(token: str, body: AnswerChange, request: Request, language_code:
             raise HTTPException(422, "This question is no longer applicable.")
         options = {o["value"] for o in question.get("options", [])}
         values = body.value if isinstance(body.value, list) else [body.value]
-        if options and any(v is not None and v not in options for v in values):
+        if options and any(v is not None and v not in options and v != "undecided" for v in values):
             raise HTTPException(422, "Select a valid option.")
         if options and question["question_type"] != "multiple_choice" and isinstance(body.value, list):
             raise HTTPException(422, "Select one option.")

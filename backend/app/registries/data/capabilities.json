@@ -1016,7 +1016,9 @@
       "aliases": [
         "file uploads",
         "upload files",
-        "upload documents"
+        "upload documents",
+        "upload PDF",
+        "PDF uploads"
       ],
       "description": "People upload files for a requested activity."
     },

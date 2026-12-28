@@ -298,6 +298,17 @@ def reconcile_project_workflows(
     return rows, tuple(sorted(changed))
 
 
+def invalidate_linked_workflows(db: Session, project: Project, requirement_ids: set[str]) -> tuple[str, ...]:
+    """Keep accepted workflow text for review when a linked decision changes."""
+    changed = []
+    for workflow in db.scalars(select(ProjectWorkflow).where(ProjectWorkflow.project_id == project.id)):
+        if workflow.review_state == "accepted" and requirement_ids.intersection(workflow.related_requirement_ids or []):
+            workflow.review_state = "required"
+            workflow.uncertainty_reason = "A linked client decision changed. Review this previously accepted workflow."
+            changed.append(workflow.id)
+    return tuple(sorted(changed))
+
+
 def reconcile_workflow_decisions(db: Session, project: Project) -> tuple[str, ...]:
     """Create reviewable missing decisions from developer-accepted workflow exceptions.
 
@@ -315,7 +326,10 @@ def reconcile_workflow_decisions(db: Session, project: Project) -> tuple[str, ..
     by_identity = {row.identity_key: row for row in requirements}
     desired: dict[str, tuple[ProjectWorkflow, str]] = {}
     for workflow in workflows:
-        if workflow.review_state != "accepted":
+        if workflow.review_state != "accepted" and not (
+            workflow.review_state == "required" and workflow.uncertainty_reason ==
+            "A linked client decision changed. Review this previously accepted workflow."
+        ):
             continue
         for scenario in workflow.failure_scenarios or []:
             scenario = " ".join(str(scenario).split()).strip()

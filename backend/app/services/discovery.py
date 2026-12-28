@@ -1155,6 +1155,36 @@ def merge_supplemental_candidate(
                         existing_item.setdefault("evidence", []).append(evidence)
                         known_evidence.add(marker)
             continue
+        if field == "requirements":
+            for item in supplemental.requirements:
+                value = item.model_dump(mode="json")
+                matches = [r for r in merged[field] if identity_of(r) == identity_of(value)]
+                equivalent = next((r for r in matches if r["status"] == value["status"]
+                    and r["disposition"] == value["disposition"]
+                    and r.get("canonical_value") == value.get("canonical_value")), None)
+                if equivalent is None:
+                    # A supplemental rewrite without a distinct verified choice
+                    # must not duplicate or downgrade the initial requirement.
+                    if matches and (value["status"] == "missing"
+                        or not any(e.get("quote", "").strip() and
+                                   (source_text is None or e["quote"].strip() in source_text)
+                                   for e in value.get("evidence", []))):
+                        continue
+                    if matches and value["status"] != "confirmed" and any(
+                        r["status"] == "confirmed" and r.get("canonical_value") == value.get("canonical_value")
+                        and {e.get("quote") for e in r.get("evidence", [])} >=
+                            {e.get("quote") for e in value.get("evidence", [])}
+                        for r in matches):
+                        continue
+                    merged[field].append(value)
+                    continue
+                known = {e.get("quote") for e in equivalent.get("evidence", [])}
+                for e in value.get("evidence", []):
+                    q = e.get("quote", "").strip()
+                    if q and q not in known and (source_text is None or q in source_text):
+                        equivalent.setdefault("evidence", []).append(e)
+                        known.add(q)
+            continue
         existing = {identity_of(item) for item in merged[field]}
         additions = []
         for item in getattr(supplemental, field):
@@ -2719,6 +2749,17 @@ def materialize_unresolved_assessments(
             }
             data["requirements"].append(existing)
             decisions[identity] = existing
+            promoted += 1
+        elif existing.get("status") == "unclear" and not existing.get("evidence"):
+            # An unsupported "unclear" claim cannot pass evidence verification.
+            # A validated, target-linked investigation can instead identify a
+            # missing decision without asserting an unverified client fact.
+            existing.update({
+                "status": "missing",
+                "description": assessment.unknown.strip(),
+                "uncertainty_reason": assessment.impact.strip(),
+                "disposition": "uncertain",
+            })
             promoted += 1
         if not any(
             identity in {

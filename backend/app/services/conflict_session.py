@@ -8,6 +8,7 @@ from uuid import NAMESPACE_URL, uuid5
 from sqlalchemy import select
 
 from app.models import Requirement, RequirementConflict
+from app.services.conflict_groups import group_conflicts, group_value, open_group
 
 
 def question_id(conflict_id):
@@ -79,12 +80,15 @@ def add_conflict_questions(db, project_id, snapshot, projection, answers, tempor
     questions = list(projection["questions"])
     used = set()
     counts = Counter(row.id for _, row in records)
-    for conflict, row in sorted(records, key=lambda pair: (pair[0].created_at, pair[0].id)):
+    ordered = sorted(records, key=lambda pair: (pair[0].created_at, pair[0].id))
+    for group in group_conflicts(ordered):
+        conflict, row = group[0]
         details = conflict.review_details or {}
-        if counts[row.id] != 1 or row.id in used or row.decision_owner not in {"client", "joint"} or not details.get("previous_text"):
+        if any(counts[r.id] != 1 for _, r in group) or row.id in used or row.decision_owner not in {"client", "joint"} or not details.get("previous_text"):
             continue
-        used.add(row.id)
-        questions = [q for q in questions if row.id not in q.get("related_requirement_ids", [])]
+        group_rows = {r.id for _, r in group}
+        used.update(group_rows)
+        questions = [q for q in questions if not group_rows.intersection(q.get("related_requirement_ids", []))]
         qid = question_id(conflict.id)
         questions.append({"id": qid, "text": "Your requirements differ. Which decision should we follow?\n"
             f"Earlier: {details['previous_text']}\nNewer: {details['incoming_text']}",
@@ -158,6 +162,9 @@ def conflict_interpretations(db, project_id, projection, answers):
         text = (details.get("previous_text") if choice == "previous" else details.get("incoming_text")
                 if choice == "incoming" else answer.get("note", "").strip())
         value = details.get("previous_value") if choice == "previous" else details.get("incoming_value") if choice == "incoming" else None
+        if not temporary and choice in {"previous", "incoming"}:
+            group = open_group(db, project_id, conflict, db.get(Requirement, rid))
+            value = group_value(group, choice + "_value")
         interpretations[q["id"]] = {rid: {
             "status": "unclear" if choice == "defer" else "confirmed",
             "disposition": "conflicting" if choice == "defer" else "included",
@@ -166,13 +173,33 @@ def conflict_interpretations(db, project_id, projection, answers):
             "uncertainty_reason": "Client deferred the conflict." if choice == "defer" else None,
         }}
         resolutions.append((conflict, choice, text, q["id"]))
+        if not temporary:
+            row = db.get(Requirement, rid)
+            group = open_group(db, project_id, conflict, row)
+            ids = {c.id for c, _ in group}
+            for _, related_row in group:
+                other = db.scalar(select(RequirementConflict.id).where(
+                    RequirementConflict.requirement_id == related_row.id,
+                    RequirementConflict.resolution_status == "open", RequirementConflict.id.not_in(ids)))
+                if other:
+                    raise ValueError("Resolve the other conflicts for this decision first.")
     return interpretations, resolutions
 
 
 def finish_resolutions(db, project_id, response, resolutions):
     from app.models import Project, QuestionnaireAnswer
     from app.services.reconciliation import _add_evidence
+    affected = set()
     for conflict, choice, text, qid in resolutions:
+        group = []
+        answer_evidence = []
+        if not isinstance(conflict, dict):
+            row = db.get(Requirement, conflict.requirement_id)
+            group = open_group(db, project_id, conflict, row)
+            answer = db.scalar(select(QuestionnaireAnswer).where(
+                QuestionnaireAnswer.response_id == response.id, QuestionnaireAnswer.question_id == qid))
+            if answer:
+                answer_evidence = [e for e in (row.evidence or []) if e.get("source_id") == answer.source_id]
         if isinstance(conflict, dict):
             answer = db.scalar(select(QuestionnaireAnswer).where(QuestionnaireAnswer.response_id == response.id,
                                                                  QuestionnaireAnswer.question_id == qid))
@@ -194,3 +221,26 @@ def finish_resolutions(db, project_id, response, resolutions):
         conflict.review_details = details
         if choice != "defer":
             conflict.resolution_status = "resolved"
+            for related, row in group:
+                if related.id == conflict.id:
+                    continue
+                related_details = dict(related.review_details or {})
+                row.description = text
+                row.canonical_value = group_value(group, choice + "_value") if choice != "revised" else None
+                row.status, row.disposition, row.review_state = "confirmed", "included", "clear"
+                row.uncertainty_reason = None
+                row.origin = "client"
+                row.manual_fields = sorted(set(row.manual_fields or []) | {"status", "description", "disposition", "canonical_value"})
+                if choice == "incoming":
+                    _add_evidence(db, row, related_details.get("incoming_evidence", []))
+                _add_evidence(db, row, answer_evidence)
+                related_details["resolution"] = details["resolution"]
+                related.review_details = related_details
+                related.resolution_status = "resolved"
+                affected.add(row.id)
+    if affected:
+        from app.services.architecture import resolve_project_architecture
+        from app.services.discovery import expand_capability_requirements
+        db.flush()
+        expand_capability_requirements(db, project_id, affected_requirement_ids=affected)
+        resolve_project_architecture(db, db.get(Project, project_id))

@@ -113,7 +113,11 @@ from app.services.architecture import (
     verify_architecture_candidates,
 )
 from app.services.capabilities import verify_capability_candidates
+from app.services.change_impact import change_impact
 from app.services.coverage import assess_project_coverage
+from app.services.decision_intelligence import candidate_coverage, match_decisions, recover_coverage
+from app.services.decision_review import reconcile_reviewed_requirements
+from app.services.decision_review_routes import router as decision_review_router
 from app.services.discovery import (
     add_material_decision_questions,
     add_requirement_input_and_availability_questions,
@@ -137,6 +141,7 @@ from app.services.project_state import record_project_change, requirement_state_
 from app.services.public_questionnaire import apply_questionnaire_response, validate_share_current
 from app.services.questionnaire import (
     CLIENT_QUESTION_BATCH_SIZE,
+    attach_followup_questions,
     blocker_counts_by_requirement,
     draft_question_read,
     reconcile_questionnaire_draft,
@@ -144,10 +149,6 @@ from app.services.questionnaire import (
 )
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
-from app.services.decision_review import reconcile_reviewed_requirements
-from app.services.decision_intelligence import recover_coverage, candidate_coverage, match_decisions
-from app.services.decision_review_routes import router as decision_review_router
-from app.services.change_impact import change_impact
 from app.services.reevaluation import assessment_changes, assessment_snapshot
 from app.services.workflows import (
     propose_evidence_linked_user_workflow,
@@ -453,141 +454,119 @@ async def _run_targeted_gap_investigation(
 
 
 async def _interpret_written_questionnaire_answers(
-    db: Session,
-    project_id: str,
-    answers: list,
-    questions: dict[str, ClarificationQuestion],
-    translations: dict[str, dict],
+    db: Session, project_id: str, answers: list,
+    questions: dict[str, ClarificationQuestion], translations: dict[str, dict],
 ) -> tuple[AnalysisCandidate | None, dict[str, dict]]:
-    """Interpret one submission's written answers against only their target decisions."""
-    targets: list[dict] = []
-    source_parts: list[str] = []
-    target_ids_by_question: dict[str, list[str]] = {}
-    target_rows: dict[str, Requirement] = {}
-    answer_text_by_question: dict[str, str] = {}
+    """Validate written answers against their own decisions in one bounded call."""
+    from app.services.answer_intelligence import interpret_answers
+    from app.services.answer_validation import DEFERRED, text_issue
+    from app.services.public_questionnaire import _display_answer
+
+    targets = []
+    answer_texts = {}
+    interpretations = {}
     for answer in answers:
         question = questions.get(answer.question_id)
-        if not question:
+        if not question or question.options and not answer.note.strip():
             continue
-        answer_text = answer.value.strip() if isinstance(answer.value, str) else ""
-        if question.options and not answer.note.strip():
+        selected = answer.value if isinstance(answer.value, list) else [answer.value]
+        if question.options and any(isinstance(v, str) and v.casefold() in DEFERRED for v in selected):
             continue
-        if question.options and answer.note.strip():
-            answer_text = answer.note.strip()
-        elif answer.note.strip():
-            answer_text = f"{answer_text}: {answer.note.strip()}" if answer_text else answer.note.strip()
-        if not answer_text:
+        if translations.get(question.id, {}).get("status") == "pending":
             continue
-        linked = db.scalars(
-            select(Requirement).where(
-                Requirement.project_id == project_id,
-                Requirement.id.in_(question.related_requirement_ids or []),
-            )
-        ).all()
-        decisions = [
-            row for row in linked
-            if row.kind == "decision"
-            and row.status in {"missing", "unclear"}
-            and row.applicability == "applicable"
-            and row.disposition not in {"excluded", "conflicting"}
-            and row.decision_owner in {"client", "joint"}
-        ]
-        if not decisions:
+        text = answer.note.strip() if question.options or (
+            answer.value == "undecided" and answer.note.strip()
+        ) else _display_answer(question, answer)
+        if not text:
             continue
-        answer_text_by_question[question.id] = answer_text
-        source_parts.append(answer_text)
-        target_ids_by_question[question.id] = [row.id for row in decisions]
-        for row in decisions:
-            target_rows[row.id] = row
+        rows = db.scalars(select(Requirement).where(
+            Requirement.project_id == project_id,
+            Requirement.id.in_(question.related_requirement_ids or []),
+        )).all()
+        for row in rows:
+            if (row.status not in {"missing", "unclear"}
+                or row.applicability not in {"applicable", "conditional"} or row.disposition == "excluded"
+                or row.decision_owner not in {"client", "joint"}):
+                continue
+            issue = text_issue(text, question.text)
+            if issue:
+                interpretations.setdefault(question.id, {})[row.id] = {
+                    "status": "unclear", "disposition": "uncertain", "validation_status": issue,
+                    "description": row.description, "review_state": "required",
+                    "uncertainty_reason": "The client has not supplied a usable decision." if issue != "deferred"
+                    else "The client explicitly deferred this decision.",
+                    "canonical_value": None, "evidence_quote": text[:1000],
+                    "follow_up_question": "",
+                }
+                continue
+            answer_texts[(question.id, row.id)] = text
             targets.append({
-                "gap_type": "client_answer_interpretation",
-                "question_id": question.id,
-                "target_requirement_id": row.id,
-                "target_decision_title": row.title,
-                "target_decision_identity": row.identity_key,
-                "target_description": row.description,
-                "question_text": question.text,
-                "question_intent": question.internal_intent,
-                "answer_text": answer_text,
-                "translated_answer_for_understanding": translations.get(question.id, {}).get("text"),
-                "canonical_options": question.options or [],
+                "question_id": question.id, "requirement_id": row.id,
+                "decision_title": row.title, "decision_description": row.description,
+                "question": question.text, "answer": text,
+                "translation": translations.get(question.id, {}).get("text"),
+                "options": question.options or [],
+                "selected_value": answer.value if question.options else None,
             })
     if not targets:
-        return None, {}
-
-    target_identity_to_id = {
-        identity: row.id
-        for row in target_rows.values()
-        for identity in {
-            requirement_identity(row.title),
-            requirement_identity(row.identity_key or row.title),
-        }
-    }
-    candidate = AnalysisCandidate.model_validate({
-        "requirements": [
-            {
-                "title": row.title,
-                "description": row.description,
-                "category": row.category,
-                "status": row.status,
-                "kind": "decision",
-                "importance": row.importance,
-                "decision_owner": row.decision_owner,
-                "disposition": row.disposition,
-            }
-            for row in target_rows.values()
-        ]
-    })
-    project_context = _semantic_project_context(db, project_id)
-    project_context["existing_requirements"] = [
-        item for item in project_context.get("existing_requirements", [])
-        if item.get("id") in target_identity_to_id.values()
-    ]
-    project_context["active_capabilities"] = [
-        item for item in project_context.get("active_capabilities", [])
-        if set(item.get("requirement_ids", [])) & set(target_identity_to_id.values())
-    ]
+        return None, interpretations
     try:
-        supplemental, *_ = await investigate_gaps_with_gemini(
-            "\n\n".join(source_parts), candidate, targets, project_context
-        )
+        result = await interpret_answers(targets)
     except (ProviderFailure, ProviderNotConfigured) as exc:
-        logger.warning(
-            "Written questionnaire answer interpretation unavailable for project %s (%s)",
-            project_id,
-            type(exc).__name__,
-        )
-        return None, {}
+        logger.warning("Answer validation unavailable for project %s (%s)", project_id, type(exc).__name__)
+        raise HTTPException(503, "Answer validation is temporarily unavailable. Your questionnaire draft is preserved. Please retry.") from exc
 
-    interpretations: dict[str, dict] = {}
-    for item in supplemental.requirements:
-        identity = requirement_identity(item.title)
-        target_id = target_identity_to_id.get(identity)
-        if not target_id:
+    seen = set()
+    target_by_key = {(t["question_id"], t["requirement_id"]): t for t in targets}
+    for item in result.decisions:
+        key = (item.question_id, item.requirement_id)
+        text = answer_texts.get(key)
+        if not text or key in seen or not item.answer_quote.strip() or item.answer_quote.strip() not in text:
             continue
-        for question_id, linked_ids in target_ids_by_question.items():
-            if target_id not in linked_ids:
-                continue
-            answer_text = answer_text_by_question[question_id]
-            exact_answer_evidence = any(
-                evidence.quote.strip() and evidence.quote.strip() in answer_text
-                for evidence in item.evidence
-            )
-            if not exact_answer_evidence:
-                continue
-            interpretations.setdefault(question_id, {})[target_id] = {
-                "status": item.status.value,
-                "disposition": item.disposition,
-                "canonical_value": item.canonical_value,
-                "description": item.description.strip(),
-                "uncertainty_reason": item.uncertainty_reason,
-                "review_state": "required" if item.disposition == "conflicting" else "clear",
-                "evidence_quote": next(
-                    evidence.quote.strip()
-                    for evidence in item.evidence
-                    if evidence.quote.strip() and evidence.quote.strip() in answer_text
-                ),
-            }
+        seen.add(key)
+        resolved = item.status == "resolved" and bool(item.description.strip())
+        target = target_by_key[key]
+        value = item.canonical_value
+        if target["options"]:
+            selected = target["selected_value"]
+            allowed = {o.get("value") for o in target["options"]}
+            values = selected if isinstance(selected, list) else [selected]
+            value = selected if all(v in allowed and v not in {"other", "undecided", "not_sure", "help_me_decide"}
+                                    for v in values) else None
+        elif value is not None:
+            values = value if isinstance(value, list) else [value]
+            if not all(str(v).casefold().replace("_", " ") in text.casefold() for v in values):
+                value = None
+        interpretations.setdefault(item.question_id, {})[item.requirement_id] = {
+            "validation_status": {"resolved": "valid", "partial": "incomplete", "unclear": "ambiguous",
+                                  "ambiguous": "ambiguous", "invalid": "invalid",
+                                  "conflicting": "conflicting"}[item.status] if not (item.status == "resolved" and not resolved)
+                                  else "incomplete",
+            "status": "confirmed" if resolved else "unclear",
+            "disposition": "included" if resolved else "conflicting" if item.status == "conflicting" else "uncertain",
+            "description": item.description.strip() or item.answer_quote.strip(),
+            "uncertainty_reason": None if resolved else item.remaining_unknown or "The answer needs clarification.",
+            "review_state": "clear" if resolved else "required",
+            "canonical_value": value if resolved else None, "evidence_quote": item.answer_quote.strip(),
+            "follow_up_question": item.follow_up_question.strip() if not resolved else "",
+        }
+    for (question_id, requirement_id), text in answer_texts.items():
+        interpretations.setdefault(question_id, {}).setdefault(requirement_id, {
+            "validation_status": "ambiguous",
+            "status": "unclear", "disposition": "uncertain", "description": text[:2000],
+            "uncertainty_reason": "The submitted answer could not be validated for this decision.",
+            "review_state": "required", "canonical_value": None, "evidence_quote": text[:1000],
+            "follow_up_question": "",
+        })
+    # A missing or unlinked model decision remains open for clarification.
+    allowed_text = "\n".join(answer_texts.values())
+    question_titles = {title for q in result.new_questions for title in q.related_titles}
+    additions = [r for r in result.new_requirements if (
+        r.evidence and all(e.quote.strip() and e.quote.strip() in allowed_text for e in r.evidence)
+    ) or (r.status.value == "missing" and r.kind == "decision" and r.title in question_titles)]
+    titles = {r.title for r in additions}
+    new_questions = [q for q in result.new_questions if q.related_titles and set(q.related_titles) <= titles]
+    supplemental = AnalysisCandidate(requirements=additions, questions=new_questions) if additions else None
     return supplemental, interpretations
 
 
@@ -626,20 +605,31 @@ def _active_questionnaire(
     rows = db.scalars(
         select(ClarificationQuestion)
         .where(ClarificationQuestion.draft_id == draft.id, ClarificationQuestion.active.is_(True))
-        .order_by(ClarificationQuestion.position)
+        .order_by(ClarificationQuestion.position, ClarificationQuestion.id)
     ).all()
-    return draft, [draft_question_read(row) for row in rows]
+    requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    questions = _questions_for_open_requirements([draft_question_read(row) for row in rows], requirements)
+    seen = set()
+    unique = []
+    for question in questions:
+        target = tuple(question.get("related_requirement_ids", []))
+        if target not in seen:
+            seen.add(target)
+            unique.append(question)
+    return draft, unique
 
 
 def _questions_for_open_requirements(
     questions: list[dict], requirements: list[Requirement]
 ) -> list[dict]:
+    from app.services.answer_validation import DEFERRED_REASON
     open_ids = {
         row.id
         for row in requirements
         if row.status in {"unclear", "missing"}
-        and row.applicability == "applicable"
+        and row.applicability in {"applicable", "conditional"}
         and row.disposition != "excluded"
+        and row.uncertainty_reason != DEFERRED_REASON
         and row.decision_owner in {"client", "joint"}
     }
     return [
@@ -655,7 +645,7 @@ def _merge_question_backlog(current: list[dict], backlog: list[dict], requiremen
     open_ids = {
         row.id for row in requirements
         if row.status in {"unclear", "missing"}
-        and row.applicability == "applicable"
+        and row.applicability in {"applicable", "conditional"}
         and row.disposition != "excluded"
         and row.decision_owner in {"client", "joint"}
     }
@@ -1456,6 +1446,20 @@ async def submit_public_questionnaire(
         for requirement_id in (question_map[answer.question_id].related_requirement_ids or [])
     }
     answered_requirement_ids.update(new_answer_requirement_ids)
+    from app.services.workflows import invalidate_linked_workflows
+    resolved_ids = set(db.scalars(select(Requirement.id).where(
+        Requirement.project_id == project.id, Requirement.id.in_(answered_requirement_ids),
+        Requirement.status == "confirmed"
+    )).all())
+    workflow_changes = invalidate_linked_workflows(db, project, resolved_ids)
+    if workflow_changes:
+        record_project_change(db, project, origin="system", operation_type="workflow_updated",
+            affected_ids=list(workflow_changes), summary="Flagged linked workflows for review after client answers.")
+    workflow_ids = reconcile_workflow_decisions(db, project)
+    answered_requirement_ids.update(workflow_ids)
+    if workflow_ids:
+        record_project_change(db, project, origin="system", operation_type="workflow_decisions_reconciled",
+            affected_ids=list(workflow_ids), summary="Reconciled accepted workflow decisions after client answers.")
     expansion = expand_capability_requirements(
         db, project.id, affected_requirement_ids=answered_requirement_ids
     )
@@ -1497,6 +1501,7 @@ async def submit_public_questionnaire(
         ],
         limit=128,
     )
+    attach_followup_questions(generated_questions, semantic_interpretations)
     latest_analysis = db.scalar(
         select(AnalysisRun)
         .where(AnalysisRun.project_id == project.id)
@@ -1573,8 +1578,24 @@ def get_questionnaire_responses(
         .order_by(QuestionnaireResponse.submitted_at.desc())
     ).all()
     output = []
+    dedup_changes = db.scalars(select(ProjectChange).where(
+        ProjectChange.project_id == project_id,
+        ProjectChange.operation_type == "response_questions_deduplicated",
+    ).order_by(ProjectChange.revision)).all()
+    dedup_reports = {}
+    for change in dedup_changes:
+        report = json.loads(change.summary)
+        dedup_reports.setdefault(report["response_id"], []).extend(report["removed"])
     for response in response_rows:
         share = db.get(QuestionnaireShare, response.share_id)
+        from app.services.questionnaire import repeated_answer_report, response_question_progress
+        shared_questions = [
+            {"id": item["id"], "text": item.get("text", "")}
+            for item in (share.question_snapshot if share else []) if item.get("id")
+        ]
+        progress, lifecycle = response_question_progress(
+            db, share.draft_id, shared_questions, response.answers
+        ) if share else ({}, [])
         question_texts = {
             item.get("id"): item.get("text", "Question no longer available")
             for item in (share.question_snapshot if share else [])
@@ -1584,10 +1605,11 @@ def get_questionnaire_responses(
                 id=response.id,
                 client_name=response.client_name,
                 submitted_at=response.submitted_at,
-                shared_questions=[
-                    {"id": item["id"], "text": item.get("text", "")}
-                    for item in (share.question_snapshot if share else []) if item.get("id")
-                ],
+                removed_repetitive_questions=dedup_reports.get(response.id, []),
+                shared_questions=shared_questions,
+                question_progress=progress,
+                question_lifecycle=lifecycle,
+                repeated_question_answers=repeated_answer_report(db, share.draft_id, response.id) if share else [],
                 answers=[
                     {
                         "id": answer.id,
@@ -1597,6 +1619,7 @@ def get_questionnaire_responses(
                         ),
                         "answer_value": answer.answer_value,
                         "answer_text": answer.answer_text,
+                        "validation_result": answer.validation_result,
                         "language_code": answer.language_code,
                         "translated_text": answer.translated_text,
                         "corrected_translation": answer.corrected_translation,
@@ -1609,6 +1632,55 @@ def get_questionnaire_responses(
             )
         )
     return output
+
+
+@app.post("/api/v1/projects/{project_id}/questionnaire-responses/{response_id}/deduplicate")
+def deduplicate_response_questions(
+    project_id: str, response_id: str, user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from app.services.post_response_questions import answered_repeats, duplicate_questions
+
+    require_project_membership(db, project_id, user, write=True)
+    project = db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    response = db.scalar(select(QuestionnaireResponse).join(
+        QuestionnaireShare, QuestionnaireResponse.share_id == QuestionnaireShare.id
+    ).where(QuestionnaireResponse.id == response_id, QuestionnaireShare.project_id == project_id))
+    if not project or not response:
+        raise HTTPException(404, "Client response not found.")
+    draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
+    if not draft:
+        return {"removed": []}
+    questions = db.scalars(select(ClarificationQuestion).where(
+        ClarificationQuestion.draft_id == draft.id, ClarificationQuestion.active.is_(True)
+    )).all()
+    requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    pairs = duplicate_questions(questions, requirements)
+    removed = []
+    share = db.get(QuestionnaireShare, response.share_id)
+    repeats = answered_repeats(questions, requirements, share.question_snapshot if share else [],
+                               response.answers)
+    repeated_ids = {question.id for question, _ in repeats}
+    for question, prior in repeats:
+        question.active = False
+        removed.append({"id": question.id, "text": question.text, "kept_id": prior.id,
+                        "kept_text": prior.text,
+                        "reason": "Already answered in the loaded response. Review the answer if the decision remains open."})
+    pairs = [(question, kept) for question, kept in pairs
+             if question.id not in repeated_ids and kept.id not in repeated_ids]
+    for question, kept in pairs:
+        question.active = False
+        removed.append({"id": question.id, "text": question.text, "kept_id": kept.id,
+                        "kept_text": kept.text, "reason": "Same decision and answer format."})
+    if removed:
+        draft.revision += 1
+        record_project_change(db, project, origin="system",
+            operation_type="response_questions_deduplicated",
+            affected_ids=[response_id, *[item["id"] for item in removed]],
+            summary=json.dumps({"response_id": response_id, "removed": removed}))
+        draft.project_revision = project.state_revision
+        db.commit()
+    return {"removed": removed}
 
 
 @app.patch(
@@ -1644,9 +1716,8 @@ def correct_questionnaire_translation(
     response_id = answer.response_id
     question = db.get(ClarificationQuestion, answer.question_id)
     draft = db.get(QuestionnaireDraft, question.draft_id) if question else None
-    if question and draft:
-        question.active = True
-        draft.revision += 1
+    # Keep the submitted question historical. Any unresolved decision receives
+    # a new question through normal draft reconciliation.
     for requirement_id in db.scalars(
         select(ClarificationQuestion.related_requirement_ids).where(
             ClarificationQuestion.id == answer.question_id
@@ -1668,6 +1739,18 @@ def correct_questionnaire_translation(
                     requirement.status = "unclear"
                 requirement.review_state = "required"
                 requirement.uncertainty_reason = "A developer corrected the translated client answer; review this decision against the original response."
+    if draft:
+        rows = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+        generated = build_questions(
+            AnalysisCandidate(), _canonical_data(rows), {},
+            question_templates=[t.model_dump(mode="json") for t in QUESTION_TEMPLATE_REGISTRY.templates],
+            blocker_counts=blocker_counts_by_requirement(project_graph(db, project_id)["blockers"]),
+            limit=128,
+        )
+        _, previous = _active_questionnaire(db, project_id)
+        previous = _questions_for_open_requirements(previous, rows)
+        selected = select_question_batch(generated, previous, limit=CLIENT_QUESTION_BATCH_SIZE, preserve_existing=True)
+        draft, _, _ = reconcile_questionnaire_draft(db, project, selected)
     record_project_change(
         db,
         project,
@@ -2251,13 +2334,24 @@ async def analyze_project(
                 "latency_ms": envelope.get("latency_ms") or 0,
             },
         )
+        coverage_retried = False
+        if envelope.get("coverage_status") == "failed":
+            try:
+                recovered = await recover_coverage(source_text, candidate_coverage(base_candidate))
+            except (ProviderFailure, ProviderNotConfigured) as exc:
+                logger.warning("Cached coverage retry failed error=%s", type(exc).__name__)
+            else:
+                base_candidate = base_candidate.model_copy(update={
+                    "requirements": [*base_candidate.requirements, *recovered]})
+                envelope = {**envelope, "coverage_status": "completed"}
+                coverage_retried = True
         cached_gap_info = envelope.get("gap_investigation", {})
         context_sensitive = (
             int(cached_gap_info.get("target_count", 0)) >= 1
             and cached_gap_info.get("status") not in {"failed", "skipped_state_changed"}
         )
         if (
-            cached_gap_info.get("status") in {"failed", "skipped_state_changed"}
+            coverage_retried or cached_gap_info.get("status") in {"failed", "skipped_state_changed"}
             or (envelope.get("context_fingerprint") != context_fingerprint and context_sensitive)
         ):
             candidate, gap_investigation, gap_input, gap_output, gap_latency = (
@@ -2279,7 +2373,7 @@ async def analyze_project(
                 "gap_investigation": gap_investigation,
                 "context_fingerprint": context_fingerprint,
             }
-            cache_refresh = gap_investigation.get("status") == "completed"
+            cache_refresh = coverage_retried or gap_investigation.get("status") == "completed"
         else:
             input_tokens = envelope.get("prompt_tokens") or 0
             output_tokens = envelope.get("output_tokens") or 0
@@ -2308,7 +2402,7 @@ async def analyze_project(
                 exc.category, exc.provider_status, exc.finish_reason,
             )
             raise HTTPException(
-                502,
+                429 if exc.category == "quota_or_rate_limit" else 502,
                 exc.public_detail or "Gemini could not complete this analysis. Try again shortly.",
             ) from exc
         finally:
@@ -2320,11 +2414,14 @@ async def analyze_project(
                 "Gemini did not return any requirements with verifiable source evidence. "
                 "Your source was preserved. Please retry the analysis.",
             )
+        coverage_status = "completed"
         try:
             recovered = await recover_coverage(source_text, candidate_coverage(candidate))
         except (ProviderFailure, ProviderNotConfigured) as exc:
-            db.rollback()
-            raise HTTPException(502, "Requirement coverage could not be checked. Please retry.") from exc
+            logger.warning("Coverage recovery failed; preserving initial analysis error=%s category=%s",
+                           type(exc).__name__, getattr(exc, "category", "not_configured"))
+            recovered = []
+            coverage_status = "failed"
         candidate = candidate.model_copy(update={"requirements": [*candidate.requirements, *recovered]})
         base_candidate = candidate
         initial_usage = {
@@ -2343,6 +2440,7 @@ async def analyze_project(
             "candidate": candidate.model_dump(mode="json"),
             "base_candidate": base_candidate.model_dump(mode="json"),
             "initial_usage": initial_usage,
+            "coverage_status": coverage_status,
             "model_id": model_id,
             "prompt_tokens": input_tokens,
             "output_tokens": output_tokens,
@@ -2423,6 +2521,12 @@ async def analyze_project(
             for row in prior_requirements
         }
         candidate = restore_source_quotations(candidate, source_text)
+        # Cached analyses may contain unsupported "unclear" decisions from a
+        # targeted investigation. Reconcile them as missing only when the
+        # investigation links them to a source-backed activity and concern.
+        candidate, _ = materialize_unresolved_assessments(
+            candidate, candidate_gap_targets(candidate, source_text)
+        )
         candidate = add_source_backed_responsibility_facts(candidate, source_text)
         candidate = contextualize_quality_questions(candidate, source_text)
         candidate_before_registry = candidate
@@ -2474,7 +2578,12 @@ async def analyze_project(
                     "quotes": [e["quote"] for e in (r.evidence or [])
                         if e.get("source_id") == old_source.id and e.get("verified")]}
                     for r in old_rows]
-                recovered_old = await recover_coverage(old_source.original_text, coverage)
+                try:
+                    recovered_old = await recover_coverage(old_source.original_text, coverage)
+                except (ProviderFailure, ProviderNotConfigured) as exc:
+                    logger.warning("Historical coverage failed source=%s error=%s",
+                                   old_source.id, type(exc).__name__)
+                    continue
                 if recovered_old:
                     recovered_candidate = candidate.model_copy(update={"requirements": recovered_old})
                     recovered_rows, _ = verify_requirements(
@@ -2898,6 +3007,9 @@ def update_requirement(
         )
     for field, value in updates.items():
         setattr(row, field, value.value if hasattr(value, "value") else value)
+    from app.services.answer_validation import DEFERRED_REASON
+    if row.uncertainty_reason == DEFERRED_REASON and {"status", "description"} & updates.keys():
+        row.uncertainty_reason = None
     mark_manual_fields(row, set(updates))
     if "status" in updates and updates["status"] == "confirmed" and row.review_state == "required":
         row.review_state = "clear"

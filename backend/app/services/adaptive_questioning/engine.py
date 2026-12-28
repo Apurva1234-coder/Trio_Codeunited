@@ -49,7 +49,8 @@ def _clarification_question(slot, row, rid, rule, blocker_counts=None):
         "id": rid, "identity_key": identity, "title": row.title if row else slot["title"],
         "description": row.description if row else slot["description"],
         "status": "unclear" if row and row.status == "unclear" else "missing",
-        "applicability": "applicable", "disposition": "included", "kind": slot["kind"],
+        "applicability": row.applicability if row else "applicable",
+        "disposition": "included", "kind": slot["kind"],
         "decision_owner": slot["decision_owner"], "importance": slot["importance"],
         "activation_reason": (row.activation_reason or "") if row else "",
         "uncertainty_reason": getattr(row, "uncertainty_reason", "") if row else "",
@@ -72,6 +73,8 @@ def normalize_answer(question: dict, answer: dict) -> object | None:
     """Only canonical option values can drive a branch."""
     options = {option["value"] for option in question.get("options", [])}
     value = answer.get("value")
+    if value == "undecided" or value == ["undecided"]:
+        return None
     if options:
         values = value if isinstance(value, list) else [value]
         if not values or any(not isinstance(v, str) or v not in options for v in values):
@@ -305,6 +308,8 @@ def project_session(project_id, rows, initial, answers, sources, assessments=Non
                     blocker_counts=None, decision_overrides=None):
     """Evaluate only supported branches against an in-memory answer overlay."""
     suppressed = set()
+    from app.services.answer_validation import DEFERRED_REASON
+    suppressed.update(row.id for row in rows if row.uncertainty_reason == DEFERRED_REASON)
     # The shared snapshot can contain multiple wordings for one decision. Prefer
     # an answered instance so resuming an older session does not discard input.
     if pre_submission:
@@ -439,7 +444,7 @@ def project_session(project_id, rows, initial, answers, sources, assessments=Non
         if pre_submission:
             identities_by_id = {r.id: key for key, r in by_identity.items()}
             for key, row in by_identity.items():
-                if (row.id in suppressed or row.status not in {"missing", "unclear"} or row.applicability != "applicable"
+                if (row.id in suppressed or row.status not in {"missing", "unclear"} or row.applicability not in {"applicable", "conditional"}
                         or row.disposition == "excluded" or row.decision_owner not in {"client", "joint"}
                         or row.kind != "decision"):
                     continue
@@ -539,7 +544,7 @@ def project_session(project_id, rows, initial, answers, sources, assessments=Non
             if row and (row.disposition == "excluded" or (row.review_state == "required" and row.disposition != "conflicting")
                         or row.status == "confirmed" or row.decision_owner not in {"client", "joint"}):
                 continue
-            if row and row.origin != "rule_derived" and not row.parent_capability_keys and row.applicability != "applicable":
+            if row and row.origin != "rule_derived" and not row.parent_capability_keys and row.applicability not in {"applicable", "conditional"}:
                 continue
             rid = row.id if row else slot["id"]
             if rid in targets:
@@ -614,6 +619,9 @@ def project_session(project_id, rows, initial, answers, sources, assessments=Non
     hidden = set()
     for question in initial:
         ids = question.get("related_requirement_ids", [])
+        if ids and all(rid in suppressed for rid in ids):
+            hidden.add(question["id"])
+            continue
         row = rows_by_id.get(ids[0]) if len(ids) == 1 else None
         if row:
             identity = requirement_identity(row.identity_key or row.title)
@@ -660,8 +668,18 @@ def project_session(project_id, rows, initial, answers, sources, assessments=Non
     review = [q["id"] for q in visible if q["id"] in answers
               and normalize_answer(q, answers[q["id"]]) is None]
     corrections = []
+    from app.services.answer_validation import date_valid, text_issue
     for q in visible:
         value = (answers.get(q["id"]) or {}).get("value")
+        if value == "undecided" or value == ["undecided"]:
+            continue
+        if not q.get("options") and q.get("question_type") in {"short_text", "long_text"}:
+            if text_issue(value, q["text"]) == "invalid":
+                corrections.append(q["id"])
+                continue
+        if q.get("question_type") == "date" and value not in (None, "") and not date_valid(value):
+            corrections.append(q["id"])
+            continue
         if q.get("question_type") == "number" and value not in (None, ""):
             try:
                 valid = Decimal(str(value)).is_finite()

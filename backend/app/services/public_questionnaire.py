@@ -18,6 +18,7 @@ from app.models import (
 )
 from app.schemas import QuestionnaireAnswerInput
 from app.services.reconciliation import _add_evidence
+from app.services.answer_validation import DEFERRED, DEFERRED_REASON, date_valid, numeric_valid, text_issue
 
 UNDECIDED_VALUES = {"undecided", "not_sure", "help_me_decide", "other"}
 AMBIGUOUS_TEXT_MARKERS = (
@@ -121,6 +122,8 @@ def validate_share_current(
 
 
 def _display_answer(question: ClarificationQuestion, answer: QuestionnaireAnswerInput) -> str:
+    if answer.value == "undecided" or answer.value == ["undecided"]:
+        return "Not decided yet"
     options = {
         item.get("value"): item.get("label", item.get("value", ""))
         for item in (question.options or [])
@@ -247,15 +250,28 @@ def _requirement_answer(
                 else None
             )
             result["semantic_interpreted"] = True
+    issue = (semantic_interpretation or {}).get("validation_status")
+    if not issue and value in DEFERRED and (question.options or not answer.note.strip()):
+        issue = "deferred"
     if question.question_type in {"short_text", "long_text"}:
-        letters = re.findall(r"[\w]+", display, flags=re.UNICODE)
-        meaningful = any(len(word) >= 3 and len(set(word.casefold())) >= 3
-                         and (re.search(r"[aeiouAEIOU]", word)
-                              or any(ord(c) > 127 and c.isalpha() for c in word))
-                         for word in letters)
-        if not meaningful:
-            result.update(status="unclear", disposition="uncertain", review_state="required",
-                canonical_value=None, uncertainty_reason="The answer does not establish a clear decision.")
+        local_text = answer.note if value in DEFERRED and answer.note.strip() else (
+            answer.value if isinstance(answer.value, str) else display)
+        local_issue = text_issue(local_text, question.text)
+        if local_issue:
+            issue = local_issue
+    if question.question_type == "number" and not numeric_valid(answer.value) and issue != "deferred":
+        issue = "invalid"
+    if question.question_type == "date" and not date_valid(answer.value) and issue != "deferred":
+        issue = "invalid"
+    if issue in {"invalid", "incomplete", "ambiguous", "conflicting", "deferred"}:
+        result.update(status="unclear", disposition="conflicting" if issue == "conflicting" else "uncertain",
+            review_state="required", canonical_value=None,
+            uncertainty_reason=DEFERRED_REASON if issue == "deferred" else
+            (semantic_interpretation or {}).get("uncertainty_reason") or
+            "Please provide a relevant, complete answer or select Not decided yet.",
+            validation_status=issue)
+    else:
+        result["validation_status"] = "valid" if result["status"] == "confirmed" else "ambiguous"
     return result
 
 
@@ -316,8 +332,10 @@ def apply_questionnaire_response(
     )
         quote = semantic_quote or _answer_evidence_quote(question, answer, original_answer)
         marker = (
-            f"Client selected ({language_code}):"
-            if question.options and answer.display_text
+            f"Client wrote ({language_code}):"
+            if semantic_quote and answer.note.strip() and semantic_quote in answer.note
+            else f"Client selected ({language_code}):"
+            if question.options and answer.display_text and not semantic_quote
             else f"Client wrote ({language_code}):"
             if answer.note.strip()
             or (not question.options and isinstance(answer.value, str) and answer.value.strip())
@@ -370,8 +388,7 @@ def apply_questionnaire_response(
         display = answer_text_by_id[question_id]
         translation = translations_by_question.get(question_id, {})
         processing_display = _processing_display(question, answer, display, translation)
-        db.add(
-            QuestionnaireAnswer(
+        stored_answer = QuestionnaireAnswer(
                 response_id=response.id,
                 question_id=question.id,
                 answer_value=answer.value,
@@ -382,7 +399,7 @@ def apply_questionnaire_response(
                 translation_model=translation.get("model_version"),
                 source_id=source.id,
             )
-        )
+        db.add(stored_answer)
         if not display:
             continue
         if (
@@ -399,6 +416,7 @@ def apply_questionnaire_response(
             )
             if not row:
                 continue
+            previous_applicability = row.applicability
             mapped = _requirement_answer(
                 row,
                 question,
@@ -408,6 +426,10 @@ def apply_questionnaire_response(
             )
             if mapped["skip"]:
                 continue
+            stored_answer.validation_result = {
+                "status": mapped.get("validation_status", "ambiguous"),
+                "reason": mapped.get("uncertainty_reason"),
+            }
             evidence = {
                 "source_id": source.id, "quote": quote, "start_offset": offset,
                 "end_offset": offset + len(quote), "verified": True,
@@ -416,28 +438,50 @@ def apply_questionnaire_response(
                 answer.value if question.question_type in
                 {"single_choice", "multiple_choice", "yes_no", "boolean"} else None
             )
+            if mapped.get("validation_status") == "conflicting" and row.evidence:
+                from app.services.decision_review import compare, record_review
+                candidate = {"title": row.title, "identity_key": row.identity_key,
+                    "category": row.category, "description": mapped["description"],
+                    "disposition": "included", "canonical_value": None, "evidence": [evidence]}
+                comparison = compare(row, candidate)
+                if comparison.relation in {"conflict", "potential_conflict"}:
+                    record_review(db, row, source, candidate, comparison)
+                    changed_requirement_ids.add(row.id)
+                    updated_count += 1
+                    continue
+            if mapped.get("validation_status") == "conflicting":
+                mapped["disposition"] = "uncertain"
             if row.status == "confirmed":
                 # An unclear answer is retained in the response source only.
                 # It cannot replace or contradict an established decision.
                 if mapped["status"] != "confirmed":
                     continue
-                from app.services.decision_review import compare, record_review, Comparison
+                from app.services.decision_review import compare, record_review, _meaningful_choice
                 candidate = {
                     "identity_key": row.identity_key or requirement_identity(row.title),
                     "title": row.title, "description": mapped["description"],
                     "category": row.category, "disposition": mapped["disposition"],
                     "canonical_value": value, "evidence": [evidence],
                 }
-                result = compare(row, candidate)
+                # Compare the answer's decision text, without the surrounding
+                # question, which can introduce unrelated polarity or values.
+                result = compare(row, {**candidate, "evidence": []})
                 same_value = value is not None and value == row.canonical_value
                 same_description = mapped["description"].casefold() == (row.description or "").casefold()
-                if not same_value and not same_description and result.relation != "duplicate":
-                    if result.relation not in {"conflict", "potential_conflict"}:
-                        result = Comparison("potential_conflict", "uncertain_relationship",
-                            "The answer differs from the confirmed decision and needs review.")
-                    record_review(db, row, source, candidate, result)
-                else:
+                if same_value or same_description or result.relation == "duplicate":
                     _add_evidence(db, row, [evidence])
+                elif (result.relation in {"conflict", "potential_conflict"}
+                      and result.category in {"polarity", "boolean", "value", "numeric", "access_control", "exclusive", "explicit_change", "scope"}
+                      and _meaningful_choice(mapped["description"])):
+                    record_review(db, row, source, candidate, result)
+                # Other differences remain in the submitted response for review.
+                # They do not establish a contradiction or replace the decision.
+            elif mapped.get("validation_status") in {"invalid", "deferred", "ambiguous"}:
+                # Preserve the existing decision and its evidence. The original
+                # answer is retained on the response for review.
+                row.uncertainty_reason = mapped["uncertainty_reason"]
+                row.review_state = "required"
+                row.status = "unclear"
             else:
                 row.status = mapped["status"]
                 row.disposition = mapped["disposition"]
@@ -446,10 +490,16 @@ def apply_questionnaire_response(
                 row.review_state = mapped["review_state"]
                 row.origin = "client"
                 row.canonical_value = value
+                if row.applicability == "conditional" and row.status == "confirmed":
+                    if row.disposition == "included":
+                        row.applicability = "applicable"
+                    elif row.disposition == "excluded":
+                        row.applicability = "not_applicable"
                 _add_evidence(db, row, [evidence])
-            row.manual_fields = sorted(
-                set(row.manual_fields or []) | {"status", "description", "disposition"}
-            )
+            fields = {"status", "description", "disposition"}
+            if row.applicability != previous_applicability:
+                fields.add("applicability")
+            row.manual_fields = sorted(set(row.manual_fields or []) | fields)
             changed_requirement_ids.add(row.id)
             updated_count += 1
             if (

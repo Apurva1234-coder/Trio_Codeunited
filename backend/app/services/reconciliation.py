@@ -78,9 +78,10 @@ def _add_evidence(db: Session, requirement: Requirement, evidence: list[dict]) -
     for item in evidence:
         marker = (item["source_id"], item["quote"])
         if marker not in known:
-            db.add(
+            # Attach through the relationship so subsequent reconciliation of the
+            # same row sees pending evidence even with autoflush disabled.
+            requirement.evidence_links.append(
                 RequirementEvidence(
-                    requirement_id=requirement.id,
                     source_id=item["source_id"],
                     quote=item["quote"],
                     start_offset=item["start_offset"],

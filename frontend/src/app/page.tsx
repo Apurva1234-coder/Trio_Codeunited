@@ -208,7 +208,10 @@ export default function Home() {
       const epoch = refreshEpoch.advance();
       try {
         const [updatedBrief, responses, intelligence, sources] = await Promise.all([
-          getProjectBrief(activeProjectId!), getQuestionnaireResponses(activeProjectId!),
+          getProjectBrief(activeProjectId!).catch((cause: unknown) => {
+            if (cause instanceof ApiError && cause.status === 409) return null;
+            throw cause;
+          }), getQuestionnaireResponses(activeProjectId!),
           getProjectIntelligence(activeProjectId!), getProjectSources(activeProjectId!),
         ]);
         if (cancelled || epoch !== refreshEpoch.current()) return;
@@ -223,9 +226,11 @@ export default function Home() {
         if (!cancelled && epoch === refreshEpoch.current()) setGraphWarning("Refresh failed. Blocker calculation and readiness may be stale. Showing the last available project snapshot.");
       }
     }
-    void getQuestionnaireResponses(activeProjectId).then((responses) => {
-      if (!cancelled) setQuestionnaireResponses(responses);
-    }).catch(() => {});
+    void (async () => {
+      const responses = await getQuestionnaireResponses(activeProjectId);
+      if (cancelled) return;
+      setQuestionnaireResponses(responses);
+    })().catch(() => {});
     window.addEventListener("focus", refreshOnReturn);
     document.addEventListener("visibilitychange", refreshOnReturn);
     return () => {
@@ -783,7 +788,7 @@ export default function Home() {
                 <button className="secondary-button" onClick={startNewProject}><Plus size={15} /> New brief</button></div>
               </div>
               {analysisStage === "discovery" && <AnalysisCompanion stage={analysisStage} source={originalSource} attachmentCount={0} />}
-              {reevaluation && <ReevaluationReport report={reevaluation} brief={brief} graph={architecture} onRequirement={navigateRequirement} />}
+              {reevaluation && <ReevaluationReport report={reevaluation} brief={brief} graph={architecture} currentReadiness={readiness?.scores?.overall ?? null} onRequirement={navigateRequirement} />}
               {readiness ? <ProjectReadinessDashboard brief={brief} readiness={readiness} graph={architecture} counts={counts}
                 onFilter={status => { setFilter(status); setTab("requirements"); }} onRequirement={navigateRequirement} onQuestion={navigateQuestion} />
                 : <section className="project-readiness"><p>Project readiness is unavailable.</p></section>}
@@ -823,7 +828,9 @@ export default function Home() {
                 setSourceId(source.id); setOriginalSource(source.original_text); setSourceRange(range); setTab("source");
                 requestAnimationFrame(() => document.querySelector(".source-highlight")?.scrollIntoView({block: "center"}));
               }} onQuestion={id => { setTab("questions"); requestAnimationFrame(() => document.getElementById("question-" + id)?.focus()); }} key={activeProjectId} graph={architecture} onRefresh={refreshArchitecture} onReview={reviewComponent} onReviewCapability={reviewCapability} /> : <div className="graph-empty">Loading project architecture…</div>}</div>}
-              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review the current open questions before sharing the next client link.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}><Link2 size={15} aria-hidden="true" />Create client link</button></div></div>{clientLink && <ShareLink url={clientLink} kind="questionnaire" onRevoke={revokeClientLink} />}{questionnaireResponses[0] && <QuestionHistory response={questionnaireResponses[0]} openQuestions={brief.open_questions} />}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>No clarification questions yet</strong><span>No questions are currently queued for the client.</span></div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}</article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
+              {tab === "questions" && <div className="question-panel"><div className="panel-heading"><div><h2>Clarification questions</h2><p>Review the current open questions before sharing the next client link.</p></div><div className="question-toolbar"><button className="secondary-button" onClick={() => copy(brief.open_questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"), "Clarification questions")}><Clipboard size={14} />Copy questions</button><button className="primary-button" disabled={!activeProject || !brief.open_questions.length} onClick={makeClientLink}><Link2 size={15} aria-hidden="true" />Create client link</button></div></div>{clientLink && <ShareLink url={clientLink} kind="questionnaire" onRevoke={revokeClientLink} />}{questionnaireResponses[0] && <QuestionHistory response={questionnaireResponses[0]} openQuestions={brief.open_questions} />}<div className="question-list">{brief.open_questions.map((question, index) => <QuestionCard key={question.id} question={question} index={index} count={brief.open_questions.length} onSave={saveQuestion} onCopy={() => copy(question.text, "Question")} />)}{!brief.open_questions.length && <div className="empty-state"><Check size={22} /><strong>{questionnaireResponses.length && !questionnaireResponses[0].question_progress?.pending && !brief.requirements.some(r => r.applicability === "applicable" && r.disposition !== "excluded" && ["client", "joint"].includes(r.decision_owner) && ["missing", "unclear"].includes(r.status)) ? "All clarification questions resolved. No further client input is required at this stage." : "No clarification questions currently queued"}</strong>{!questionnaireResponses.length && <span>No questions are currently queued for the client.</span>}</div>}</div><section className="responses-panel"><div className="panel-heading"><div><h3>Client responses</h3><p>Original answers are preserved. Review English translations before relying on them.</p></div><button className="secondary-button" onClick={loadQuestionnaireResponses}>Load responses</button></div>{questionnaireResponses.map((response) => <article className="response-card" key={response.id}><strong>{response.client_name || "Client"}</strong><small>{new Date(response.submitted_at).toLocaleString()}</small>{response.answers.map((answer) => <div className="response-answer" key={answer.id}><b>{repeatedResponseQuestions(response).has(answer.id) ? "Additional answer to the repeated question" : answer.question_text}</b><span>Original ({answer.language_code}): {answer.answer_text || String(answer.answer_value ?? "")}</span>{answer.validation_result && <small>Validation · {answer.validation_result.status}{answer.validation_result.reason ? ` · ${answer.validation_result.reason}` : ""}</small>}{answer.language_code !== "en" && <label>English translation<textarea placeholder="Translation pending" value={translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? ""} onChange={(event) => setTranslationDrafts((current) => ({ ...current, [answer.id]: event.target.value }))} rows={2} /></label>}<small>Translation status: {answer.translation_status}{answer.translation_model ? ` · ${answer.translation_model}` : ""}</small>{answer.language_code !== "en" && <button className="secondary-button" disabled={!(translationDrafts[answer.id] ?? answer.corrected_translation ?? answer.translated_text ?? "").trim()} onClick={() => saveTranslationCorrection(answer.id)}>Save translation correction</button>}</div>)}<div className="response-answer"><b>Repeated questions in this response</b>{response.answers.filter(answer => repeatedResponseQuestions(response).has(answer.id)).map(answer => <div key={answer.id}><span>Grouped · {answer.question_text}</span><small>Original answer preserved · {answer.answer_text || String(answer.answer_value ?? "")}</small></div>)}{!repeatedResponseQuestions(response).size && <span>No repeated answer questions found.</span>}<b>Active questions removed</b>{response.removed_repetitive_questions?.length
+ ? response.removed_repetitive_questions.map(item => <div key={item.id}><span>Removed · {item.text}</span><small>Kept · {item.kept_text} — {item.reason}</small></div>)
+ : <span>No repetitive questions removed.</span>}</div></article>)}{!questionnaireResponses.length && <p className="empty-inline">No responses loaded yet.</p>}</section></div>}
               <div hidden={tab !== "conflicts"}>
                 {activeProjectId ? <DecisionReview key={activeProjectId} projectId={activeProjectId} refreshKey={refreshEpoch.current()}
                   onCount={setOpenConflictCount} onChanged={() => { if (activeProject) void openProject(activeProject, true); }} />
@@ -841,19 +848,24 @@ export default function Home() {
   );
 }
 
+function repeatedResponseQuestions(response: QuestionnaireResponse) {
+  return new Map((response.repeated_question_answers ?? []).map(item => [item.answer_id, item.prior_answer_id]));
+}
+
 function QuestionHistory({ response, openQuestions }: { response: QuestionnaireResponse; openQuestions: import("@/lib/api").Question[] }) {
   const shared = response.shared_questions ?? [];
   const answeredIds = new Set(response.answers.map((answer) => answer.question_id));
   const openIds = new Set(openQuestions.map((question) => question.id));
   if (!shared.length) return null;
   const answered = shared.filter((question) => answeredIds.has(question.id)).length;
-  const stillOpen = shared.filter((question) => openIds.has(question.id)).length;
+  const progress = response.question_progress;
+  const states = new Map((response.question_lifecycle ?? []).map(item => [item.id, item.state]));
   return <section className="question-history" aria-label="Last shared questionnaire">
     <div className="history-kicker">LAST CLIENT SUBMISSION</div>
-    <div className="history-stats"><span><b>{shared.length}</b> shared</span><span><b>{answered}</b> answered</span><span><b>{stillOpen}</b> still open</span></div>
-    <p>The Questions badge shows the current open draft. Answered questions can remain open when a decision needs clarification.</p>
+    <div className="history-stats"><span><b>{shared.length}</b> shared</span><span><b>{answered}</b> answered</span><span><b>{progress?.resolved ?? 0}</b> resolved</span>{!!progress?.pending && <span><b>{progress.pending}</b> awaiting validation</span>}<span><b>{progress?.needs_clarification ?? 0}</b> need clarification</span>{!!progress?.invalid && <span><b>{progress.invalid}</b> invalid</span>}{!!progress?.deferred && <span><b>{progress.deferred}</b> deferred</span>}<span><b>{progress?.follow_up ?? 0}</b> new follow-ups</span></div>
+    <p>The Questions badge shows the current actionable draft. Submission history is preserved.</p>
     <details><summary>View shared questions</summary><ul>{shared.map((question) => <li key={question.id}>
-      <span>{question.text}</span><small>{answeredIds.has(question.id) ? "Answered" : "Unanswered"} · {openIds.has(question.id) ? "Still open" : "No longer in draft"}</small>
+      <span>{question.text}</span><small>{answeredIds.has(question.id) ? "Answered" : "Unanswered"} · {(states.get(question.id) ?? (openIds.has(question.id) ? "open" : "superseded")).replaceAll("_", " ")}</small>
     </li>)}</ul></details>
   </section>;
 }

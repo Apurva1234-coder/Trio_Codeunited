@@ -1,5 +1,24 @@
 # Adaptive client questionnaires
 
+## Answer validation and retries
+
+The client preview flags obvious noise and invalid numeric/date input. Written
+answers are also checked against their specific decision by the structured
+answer interpreter. Validation outcomes are stored with each submitted answer.
+Invalid, incomplete, ambiguous and conflicting answers leave decisions open.
+An explicit Not decided yet selection defers the decision until a project owner
+reviews its requirement status or description. Editing that requirement clears
+the deferral.
+
+Draft reconciliation compares stable decision IDs and conservative aliases with
+matching ownership and dependencies. Answered questions remain in history.
+Only actual duplicate deactivations are reported as removals. An incomplete
+answer may receive a focused follow-up or a retry message. Accepted workflows
+linked to newly confirmed decisions are flagged for review, preserving their
+existing steps. Readiness and dependency calculations use the updated project.
+
+Apply the Alembic migration before starting the updated backend.
+
 ## Existing analysis baseline
 
 The active initial analysis route is `POST /api/v1/projects/{id}/analyses` in
@@ -69,3 +88,21 @@ arbitrary free-text meaning.
    single-submission behavior. Check provider usage for incremental saves.
 
 These steps have not been executed as part of implementation.
+# Client answer lifecycle
+
+Submitted answers and their original source evidence remain in response history.
+Written answers are interpreted against the linked decision, with exact quotation
+validation before a decision can be confirmed. Partial or ambiguous answers
+leave the decision open. A follow-up receives a new question identity so the
+original wording and answer remain available. Reconciliation reuses that identity
+until the follow-up is answered. Conditional and excluded decisions are omitted
+from the active draft.
+
+The submission summary reports shared, answered, resolved, awaiting validation,
+needs clarification, and follow-up counts from persisted state. The Questions
+badge uses the active draft. Provider failures leave the submission unapplied
+and allow the client to retry. Translation corrections retain the original
+response and require review of the linked decision.
+
+Existing historical responses are not automatically reinterpreted when loading
+a project. Review older unclear decisions before sharing another questionnaire.

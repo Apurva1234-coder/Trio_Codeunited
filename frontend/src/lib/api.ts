@@ -197,7 +197,7 @@ function responseError(detail: unknown, status: number): string {
 export type QuestionnaireLanguage = "en" | "hi" | "mr" | "bn" | "ta" | "te";
 export type PublicQuestion = { id: string; text: string; question_type: string; options: { value: string; label: string }[]; help_text: string; required: boolean; translation_status: string };
 export type PublicQuestionnaire = { project_name: string; introduction: string; questionnaire_revision: number; language_code: QuestionnaireLanguage; translation_status: string; questions: PublicQuestion[] };
-export type QuestionnaireResponse = { id: string; client_name: string; submitted_at: string; shared_questions: { id: string; text: string }[]; answers: { id: string; question_id: string; question_text: string; answer_value: unknown; answer_text: string; language_code: string; translated_text: string | null; corrected_translation: string | null; translation_status: string; translation_model: string | null; source_id: string }[] };
+export type QuestionnaireResponse = { id: string; client_name: string; submitted_at: string; shared_questions: { id: string; text: string }[]; question_progress?: { shared: number; answered: number; resolved: number; pending: number; invalid?: number; deferred?: number; needs_clarification: number; follow_up: number }; question_lifecycle?: { id: string; state: string }[]; repeated_question_answers?: { answer_id: string; prior_answer_id: string; reason: string }[]; removed_repetitive_questions?: { id: string; text: string; kept_id: string; kept_text: string; reason: string }[]; answers: { id: string; question_id: string; question_text: string; answer_value: unknown; answer_text: string; validation_result?: { status: string; reason?: string | null } | null; language_code: string; translated_text: string | null; corrected_translation: string | null; translation_status: string; translation_model: string | null; source_id: string }[] };
 export type Readiness = { scores?: { overall: number | null; assessed_count: number; module_count: number; modules: { id: string; label: string; status: string; score: number | null; resolved_weight: number; total_weight: number; approved: boolean; reasons: string[] }[] }; project_id: string; project_revision: number; requirement_completeness: number; category_readiness: { category: string; completeness: number; resolved_weight: number; total_weight: number }[]; architecture_readiness: number | null; workflow_coverage: number | null; workflow_count: number; reviewed_workflow_count: number; architecture_component_states: Record<string, number>; development_ready: boolean; confirmed_count: number; unclear_count: number; missing_count: number; critical_blockers: { component_id: string; requirement_id: string | null; explanation: string }[]; unresolved_decisions: { id: string; title: string; status: string; importance: string }[]; current_scope_approval: string };
 export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
 
@@ -465,6 +465,12 @@ export function submitAdaptiveSession(token: string, language: QuestionnaireLang
     method: "POST", headers: { "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ revision, client_name: clientName, language_code: language }),
   });
+}
+
+export function deduplicateResponseQuestions(projectId: string, responseId: string) {
+  return request<{ removed: { id: string; text: string; kept_id: string; kept_text: string; reason: string }[] }>(
+    `/api/v1/projects/${projectId}/questionnaire-responses/${responseId}/deduplicate`, { method: "POST" }
+  );
 }
 
 export function getQuestionnaireResponses(projectId: string) {

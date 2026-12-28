@@ -1,5 +1,6 @@
 import { MiniMap, Panel, useReactFlow, useViewport } from "@xyflow/react";
 import { useState } from "react";
+import { CARD_WIDTH, CARD_HEIGHT } from "./visualLayout";
 
 export function Navigation({selected, count}: {selected?: string; count: number}) {
   const flow = useReactFlow();
@@ -11,7 +12,7 @@ export function Navigation({selected, count}: {selected?: string; count: number}
   }
   function center() {
     const node = selected && flow.getNode(selected);
-    if (node) void flow.setCenter(node.position.x + 114, node.position.y + 42, {zoom:Math.max(1,zoom)});
+    if (node) void flow.setCenter(node.position.x + CARD_WIDTH / 2, node.position.y + CARD_HEIGHT / 2, {zoom:Math.max(1,zoom)});
   }
   return <>
     <Panel position="bottom-left" className="map-navigation">

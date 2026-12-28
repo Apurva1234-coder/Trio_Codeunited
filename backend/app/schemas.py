@@ -107,6 +107,7 @@ class QuestionnaireResponseAnswerRead(BaseModel):
     question_text: str
     answer_value: object | None
     answer_text: str
+    validation_result: dict | None = None
     language_code: str
     translated_text: str | None
     corrected_translation: str | None
@@ -121,6 +122,10 @@ class QuestionnaireResponseRead(BaseModel):
     submitted_at: datetime
     answers: list[QuestionnaireResponseAnswerRead]
     shared_questions: list[dict[str, str]] = Field(default_factory=list)
+    question_progress: dict[str, int] = Field(default_factory=dict)
+    question_lifecycle: list[dict[str, str]] = Field(default_factory=list)
+    repeated_question_answers: list[dict[str, str]] = Field(default_factory=list)
+    removed_repetitive_questions: list[dict[str, str]] = Field(default_factory=list)
 
 
 class TranslationCorrection(BaseModel):

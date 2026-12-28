@@ -5,7 +5,7 @@ from hashlib import sha256
 from app.ai.prompts import HARNESS_VERSION
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-SCHEMA_VERSION = "0.12.0"
+SCHEMA_VERSION = "0.13.0"
 UNCERTAINTY_PATTERN = re.compile(
     r"\b(?:not sure|unsure|undecided|unclear|not decided|not chosen|not agreed|not specified|not clear|no (?:decided|agreed|defined|clear|chosen|established) (?:policy|rule|method)|maybe|might|possibly|whether)\b",
     re.IGNORECASE,
@@ -254,7 +254,10 @@ def verify_requirements(
             )
             continue
 
-        disposition, semantic_note = infer_disposition(title, source_text, item.disposition)
+        # Infer polarity from this candidate's verified evidence. Scanning the
+        # entire source can import negation from an unrelated decision.
+        evidence_source = "\n".join(record["quote"] for record in evidence)
+        disposition, semantic_note = infer_disposition(title, evidence_source, item.disposition)
         status = item.status.value
         if confirmed_asset_availability:
             disposition = "included"
@@ -284,22 +287,32 @@ def verify_requirements(
         ):
             importance = "medium"
 
-        canonical_value = item.canonical_value if status == "confirmed" else None
-        if kind != "decision":
-            canonical_value = None
-        elif canonical_value is not None:
+        canonical_value = item.canonical_value if status in {"confirmed", "unclear"} and evidence else None
+        if canonical_value is not None:
+            from app.services.decision_intelligence import quantities
             quote_text = " ".join(record["quote"] for record in evidence).casefold()
             values = canonical_value if isinstance(canonical_value, list) else [canonical_value]
-            unsupported_values = [
-                value for value in values
-                if str(value).strip().casefold() not in quote_text
-            ]
-            if unsupported_values:
-                status = "unclear"
+            def supported(value, quote_text=quote_text):
+                text = str(value).strip().casefold()
+                if isinstance(value, bool):
+                    # Boolean values need explicit polarity in the verified quote.
+                    return bool(NEGATION_PATTERN.search(quote_text)) if not value else bool(
+                        re.search(r"\b(?:must|should|allow|require|enable|include|support|will)\b", quote_text)
+                        and not NEGATION_PATTERN.search(quote_text))
+                if isinstance(value, (int, float)):
+                    from decimal import Decimal, InvalidOperation
+                    numbers = re.findall(r"(?<![\w.])\d[\d,]*(?:\.\d+)?(?![\w.])", quote_text)
+                    try:
+                        return any(Decimal(n.replace(",", "")) == Decimal(str(value)) for n in numbers)
+                    except InvalidOperation:
+                        return False
+                if text and text in quote_text:
+                    return True
+                q = quantities(text)
+                return bool(q and all(v.issubset(quantities(quote_text).get(k, set())) for k, v in q.items()))
+            if not all(supported(value) for value in values):
                 canonical_value = None
-                semantic_note = (
-                    "The proposed decision value could not be located in its verified source evidence."
-                )
+                semantic_note = "The proposed structured value could not be verified in the source evidence."
 
         row = {
             "identity_key": identity_key,
@@ -338,26 +351,29 @@ def verify_requirements(
                 }
             )
 
+        # Identical titles can carry distinct decisions. Merge only equivalent
+        # evidence-backed values; leave opposing candidates for reconciliation.
         previous = accepted.get(identity_key)
         if previous:
-            previous["evidence"] = list(
-                {
-                    e["source_id"] + ":" + e["quote"]: e for e in previous["evidence"] + evidence
-                }.values()
-            )
-            if (row["disposition"] != previous["disposition"]
+            different = (row["disposition"] != previous["disposition"]
                 or (row["canonical_value"] is not None and previous["canonical_value"] is not None
-                    and row["canonical_value"] != previous["canonical_value"])):
-                previous["status"] = "unclear"
-                previous["disposition"] = "conflicting"
-                previous["review_state"] = "required"
-                previous["uncertainty_reason"] = (
-                    "The analysis returned conflicting scope decisions for this requirement."
-                )
-            elif row["status"] == "confirmed" and previous["status"] in {"missing", "unclear"}:
+                    and row["canonical_value"] != previous["canonical_value"]))
+            explicit_values_differ = (row["canonical_value"] is not None
+                and previous["canonical_value"] is not None
+                and row["canonical_value"] != previous["canonical_value"])
+            if different and (row["status"] == previous["status"] == "confirmed"
+                              or explicit_values_differ):
+                suffix = sha256(repr((row["disposition"], row["canonical_value"],
+                                      [e["quote"] for e in evidence])).encode()).hexdigest()[:16]
+                accepted[identity_key + ":" + suffix] = row
+                continue
+            combined = {(e["source_id"], e["quote"]): e for e in previous["evidence"] + evidence}
+            if row["status"] == "confirmed" and previous["status"] in {"missing", "unclear"}:
                 previous.update(row)
+            previous["evidence"] = list(combined.values())
         else:
             accepted[identity_key] = row
+
     ordered = sorted(
         accepted.values(), key=lambda r: (r["status"] != "confirmed", r["title"].casefold())
     )
@@ -431,8 +447,9 @@ def build_questions(
         r["identity_key"]: r
         for r in requirements
         if r["status"] in {"unclear", "missing"}
-        and r.get("applicability", "applicable") == "applicable"
-        and r["disposition"] != "excluded"
+        and r.get("applicability", "applicable") in {"applicable", "conditional"}
+        and r["disposition"] not in {"excluded", "conflicting"}
+        and not r.get("conflicts")
         and r.get("decision_owner", "client") in {"client", "joint"}
     }
     id_to_requirement = {r.get("id"): r for r in requirements if r.get("id")}
@@ -472,6 +489,14 @@ def build_questions(
             # never agreed were exhaustive. Keep the same decision as a written prompt.
             question_type = "short_text"
             options = []
+        if question_type == "short_text" and not options:
+            if re.match(r"\s*(?:how many|what number of)\b", text, re.IGNORECASE):
+                question_type = "number"
+            elif re.match(r"\s*(?:what|which) (?:calendar )?date\b", text, re.IGNORECASE):
+                question_type = "date"
+        if any(r.get("applicability") == "conditional" for r in related):
+            help_text = ("Please confirm whether this applies to the project. "
+                         "If it does, provide the requested details. " + help_text).strip()
         return {
             "id": identifier,
             "text": text.strip(),
@@ -590,10 +615,20 @@ def build_questions(
             text = exception_question
         elif title.casefold().endswith(" intended use"):
             text = f"Where, if anywhere, would you like the existing {title.removesuffix(' intended use').casefold()} to be used?"
+        elif (requirement.get("kind") == "decision"
+              and requirement.get("description", "").casefold().startswith("determine ")
+              and re.match(r"determine (?:what|who|when|where|how|which|whether)\b",
+                           requirement.get("description", ""), re.IGNORECASE)
+              and not requirement.get("conflicts") and requirement.get("disposition") != "conflicting"):
+            detail = requirement["description"][len("Determine "):].rstrip(".? ")
+            text = f"Could you clarify {detail.lower()}?"
+        elif (requirement["status"] == "unclear" and requirement.get("evidence")
+              and requirement.get("uncertainty_reason") and title
+              and not requirement.get("conflicts") and requirement.get("disposition") != "conflicting"):
+            text = f"What details should we use for {title.lower()}?"
+        elif requirement.get("applicability") == "conditional":
+            text = f"Does {title.lower()} apply to this project? If so, what are the details?"
         else:
-            # A missing decision remains in the analysis and can be asked in a
-            # later batch, but a mechanically formed title is not a client-ready
-            # question.
             continue
         why = template.get("why_it_matters") or (
             "This keeps an available resource from becoming an assumed design requirement."

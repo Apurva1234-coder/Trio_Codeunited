@@ -32,6 +32,13 @@ def _requirement(title: str, quote: str, category: str = "general", disposition:
     }
 
 
+@pytest.mark.parametrize("title", ["Upload PDF documents", "PDF uploads"])
+def test_pdf_uploads_map_to_existing_file_upload_capability(title):
+    assert "file_uploads" in capabilities_for_requirements([
+        _requirement(title, "Users can upload PDF documents.")
+    ])
+
+
 def test_versioned_registries_validate_all_expected_domains_and_capabilities():
     assert DOMAIN_REGISTRY.registry_version
     assert CAPABILITY_REGISTRY.registry_version

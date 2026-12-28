@@ -261,6 +261,33 @@ def test_schema_unavailability_retries_in_json_mode_with_validation(monkeypatch)
     assert provider.JSON_MODE_CONTRACT not in prompts[0]
 
 
+@pytest.mark.parametrize("status", [429, 500, 502, 503, 504])
+def test_transient_provider_errors_wait_six_seconds(monkeypatch, status):
+    calls = []
+    delays = []
+
+    def generate_content(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise provider.errors.APIError(status, {"error": {"message": "Temporary failure"}})
+        return _response(parsed=VALID)
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    monkeypatch.setattr(provider.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(provider, "get_settings", lambda: SimpleNamespace(
+        gemini_api_key="test", ai_request_timeout_ms=1000, gemini_default_model="test",
+        ai_max_retries=1, ai_max_output_tokens=8000, ai_recovery_output_tokens=12000,
+    ))
+
+    async def record_delay(value):
+        delays.append(value)
+
+    monkeypatch.setattr(provider.asyncio, "sleep", record_delay)
+    asyncio.run(provider._generate_candidate("Synthetic", "test"))
+    assert len(calls) == 2
+    assert delays == [6]
+
+
 def test_503_gets_one_six_second_retry_even_after_truncation_recovery(monkeypatch):
     calls = []
 

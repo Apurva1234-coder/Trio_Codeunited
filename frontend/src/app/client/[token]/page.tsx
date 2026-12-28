@@ -43,6 +43,10 @@ const additionalHeading: Record<QuestionnaireLanguage, string> = {
   bn: "অতিরিক্ত স্পষ্টীকরণ প্রশ্ন", ta: "கூடுதல் விளக்கக் கேள்விகள்", te: "అదనపు వివరణ ప్రశ్నలు",
 };
 const exclusive = new Set(["undecided", "not_sure", "help_me_decide", "no_preference"]);
+const undecidedLabel: Record<QuestionnaireLanguage, string> = {
+  en: "Not decided yet", hi: "अभी तय नहीं है", mr: "अजून ठरलेले नाही",
+  bn: "এখনও সিদ্ধান্ত হয়নি", ta: "இன்னும் முடிவு செய்யவில்லை", te: "ఇంకా నిర్ణయించలేదు",
+};
 const languageKey = (token: string) => `briefready_client_language_${token}`;
 
 export default function ClientQuestionnairePage() {
@@ -93,9 +97,8 @@ function QuestionnaireContent() {
     let active = true;
     const saved = window.localStorage.getItem(languageKey(token)) as QuestionnaireLanguage | null;
     const initial = languages.some((item) => item.code === saved) ? saved! : "en";
-    setLanguage(initial);
     void getAdaptiveSession(token, initial).then((result) => {
-      if (active) accept(result, true);
+      if (active) { setLanguage(initial); accept(result, true); }
     }).catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : "Unable to load questions.");
     }).finally(() => { if (active) setLoading(false); });
@@ -216,7 +219,11 @@ function QuestionnaireContent() {
       </div>}
       {question.help_text && <p className="public-help">{question.help_text}</p>}
       {session.correction_ids?.includes(question.id) && <p className="public-error">{checkCopy[language].correction}</p>}
-      {question.options.length ? <div className="public-options">{question.options.map((option) => {
+      {question.options.length ? <div className="public-options">{[
+        ...question.options,
+        ...(!question.options.some(option => exclusive.has(option.value))
+          ? [{ value: "undecided", label: undecidedLabel[language] }] : []),
+      ].map((option) => {
         const value = answers[question.id]?.value;
         const multi = question.question_type === "multiple_choice";
         const selected = multi ? Array.isArray(value) && value.includes(option.value) : value === option.value;
@@ -232,12 +239,18 @@ function QuestionnaireContent() {
             void save(edit(question.id, next, current?.note ?? ""));
           }} /><span>{option.label}</span>
         </label>;
-      })}</div> : <label className="public-input-label">{text.yourAnswer}
-        <textarea value={typeof answers[question.id]?.value === "string" ? answers[question.id].value as string : ""} maxLength={2000}
+      })}</div> : <><label className="public-input-label">{text.yourAnswer}
+        {question.question_type === "number" || question.question_type === "date" ?
+        <input type={question.question_type === "number" ? "number" : "date"} step={question.question_type === "number" ? "any" : undefined}
+          value={typeof answers[question.id]?.value === "string" && answers[question.id].value !== "undecided" ? answers[question.id].value as string : ""}
+          onChange={(event) => { const answer = edit(question.id, event.target.value, ""); void save(answer); }} /> :
+        <textarea value={typeof answers[question.id]?.value === "string" && answers[question.id].value !== "undecided" ? answers[question.id].value as string : ""} maxLength={2000}
           onChange={(event) => edit(question.id, event.target.value, localAnswers.current[question.id]?.note ?? "")}
           onBlur={() => { const answer = localAnswers.current[question.id]; if (answer) void save(answer); }}
-          rows={question.question_type === "long_text" ? 4 : 2} />
-      </label>}
+          rows={question.question_type === "long_text" ? 4 : 2} />}
+      </label><button type="button" className={`public-option ${answers[question.id]?.value === "undecided" ? "selected" : ""}`}
+        aria-pressed={answers[question.id]?.value === "undecided"}
+        onClick={() => void save(edit(question.id, "undecided", ""))}>{undecidedLabel[language]}</button></>}
       {question.options.length > 0 && <label className="public-note">{text.addNote}
         <textarea value={answers[question.id]?.note ?? ""} maxLength={2000} rows={2}
           onChange={(event) => edit(question.id, localAnswers.current[question.id]?.value ?? null, event.target.value)}

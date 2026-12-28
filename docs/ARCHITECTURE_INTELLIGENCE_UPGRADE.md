@@ -113,3 +113,10 @@ was configured or pushed.
 - `frontend/src/components/architecture/explorer.css`
 - `frontend/src/components/architecture/graph.ts`
 - `frontend/src/lib/api.ts`
+# Conditional proposals from explicit capabilities
+
+An explicitly source-linked capability can produce a conditional logical
+component proposal while capability review is pending. The proposal remains
+unapproved, and its capability decisions still require developer review.
+Unverified, inferred, rejected, and unsupported capabilities do not use this
+fallback.
