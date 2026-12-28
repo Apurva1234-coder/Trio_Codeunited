@@ -145,6 +145,7 @@ from app.services.questionnaire import (
 from app.services.readiness import project_readiness
 from app.services.reconciliation import mark_manual_fields, reconcile_requirements
 from app.services.decision_review import reconcile_reviewed_requirements
+from app.services.decision_intelligence import recover_coverage, candidate_coverage, match_decisions
 from app.services.decision_review_routes import router as decision_review_router
 from app.services.change_impact import change_impact
 from app.services.reevaluation import assessment_changes, assessment_snapshot
@@ -2319,6 +2320,12 @@ async def analyze_project(
                 "Gemini did not return any requirements with verifiable source evidence. "
                 "Your source was preserved. Please retry the analysis.",
             )
+        try:
+            recovered = await recover_coverage(source_text, candidate_coverage(candidate))
+        except (ProviderFailure, ProviderNotConfigured) as exc:
+            db.rollback()
+            raise HTTPException(502, "Requirement coverage could not be checked. Please retry.") from exc
+        candidate = candidate.model_copy(update={"requirements": [*candidate.requirements, *recovered]})
         base_candidate = candidate
         initial_usage = {
             "prompt_tokens": input_tokens or 0,
@@ -2450,8 +2457,39 @@ async def analyze_project(
         )
         review_items.extend(goal_review)
         review_items.extend(registry_result.review_items)
-        reconcile_update = reconcile_reviewed_requirements if prior_run else reconcile_requirements
-        requirement_rows, candidate_to_requirement, match_review = reconcile_update(db, project, source, accepted)
+        if prior_run:
+            # Recover older source coverage once per source and schema version.
+            historical = db.scalars(select(Source).where(
+                Source.project_id == project_id, Source.id != source.id,
+                Source.source_type.notin_(["client_answer"])
+            ).order_by(Source.created_at, Source.id)).all()
+            for old_source in historical:
+                marker = sha256(f"coverage:{SCHEMA_VERSION}:{old_source.id}".encode()).hexdigest()
+                if db.scalar(select(AnalysisCache.id).where(
+                    AnalysisCache.project_id == project_id, AnalysisCache.cache_key == marker
+                )):
+                    continue
+                old_rows = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+                coverage = [{"title": r.title, "description": r.description,
+                    "quotes": [e["quote"] for e in (r.evidence or [])
+                        if e.get("source_id") == old_source.id and e.get("verified")]}
+                    for r in old_rows]
+                recovered_old = await recover_coverage(old_source.original_text, coverage)
+                if recovered_old:
+                    recovered_candidate = candidate.model_copy(update={"requirements": recovered_old})
+                    recovered_rows, _ = verify_requirements(
+                        recovered_candidate, old_source.id, old_source.original_text
+                    )
+                    old_matches = await match_decisions(old_rows, recovered_rows)
+                    reconcile_reviewed_requirements(db, project, old_source, recovered_rows, old_matches)
+                db.add(AnalysisCache(project_id=project_id, cache_key=marker,
+                    result={"coverage_version": SCHEMA_VERSION, "source_id": old_source.id}))
+                db.flush()
+        existing_rows = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+        semantic_matches = await match_decisions(existing_rows, accepted) if prior_run else {}
+        requirement_rows, candidate_to_requirement, match_review = reconcile_reviewed_requirements(
+            db, project, source, accepted, semantic_matches
+        )
         verified_workflows, workflow_review = verify_workflow_candidates(
             candidate, source.id, source_text, candidate_to_requirement, goal_ids
         )
@@ -2460,7 +2498,9 @@ async def analyze_project(
         )
         component_candidates, component_review = verify_architecture_candidates(
             candidate, source.id, source_text, candidate_to_requirement,
-            excluded_ids=frozenset(row.id for row in requirement_rows if row.disposition == "excluded"),
+            excluded_ids=frozenset(row.id for row in requirement_rows
+                if row.disposition in {"excluded", "conflicting"}
+                or (row.review_state == "required" and row.disposition == "uncertain")),
         )
         semantic_capabilities, capability_review = verify_capability_candidates(
             candidate, source.id, source_text, candidate_to_requirement
@@ -2638,6 +2678,9 @@ async def analyze_project(
         db.flush()
         draft = db.scalar(select(BriefDraft).where(BriefDraft.project_id == project_id))
         db.commit()
+    except (ProviderFailure, ProviderNotConfigured) as exc:
+        db.rollback()
+        raise HTTPException(502, "Decision comparison could not be completed. Please retry.") from exc
     except HTTPException:
         db.rollback()
         raise

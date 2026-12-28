@@ -141,13 +141,57 @@ def record_review(db, row, source, candidate, comparison):
     return conflict
 
 
-def reconcile_reviewed_requirements(db, project, source, candidates):
+def reconcile_reviewed_requirements(db, project, source, candidates, semantic_matches=None):
     """Wrap the existing reconciler for updates, protecting confirmed decisions."""
     rows = db.scalars(select(Requirement).where(Requirement.project_id == project.id)
                       .order_by(Requirement.created_at, Requirement.id).with_for_update()).all()
     mapping, review = {}, []
-    for candidate in candidates:
+    semantic_matches = semantic_matches or {}
+    for index, candidate in enumerate(candidates):
         exact = [r for r in rows if (r.identity_key or requirement_identity(r.title)) == candidate["identity_key"]]
+        proposals = semantic_matches.get(index, [])
+        # A semantic proposal can link different titles only after the provider's
+        # quotations and project-local IDs have been validated.
+        if len(proposals) == 1:
+            proposal = proposals[0]
+            target = next((r for r in rows if r.id == proposal.requirement_id), None)
+            if target is not None:
+                from app.services.decision_intelligence import numeric_difference
+                unit = numeric_difference(proposal.previous_quote, proposal.incoming_quote)
+                if unit:
+                    result = Comparison("conflict", "numeric", f"The same {unit} constraint has different values.")
+                elif proposal.relation == "conflict":
+                    result = Comparison("potential_conflict", "semantic", proposal.reason[:1000] or
+                        "The sources give incompatible decisions for the same scope.")
+                elif proposal.relation == "duplicate":
+                    result = Comparison("duplicate")
+                elif proposal.relation == "addition":
+                    result = Comparison("additional_detail")
+                else:
+                    result = Comparison("potential_conflict", "uncertain_relationship",
+                        "The relationship between these decisions needs review.")
+                mapping[candidate["identity_key"]] = target.id
+                if result.relation in {"conflict", "potential_conflict"}:
+                    record_review(db, target, source, candidate, result)
+                else:
+                    _add_evidence(db, target, candidate.get("evidence", []))
+                    if result.relation == "additional_detail":
+                        detail = statement(candidate)
+                        if detail and detail not in (target.description or ""):
+                            target.description = f"{target.description}\n{detail}"
+                continue
+        if len(proposals) > 1:
+            # Never choose a target arbitrarily when multiple decisions are plausible.
+            row = Requirement(project_id=project.id, **candidate)
+            row.status, row.disposition, row.review_state = "unclear", "uncertain", "required"
+            row.uncertainty_reason = "Several existing decisions may match this statement."
+            db.add(row)
+            db.flush()
+            _add_evidence(db, row, candidate.get("evidence", []))
+            rows.append(row)
+            mapping[candidate["identity_key"]] = row.id
+            review.append({"title": candidate["title"], "reason": row.uncertainty_reason})
+            continue
         matches = [(r, compare(r, candidate)) for r in (exact or rows)]
         reliable = [(r, c) for r, c in matches if c.relation in {"duplicate", "additional_detail", "conflict", "potential_conflict"}]
         if len(reliable) != 1:

@@ -5,7 +5,7 @@ from hashlib import sha256
 from app.ai.prompts import HARNESS_VERSION
 from app.schemas import AnalysisCandidate, EvidenceRead, QuestionRead, RequirementRead
 
-SCHEMA_VERSION = "0.11.3"
+SCHEMA_VERSION = "0.12.0"
 UNCERTAINTY_PATTERN = re.compile(
     r"\b(?:not sure|unsure|undecided|unclear|not decided|not chosen|not agreed|not specified|not clear|no (?:decided|agreed|defined|clear|chosen|established) (?:policy|rule|method)|maybe|might|possibly|whether)\b",
     re.IGNORECASE,
@@ -345,7 +345,9 @@ def verify_requirements(
                     e["source_id"] + ":" + e["quote"]: e for e in previous["evidence"] + evidence
                 }.values()
             )
-            if row["disposition"] != previous["disposition"]:
+            if (row["disposition"] != previous["disposition"]
+                or (row["canonical_value"] is not None and previous["canonical_value"] is not None
+                    and row["canonical_value"] != previous["canonical_value"])):
                 previous["status"] = "unclear"
                 previous["disposition"] = "conflicting"
                 previous["review_state"] = "required"

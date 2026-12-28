@@ -1,3 +1,4 @@
+import re
 from hashlib import sha256
 
 from sqlalchemy import select
@@ -13,10 +14,10 @@ from app.models import (
     QuestionnaireShare,
     Requirement,
     RequirementConflict,
-    RequirementEvidence,
     Source,
 )
 from app.schemas import QuestionnaireAnswerInput
+from app.services.reconciliation import _add_evidence
 
 UNDECIDED_VALUES = {"undecided", "not_sure", "help_me_decide", "other"}
 AMBIGUOUS_TEXT_MARKERS = (
@@ -246,6 +247,15 @@ def _requirement_answer(
                 else None
             )
             result["semantic_interpreted"] = True
+    if question.question_type in {"short_text", "long_text"}:
+        letters = re.findall(r"[\w]+", display, flags=re.UNICODE)
+        meaningful = any(len(word) >= 3 and len(set(word.casefold())) >= 3
+                         and (re.search(r"[aeiouAEIOU]", word)
+                              or any(ord(c) > 127 and c.isalpha() for c in word))
+                         for word in letters)
+        if not meaningful:
+            result.update(status="unclear", disposition="uncertain", review_state="required",
+                canonical_value=None, uncertainty_reason="The answer does not establish a clear decision.")
     return result
 
 
@@ -398,26 +408,36 @@ def apply_questionnaire_response(
             )
             if mapped["skip"]:
                 continue
-            prior_disposition = row.disposition
-            if row.status == "confirmed" and (
-                row.disposition != mapped["disposition"]
-                or row.description.casefold() != mapped["description"].casefold()
-            ):
-                row.status = "unclear"
-                row.disposition = "conflicting"
-                row.review_state = "required"
-                row.uncertainty_reason = (
-                    "The new client response conflicts with an earlier confirmed requirement."
-                )
-                db.add(
-                    RequirementConflict(
-                        requirement_id=row.id,
-                        source_id=source.id,
-                        previous_disposition=prior_disposition,
-                        incoming_disposition=mapped["disposition"],
-                        summary="A questionnaire response differs from an earlier confirmed project decision.",
-                    )
-                )
+            evidence = {
+                "source_id": source.id, "quote": quote, "start_offset": offset,
+                "end_offset": offset + len(quote), "verified": True,
+            }
+            value = mapped.get("canonical_value") if mapped.get("semantic_interpreted") else (
+                answer.value if question.question_type in
+                {"single_choice", "multiple_choice", "yes_no", "boolean"} else None
+            )
+            if row.status == "confirmed":
+                # An unclear answer is retained in the response source only.
+                # It cannot replace or contradict an established decision.
+                if mapped["status"] != "confirmed":
+                    continue
+                from app.services.decision_review import compare, record_review, Comparison
+                candidate = {
+                    "identity_key": row.identity_key or requirement_identity(row.title),
+                    "title": row.title, "description": mapped["description"],
+                    "category": row.category, "disposition": mapped["disposition"],
+                    "canonical_value": value, "evidence": [evidence],
+                }
+                result = compare(row, candidate)
+                same_value = value is not None and value == row.canonical_value
+                same_description = mapped["description"].casefold() == (row.description or "").casefold()
+                if not same_value and not same_description and result.relation != "duplicate":
+                    if result.relation not in {"conflict", "potential_conflict"}:
+                        result = Comparison("potential_conflict", "uncertain_relationship",
+                            "The answer differs from the confirmed decision and needs review.")
+                    record_review(db, row, source, candidate, result)
+                else:
+                    _add_evidence(db, row, [evidence])
             else:
                 row.status = mapped["status"]
                 row.disposition = mapped["disposition"]
@@ -425,43 +445,8 @@ def apply_questionnaire_response(
                 row.uncertainty_reason = mapped["uncertainty_reason"]
                 row.review_state = mapped["review_state"]
                 row.origin = "client"
-                row.canonical_value = mapped.get("canonical_value") if mapped.get(
-                    "semantic_interpreted"
-                ) else (
-                    answer.value
-                    if question.question_type in {"single_choice", "multiple_choice", "yes_no", "boolean"}
-                    else None
-                )
-            evidence = {
-                "source_id": source.id,
-                "quote": quote,
-                "start_offset": offset,
-                "end_offset": offset + len(quote),
-                "verified": True,
-            }
-            existing = row.evidence or []
-            if not any(
-                item.get("source_id") == source.id and item.get("quote") == quote
-                for item in existing
-            ):
-                row.evidence = [*existing, evidence]
-            if not db.scalar(
-                select(RequirementEvidence.id).where(
-                    RequirementEvidence.requirement_id == row.id,
-                    RequirementEvidence.source_id == source.id,
-                    RequirementEvidence.quote == quote,
-                )
-            ):
-                db.add(
-                    RequirementEvidence(
-                        requirement_id=row.id,
-                        source_id=source.id,
-                        quote=quote,
-                        start_offset=offset,
-                        end_offset=offset + len(quote),
-                        verified=True,
-                    )
-                )
+                row.canonical_value = value
+                _add_evidence(db, row, [evidence])
             row.manual_fields = sorted(
                 set(row.manual_fields or []) | {"status", "description", "disposition"}
             )
