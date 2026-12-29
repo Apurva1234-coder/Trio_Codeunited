@@ -8,7 +8,10 @@ from PIL import Image
 
 from app.services.adaptive_questioning import routes
 from app.services.adaptive_questioning.written_check import (
-    add_written_followups, cached_checks, check_written, visual_kind,
+    add_written_followups,
+    cached_checks,
+    check_written,
+    visual_kind,
 )
 from app.services.answer_intelligence import AnswerAnalysis, AnswerDecision
 
@@ -21,7 +24,7 @@ def test_visual_controls_only_for_design_questions():
 
 def test_written_check_is_cached_and_invalidated_on_edit(monkeypatch):
     calls = []
-    async def interpret(targets):
+    async def interpret(targets, preferred_language="en"):
         calls.append(targets)
         return AnswerAnalysis(decisions=[AnswerDecision(question_id="q", requirement_id="r",
             status="resolved", answer_quote="online", description="Online payments.",
@@ -63,8 +66,8 @@ def test_reference_upload_is_scoped_and_rejects_invalid_images(monkeypatch):
 
 
 def test_evidence_linked_followup_is_session_only(monkeypatch):
-    from app.schemas import AnalysisCandidate, QuestionCandidate, RequirementCandidate
-    async def interpret(targets):
+    from app.schemas import QuestionCandidate, RequirementCandidate
+    async def interpret(targets, preferred_language="en"):
         return AnswerAnalysis(
             decisions=[AnswerDecision(question_id="q", requirement_id="r", status="resolved",
                 answer_quote="delivery tracking", description="Delivery tracking is required.")],

@@ -1,13 +1,15 @@
 # IndicTrans2 client questionnaire translation
 
 BriefReady stores requirements, decisions, questionnaire revisions, and option
-values in canonical English. It translates question text and display labels at
-the client-questionnaire boundary. Structured answers submit their unchanged
-canonical option values and never need reverse translation. Written Indic
-answers keep their original text and language, plus an English interpretation
-for the existing reconciliation flow. If translation fails, the original
-answer is kept pending and cannot resolve a decision. There is no Gemini
-translation fallback.
+values in canonical English. The adaptive client questionnaire uses a single
+batched Gemini structured-output call to create display wording in the
+selected language, then reuses project-scoped PostgreSQL cache entries.
+Structured answers submit their unchanged canonical option values and never
+need reverse translation. Written Indic answers keep their original text and
+language; the Azure IndicTrans2 provider translates those answers to English
+for the existing reconciliation flow. If that translation fails, the original
+answer stays pending and cannot resolve a decision. Gemini does not replace
+IndicTrans2 for written-answer translation.
 
 ## Official models and pinned revisions
 
@@ -148,11 +150,10 @@ Real run on 2026-12-27, CPU-only, two OpenMP threads:
 | 14-item questionnaire batch, five target languages | 23.67–92.03 s |
 | Persistent translation cache, miss / hit | 2.27 s / 8.8 ms |
 
-The 14-item timings are high and variable on a two-thread CPU. Cache hits are
-fast, but first-time synchronous questionnaire translation is not yet a
-polished experience. The benchmark exercises generation directly; the
-questionnaire API additionally uses project-scoped caching and fixed mappings
-for common option labels.
+The standalone IndicTrans2 14-item timings are high and variable on a
+two-thread CPU. These measurements describe model inference, not the current
+adaptive question-display path, which now uses one batched Gemini localization
+request and the existing project-scoped cache.
 
 Representative real outputs for “Should users be able to recover their saved
 work on another phone?”:
@@ -218,12 +219,15 @@ HTTPS at:
 Both `/health` and `/v1/translate` require the bearer key. An unauthenticated
 health request returned 401. systemd restarts the inference service after
 failure. A one-shot Azure managed-identity timer is scheduled to deallocate
-the VM at `2027-01-01 01:16:08 UTC`; the Azure for Students spending limit
-remains enabled. The five-day estimate is about $11.52 VM compute at the
-observed $0.096/hour, plus approximately $0.60 for a static IPv4 address and
-small disk/network charges. This remains below $20 if traffic and egress stay
-modest. Deallocating the VM does not remove the disk or public IP, so those can
-continue to incur small charges after the timer.
+the VM at `2027-01-03 13:30:00 UTC`, just over five days after the current
+extension. The Azure for Students spending limit remains enabled. Azure Cost
+Management reported **₹509.20 month-to-date** for the translation resource
+group on 2026-12-29. The Azure Retail Prices API returned **₹8.9192/hour** for
+the Linux `Standard_B2s_v2` in Austria East. Five more days of compute are
+about ₹1,070; the projected group total is about ₹1,580 before future variable
+network use. This is a narrow estimate against the earlier $20 target, not a
+guaranteed invoice; Azure cost data can lag. Deallocating the VM does not
+remove the disk or public IP, so small charges may continue afterward.
 
 Provisioned checkpoint directory sizes were 1,106,593,367 bytes
 (English→Indic) and 921,519,908 bytes (Indic→English), 2,028,113,275 bytes
@@ -275,9 +279,33 @@ parts are persisted in Neon. Media processing still runs in a bounded,
 in-process background task and may require retry after a serverless interruption.
 
 The deployment uses a Neon free plan and Vercel Hobby; provider limits and
-terms can change. Azure remains under the enabled student spending limit and is
-scheduled for deallocation after five days. Its OS disk and static IP may
+terms can change. Azure remains under the enabled student spending limit and
+has an automatic deallocation scheduled. Its OS disk and static IP may
 continue to incur small charges until explicitly removed.
+
+## Adaptive question localization update on 2026-12-29
+
+The public adaptive-session route now localizes the full question batch,
+including follow-ups, help text, and option labels, through the existing
+Gemini structured localization operation. This avoids serial IndicTrans2
+inference for every displayed questionnaire item. The translated display
+labels remain separate from canonical option values. Written answers still use
+the authenticated Azure IndicTrans2 service for English reconciliation.
+
+A live Gemini call using the configured high-thinking model localized a
+representative batch of 14 Hindi questions and four labels in 9.07 seconds;
+all 14 questions contained Hindi script, while `UPI`, `15 February 2027`, and
+`₹12,500` were preserved. A five-item warm-up sample took 4.99 seconds. These
+local measurements are not a production latency guarantee or a human
+translation-quality score.
+The automated adaptive-session test verifies that a selected language is
+applied to every question and option without changing canonical values.
+
+On 2026-12-29, authenticated requests to the Azure service completed English
+→ Hindi/Marathi/Bengali/Tamil/Telugu at 1.34–1.58 seconds each and the reverse
+direction at 0.71–0.88 seconds each. After those requests, the service process
+reported 2,080,280 KiB RSS and the 8 GiB host reported 6.6 GiB available. This
+was a live inference check, not a sustained-load test.
 
 ## Production verification on 2026-12-27
 

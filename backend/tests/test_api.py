@@ -3196,3 +3196,62 @@ def test_adaptive_submission_persists_answer_validation(monkeypatch):
         assert responses.status_code == 200
         assert responses.json()[0]["answers"]
         assert all("validation_result" in answer for answer in responses.json()[0]["answers"])
+
+
+def test_adaptive_session_localizes_all_questions_in_selected_language(monkeypatch):
+    from app.services.adaptive_questioning import routes as adaptive_routes
+
+    async def analyze(_source_text):
+        return AnalysisCandidate.model_validate({
+            "project_type": "website",
+            "requirements": [{"title": "Online cake orders", "status": "missing"}],
+        }), "test-model", 1, 1, 1
+
+    localization_calls = []
+
+    async def localize(_db, _project_id, questions, language):
+        localization_calls.append((language, [q["id"] for q in questions]))
+
+    def cached(_db, _project_id, questions, language):
+        assert language == "hi"
+        result = {}
+        for question in questions:
+            for field in ("text", "help_text", "validation_hint"):
+                if question.get(field):
+                    result[(question["id"], field)] = "हिंदी: " + question[field]
+            for index, option in enumerate(question.get("options", [])):
+                result[(question["id"], f"option:{index}")] = "हिंदी: " + option["label"]
+        return result
+
+    monkeypatch.setattr(main_module, "analyze_with_gemini", analyze)
+    monkeypatch.setattr(adaptive_routes, "localize_reevaluation", localize)
+    monkeypatch.setattr(adaptive_routes, "cached_localizations", cached)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Hindi adaptive session"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        assert client.post(base + "/analyses", json={
+            "source_text": "I need a website for my bakery.",
+        }).status_code == 200
+        link = client.post(base + "/questionnaire-links", json={
+            "expires_in_days": 7, "preferred_language": "hi",
+        })
+        assert link.status_code == 201, link.text
+        token = link.json()["url"].rstrip("/").split("/")[-1]
+        response = client.get(
+            f"/api/v1/public/questionnaires/{token}/adaptive-session?language_code=hi"
+        )
+        assert response.status_code == 200, response.text
+        session = response.json()
+        assert localization_calls and localization_calls[0][0] == "hi"
+        assert set(localization_calls[0][1]) == {q["id"] for q in session["questions"]}
+        assert session["translation_status"] == "translated"
+        assert all(q["text"].startswith("हिंदी: ") for q in session["questions"])
+        assert all(
+            option["value"] == original["value"]
+            for q in session["questions"] for option, original in zip(
+                q.get("options", []),
+                next(item for item in client.get(base + "/questionnaire-draft").json()["questions"]
+                     if item["id"] == q["id"]).get("options", []),
+                strict=True,
+            )
+        )
