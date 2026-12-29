@@ -513,7 +513,8 @@ async def _interpret_written_questionnaire_answers(
     try:
         result = await interpret_answers(targets)
     except (ProviderFailure, ProviderNotConfigured) as exc:
-        logger.warning("Answer validation unavailable for project %s (%s)", project_id, type(exc).__name__)
+        logger.warning("Answer validation unavailable project=%s reason=%s", project_id,
+                       getattr(exc, "category", type(exc).__name__))
         raise HTTPException(503, "Answer validation is temporarily unavailable. Your questionnaire draft is preserved. Please retry.") from exc
 
     seen = set()
@@ -524,7 +525,7 @@ async def _interpret_written_questionnaire_answers(
         if not text or key in seen or not item.answer_quote.strip() or item.answer_quote.strip() not in text:
             continue
         seen.add(key)
-        resolved = item.status == "resolved" and bool(item.description.strip())
+        resolved = item.status == "resolved"
         target = target_by_key[key]
         value = item.canonical_value
         if target["options"]:
@@ -540,8 +541,7 @@ async def _interpret_written_questionnaire_answers(
         interpretations.setdefault(item.question_id, {})[item.requirement_id] = {
             "validation_status": {"resolved": "valid", "partial": "incomplete", "unclear": "ambiguous",
                                   "ambiguous": "ambiguous", "invalid": "invalid",
-                                  "conflicting": "conflicting"}[item.status] if not (item.status == "resolved" and not resolved)
-                                  else "incomplete",
+                                  "conflicting": "conflicting"}[item.status],
             "status": "confirmed" if resolved else "unclear",
             "disposition": "included" if resolved else "conflicting" if item.status == "conflicting" else "uncertain",
             "description": item.description.strip() or item.answer_quote.strip(),
@@ -550,14 +550,9 @@ async def _interpret_written_questionnaire_answers(
             "canonical_value": value if resolved else None, "evidence_quote": item.answer_quote.strip(),
             "follow_up_question": item.follow_up_question.strip() if not resolved else "",
         }
-    for (question_id, requirement_id), text in answer_texts.items():
-        interpretations.setdefault(question_id, {}).setdefault(requirement_id, {
-            "validation_status": "ambiguous",
-            "status": "unclear", "disposition": "uncertain", "description": text[:2000],
-            "uncertainty_reason": "The submitted answer could not be validated for this decision.",
-            "review_state": "required", "canonical_value": None, "evidence_quote": text[:1000],
-            "follow_up_question": "",
-        })
+    if seen != set(answer_texts):
+        logger.warning("Written answer validation rejected project=%s reason=identity_or_quote_failure", project_id)
+        raise HTTPException(503, "Answer validation is temporarily unavailable. Your questionnaire draft is preserved. Please retry.")
     # A missing or unlinked model decision remains open for clarification.
     allowed_text = "\n".join(answer_texts.values())
     question_titles = {title for q in result.new_questions for title in q.related_titles}

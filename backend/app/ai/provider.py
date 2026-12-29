@@ -627,18 +627,30 @@ async def generate_intelligence_json(instruction: str, payload: dict, schema):
             if not response.text:
                 raise ValueError("The provider returned no complete structured response.")
             return schema.model_validate_json(response.text)
-    for attempt in range(2):
+    structured = True
+    transient_retry_used = False
+    for attempt in range(3):
         try:
-            return await asyncio.to_thread(generate, attempt == 0)
+            return await asyncio.to_thread(generate, structured)
         except (errors.APIError, httpx.TransportError, ValueError) as exc:
             status = getattr(exc, "code", None)
             retryable = (status in {429, 500, 502, 503, 504}
                          or isinstance(exc, (httpx.TransportError, ValueError)))
             logger.warning("Decision intelligence provider failure attempt=%s type=%s status=%s",
                            attempt + 1, type(exc).__name__, status)
-            if attempt == 0 and retryable:
+            if structured and status == 400:
+                # Some intelligence schemas exceed the provider's structured-output
+                # schema support. JSON mode still passes through the same validator.
+                structured = False
+                continue
+            if retryable and not transient_retry_used:
+                transient_retry_used = True
                 await asyncio.sleep(TRANSIENT_RETRY_DELAY_SECONDS)
                 continue
+            category = ("invalid_structured_response" if isinstance(exc, ValueError)
+                        else "provider_timeout" if isinstance(exc, httpx.TimeoutException)
+                        else "provider_transport" if isinstance(exc, httpx.TransportError)
+                        else "provider_http_error")
             raise ProviderFailure("Decision intelligence could not complete.",
-                category="intelligence_failure",
+                attempts=attempt + 1, category=category, provider_status=status,
                 public_detail="Requirement coverage or comparison could not be completed. Please retry.") from exc

@@ -12,3 +12,13 @@ the answer is relevant and complete for the specific question.
 Include new_requirements only for distinct, explicitly stated additional facts
 with exact answer quotations. Include new_questions only for materially new
 unresolved decisions linked by related_titles. Preserve negation and conditions.
+
+Return exactly one decision for every supplied question_id and requirement_id
+pair. Every decision must include answer_quote and description. The quote must
+be an exact contiguous excerpt of the submitted answer. For resolved decisions,
+write a nonempty, meaningful standalone description of the decision supported
+by that quote, including any stated limits, dates, amounts and conditions.
+For partial or ambiguous answers, describe the specific missing information in
+remaining_unknown and ask only for that information in follow_up_question.
+An invalid answer needs a corrected answer, and a conflicting answer needs
+review against the established decision. Never invent an answer or quote.
