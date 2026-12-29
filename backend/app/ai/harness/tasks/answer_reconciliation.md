@@ -22,3 +22,8 @@ For partial or ambiguous answers, describe the specific missing information in
 remaining_unknown and ask only for that information in follow_up_question.
 An invalid answer needs a corrected answer, and a conflicting answer needs
 review against the established decision. Never invent an answer or quote.
+
+When an answer explicitly introduces a separate decision that is still open,
+you may include a missing decision with an exact contextual quote from that
+answer and one question linked only to its title. Do not repeat an existing
+target or ask for details already present in the answer.

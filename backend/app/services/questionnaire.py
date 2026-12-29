@@ -14,6 +14,14 @@ from app.services.answer_validation import DEFERRED_REASON
 CLIENT_QUESTION_BATCH_SIZE = 20
 
 
+def order_questions_by_priority(questions: list[dict]) -> list[dict]:
+    """Keep higher priorities first and preserve the existing order within a tier."""
+    rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    return sorted(questions, key=lambda question: rank.get(
+        str(question.get("priority") or "").strip().lower(), 4
+    ))
+
+
 def equivalent_decisions(a, b):
     if not a or not b or a.category != b.category or a.decision_owner != b.decision_owner:
         return False
@@ -281,7 +289,7 @@ def reconcile_questionnaire_draft(
         select(Requirement).where(Requirement.project_id == project.id)
     )}
     from app.services.question_consolidation import consolidate_questions
-    questions = consolidate_questions(questions, requirements.values())
+    questions = order_questions_by_priority(consolidate_questions(questions, requirements.values()))
     before = {row.id: _signature(row) for row in rows}
     seen: set[str] = set()
     affected: list[str] = []
@@ -394,6 +402,13 @@ def reconcile_questionnaire_draft(
             "help_text": item.get("help_text", ""),
             "related_requirement_ids": related_ids,
         }
+        # A regeneration may omit choices for an otherwise unchanged prompt.
+        # Retain its existing canonical choices and their selection semantics.
+        if (row.text.strip() == item["text"].strip() and row.options
+                and not values["options"]
+                and row.question_type in {"single_choice", "multiple_choice", "yes_no"}):
+            values["options"] = row.options
+            values["question_type"] = row.question_type
         for field, value in values.items():
             if field not in (row.manual_fields or []):
                 setattr(row, field, value)

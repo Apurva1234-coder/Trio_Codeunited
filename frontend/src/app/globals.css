@@ -113,6 +113,21 @@ h1 span { color: #787e87; font-weight: 500; }
 .alert-error { background: #fff2ef; border: 1px solid #f3d4cc; color: #9d493c; }
 .alert-success { background: #eff8f1; border: 1px solid #d8ebdc; color: #4d7c5a; }
 .alert-warning { background: #fff6e8; border: 1px solid #f0d6a9; color: #805718; }
+.analysis-provider-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #76502c;
+  border-radius: 12px;
+  background: #302319;
+  color: #f5dfc2;
+  line-height: 1.5;
+}
+.analysis-provider-warning > svg { flex: 0 0 auto; color: #f6aa56; margin-top: 2px; }
+.analysis-provider-warning h3 { margin: 0 0 5px; font-size: 16px; color: #ffd299; }
+.analysis-provider-warning p { margin: 0 0 12px; font-size: 14px; color: #f5dfc2; }
 .results-view { max-width: 1070px; margin: 0 auto; }
 .result-alert { margin: -18px 0 14px; }
 .result-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }

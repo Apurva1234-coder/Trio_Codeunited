@@ -1,4 +1,39 @@
-from app.services.questionnaire import select_question_batch
+from app.services.questionnaire import order_questions_by_priority, select_question_batch
+
+
+def test_question_priority_order_is_stable_and_unknown_is_last():
+    questions = [
+        {"id": "none"},
+        {"id": "medium", "priority": "medium"},
+        {"id": "high-a", "priority": "high"},
+        {"id": "low", "priority": "low"},
+        {"id": "critical", "priority": "critical"},
+        {"id": "high-b", "priority": "HIGH"},
+    ]
+    assert [q["id"] for q in order_questions_by_priority(questions)] == [
+        "critical", "high-a", "high-b", "medium", "low", "none"
+    ]
+
+
+def test_binary_questions_offer_choices_and_open_questions_remain_written():
+    from app.engines import build_questions
+    from app.schemas import AnalysisCandidate
+
+    candidate = AnalysisCandidate.model_validate({"questions": [
+        {"text": "Can customers cancel an order?", "related_titles": ["Cancellation"]},
+        {"text": "Who should update the menu?", "related_titles": ["Menu ownership"]},
+    ]})
+    rows = [
+        {"id": "a", "identity_key": "cancellation", "title": "Cancellation",
+         "status": "missing", "disposition": "included", "importance": "medium"},
+        {"id": "b", "identity_key": "menu ownership", "title": "Menu ownership",
+         "status": "missing", "disposition": "included", "importance": "medium"},
+    ]
+    questions = {q["related_requirement_ids"][0]: q for q in build_questions(candidate, rows)}
+    assert questions["a"]["question_type"] == "yes_no"
+    assert [o["value"] for o in questions["a"]["options"]] == ["yes", "no"]
+    assert questions["b"]["question_type"] == "short_text"
+    assert not questions["b"]["options"]
 
 
 def test_draft_keeps_generated_conditional_questions():

@@ -482,6 +482,16 @@ def build_questions(
         ranked = "critical" if blocked >= 2 or importance == "critical" else (
             "high" if blocked or importance == "high" or priority == "high" else priority
         )
+        # A genuinely binary question can offer a quick answer without guessing
+        # domain-specific alternatives. Written explanations remain available.
+        binary = bool(re.match(r"\s*(?:can|could|should|does|do|is|are|will|would|must)\b", text, re.I)
+                      and text.strip().endswith("?")
+                      and not re.search(r"\b(?:or|and|whether|which|what|how|when|where|why|if)\b", text, re.I))
+        if not options and (question_type == "yes_no" or question_type == "short_text" and binary):
+            question_type = "yes_no"
+            options = [{"value": "yes", "label": "Yes"}, {"value": "no", "label": "No"}]
+        elif len(options or []) >= 2 and question_type in {"short_text", "long_text"}:
+            question_type = "single_choice"
         # The underlying decision, not the current wording, owns question identity.
         identifier = sha256("|".join(ids).encode()).hexdigest()[:16]
         if question_type in {"single_choice", "multiple_choice"} and len(options or []) < 2:

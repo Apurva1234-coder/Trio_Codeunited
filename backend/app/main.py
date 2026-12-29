@@ -144,6 +144,7 @@ from app.services.questionnaire import (
     attach_followup_questions,
     blocker_counts_by_requirement,
     draft_question_read,
+    order_questions_by_priority,
     reconcile_questionnaire_draft,
     select_question_batch,
 )
@@ -275,7 +276,9 @@ def brief_from_result(
     output = [requirement_read(row) for row in ordered_requirements]
     questions = [
         question_read(q, requirements)
-        for q in (questionnaire if questionnaire is not None else result.get("questions", []))
+        for q in order_questions_by_priority(
+            questionnaire if questionnaire is not None else result.get("questions", [])
+        )
     ]
     unresolved = sum(1 for r in output if r.status != "confirmed")
     return BriefRead(
@@ -625,7 +628,7 @@ def _active_questionnaire(
         if target not in seen:
             seen.add(target)
             unique.append(question)
-    return draft, unique
+    return draft, order_questions_by_priority(unique)
 
 
 def _questions_for_open_requirements(
@@ -1053,8 +1056,17 @@ def create_questionnaire_link(
     from app.services.question_consolidation import consolidate_questions
     from app.services.adaptive_questioning.written_check import visual_kind
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    published_questions = sorted(published_questions, key=lambda q: (
+        q.position, q.id
+    ))
+    ordered_questions = order_questions_by_priority([
+        {"id": q.id, "priority": q.priority} for q in published_questions
+    ])
+    by_question_id = {q.id: q for q in published_questions}
+    published_questions = [by_question_id[q["id"]] for q in ordered_questions]
     snapshot = consolidate_questions([{
         "id": q.id, "text": q.text, "question_type": q.question_type,
+        "priority": q.priority,
         "options": q.options or [], "help_text": q.help_text,
         "internal_intent": q.internal_intent,
         "related_requirement_ids": q.related_requirement_ids or [],
@@ -2424,7 +2436,10 @@ async def analyze_project(
             )
             raise HTTPException(
                 429 if exc.category == "quota_or_rate_limit" else 502,
-                exc.public_detail or "Gemini could not complete this analysis. Try again shortly.",
+                {"code": "external_ai_unavailable",
+                 "message": "Google Gemini is temporarily unavailable."}
+                if exc.category == "unavailable" and exc.provider_status and exc.provider_status >= 500
+                else exc.public_detail or "Gemini could not complete this analysis. Try again shortly.",
             ) from exc
         finally:
             extraction_context.reset(context_token)

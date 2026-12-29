@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import InteractiveFluidBackground from "@/components/InteractiveFluidBackground";
 import ProjectInformation from "@/components/ProjectInformation";
@@ -37,6 +37,7 @@ import {
   Search,
   ShieldCheck,
   ShieldAlert,
+  TriangleAlert,
   Sparkles,
   Trash2,
   X,
@@ -136,6 +137,8 @@ export default function Home() {
   const [analysisStage, setAnalysisStage] = useState<AnalysisStage | null>(null);
   const [revealAnalysis, setRevealAnalysis] = useState(false);
   const [error, setError] = useState("");
+  const [externalAIUnavailable, setExternalAIUnavailable] = useState(false);
+  const analysisInFlight = useRef(false);
   const [notice, setNotice] = useState("");
   const [analysisIncomplete, setAnalysisIncomplete] = useState(false);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
@@ -158,6 +161,7 @@ export default function Home() {
   }, [revealAnalysis]);
 
   function startNewProject() {
+    setExternalAIUnavailable(false);
     setSourceOpen(false);
     setAddingInformation(false);
     setReevaluation(null);
@@ -257,6 +261,9 @@ export default function Home() {
 
   async function handleAnalyze(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (analysisInFlight.current) return;
+    analysisInFlight.current = true;
+    setExternalAIUnavailable(false);
     setError("");
     setNotice("");
     setBusy(true);
@@ -309,9 +316,14 @@ export default function Home() {
       setSourceText("");
       setFiles([]);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "We couldn't analyze this request.");
+      if (cause instanceof ApiError && cause.code === "external_ai_unavailable") {
+        setExternalAIUnavailable(true);
+      } else {
+        setError(cause instanceof Error ? cause.message : "We couldn't analyze this request.");
+      }
       setApiOnline(true);
     } finally {
+      analysisInFlight.current = false;
       setAnalysisStage(null);
       setBusy(false);
     }
@@ -349,6 +361,7 @@ export default function Home() {
   }
 
   async function openProject(project: Project, preserveTab = false) {
+    setExternalAIUnavailable(false);
     setSourceOpen(false);
     setAddingInformation(false);
     setReevaluation(null);
@@ -761,6 +774,14 @@ export default function Home() {
                   <MediaInput files={files} change={setFiles} busy={busy} />
                   <div className="input-foot"><span>{length.toLocaleString()} / 30,000 characters</span><span><ShieldCheck size={13} /> Original wording is preserved</span></div>
                   {error && <div className="alert alert-error" role="alert"><X size={15} />{error}</div>}
+                  {externalAIUnavailable && <div className="analysis-provider-warning" role="alert">
+                    <TriangleAlert size={21} aria-hidden="true" />
+                    <div>
+                      <h3>External AI Service Temporarily Unavailable</h3>
+                      <p>Google Gemini's external API is experiencing a temporary service interruption. This is a provider-side issue, not an internal BriefReady error. Your request is preserved. Please wait a few seconds and retry the analysis.</p>
+                      <button type="submit" className="secondary-button" disabled={busy}>Retry analysis</button>
+                    </div>
+                  </div>}
                   {notice && <div className={`alert ${analysisIncomplete ? "alert-warning" : "alert-success"}`} role="status"><Check size={15} />{notice}</div>}
                   <div className="submit-row"><span className="submit-hint"><BadgeCheck size={15} /> Evidence is checked before it becomes a requirement.</span><button className="primary-button" type="submit" disabled={busy || (!pending && length < 20) || projectName.trim().length < 2}>{busy ? <><LoaderCircle size={16} className="spin" /> {pending ? "Processing" : "Analyzing"}</> : <>{pending ? "Extract and review" : "Analyze request"} <ArrowRight size={16} /></>}</button></div>
                   {analysisStage && <AnalysisCompanion stage={analysisStage} source={sourceText} attachmentCount={files.length} />}

@@ -221,7 +221,9 @@ function responseError(detail: unknown, status: number): string {
       .filter(Boolean);
     if (messages.length) return messages.join("; ");
   }
-  return `Request failed (${status}).`;
+  if (status === 429) return "Too many requests. Please wait before retrying.";
+  if (status >= 500) return "BriefReady could not complete this request. Please retry shortly.";
+  return "The request could not be completed. Please check your input and retry.";
 }
 
 export type QuestionnaireLanguage = "en" | "hi" | "mr" | "bn" | "ta" | "te";
@@ -232,7 +234,7 @@ export type Readiness = { scores?: { overall: number | null; assessed_count: num
 export type PublicApproval = { project_name: string; project_revision: number; brief_draft_revision: number | null; overview: string; edited_text: string; requirements: { id: string; title: string; description: string; status: string; disposition: string; review_state: string; evidence: { quote: string }[] }[]; deliverables: string[]; proposed_components: { label: string; description: string; status: string }[]; unresolved_decisions: string[] };
 
 export class ApiError extends Error {
-  constructor(message: string, public readonly status: number) {
+  constructor(message: string, public readonly status: number, public readonly code?: string) {
     super(message);
     this.name = "ApiError";
   }
@@ -260,7 +262,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new ApiError(responseError(data.detail, response.status), response.status);
+    const detail = data.detail;
+    const code = isRecord(detail) && typeof detail.code === "string" ? detail.code : undefined;
+    const message = isRecord(detail) && typeof detail.message === "string"
+      ? detail.message : responseError(detail, response.status);
+    throw new ApiError(message, response.status, code);
   }
   return data as T;
 }

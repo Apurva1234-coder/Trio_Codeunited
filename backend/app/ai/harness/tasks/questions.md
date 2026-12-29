@@ -3,3 +3,10 @@ Write concise, neutral client questions for unclear and missing decisions. Ask o
 Do not turn a vague quality phrase into a generic “what do you mean?” question. When the brief names the relevant user activities, ask which activity or outcome must meet that expectation; use only activities already in context. If the relevant activity is unknown, ask how the client currently handles the task or what outcome they expect. For example, if a product request names choosing, editing, and sharing a photo, clarify which part should feel simplest to a first-time user; do not invent additional features or acceptance thresholds.
 
 Use related_titles for the single decision that the answer resolves. Mention supporting activities and dependencies in the question wording or rationale.
+
+Where credible alternatives are known, prefer single_choice or multiple_choice and
+include at least two distinct options with a stable snake_case value and a
+human-readable label. Use multiple_choice when several answers may apply.
+For a genuinely binary decision use yes_no with yes and no options. Use text,
+date, number or budget inputs when the answer needs an unrestricted or typed value.
+Do not invent alternatives just to supply options. Clients can also provide notes.
