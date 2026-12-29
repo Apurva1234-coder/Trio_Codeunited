@@ -1,5 +1,7 @@
+import asyncio
 import json
 import logging
+import time
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
@@ -14,8 +16,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.ai.prompts import HARNESS_VERSION
 from app.ai.provider import (
+    ANALYSIS_TIMEOUT_DETAIL,
     ProviderFailure,
     ProviderNotConfigured,
+    analysis_deadline,
     analyze_with_gemini,
     extraction_context,
     investigate_gaps_with_gemini,
@@ -175,6 +179,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 logger = logging.getLogger("briefready")
 settings = get_settings()
 app = FastAPI(title="BriefReady API", version="0.2.0")
+ANALYSIS_REQUEST_TIMEOUT_SECONDS = 60
 
 
 @app.middleware("http")
@@ -2277,12 +2282,39 @@ def list_sources(
     ).all()
 
 
-@app.post("/api/v1/projects/{project_id}/analyses", response_model=AnalysisResponse)
 async def analyze_project(
     project_id: str,
     body: AnalysisRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+):
+    token = analysis_deadline.set(time.monotonic() + ANALYSIS_REQUEST_TIMEOUT_SECONDS)
+    try:
+        async with asyncio.timeout(ANALYSIS_REQUEST_TIMEOUT_SECONDS):
+            return await _analyze_project(
+                project_id=project_id, body=body, user=user, db=db
+            )
+    except TimeoutError as exc:
+        raise HTTPException(504, ANALYSIS_TIMEOUT_DETAIL) from exc
+    finally:
+        analysis_deadline.reset(token)
+
+
+@app.post("/api/v1/projects/{project_id}/analyses", response_model=AnalysisResponse)
+async def analyze_project_route(
+    project_id: str,
+    body: AnalysisRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return await analyze_project(project_id, body, user, db)
+
+
+async def _analyze_project(
+    project_id: str,
+    body: AnalysisRequest,
+    user: User,
+    db: Session,
 ):
     require_project_membership(db, project_id, user, write=True)
     # Serialize source de-duplication for concurrent requests on the same project.
@@ -2429,7 +2461,9 @@ async def analyze_project(
                 exc.category, exc.provider_status, exc.finish_reason,
             )
             raise HTTPException(
-                429 if exc.category == "quota_or_rate_limit" else 502,
+                429 if exc.category == "quota_or_rate_limit" else (
+                    504 if exc.category in {"timeout", "analysis_timeout"} else 502
+                ),
                 {"code": "external_ai_unavailable",
                  "message": "Google Gemini is temporarily unavailable."}
                 if exc.category == "unavailable" and exc.provider_status and exc.provider_status >= 500

@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     # written-answer interpretation so earlier stages do not cap later analysis.
     ai_thinking_level: str = "high"
     ai_gap_max_output_tokens: int = 8_000
-    ai_max_retries: int = 1
+    ai_max_retries: int = 0
     ai_request_timeout_ms: int = 60_000
     complexity_max_depth: int = Field(default=3, ge=1, le=8)
     complexity_max_nodes: int = Field(default=48, ge=1, le=256)

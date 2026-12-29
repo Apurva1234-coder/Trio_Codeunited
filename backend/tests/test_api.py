@@ -2797,6 +2797,30 @@ def test_analysis_provider_failure_does_not_change_existing_requirements(monkeyp
         assert after == before
 
 
+def test_analysis_deadline_returns_clear_504_and_preserves_source(monkeypatch):
+    import asyncio
+
+    from app.models import Source
+
+    async def delayed_analysis(_source_text):
+        await asyncio.sleep(0.2)
+
+    monkeypatch.setattr(main_module, "ANALYSIS_REQUEST_TIMEOUT_SECONDS", 0.02)
+    monkeypatch.setattr(main_module, "analyze_with_gemini", delayed_analysis)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Timed analysis"}).json()
+        response = client.post(
+            f"/api/v1/projects/{project['id']}/analyses",
+            json={"source_text": "A small website for a local repair shop."},
+        )
+        assert response.status_code == 504
+        assert "60-second limit" in response.json()["detail"]
+        with TestingSession() as db:
+            saved = db.scalar(select(Source).where(Source.project_id == project["id"]))
+            assert saved is not None
+            assert saved.original_text == "A small website for a local repair shop."
+
+
 def test_cross_source_conflict_requires_review_until_a_person_resolves_it(monkeypatch):
     async def fake_analysis(source_text):
         quote = "subscriptions" if "first" in source_text else "do not include subscriptions"

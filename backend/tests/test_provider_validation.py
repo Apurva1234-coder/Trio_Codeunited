@@ -200,6 +200,28 @@ def test_candidate_generation_uses_high_reasoning_and_supplemental_output_budget
     assert configs[0].max_output_tokens == 4000
 
 
+def test_provider_timeout_is_capped_by_analysis_deadline():
+    import time
+
+    token = provider.analysis_deadline.set(time.monotonic() + 2)
+    try:
+        assert 0 < provider._request_timeout_ms(60_000) <= 1_250
+    finally:
+        provider.analysis_deadline.reset(token)
+
+
+def test_provider_refuses_to_start_after_analysis_deadline():
+    import time
+
+    token = provider.analysis_deadline.set(time.monotonic() - 1)
+    try:
+        with pytest.raises(provider.ProviderFailure) as error:
+            provider._request_timeout_ms(60_000)
+        assert error.value.category == "analysis_timeout"
+    finally:
+        provider.analysis_deadline.reset(token)
+
+
 def test_supplemental_reasoning_defaults_to_high_without_changing_initial_budget():
     settings = Settings(_env_file=None)
 
@@ -223,16 +245,12 @@ def test_quota_failure_is_distinguished(monkeypatch):
     assert error.value.provider_status == 429
 
 
-def test_schema_unavailability_retries_in_json_mode_with_validation(monkeypatch):
+def test_schema_unavailability_returns_without_retrying_in_json_mode(monkeypatch):
     configs = []
-    prompts = []
 
     def generate_content(**kwargs):
         configs.append(kwargs["config"])
-        prompts.append(kwargs["contents"])
-        if len(configs) == 1:
-            raise provider.errors.ServerError(503, {"error": {"message": "Unavailable"}})
-        return _response(parsed=VALID)
+        raise provider.errors.ServerError(503, {"error": {"message": "Unavailable"}})
 
     client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
     monkeypatch.setattr(provider.genai, "Client", lambda **kwargs: client)
@@ -241,36 +259,20 @@ def test_schema_unavailability_retries_in_json_mode_with_validation(monkeypatch)
         ai_max_retries=1, ai_max_output_tokens=8000, ai_recovery_output_tokens=12000,
     ))
 
-    delays = []
-
-    async def record_delay(value):
-        delays.append(value)
-
-    monkeypatch.setattr(provider.asyncio, "sleep", record_delay)
-    candidate, _, _, _, _, attempts = asyncio.run(provider._generate_candidate("Synthetic", "test"))
-    assert candidate.requirements == []
-    assert attempts == 2
+    with pytest.raises(provider.ProviderFailure) as error:
+        asyncio.run(provider._generate_candidate("Synthetic", "test"))
+    assert error.value.category == "unavailable"
+    assert len(configs) == 1
     assert configs[0].response_json_schema is not None
-    assert configs[1].response_json_schema is None
-    assert configs[0].thinking_config.thinking_level.value == "HIGH"
-    assert configs[1].thinking_config.thinking_level.value == "HIGH"
-    assert delays == [6]
-    assert configs[1].response_mime_type == "application/json"
-    assert "supporting_evidence (array of quote objects)" in prompts[1]
-    assert "Evidence is always an array of objects" in prompts[1]
-    assert provider.JSON_MODE_CONTRACT not in prompts[0]
 
 
 @pytest.mark.parametrize("status", [429, 500, 502, 503, 504])
-def test_transient_provider_errors_wait_six_seconds(monkeypatch, status):
+def test_transient_provider_errors_return_without_retry_or_delay(monkeypatch, status):
     calls = []
-    delays = []
 
     def generate_content(**kwargs):
         calls.append(kwargs)
-        if len(calls) == 1:
-            raise provider.errors.APIError(status, {"error": {"message": "Temporary failure"}})
-        return _response(parsed=VALID)
+        raise provider.errors.APIError(status, {"error": {"message": "Temporary failure"}})
 
     client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
     monkeypatch.setattr(provider.genai, "Client", lambda **kwargs: client)
@@ -279,16 +281,12 @@ def test_transient_provider_errors_wait_six_seconds(monkeypatch, status):
         ai_max_retries=1, ai_max_output_tokens=8000, ai_recovery_output_tokens=12000,
     ))
 
-    async def record_delay(value):
-        delays.append(value)
-
-    monkeypatch.setattr(provider.asyncio, "sleep", record_delay)
-    asyncio.run(provider._generate_candidate("Synthetic", "test"))
-    assert len(calls) == 2
-    assert delays == [6]
+    with pytest.raises(provider.ProviderFailure):
+        asyncio.run(provider._generate_candidate("Synthetic", "test"))
+    assert len(calls) == 1
 
 
-def test_503_gets_one_six_second_retry_even_after_truncation_recovery(monkeypatch):
+def test_503_does_not_retry_after_truncation_recovery(monkeypatch):
     calls = []
 
     def generate_content(**kwargs):
@@ -306,24 +304,13 @@ def test_503_gets_one_six_second_retry_even_after_truncation_recovery(monkeypatc
         ai_max_retries=1, ai_max_output_tokens=8000, ai_recovery_output_tokens=12000,
         ai_thinking_level="high",
     ))
-    delays = []
+    with pytest.raises(provider.ProviderFailure) as error:
+        asyncio.run(provider._generate_candidate("Synthetic", "test", max_output_tokens=8000))
 
-    async def record_delay(value):
-        delays.append(value)
-
-    monkeypatch.setattr(provider.asyncio, "sleep", record_delay)
-    candidate, _, _, _, _, attempts = asyncio.run(
-        provider._generate_candidate("Synthetic", "test", max_output_tokens=8000)
-    )
-
-    assert candidate.requirements == []
-    assert attempts == 3
-    assert [call["config"].max_output_tokens for call in calls] == [8000, 12000, 12000]
-    assert calls[0]["config"].response_json_schema is not None
-    assert calls[1]["config"].response_json_schema is not None
-    assert calls[2]["config"].response_json_schema is None
+    assert error.value.category == "unavailable"
+    assert len(calls) == 2
+    assert [call["config"].max_output_tokens for call in calls] == [8000, 12000]
     assert all(call["config"].thinking_config.thinking_level.value == "HIGH" for call in calls)
-    assert delays[-1] == 6
 
 
 def test_json_mode_fallback_still_rejects_invalid_nested_fields(monkeypatch):
@@ -332,7 +319,7 @@ def test_json_mode_fallback_still_rejects_invalid_nested_fields(monkeypatch):
     def generate_content(**kwargs):
         calls.append(kwargs)
         if len(calls) == 1:
-            raise provider.errors.ServerError(503, {"error": {"message": "Unavailable"}})
+            raise provider.errors.ClientError(400, {"error": {"message": "Unsupported schema"}})
         return _response(parsed={**VALID, "goals": [{"key": "goal", "evidence": "not an array"}]})
 
     client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
@@ -342,10 +329,6 @@ def test_json_mode_fallback_still_rejects_invalid_nested_fields(monkeypatch):
         ai_max_retries=1, ai_max_output_tokens=8000, ai_recovery_output_tokens=12000,
     ))
 
-    async def no_wait(_):
-        pass
-
-    monkeypatch.setattr(provider.asyncio, "sleep", no_wait)
     with pytest.raises(provider.ProviderFailure) as error:
         asyncio.run(provider._generate_candidate("Synthetic", "test"))
     assert error.value.category == "schema_validation"
@@ -422,6 +405,7 @@ def test_short_truncated_source_does_not_split(monkeypatch):
 
 def test_intelligence_schema_rejection_falls_back_to_validated_json(monkeypatch):
     from contextlib import nullcontext
+
     from app.services.answer_intelligence import AnswerAnalysis
 
     configs = []
