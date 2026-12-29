@@ -31,6 +31,8 @@ def materialize(db, project, draft, projection, answers, share):
     by_identity = {row.identity_key: row for row in rows}
     selected = {q["related_requirement_ids"][0] for q in projection["questions"]
                 if q["id"] in answers and len(q.get("related_requirement_ids", [])) == 1}
+    selected.update(rid for q in projection["questions"] if q["id"] in answers
+                    for rid in q.get("associated_requirement_ids", []))
     for rid in selected:
         slot = projection["derived"].get(rid)
         if not slot or rid in by_id:
@@ -86,6 +88,12 @@ def materialize(db, project, draft, projection, answers, share):
             raise ValueError("A question does not belong to this draft.")
         elif not question.active:
             question.active = True
+        linked = item.get("associated_requirement_ids") or ids
+        from app.services.question_consolidation import linked_equivalent
+        if len(linked) > 1:
+            if not linked_equivalent(linked, by_id, item["text"]):
+                raise ValueError("A consolidated question no longer has equivalent decisions.")
+            question.related_requirement_ids = list(dict.fromkeys([*ids, *linked]))
         questions[question.id] = question
         if question.id not in snapshot_ids:
             snapshot.append({k: item[k] for k in (

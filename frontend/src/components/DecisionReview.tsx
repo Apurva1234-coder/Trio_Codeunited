@@ -13,14 +13,15 @@ export default function DecisionReview({ projectId, refreshKey, onChanged, onCou
   const [data, setData] = useState<{ revision: number; conflicts: DecisionConflict[] } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   useEffect(() => {
     let active = true;
     onCount(null);
     void getDecisionConflicts(projectId).then(result => { if (active) { setData(result); setError(""); } })
-      .catch((cause: unknown) => { if (active) setError(cause instanceof Error ? cause.message : "Unable to load conflicts."); });
+      .catch(() => { if (active) { setData(null); setError("Unable to load conflicts. Please retry"); } });
     return () => { active = false; };
-  }, [projectId, refreshKey, onCount]);
+  }, [projectId, refreshKey, onCount, retry]);
   useEffect(() => {
     if (data) onCount(data.conflicts.filter(c => c.status === "open").length);
   }, [data, onCount]);
@@ -37,7 +38,8 @@ export default function DecisionReview({ projectId, refreshKey, onChanged, onCou
   const open = data?.conflicts.filter(c => c.status === "open") ?? [];
   return <section className={"project-readiness " + styles.section} aria-label="Conflict review">
     <h2>Conflict review</h2>
-    {error && <p role="alert">{error}</p>}
+    {error && <div><p role="alert">{error}</p><button className="secondary-button" disabled={busy}
+      onClick={() => { setError(""); setData(null); setRetry(value => value + 1); }}>Retry</button></div>}
     {!data && !error && <p role="status">Loading conflict reviews…</p>}
     {data && !open.length && <p>No open conflicts to review.</p>}
     <div className={styles.list}>{open.map(c => <ConflictCard key={c.id} conflict={c} busy={busy}

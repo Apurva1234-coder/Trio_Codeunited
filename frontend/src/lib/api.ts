@@ -9,8 +9,38 @@ export type DecisionConflict = {
   impact: { component_paths: { id: string; label: string; path: string[] }[]; workflow_ids: string[];
     question_ids: string[]; capability_ids: string[] } | null;
 };
-export function getDecisionConflicts(projectId: string) {
-  return request<{ revision: number; conflicts: DecisionConflict[] }>(`/api/v1/projects/${projectId}/decision-conflicts`);
+type DecisionConflictsResponse = { revision: number; conflicts: DecisionConflict[] };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(item => typeof item === "string");
+const isOptionalString = (value: unknown) => value == null || typeof value === "string";
+
+function isDecisionConflict(value: unknown): value is DecisionConflict {
+  if (!isRecord(value) || !["id", "requirement_id", "title", "owner", "status", "summary", "source_id"]
+    .every(key => typeof value[key] === "string")) return false;
+  const details = value.details;
+  if (!isRecord(details) || !["previous_text", "incoming_text", "category"]
+    .every(key => isOptionalString(details[key]))) return false;
+  for (const evidence of [details.previous_evidence, details.incoming_evidence]) {
+    if (evidence != null && (!Array.isArray(evidence) || !evidence.every(item =>
+      isRecord(item) && typeof item.source_id === "string" && typeof item.quote === "string"))) return false;
+  }
+  const impact = value.impact;
+  return impact === null || (isRecord(impact) && Array.isArray(impact.component_paths) &&
+    impact.component_paths.every(path => isRecord(path) && typeof path.id === "string" &&
+      typeof path.label === "string" && isStringArray(path.path)) &&
+    isStringArray(impact.workflow_ids) && isStringArray(impact.question_ids) && isStringArray(impact.capability_ids));
+}
+
+export async function getDecisionConflicts(projectId: string): Promise<DecisionConflictsResponse> {
+  const result = await request<unknown>(`/api/v1/projects/${projectId}/decision-conflicts`);
+  if (!isRecord(result) || !Number.isInteger(result.revision) || (result.revision as number) < 0 ||
+    !Array.isArray(result.conflicts) || !result.conflicts.every(isDecisionConflict)) {
+    throw new Error("Unable to load conflicts. Please retry");
+  }
+  return result as DecisionConflictsResponse;
 }
 export function reviewDecisionConflict(projectId: string, id: string, revision: number,
   action: "previous" | "incoming" | "revised" | "request_client" | "defer", text = "") {
@@ -419,8 +449,12 @@ export function submitPublicQuestionnaire(token: string, answers: { question_id:
   return request<{ submitted: boolean; response_id: string; project_revision: number; updated_requirement_count: number }>(`/api/v1/public/questionnaires/${encodeURIComponent(token)}/responses`, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ answers, client_name, language_code: language }) });
 }
 
-export type AdaptiveAnswer = { question_id: string; value: string | string[] | number | boolean | null; note: string };
-export type AdaptiveQuestion = PublicQuestion & {
+export type AdaptiveAnswer = { question_id: string; value: string | string[] | number | boolean | null; note: string; reference_id?: string | null };
+export type AdaptiveQuestion = Omit<PublicQuestion, "options"> & {
+  visual_kind?: "style" | "palette" | "typography" | null;
+  visual_kinds?: ("style" | "palette" | "typography")[];
+  validation_hint?: string;
+  options: { value: string; label: string; visual_index?: number | null; visual_swatches?: string[] }[];
   conflict_id?: string;
   clarification?: boolean;
   parent_id?: string | null;
@@ -447,6 +481,11 @@ export type AdaptiveSession = Omit<PublicQuestionnaire, "questions"> & {
 };
 
 const adaptivePath = (token: string) => `/api/v1/public/questionnaires/${encodeURIComponent(token)}/adaptive-session`;
+export function uploadAdaptiveReference(token: string, questionId: string, file: File) {
+  return request<{ id: string }>(`${adaptivePath(token)}/reference-image?question_id=${encodeURIComponent(questionId)}`, {
+    method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
+  });
+}
 export function getAdaptiveSession(token: string, language: QuestionnaireLanguage) {
   return request<AdaptiveSession>(`${adaptivePath(token)}?language_code=${language}`);
 }

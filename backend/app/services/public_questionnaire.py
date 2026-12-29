@@ -124,6 +124,9 @@ def validate_share_current(
 def _display_answer(question: ClarificationQuestion, answer: QuestionnaireAnswerInput) -> str:
     if answer.value == "undecided" or answer.value == ["undecided"]:
         return "Not decided yet"
+    if not question.options and answer.value in ("help_me_decide", "no_preference"):
+        label = {"help_me_decide": "Let the designer decide", "no_preference": "No preference"}[answer.value]
+        return f"{label}: {answer.note.strip()}" if answer.note.strip() else label
     options = {
         item.get("value"): item.get("label", item.get("value", ""))
         for item in (question.options or [])
@@ -293,8 +296,14 @@ def apply_questionnaire_response(
     if any(answer.question_id not in questions for answer in answers):
         raise ValueError("This questionnaire contains a question that is no longer active.")
 
-    if any(len(set(questions[a.question_id].related_requirement_ids or [])) != 1 for a in answers):
-        raise ValueError("This question needs one decision target. Refresh and share the questionnaire again.")
+    if db is None:
+        raise ValueError("This question needs one decision target or verified equivalent targets.")
+    from app.services.question_consolidation import linked_equivalent
+    linked_rows = {r.id: r for r in db.scalars(select(Requirement).where(
+        Requirement.project_id == project.id)).all()}
+    if any(not linked_equivalent(list(dict.fromkeys(questions[a.question_id].related_requirement_ids or [])),
+                                 linked_rows, questions[a.question_id].text) for a in answers):
+        raise ValueError("This question needs one decision target or verified equivalent targets. Refresh and share again.")
 
     answer_text_by_id = {
         answer.question_id: _display_answer(questions[answer.question_id], answer)
@@ -502,11 +511,10 @@ def apply_questionnaire_response(
             row.manual_fields = sorted(set(row.manual_fields or []) | fields)
             changed_requirement_ids.add(row.id)
             updated_count += 1
-            if (
-                row.status == "confirmed"
-                and row.disposition not in {"uncertain", "conflicting"}
-            ) or row.disposition == "excluded":
-                resolved_question_ids.add(question.id)
+        linked = [linked_rows[rid] for rid in question.related_requirement_ids or [] if rid in linked_rows]
+        if linked and all((r.status == "confirmed" and r.disposition not in {"uncertain", "conflicting"})
+                          or r.disposition == "excluded" for r in linked):
+            resolved_question_ids.add(question.id)
 
     for question_id in resolved_question_ids:
         questions[question_id].active = False

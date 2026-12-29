@@ -223,6 +223,20 @@ def _enforce_guest_session_limit(request: Request) -> None:
 app = FastAPI(title="BriefReady API", version="0.2.0")
 app.include_router(upload_router)
 app.include_router(adaptive_questionnaire_router)
+
+
+@app.get("/api/v1/projects/{project_id}/questionnaire-links/{share_id}/reference-images/{reference_id}")
+def get_questionnaire_reference(project_id: str, share_id: str, reference_id: str,
+                                user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from app.services.adaptive_questioning.models import AdaptiveQuestionnaireSession
+    from app.services.adaptive_questioning.routes import reference_image
+    require_project_membership(db, project_id, user)
+    session = db.scalar(select(AdaptiveQuestionnaireSession).join(
+        QuestionnaireShare, AdaptiveQuestionnaireSession.share_id == QuestionnaireShare.id
+    ).where(QuestionnaireShare.id == share_id, QuestionnaireShare.project_id == project_id))
+    if not session:
+        raise HTTPException(404, "Questionnaire session not found.")
+    return reference_image(session, reference_id)
 app.include_router(decision_review_router)
 allowed_origins = {settings.frontend_url.rstrip("/")}
 if settings.app_env.casefold() == "development":
@@ -470,12 +484,12 @@ async def _interpret_written_questionnaire_answers(
         if not question or question.options and not answer.note.strip():
             continue
         selected = answer.value if isinstance(answer.value, list) else [answer.value]
-        if question.options and any(isinstance(v, str) and v.casefold() in DEFERRED for v in selected):
+        if any(isinstance(v, str) and v.casefold() in DEFERRED for v in selected) and not answer.note.strip():
             continue
         if translations.get(question.id, {}).get("status") == "pending":
             continue
         text = answer.note.strip() if question.options or (
-            answer.value == "undecided" and answer.note.strip()
+            isinstance(answer.value, str) and answer.value in {"undecided", *DEFERRED} and answer.note.strip()
         ) else _display_answer(question, answer)
         if not text:
             continue
@@ -1018,6 +1032,14 @@ def create_questionnaire_link(
     draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
     if not project or not draft:
         raise HTTPException(404, "Create a question draft before sharing a questionnaire.")
+    from app.services.website_design_questions import prepare_website_design_questions
+    design_ids = prepare_website_design_questions(db, project, draft)
+    if design_ids:
+        record_project_change(
+            db, project, origin="system", operation_type="questionnaire_draft_reconciled",
+            affected_ids=design_ids, summary="Prepared unresolved website design preferences for sharing.",
+        )
+        draft.project_revision = project.state_revision
     published_questions = db.scalars(
         select(ClarificationQuestion)
         .where(
@@ -1028,6 +1050,20 @@ def create_questionnaire_link(
     ).all()
     if not published_questions:
         raise HTTPException(422, "There are no active questions to share.")
+    from app.services.question_consolidation import consolidate_questions
+    from app.services.adaptive_questioning.written_check import visual_kind
+    requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
+    snapshot = consolidate_questions([{
+        "id": q.id, "text": q.text, "question_type": q.question_type,
+        "options": q.options or [], "help_text": q.help_text,
+        "internal_intent": q.internal_intent,
+        "related_requirement_ids": q.related_requirement_ids or [],
+    } for q in published_questions], requirements, projection=True)
+    for q in snapshot:
+        q["visual_kind"] = visual_kind(q, [r for r in requirements
+                                          if r.id in q.get("associated_requirement_ids", [])])
+    if not snapshot:
+        raise HTTPException(422, "There are no unresolved questions to share.")
     for previous in db.scalars(
         select(QuestionnaireShare).where(
             QuestionnaireShare.project_id == project_id,
@@ -1043,17 +1079,7 @@ def create_questionnaire_link(
         token_hash=_token_digest(token),
         questionnaire_revision=draft.revision,
         project_revision=project.state_revision + 1,
-        question_snapshot=[
-            {
-            "id": question.id,
-            "text": question.text,
-            "question_type": question.question_type,
-            "options": question.options or [],
-            "help_text": question.help_text,
-            "related_requirement_ids": question.related_requirement_ids or [],
-            }
-            for question in published_questions
-        ],
+        question_snapshot=snapshot,
         initial_language=preferred_language,
         expires_at=expires_at,
         created_by=user.id,
@@ -2724,13 +2750,15 @@ async def analyze_project(
         questionnaire, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
             db, project, questions
         )
-        if questionnaire_changed:
+        from app.services.website_design_questions import prepare_website_design_questions
+        design_ids = prepare_website_design_questions(db, project, questionnaire)
+        if questionnaire_changed or design_ids:
             record_project_change(
                 db,
                 project,
                 origin="system",
                 operation_type="questionnaire_draft_reconciled",
-                affected_ids=question_ids,
+                affected_ids=sorted(set(question_ids) | set(design_ids)),
                 summary="Prepared the current client clarification questions.",
             )
             questionnaire.project_revision = project.state_revision

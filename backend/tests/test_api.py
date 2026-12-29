@@ -3149,3 +3149,58 @@ def test_written_client_answer_resolves_target_and_creates_contextual_followup(m
                        for item in next_draft["questions"])
         else:
             assert not any(asset["id"] in item["related_requirement_ids"] for item in next_draft["questions"])
+
+
+def test_adaptive_submission_persists_answer_validation(monkeypatch):
+    async def analyze(_source_text):
+        return AnalysisCandidate.model_validate({
+            "project_type": "website",
+            "requirements": [{"title": "Bakery website", "status": "confirmed",
+                              "evidence": [{"quote": "bakery website"}]}],
+        }), "test-model", 1, 1, 1
+
+    monkeypatch.setattr(main_module, "analyze_with_gemini", analyze)
+    with TestClient(app) as client:
+        project = client.post("/api/v1/projects", json={"name": "Adaptive submission"}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        analyzed = client.post(base + "/analyses", json={"source_text": "I need a bakery website."})
+        assert analyzed.status_code == 200, analyzed.text
+        link = client.post(base + "/questionnaire-links", json={"expires_in_days": 7})
+        assert link.status_code == 201, link.text
+        token = link.json()["url"].rstrip("/").split("/")[-1]
+        endpoint = f"/api/v1/public/questionnaires/{token}/adaptive-session"
+        response = client.get(endpoint)
+        assert response.status_code == 200, response.text
+        session = response.json()
+        for iteration in range(12):
+            for question in session["questions"]:
+                if question["id"] not in session["unanswered_ids"]:
+                    continue
+                options = question.get("options", [])
+                value = options[0]["value"] if options else "The client will provide the details."
+                if question["question_type"] == "multiple_choice" and options:
+                    value = [value]
+                elif question["question_type"] == "number":
+                    value = "100"
+                elif question["question_type"] == "date":
+                    value = "2027-01-01"
+                saved = client.post(endpoint + "/answers", json={
+                    "revision": session["revision"], "mutation_id": f"test-{iteration}-{question['id']}",
+                    "question_id": question["id"], "value": value, "note": "",
+                })
+                assert saved.status_code == 200, saved.text
+                session = saved.json()
+            checked = client.post(endpoint + "/check", json={"revision": session["revision"]})
+            assert checked.status_code == 200, checked.text
+            session = checked.json()
+            if session["clarification_check"]["status"] == "ready":
+                break
+        assert session["clarification_check"]["status"] == "ready"
+        submitted = client.post(endpoint + "/submit", headers={"Idempotency-Key": "adaptive-validation-test"},
+                                json={"revision": session["revision"], "client_name": "Test"})
+        assert submitted.status_code == 200, submitted.text
+        assert submitted.json()["submitted"] is True
+        responses = client.get(base + "/questionnaire-responses")
+        assert responses.status_code == 200
+        assert responses.json()[0]["answers"]
+        assert all("validation_result" in answer for answer in responses.json()[0]["answers"])

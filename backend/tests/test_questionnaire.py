@@ -1,6 +1,33 @@
 from app.services.questionnaire import select_question_batch
 
 
+def test_draft_keeps_generated_conditional_questions():
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
+    from app.database import Base
+    from app.models import Project, Requirement, ClarificationQuestion
+    from app.services.questionnaire import reconcile_questionnaire_draft
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        project = Project(name="Conditional draft")
+        db.add(project)
+        db.flush()
+        requirement = Requirement(project_id=project.id, identity_key="delivery exception",
+            title="Delivery exception", status="missing", kind="decision",
+            applicability="conditional", decision_owner="client")
+        db.add(requirement)
+        db.flush()
+        reconcile_questionnaire_draft(db, project, [{
+            "text": "What happens if delivery fails?",
+            "related_requirement_ids": [requirement.id],
+        }])
+        db.flush()
+        assert db.scalar(select(ClarificationQuestion).where(
+            ClarificationQuestion.active.is_(True))) is not None
+
+
 def test_submission_preserves_unanswered_questions_before_newly_ranked_items():
     existing = [
         {"text": "Who can invite members?", "internal_intent": "Invitations",

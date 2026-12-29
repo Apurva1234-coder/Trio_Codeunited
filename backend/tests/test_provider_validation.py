@@ -418,3 +418,28 @@ def test_short_truncated_source_does_not_split(monkeypatch):
     monkeypatch.setattr(provider, "_extract_source", extract)
     with pytest.raises(provider.ProviderFailure):
         asyncio.run(provider.analyze_with_gemini_detailed("Create a website with payment."))
+
+
+def test_intelligence_schema_rejection_falls_back_to_validated_json(monkeypatch):
+    from contextlib import nullcontext
+    from app.services.answer_intelligence import AnswerAnalysis
+
+    configs = []
+
+    def generate_content(**kwargs):
+        configs.append(kwargs["config"])
+        if len(configs) == 1:
+            raise provider.errors.ClientError(400, {"error": {"message": "Invalid schema"}})
+        return SimpleNamespace(text='{"decisions":[],"new_requirements":[],"new_questions":[]}')
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
+    monkeypatch.setattr(provider.genai, "Client", lambda **kwargs: nullcontext(client))
+    monkeypatch.setattr(provider, "get_settings", lambda: SimpleNamespace(
+        gemini_api_key="test", ai_request_timeout_ms=1000, gemini_default_model="test",
+        ai_max_output_tokens=8000, ai_thinking_level="high",
+    ))
+    result = asyncio.run(provider.generate_intelligence_json("Validate answers", {}, AnswerAnalysis))
+    assert result.decisions == []
+    assert configs[0].response_json_schema is not None
+    assert configs[1].response_json_schema is None
+    assert configs[1].response_mime_type == "application/json"

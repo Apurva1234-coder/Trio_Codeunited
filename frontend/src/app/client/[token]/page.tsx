@@ -3,9 +3,12 @@
 import { FormEvent, Fragment, Suspense, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { Check, Languages, Layers3, LoaderCircle } from "lucide-react";
+import { VisualPreference } from "@/components/VisualPreference";
+import { CombinedDesignPreference, designNoteParts } from "@/components/CombinedDesignPreference";
+import questionnaireStyles from "./questionnaire.module.css";
 import {
-  getAdaptiveSession, saveAdaptiveAnswer, checkAdaptiveSession, submitAdaptiveSession,
-  type AdaptiveAnswer, type AdaptiveSession, type QuestionnaireLanguage,
+  getAdaptiveSession, saveAdaptiveAnswer, checkAdaptiveSession, submitAdaptiveSession, uploadAdaptiveReference,
+  type AdaptiveAnswer, type AdaptiveQuestion, type AdaptiveSession, type QuestionnaireLanguage,
 } from "@/lib/api";
 import en from "../../../../messages/en.json";
 import hi from "../../../../messages/hi.json";
@@ -20,6 +23,18 @@ const languages: { code: QuestionnaireLanguage; name: string }[] = [
   { code: "ta", name: "தமிழ்" }, { code: "te", name: "తెలుగు" },
 ];
 const copy = { en, hi, mr, bn, ta, te };
+const referenceCopy: Record<QuestionnaireLanguage, [string, string, string]> = {
+  en: ["Reference website URL", "Upload reference image", "Reference image attached"],
+  hi: ["संदर्भ वेबसाइट URL", "संदर्भ चित्र अपलोड करें", "संदर्भ चित्र जुड़ा है"],
+  mr: ["संदर्भ वेबसाइट URL", "संदर्भ चित्र अपलोड करा", "संदर्भ चित्र जोडले आहे"],
+  bn: ["রেফারেন্স ওয়েবসাইট URL", "রেফারেন্স ছবি আপলোড করুন", "রেফারেন্স ছবি যুক্ত হয়েছে"],
+  ta: ["குறிப்பு இணையதள URL", "குறிப்புப் படத்தைப் பதிவேற்றவும்", "குறிப்புப் படம் இணைக்கப்பட்டது"],
+  te: ["సూచన వెబ్‌సైట్ URL", "సూచన చిత్రాన్ని అప్‌లోడ్ చేయండి", "సూచన చిత్రం జోడించబడింది"],
+};
+const retryLabel: Record<QuestionnaireLanguage, string> = {
+  en: "Retry check", hi: "फिर से जाँचें", mr: "पुन्हा तपासा", bn: "আবার যাচাই করুন",
+  ta: "மீண்டும் சரிபார்க்கவும்", te: "మళ్లీ తనిఖీ చేయండి",
+};
 const followUpLabel: Record<QuestionnaireLanguage, string> = {
   en: "Adaptive follow-up question", hi: "अगला संबंधित प्रश्न",
   mr: "पुढील संबंधित प्रश्न", bn: "পরবর্তী সংশ্লিষ্ট প্রশ্ন",
@@ -59,11 +74,13 @@ function QuestionnaireContent() {
   const [language, setLanguage] = useState<QuestionnaireLanguage>("en");
   const [answers, setAnswers] = useState<Record<string, AdaptiveAnswer>>({});
   const [clientName, setClientName] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingQuestion, setSavingQuestion] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [retryCheck, setRetryCheck] = useState(false);
   const [checked, setChecked] = useState(false);
   const submitting = useRef(false);
   const [switching, setSwitching] = useState(false);
@@ -109,10 +126,35 @@ function QuestionnaireContent() {
 
   function edit(id: string, value: AdaptiveAnswer["value"], note: string) {
     setChecked(false);
-    const answer = { question_id: id, value, note };
+    const answer = { question_id: id, value, note, reference_id: localAnswers.current[id]?.reference_id ?? null };
     localAnswers.current = { ...localAnswers.current, [id]: answer };
     setAnswers(localAnswers.current);
     return answer;
+  }
+
+  function selectOption(question: AdaptiveQuestion, option: string) {
+    const current = localAnswers.current[question.id];
+    const old = Array.isArray(current?.value) ? current.value : [];
+    const next = question.question_type === "multiple_choice"
+      ? old.includes(option) ? old.filter(v => v !== option)
+        : exclusive.has(option) ? [option] : [...old.filter(v => !exclusive.has(v)), option]
+      : option;
+    void save(edit(question.id, next, current?.note ?? ""));
+  }
+
+  async function addReference(question: AdaptiveQuestion, file: File) {
+    setUploading(true);
+    setError("");
+    try {
+      const { id } = await uploadAdaptiveReference(token, question.id, file);
+      const current = localAnswers.current[question.id];
+      const answer = { ...edit(question.id, current?.value ?? null, current?.note ?? ""), reference_id: id };
+      localAnswers.current = { ...localAnswers.current, [question.id]: answer };
+      setAnswers(localAnswers.current);
+      await save(answer);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to upload reference image.");
+    } finally { setUploading(false); }
   }
 
   function save(answer: AdaptiveAnswer, lang = language): Promise<void> {
@@ -176,13 +218,24 @@ function QuestionnaireContent() {
       if (!checked) {
         setChecking(true);
         const result = await checkAdaptiveSession(token, language, revision.current);
+        setRetryCheck(false);
         accept(result);
+        const first = result.questions.find(q =>
+          result.correction_ids?.includes(q.id) || result.unanswered_ids.includes(q.id));
+        if (first) {
+          requestAnimationFrame(() => {
+            const field = document.getElementById(`question-${first.id}`);
+            field?.scrollIntoView({ behavior: "smooth", block: "center" });
+            field?.querySelector<HTMLElement>("textarea, input, button")?.focus({ preventScroll: true });
+          });
+        }
         return;
       }
       if (!submissionKey.current) submissionKey.current = crypto.randomUUID();
       await submitAdaptiveSession(token, language, clientName, revision.current, submissionKey.current);
       setSubmitted(true);
     } catch (reason) {
+      if (checking || !checked) setRetryCheck(true);
       setError(reason instanceof Error ? reason.message : "Your answers could not be submitted.");
     } finally { submitting.current = false; setChecking(false); setBusy(false); }
   }
@@ -192,7 +245,7 @@ function QuestionnaireContent() {
   if (submitted) return <main className="public-shell"><div className="public-card"><Brand /><div className="public-success"><Check size={24} /></div><h1>{text.submittedTitle}</h1><p>{text.submittedDescription}</p></div></main>;
   if (!session) return null;
 
-  return <main className="public-shell"><form className="public-card" onSubmit={submit}>
+  return <main className="public-shell"><form className={`public-card ${questionnaireStyles.form}`} onSubmit={submit}>
     <div className="public-topline"><Brand /><label className="public-language"><Languages size={16} /><span className="sr-only">Choose language</span><select aria-label="Choose language" value={language} onChange={(event) => void changeLanguage(event.target.value as QuestionnaireLanguage)} disabled={switching || saving || busy}>{languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label></div>
     <span className="public-kicker">{text.kicker}</span><h1>{session.project_name}</h1><p>{text.introduction}</p>
     {(session.translation_status === "unavailable" || session.translation_status === "partial") && language !== "en" && <div className="public-warning" role="status">{text.translationUnavailable}</div>}
@@ -202,11 +255,18 @@ function QuestionnaireContent() {
     {session.review_ids.some((id) => !session.unanswered_ids.includes(id)) && <div className="public-warning" role="status">Some answers may need review after submission.</div>}
     {error && <div className="public-error" role="alert">{error}</div>}
     {checking && <div className="public-warning" role="status">{checkCopy[language].checking}</div>}
-    {!checking && session.clarification_check?.status === "needs_answers" && <div className="public-warning" role="status">{checkCopy[language].needed}</div>}
+    {!checking && session.clarification_check?.status === "needs_answers" && <div className="public-warning" role="status">
+      {checkCopy[language].needed}
+      {session.questions.filter(q => session.correction_ids?.includes(q.id) || session.unanswered_ids.includes(q.id)).map(q =>
+        <button type="button" className="public-option" key={q.id}
+          onClick={() => document.getElementById(`question-${q.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+          {q.number} · {q.text}
+        </button>)}
+    </div>}
     {checked && <div className="public-warning" role="status">{checkCopy[language].ready}</div>}
     {session.questions.map((question) => <Fragment key={question.id}>
       {question.id === session.questions.find((q) => q.clarification && !q.parent_id)?.id && <h2>{additionalHeading[language]}</h2>}
-      <fieldset
+      <fieldset id={`question-${question.id}`}
       className={`public-question${question.adaptive ? " adaptive-question" : ""}`}
       key={question.id} disabled={busy || switching}
       style={question.depth ? { marginInlineStart: `${Math.min(question.depth, 4) * 14}px` } : undefined}
@@ -219,7 +279,39 @@ function QuestionnaireContent() {
       </div>}
       {question.help_text && <p className="public-help">{question.help_text}</p>}
       {session.correction_ids?.includes(question.id) && <p className="public-error">{checkCopy[language].correction}</p>}
-      {question.options.length ? <div className="public-options">{[
+      {question.validation_hint && session.correction_ids?.includes(question.id) &&
+        <p className="public-help">{question.validation_hint}</p>}
+      {question.visual_kind && (question.visual_kinds?.length ?? 0) > 1
+        ? <CombinedDesignPreference question={question} language={language} answer={answers[question.id]}
+            undecidedLabel={undecidedLabel[language]}
+            onChange={(value, note, persist) => {
+              const current = localAnswers.current[question.id];
+              const next = question.question_type === "multiple_choice" && question.options.some(o => o.value === value)
+                ? (() => { const old = Array.isArray(current?.value) ? current.value : [];
+                    if (!persist && old.includes(value as string)) return old;
+                    return old.includes(value as string) ? old.filter(v => v !== value)
+                      : exclusive.has(value as string) ? [value as string] : [...old.filter(v => !exclusive.has(v)), value as string]; })()
+                : value;
+              const answer = edit(question.id, next, note);
+              if (persist) void save(answer);
+            }}
+            onBlur={() => { const answer = localAnswers.current[question.id]; if (answer) void save(answer); }} />
+        : question.visual_kind && <VisualPreference question={question} language={language} undecidedLabel={undecidedLabel[language]}
+        value={answers[question.id]?.value} note={answers[question.id]?.note}
+        onColors={(colors, custom) => {
+          const current = localAnswers.current[question.id];
+          const rest = (current?.note ?? "").replace(/(?:^|\n)Custom colou?rs: #[0-9a-f]{6}(?:, #[0-9a-f]{6}){2}/ig, "").trim();
+          const value = question.question_type === "multiple_choice" && question.options.length
+            ? [...new Set([...(Array.isArray(current?.value) ? current.value.filter(v => !exclusive.has(v)) : []), custom])]
+            : custom;
+          edit(question.id, value, [rest, `Custom colours: ${colors.join(", ")}`].filter(Boolean).join("\n"));
+        }}
+        onColorsBlur={() => { const answer = localAnswers.current[question.id]; if (answer) void save(answer); }}
+        onSelect={option => {
+          if (question.options.length) selectOption(question, option);
+          else void save(edit(question.id, option, localAnswers.current[question.id]?.note ?? ""));
+        }} />}
+      {question.options.length ? !question.visual_kind && <div className="public-options">{[
         ...question.options,
         ...(!question.options.some(option => exclusive.has(option.value))
           ? [{ value: "undecided", label: undecidedLabel[language] }] : []),
@@ -228,38 +320,68 @@ function QuestionnaireContent() {
         const multi = question.question_type === "multiple_choice";
         const selected = multi ? Array.isArray(value) && value.includes(option.value) : value === option.value;
         return <label className={`public-option ${selected ? "selected" : ""}`} key={option.value}>
-          <input type={multi ? "checkbox" : "radio"} name={question.id} checked={selected} onChange={() => {
-            const current = localAnswers.current[question.id];
-            const old = Array.isArray(current?.value) ? current.value : [];
-            const next = multi
-              ? old.includes(option.value) ? old.filter((v) => v !== option.value)
-                : exclusive.has(option.value) ? [option.value]
-                : [...old.filter((v) => !exclusive.has(v)), option.value]
-              : option.value;
-            void save(edit(question.id, next, current?.note ?? ""));
-          }} /><span>{option.label}</span>
+          <input type={multi ? "checkbox" : "radio"} name={question.id} checked={selected}
+            onChange={() => selectOption(question, option.value)} /><span>{option.label}</span>
+          {selected && <Check size={16} aria-hidden />}
         </label>;
-      })}</div> : <><label className="public-input-label">{text.yourAnswer}
+      })}</div> : question.visual_kind ? (!((question.visual_kinds?.length ?? 0) > 1) &&
+        <button type="button" className="public-option" aria-pressed={answers[question.id]?.value === "undecided"}
+          onClick={() => void save(edit(question.id, "undecided", localAnswers.current[question.id]?.note ?? ""))}>
+          {undecidedLabel[language]}</button>) : <><label className="public-input-label">{text.yourAnswer}
         {question.question_type === "number" || question.question_type === "date" ?
         <input type={question.question_type === "number" ? "number" : "date"} step={question.question_type === "number" ? "any" : undefined}
           value={typeof answers[question.id]?.value === "string" && answers[question.id].value !== "undecided" ? answers[question.id].value as string : ""}
-          onChange={(event) => { const answer = edit(question.id, event.target.value, ""); void save(answer); }} /> :
-        <textarea value={typeof answers[question.id]?.value === "string" && answers[question.id].value !== "undecided" ? answers[question.id].value as string : ""} maxLength={2000}
+          onChange={(event) => { const answer = edit(question.id, event.target.value, localAnswers.current[question.id]?.note ?? ""); void save(answer); }} /> :
+        <textarea value={typeof answers[question.id]?.value === "string" &&
+          !["undecided", "help_me_decide", "no_preference"].includes(answers[question.id].value as string) ? answers[question.id].value as string : ""}
+          maxLength={2000}
           onChange={(event) => edit(question.id, event.target.value, localAnswers.current[question.id]?.note ?? "")}
           onBlur={() => { const answer = localAnswers.current[question.id]; if (answer) void save(answer); }}
           rows={question.question_type === "long_text" ? 4 : 2} />}
       </label><button type="button" className={`public-option ${answers[question.id]?.value === "undecided" ? "selected" : ""}`}
         aria-pressed={answers[question.id]?.value === "undecided"}
         onClick={() => void save(edit(question.id, "undecided", ""))}>{undecidedLabel[language]}</button></>}
-      {question.options.length > 0 && <label className="public-note">{text.addNote}
-        <textarea value={answers[question.id]?.note ?? ""} maxLength={2000} rows={2}
-          onChange={(event) => edit(question.id, localAnswers.current[question.id]?.value ?? null, event.target.value)}
+      {(question.visual_kind === "style" || question.visual_kinds?.includes("style")) && <div className="public-note">
+        <label>{referenceCopy[language][0]}
+          <input type="url" placeholder="https://example.com"
+            value={((answers[question.id]?.note ?? "").match(/(?:^|\n)Reference website: ([^\n]*)/)?.[1]) ?? ""}
+            onChange={event => {
+              const current = localAnswers.current[question.id];
+              const rest = (current?.note ?? "").replace(/(?:^|\n)Reference website: [^\n]*/g, "").trim();
+              edit(question.id, current?.value ?? null, [rest, event.target.value ? `Reference website: ${event.target.value}` : ""].filter(Boolean).join("\n"));
+            }}
+            onBlur={() => { const answer = localAnswers.current[question.id]; if (answer) void save(answer); }} />
+        </label>
+        <label>{referenceCopy[language][1]} (PNG, JPEG, WebP · 5 MB)
+          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading || busy}
+            onChange={event => { const file = event.target.files?.[0]; if (file) void addReference(question, file); event.target.value = ""; }} />
+        </label>
+        {answers[question.id]?.reference_id && <small>{referenceCopy[language][2]}</small>}
+      </div>}
+      {(question.options.length > 0 || question.visual_kind) && <label className="public-note">{question.visual_kind
+        ? ({ en: "Additional preferences (optional)", hi: "अतिरिक्त पसंद (वैकल्पिक)", mr: "अतिरिक्त पसंती (ऐच्छिक)",
+          bn: "অতিরিক্ত পছন্দ (ঐচ্ছিক)", ta: "கூடுதல் விருப்பங்கள் (விருப்பத்திற்குரியது)", te: "అదనపు అభిరుచులు (ఐచ్ఛికం)" })[language]
+        : text.addNote}
+        <textarea value={question.visual_kind ? designNoteParts(answers[question.id]?.note ?? "").other
+          .split("\n").filter(line => !/^(Reference website|Custom colou?rs): /.test(line)).join("\n") : answers[question.id]?.note ?? ""} maxLength={2000} rows={2}
+          onChange={(event) => {
+            const current = localAnswers.current[question.id];
+            const old = current?.note ?? "";
+            const retained = question.visual_kind ? old.split("\n").filter(line =>
+              /^(Website style|Colour palette|Typography|Reference website|Custom colou?rs): /.test(line)) : [];
+            const previousFreeText = designNoteParts(old).other.split("\n")
+              .filter(line => !/^(Reference website|Custom colou?rs): /.test(line)).join("\n");
+            const value = question.visual_kind && !question.options.length &&
+              (current?.value == null || current.value === previousFreeText)
+              ? event.target.value || null : current?.value ?? null;
+            edit(question.id, value, [event.target.value, ...retained].filter(Boolean).join("\n"));
+          }}
           onBlur={() => { const answer = localAnswers.current[question.id]; if (answer) void save(answer); }} />
       </label>}
     </fieldset></Fragment>)}
     <label className="public-input-label">{text.yourName}<input value={clientName} onChange={(event) => setClientName(event.target.value)} maxLength={160} /></label>
-    <button className="public-submit" disabled={busy || saving || switching || !session.questions.length || session.unanswered_ids.length > 0}>
-      {busy ? <LoaderCircle className="spin" size={17} /> : null}{checking ? checkCopy[language].checking : busy ? text.submitting : checked ? checkCopy[language].finish : session.clarification_check?.round ? checkCopy[language].check : text.submit}
+    <button className="public-submit" disabled={busy || saving || switching || uploading || !session.questions.length || session.unanswered_ids.length > 0}>
+      {busy ? <LoaderCircle className="spin" size={17} /> : null}{checking ? checkCopy[language].checking : busy ? text.submitting : checked ? checkCopy[language].finish : retryCheck ? retryLabel[language] : checkCopy[language].check}
     </button>
     <small className="public-footnote">{text.privacy}</small>
   </form></main>;

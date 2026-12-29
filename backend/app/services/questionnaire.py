@@ -280,6 +280,8 @@ def reconcile_questionnaire_draft(
     requirements = {row.id: row for row in db.scalars(
         select(Requirement).where(Requirement.project_id == project.id)
     )}
+    from app.services.question_consolidation import consolidate_questions
+    questions = consolidate_questions(questions, requirements.values())
     before = {row.id: _signature(row) for row in rows}
     seen: set[str] = set()
     affected: list[str] = []
@@ -296,7 +298,7 @@ def reconcile_questionnaire_draft(
         related_ids = sorted(set(item.get("related_requirement_ids", [])))
         if not related_ids or any(
             rid not in requirements or requirements[rid].status not in {"missing", "unclear"}
-            or requirements[rid].applicability != "applicable"
+            or requirements[rid].applicability not in {"applicable", "conditional"}
             or requirements[rid].disposition in {"excluded", "conflicting"}
             or requirements[rid].uncertainty_reason == DEFERRED_REASON
             or requirements[rid].decision_owner not in {"client", "joint"}

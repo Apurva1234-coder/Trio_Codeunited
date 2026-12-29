@@ -1,0 +1,19 @@
+.form :global(.public-question) { min-width: 0; padding: 20px 0; }
+.form :global(.public-question legend) { color: #fff0df; line-height: 1.5; }
+.form :global(.public-option) { position: relative; cursor: pointer; gap: 10px; }
+.form :global(.public-option input[type="radio"]),
+.form :global(.public-option input[type="checkbox"]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.form :global(.public-option:focus-within) { outline: 2px solid #ff9875; outline-offset: 2px; }
+.form :global(.public-option.selected) { border-color: #ff7650; background: #35211b; color: #fff0df; }
+.form :global(.adaptive-question) { border-inline-start: 2px solid #714535; padding-inline-start: 14px; }
+.form :global(.public-note) { display: grid; gap: 10px; }
+.form :global(.public-note label) { display: grid; gap: 5px; color: #d5c3b5; font-size: .9rem; }
+@media (max-width: 560px) {
+  .form :global(.adaptive-question) { padding-inline-start: 9px; }
+}

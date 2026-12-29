@@ -1,11 +1,16 @@
 """Public, token-scoped adaptive session endpoints. Legacy routes remain independent."""
 
 import json
+import base64
+import io
+from uuid import uuid4
 from copy import deepcopy
 from datetime import UTC, datetime
 from hashlib import sha256
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import Response
+from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,6 +22,13 @@ from app.schemas import QuestionnaireAnswerInput, QuestionnaireSubmitRead
 from app.services.adaptive_questioning.engine import project_session
 from app.services.adaptive_questioning.finalization import materialize, reconcile
 from app.services.adaptive_questioning.models import AdaptiveQuestionnaireSession
+from app.services.adaptive_questioning.written_check import (
+    add_written_followups, cached_checks, check_written, visual_kind, visual_index, visual_swatches,
+    visual_presentation_kinds,
+)
+from app.services.question_consolidation import consolidate_questions
+from types import SimpleNamespace
+from app.ai.provider import ProviderFailure, ProviderNotConfigured
 from app.services.conflict_session import (
     add_conflict_questions, conflict_interpretations, finish_resolutions, session_conflicts, session_overrides,
 )
@@ -34,6 +46,7 @@ class AnswerChange(BaseModel):
     question_id: str
     value: str | list[str] | int | float | bool | None
     note: str = Field(default="", max_length=2000)
+    reference_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
 
 
 class Finish(BaseModel):
@@ -82,8 +95,55 @@ def _last_check(session):
                  if item.get("kind") == "clarification_check"), None)
 
 
+@router.post("/{token}/adaptive-session/reference-image")
+async def upload_reference(token: str, question_id: str, request: Request, db: Session = Depends(get_db)):
+    share = _share(db, token)
+    project, _, session = _locked(db, share)
+    projection = _projection(db, project, share, session)
+    question = next((q for q in projection["questions"] if q["id"] == question_id), None)
+    if not question or not visual_kind(question):
+        raise HTTPException(422, "Reference images are available for design questions only.")
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw.extend(chunk)
+        if len(raw) > 5 * 1024 * 1024:
+            raise HTTPException(413, "Reference images must be 5 MB or smaller.")
+    try:
+        with Image.open(io.BytesIO(raw)) as image:
+            if image.format not in {"JPEG", "PNG", "WEBP"} or image.width * image.height > 20_000_000:
+                raise ValueError("Unsupported image")
+            image.thumbnail((1200, 1200))
+            converted = image.convert("RGB")
+            output = io.BytesIO()
+            converted.save(output, format="JPEG", quality=78)
+        if output.tell() > 1024 * 1024:
+            raise ValueError("Image too large")
+    except (ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
+        raise HTTPException(415, "Use a valid PNG, JPEG or WebP image.") from exc
+    history = [entry for entry in session.history or []
+               if not (entry.get("kind") == "reference_image" and entry.get("question_id") == question_id)]
+    if sum(entry.get("kind") == "reference_image" for entry in history) >= 4:
+        raise HTTPException(422, "A maximum of four reference images is allowed.")
+    reference_id = uuid4().hex
+    history.append({"kind": "reference_image", "id": reference_id, "question_id": question_id,
+                    "data": base64.b64encode(output.getvalue()).decode("ascii")})
+    session.history = history
+    db.commit()
+    return {"id": reference_id}
+
+
+def reference_image(session, reference_id):
+    entry = next((item for item in session.history or [] if item.get("kind") == "reference_image"
+                  and item.get("id") == reference_id), None)
+    if not entry:
+        raise HTTPException(404, "Reference image not found.")
+    return Response(base64.b64decode(entry["data"]), media_type="image/jpeg",
+                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+
 def _projection(db, project, share, session):
     rows = db.scalars(select(Requirement).where(Requirement.project_id == project.id)).all()
+    initial = consolidate_questions(share.question_snapshot or [], rows, session.answers or {}, projection=True)
     sources = dict(db.execute(select(Source.id, Source.original_text).where(
         Source.project_id == project.id
     )).all())
@@ -98,15 +158,54 @@ def _projection(db, project, share, session):
         from app.services.questionnaire import blocker_counts_by_requirement
         counts = blocker_counts_by_requirement(project_graph(db, project.id)["blockers"])
     overrides = session_overrides(db, project.id, session.answers or {})
-    projection = project_session(project.id, rows, share.question_snapshot or [],
+    written = cached_checks(session)
+    written_overrides = {qid: (check["requirement_id"], check["value"]) for qid, check in written.items()
+                         if check["status"] == "resolved" and check.get("value") is not None}
+    overrides.update(dict(written_overrides.values()))
+    projection = project_session(project.id, rows, initial,
                                  session.answers or {}, sources, assessments, pre_submission, counts, overrides)
+    inactive = {qid for qid in written_overrides if qid not in projection["active_ids"]}
+    if inactive:
+        for qid in inactive:
+            overrides.pop(written_overrides[qid][0], None)
+        projection = project_session(project.id, rows, initial,
+                                     session.answers or {}, sources, assessments, pre_submission, counts, overrides)
     temporary, temporary_overrides = session_conflicts(rows, projection, session.answers or {})
     if temporary_overrides:
         overrides.update(temporary_overrides)
-        projection = project_session(project.id, rows, share.question_snapshot or [],
+        projection = project_session(project.id, rows, initial,
             session.answers or {}, sources, assessments, pre_submission, counts, overrides)
-    return add_conflict_questions(db, project.id, share.question_snapshot or [], projection,
-                                  session.answers or {}, temporary)
+    projection["_project_id"] = project.id
+    add_written_followups(project.id, projection, rows, session)
+    context_rows = [*rows, *(SimpleNamespace(
+        id=slot["id"], title=slot["title"], identity_key=slot["identity_key"],
+        category=slot["category"], decision_owner=slot["decision_owner"], disposition="included",
+        status="missing", review_state="clear", evidence=[], parent_requirement_ids=[],
+        description=slot["description"],
+    ) for slot in projection["derived"].values())]
+    before_ids = {q["id"] for q in projection["questions"]}
+    projection["questions"] = consolidate_questions(projection["questions"], context_rows,
+                                                     session.answers or {}, projection=True)
+    kept_ids = {q["id"] for q in projection["questions"]}
+    removed = before_ids - kept_ids
+    for field in ("active_ids", "unanswered_ids", "review_ids", "correction_ids"):
+        projection[field] = [qid for qid in projection[field] if qid not in removed]
+    for question in projection["questions"]:
+        context = [r for r in context_rows if r.id in question.get("associated_requirement_ids", [])]
+        question["visual_kind"] = visual_kind(question, context)
+    projection = add_conflict_questions(db, project.id, initial, projection,
+                                        session.answers or {}, temporary)
+    resolved = {qid for qid, check in written.items() if check["status"] == "resolved"}
+    needs = {qid for qid, check in written.items() if check["status"] != "resolved"}
+    projection["review_ids"] = [qid for qid in projection["review_ids"] if qid not in resolved]
+    for question in projection["questions"]:
+        answer = (session.answers or {}).get(question["id"], {})
+        value = answer.get("value")
+        values = value if isinstance(value, list) else [value]
+        if "other" in values and not (answer.get("note") or "").strip():
+            needs.add(question["id"])
+    projection["correction_ids"] = sorted(set(projection["correction_ids"]) | needs)
+    return projection
 
 
 def _render(db, project, share, session, projection, language, previous=None):
@@ -117,11 +216,20 @@ def _render(db, project, share, session, projection, language, previous=None):
     questions = [{k: deepcopy(v) for k, v in q.items()
                   if k not in {"related_requirement_ids", "canonical_text_values", "canonical_option_values"}}
                  for q in projection["questions"]]
+    for question in questions:
+        question["visual_kind"] = visual_kind(question)
+        question["visual_kinds"] = visual_presentation_kinds(question)
+        question["validation_hint"] = cached_checks(session).get(question["id"], {}).get("follow_up", "")
+        if question["visual_kind"]:
+            for option in question.get("options", []):
+                option["visual_index"] = visual_index(option.get("label", ""), question["visual_kind"])
+                if question["visual_kind"] == "palette":
+                    option["visual_swatches"] = visual_swatches(option.get("label", ""))
     status = "not_needed"
     if language != "en":
         positions, texts = [], []
         for q in questions:
-            for field in ("text", "help_text"):
+            for field in ("text", "help_text", "validation_hint"):
                 if q.get(field):
                     positions.append((q, field))
                     texts.append(q[field])
@@ -142,6 +250,7 @@ def _render(db, project, share, session, projection, language, previous=None):
         except TranslationError:
             status = "unavailable"
     for q in questions:
+        q["visual_kind"] = visual_kind(q)
         q["clarification"] = bool(_last_check(session) and q["id"] not in _last_check(session).get("baseline_ids", []))
         q["required"] = False
         q["translation_status"] = status
@@ -201,6 +310,11 @@ def save_answer(token: str, body: AnswerChange, request: Request, language_code:
         question = next((q for q in previous["questions"] if q["id"] == body.question_id), None)
         if not question:
             raise HTTPException(422, "This question is no longer applicable.")
+        if body.reference_id and not any(
+            item.get("kind") == "reference_image" and item.get("id") == body.reference_id
+            and item.get("question_id") == body.question_id for item in session.history or []
+        ):
+            raise HTTPException(422, "This reference image does not belong to this question.")
         options = {o["value"] for o in question.get("options", [])}
         values = body.value if isinstance(body.value, list) else [body.value]
         if options and any(v is not None and v not in options and v != "undecided" for v in values):
@@ -217,7 +331,7 @@ def save_answer(token: str, body: AnswerChange, request: Request, language_code:
             raise HTTPException(409, "This session reached its edit limit. Contact the project owner.")
         answers = dict(session.answers)
         old = answers.get(body.question_id)
-        if body.value in (None, "", []) and not body.note.strip():
+        if body.value in (None, "", []) and not body.note.strip() and not body.reference_id:
             answers.pop(body.question_id, None)
         else:
             answers[body.question_id] = payload
@@ -237,12 +351,18 @@ def save_answer(token: str, body: AnswerChange, request: Request, language_code:
 
 
 @router.post("/{token}/adaptive-session/check")
-def check_session(token: str, body: Finish, request: Request, db: Session = Depends(get_db)):
+async def check_session(token: str, body: Finish, request: Request, db: Session = Depends(get_db)):
     share = _share(db, token)
     project, _, session = _locked(db, share)
     if body.revision != session.revision:
         raise HTTPException(409, "This session changed. Reload before checking.")
     previous = _projection(db, project, share, session)
+    rows = db.scalars(select(Requirement).where(Requirement.project_id == project.id)).all()
+    try:
+        await check_written(previous, rows, session)
+    except (ProviderFailure, ProviderNotConfigured) as exc:
+        db.rollback()
+        raise HTTPException(503, "Answer validation is temporarily unavailable. Your saved answers are preserved. Check again to retry.") from exc
     last = _last_check(session)
     if not last:
         # Enable the project-wide projection for this session and all later edits.
@@ -343,6 +463,12 @@ async def submit_session(token: str, body: Finish, request: Request,
             db, project.id, ordinary_answers, questions, translations
         )
         interpretations.update(conflict_values)
+        # Keep reference identifiers in the preserved source without asking the
+        # language model to interpret an identifier as a client decision.
+        for answer in answers:
+            reference_id = (session.answers.get(answer.question_id) or {}).get("reference_id")
+            if reference_id:
+                answer.note = "\n".join(filter(None, [answer.note, f"Reference image ID: {reference_id}"]))
         response, count, _ = reconcile(db, project, share, draft, questions, answers,
             idempotency_key, body.client_name, language, translations, supplemental, interpretations)
         finish_resolutions(db, project.id, response, resolutions)
