@@ -24,6 +24,7 @@ from app.config import get_settings
 from app.database import SessionLocal, get_db
 from app.models import UploadArtifact, User
 from app.schemas import AnalysisRequest
+from app.security import acquire_upload_slot, release_lease, reserve_upload_bytes
 from app.services.media import MediaError, extract
 from app.services.recordings import EXTENSIONS, mime_mismatch
 
@@ -176,6 +177,13 @@ async def process_blob(project_id: str, upload_id: str) -> None:
     persist_upload_state(project_id, upload_id, data)
 
 
+async def process_with_slot(function, lease, *args):
+    try:
+        await function(*args)
+    finally:
+        await anyio.to_thread.run_sync(release_lease, lease)
+
+
 def stored_metadata(db: Session, project_id: str, upload_id: str) -> dict | None:
     record = db.scalar(select(UploadArtifact).where(
         UploadArtifact.id == upload_id, UploadArtifact.project_id == project_id
@@ -193,7 +201,11 @@ def authorize_blob_upload(project_id: str, body: BlobUploadRequest,
     if existing:
         if existing.project_id != project_id or existing.details.get("blob_path") != expected_path:
             raise HTTPException(409, "Upload identity is already in use.")
-        return {"pathname": expected_path, "max_bytes": LIMIT}
+        if (existing.details.get("status") != "Uploading" or existing.details.get("size") != body.size
+                or existing.details.get("filename") != body.filename):
+            raise HTTPException(409, "This upload identity cannot be reused.")
+        return {"pathname": expected_path, "max_bytes": body.size}
+    reserve_upload_bytes(user.id, body.size)
     details = {
         "id": body.id,
         "filename": body.filename,
@@ -205,7 +217,7 @@ def authorize_blob_upload(project_id: str, body: BlobUploadRequest,
     }
     db.add(UploadArtifact(id=body.id, project_id=project_id, details=details))
     db.commit()
-    return {"pathname": expected_path, "max_bytes": LIMIT}
+    return {"pathname": expected_path, "max_bytes": body.size}
 
 
 @router.post("/{upload_id}/complete", status_code=202)
@@ -216,7 +228,7 @@ async def complete_blob_upload(project_id: str, upload_id: str, body: BlobUpload
     data = stored_metadata(db, project_id, upload_id)
     if not data or body.pathname != data.get("blob_path"):
         raise HTTPException(404, "Unknown upload.")
-    if data.get("status") == "ready":
+    if data.get("status") in {"ready", "Queued", "Downloading", "Decoding"}:
         return data
     try:
         head = await blob.head_blob(body.pathname)
@@ -224,11 +236,16 @@ async def complete_blob_upload(project_id: str, upload_id: str, body: BlobUpload
         raise HTTPException(404, "The uploaded file is not available in storage yet.") from None
     if head.pathname != body.pathname or head.size != data["size"]:
         raise HTTPException(422, "Stored upload does not match the authorized file.")
+    lease = acquire_upload_slot(user.id)
     data["status"] = "Queued"
     record = db.get(UploadArtifact, upload_id)
     record.details = data
-    db.commit()
-    background.add_task(process_blob, project_id, upload_id)
+    try:
+        db.commit()
+    except Exception:
+        release_lease(lease)
+        raise
+    background.add_task(process_with_slot, process_blob, lease, project_id, upload_id)
     return data
 
 
@@ -258,12 +275,19 @@ async def upload(project_id: str, filename: str, request: Request, background: B
         original.unlink(missing_ok=True)
         folder.rmdir()
         raise
+    try:
+        reserve_upload_bytes(user.id, size)
+        lease = acquire_upload_slot(user.id)
+    except BaseException:
+        original.unlink(missing_ok=True)
+        folder.rmdir()
+        raise
     mime = request.headers.get("content-type", "").split(";")[0].strip().lower()
     data = {"id": identifier, "filename": filename, "format": extension, "size": size,
             "mime": mime[:100] if re.fullmatch(r"[a-z0-9.+-]+/[a-z0-9.+-]+", mime) else "",
             "sha256": digest.hexdigest(), "status": "Queued"}
     save(folder, data)
-    background.add_task(process, folder, data)
+    background.add_task(process_with_slot, process, lease, folder, data)
     return data
 
 

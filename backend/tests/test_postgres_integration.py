@@ -110,6 +110,9 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
         with ThreadPoolExecutor(max_workers=2) as pool:
             futures = [pool.submit(_post, path, body) for _ in range(2)]
             responses = [future.result(timeout=20) for future in futures]
+        assert all(response.status_code in {200, 409} for response in responses)
+        assert any(response.status_code == 200 for response in responses)
+        responses = [_post(path, body) if response.status_code == 409 else response for response in responses]
         assert all(response.status_code == 200 for response in responses)
         assert sorted(response.json()["cache_hit"] for response in responses) == [False, True]
         platform_ids = [
@@ -121,9 +124,7 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
             for response in responses
         ]
         assert platform_ids[0] == platform_ids[1]
-        assert (
-            calls == 2
-        )  # Concurrent cache misses may call the provider; only one result is committed.
+        assert calls == 1  # The shared lease prevents a second provider call.
 
         db = factory()
         requirement = db.scalar(
@@ -226,4 +227,4 @@ def test_postgres_serializes_concurrent_analysis_and_rolls_back(monkeypatch):
 
 def _post(path: str, body: dict):
     with TestClient(app) as client:
-        return client.post(path, json=body)
+        return client.post(path, json=body, headers={"X-BriefReady-AI-Consent": "2026-12-v1"})

@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from pwdlib import PasswordHash
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.database import get_db
 from app.models import AuthSession, ProjectMembership, User
+from app.security import SESSION_COOKIE, check_origin
 
 PASSWORD_HASHER = PasswordHash.recommended()
 SESSION_LIFETIME = timedelta(hours=12)
@@ -44,8 +45,13 @@ def issue_session(
 
 
 def get_current_user(
-    authorization: str | None = Header(default=None), db: Session = Depends(get_db)
+    authorization: str | None = Header(default=None), db: Session = Depends(get_db),
+    request: Request = None,
 ) -> User:
+    if not authorization and request is not None and request.cookies.get(SESSION_COOKIE):
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            check_origin(request)
+        authorization = "Bearer " + request.cookies[SESSION_COOKIE]
     if not authorization:
         settings = get_settings()
         if settings.local_auth_bypass and settings.app_env.casefold() == "development":

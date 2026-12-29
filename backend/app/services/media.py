@@ -178,6 +178,9 @@ def frames(container, stream, origin, progress):
 
 def extract(path, extension, progress, metadata=None):
     if extension == "pdf":
+        with path.open("rb") as source:
+            if source.read(5) != b"%PDF-":
+                raise MediaError("The file is not a valid PDF.")
         return pages(path, progress)
     if extension in {"jpg", "jpeg", "png", "webp"}:
         with Image.open(path) as image:

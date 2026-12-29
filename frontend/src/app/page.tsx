@@ -13,6 +13,7 @@ import WorkflowPreview from "@/components/WorkflowPreview";
 import ShareLink, { copyToClipboard } from "@/components/ShareLink";
 import AnalysisCompanion, { type AnalysisStage } from "@/components/AnalysisCompanion";
 import AnalysisReview from "@/components/AnalysisReview";
+import AIPrivacyNotice from "@/components/AIPrivacyNotice";
 import {
   ArrowDownToLine,
   ArrowDown,
@@ -137,6 +138,7 @@ export default function Home() {
   const [analysisStage, setAnalysisStage] = useState<AnalysisStage | null>(null);
   const [revealAnalysis, setRevealAnalysis] = useState(false);
   const [error, setError] = useState("");
+  const [consent, setConsent] = useState(false);
   const [externalAIUnavailable, setExternalAIUnavailable] = useState(false);
   const analysisInFlight = useRef(false);
   const [notice, setNotice] = useState("");
@@ -161,6 +163,7 @@ export default function Home() {
   }, [revealAnalysis]);
 
   function startNewProject() {
+    setConsent(false);
     setExternalAIUnavailable(false);
     setSourceOpen(false);
     setAddingInformation(false);
@@ -261,6 +264,7 @@ export default function Home() {
 
   async function handleAnalyze(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!consent) return;
     if (analysisInFlight.current) return;
     analysisInFlight.current = true;
     setExternalAIUnavailable(false);
@@ -330,7 +334,8 @@ export default function Home() {
   }
 
   async function retryDiscovery() {
-    if (!activeProject || !sourceId) return;
+    if (!activeProject || !sourceId || !consent || analysisInFlight.current) return;
+    analysisInFlight.current = true;
     setBusy(true);
     setAnalysisStage("discovery");
     setError("");
@@ -355,12 +360,14 @@ export default function Home() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't retry deeper discovery.");
     } finally {
+      analysisInFlight.current = false;
       setAnalysisStage(null);
       setBusy(false);
     }
   }
 
   async function openProject(project: Project, preserveTab = false) {
+    setConsent(false);
     setExternalAIUnavailable(false);
     setSourceOpen(false);
     setAddingInformation(false);
@@ -773,6 +780,7 @@ export default function Home() {
                   <textarea id="source-text" value={sourceText} onChange={(e) => setSourceText(e.target.value)} placeholder={'“I need a modern online store for my handmade ceramics. I want people to browse products and pay online. I’m hoping to launch before the spring market. I’ll provide product photos, but I’m not sure how many pages we need yet.”'} minLength={files.length ? undefined : 20} maxLength={30000} required={!files.length} readOnly={busy} />
                   <MediaInput files={files} change={setFiles} busy={busy} />
                   <div className="input-foot"><span>{length.toLocaleString()} / 30,000 characters</span><span><ShieldCheck size={13} /> Original wording is preserved</span></div>
+                  <AIPrivacyNotice checked={consent} onChange={setConsent} />
                   {error && <div className="alert alert-error" role="alert"><X size={15} />{error}</div>}
                   {externalAIUnavailable && <div className="analysis-provider-warning" role="alert">
                     <TriangleAlert size={21} aria-hidden="true" />
@@ -783,7 +791,7 @@ export default function Home() {
                     </div>
                   </div>}
                   {notice && <div className={`alert ${analysisIncomplete ? "alert-warning" : "alert-success"}`} role="status"><Check size={15} />{notice}</div>}
-                  <div className="submit-row"><span className="submit-hint"><BadgeCheck size={15} /> Evidence is checked before it becomes a requirement.</span><button className="primary-button" type="submit" disabled={busy || (!pending && length < 20) || projectName.trim().length < 2}>{busy ? <><LoaderCircle size={16} className="spin" /> {pending ? "Processing" : "Analyzing"}</> : <>{pending ? "Extract and review" : "Analyze request"} <ArrowRight size={16} /></>}</button></div>
+                  <div className="submit-row"><span className="submit-hint"><BadgeCheck size={15} /> Evidence is checked before it becomes a requirement.</span><button className="primary-button" type="submit" disabled={!consent || busy || (!pending && length < 20) || projectName.trim().length < 2}>{busy ? <><LoaderCircle size={16} className="spin" /> {pending ? "Processing" : "Analyzing"}</> : <>{pending ? "Extract and review" : "Analyze request"} <ArrowRight size={16} /></>}</button></div>
                   {analysisStage && <AnalysisCompanion stage={analysisStage} source={sourceText} attachmentCount={files.length} />}
                 </form>
                 {apiOnline === false && <div className="backend-hint"><span className="pulse-dot" /><div><strong>Connect your local API</strong><p>Start the FastAPI service on port 8000, then add a Gemini API key to the project’s <code>.env</code>.</p></div></div>}
@@ -806,9 +814,10 @@ export default function Home() {
               {notice && <div className={`alert ${analysisIncomplete ? "alert-warning" : "alert-success"} result-alert`} role="status"><Check size={15} />{notice}</div>}
               <div className="result-heading">
                 <div><div className="eyebrow"><Sparkles size={14} /> PROJECT ANALYSIS</div><div className="project-title-with-info"><h1>{activeProject?.name ?? projectName}</h1><button className="icon-button project-information-trigger" aria-label="View project information" aria-describedby="project-information-tooltip" onClick={openProjectInformation}><FileText size={17} aria-hidden="true" /><ChevronDown size={12} aria-hidden="true" /><span id="project-information-tooltip" role="tooltip">View project information</span></button></div><p>Review the source-backed findings and resolve the open decisions.</p></div>
-                <div>{analysisIncomplete && sourceId && <button className="secondary-button" disabled={busy} onClick={retryDiscovery}>{busy ? "Retrying deeper discovery…" : "Retry deeper discovery"}</button>} <button className="secondary-button" onClick={() => {setProjectName(activeProject?.name ?? ""); setSourceText(""); setFiles([]); setError(""); setNotice(""); setAddingInformation(true);}}>Add information / reevaluate</button>
+                <div>{analysisIncomplete && sourceId && <button className="secondary-button" disabled={busy || !consent} onClick={retryDiscovery}>{busy ? "Retrying deeper discovery…" : "Retry deeper discovery"}</button>} <button className="secondary-button" onClick={() => {setProjectName(activeProject?.name ?? ""); setSourceText(""); setFiles([]); setError(""); setNotice(""); setConsent(false); setAddingInformation(true);}}>Add information / reevaluate</button>
                 <button className="secondary-button" onClick={startNewProject}><Plus size={15} /> New brief</button></div>
               </div>
+              {analysisIncomplete && sourceId && <AIPrivacyNotice checked={consent} onChange={setConsent} />}
               {analysisStage === "discovery" && <AnalysisCompanion stage={analysisStage} source={originalSource} attachmentCount={0} />}
               {reevaluation && <ReevaluationReport report={reevaluation} brief={brief} graph={architecture} currentReadiness={readiness?.scores?.overall ?? null} onRequirement={navigateRequirement} />}
               {readiness ? <ProjectReadinessDashboard brief={brief} readiness={readiness} graph={architecture} counts={counts}

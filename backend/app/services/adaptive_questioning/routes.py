@@ -1,12 +1,13 @@
 """Public, token-scoped adaptive session endpoints. Legacy routes remain independent."""
 
-import json
 import base64
 import io
-from uuid import uuid4
+import json
 from copy import deepcopy
 from datetime import UTC, datetime
 from hashlib import sha256
+from types import SimpleNamespace
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import Response
@@ -15,24 +16,39 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.provider import ProviderFailure, ProviderNotConfigured
 from app.config import get_settings
 from app.database import get_db
-from app.models import AnalysisRun, Project, QuestionnaireResponse, QuestionnaireShare, Requirement, Source
+from app.models import (
+    AnalysisRun,
+    Project,
+    QuestionnaireResponse,
+    QuestionnaireShare,
+    Requirement,
+    Source,
+)
 from app.schemas import QuestionnaireAnswerInput, QuestionnaireSubmitRead
 from app.services.adaptive_questioning.engine import project_session
 from app.services.adaptive_questioning.finalization import materialize, reconcile
 from app.services.adaptive_questioning.models import AdaptiveQuestionnaireSession
 from app.services.adaptive_questioning.written_check import (
-    add_written_followups, cached_checks, check_written, visual_kind, visual_index, visual_swatches,
+    add_written_followups,
+    cached_checks,
+    check_written,
+    visual_index,
+    visual_kind,
     visual_presentation_kinds,
+    visual_swatches,
 )
-from app.services.question_consolidation import consolidate_questions
-from types import SimpleNamespace
-from app.ai.provider import ProviderFailure, ProviderNotConfigured
 from app.services.conflict_session import (
-    add_conflict_questions, conflict_interpretations, finish_resolutions, session_conflicts, session_overrides,
+    add_conflict_questions,
+    conflict_interpretations,
+    finish_resolutions,
+    session_conflicts,
+    session_overrides,
 )
 from app.services.public_questionnaire import validate_share_current
+from app.services.question_consolidation import consolidate_questions
 from app.translation.languages import normalize_language_code
 from app.translation.provider import TranslationError, configured_provider
 from app.translation.service import translate_project_texts
@@ -284,9 +300,6 @@ def load_session(token: str, request: Request, language_code: str | None = None,
                  db: Session = Depends(get_db)):
     share = _share(db, token)
     project, _, session = _locked(db, share)
-    if language_code and language_code != "en":
-        from app.main import _enforce_translation_request_limit
-        _enforce_translation_request_limit(request, "questionnaire")
     result = _render(db, project, share, session, _projection(db, project, share, session), language_code)
     db.commit()
     return result
@@ -341,9 +354,6 @@ def save_answer(token: str, body: AnswerChange, request: Request, language_code:
             "mutation_id": body.mutation_id, "fingerprint": fingerprint,
             "question_id": body.question_id, "previous": old, "answer": payload,
         }]
-    if language_code != "en":
-        from app.main import _enforce_translation_request_limit
-        _enforce_translation_request_limit(request, "questionnaire")
     result = _render(db, project, share, session, _projection(db, project, share, session),
                      language_code, previous)
     db.commit()

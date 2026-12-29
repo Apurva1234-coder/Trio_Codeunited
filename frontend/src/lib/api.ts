@@ -149,62 +149,43 @@ export type Brief = {
   };
 };
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
-const GUEST_DEVICE_KEY = "briefready_guest_device_v1";
+const API = process.env.NODE_ENV === "production" ? "/api/briefready" :
+  (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000");
 const GUEST_SESSION_KEY = "briefready_guest_session_v1";
-type BrowserGuestSession = { access_token: string; expires_at: number };
-let guestSessionPromise: Promise<string> | null = null;
+const GUEST_DEVICE_KEY = "briefready_guest_device_v1";
+export const AI_CONSENT_VERSION = "2026-12-v1";
+let processingConsent = false;
+export function setProcessingConsent(value: boolean) { processingConsent = value; }
+let guestSessionPromise: Promise<void> | null = null;
+let guestReady = false;
 
 function protectedWorkspaceRequest(path: string): boolean {
-  return process.env.NODE_ENV === "production"
+  return (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_GUEST_SESSIONS === "true")
     && !path.startsWith("/api/v1/public/")
-    && path !== "/api/v1/health"
-    && path !== "/api/v1/upload-policy"
-    && path !== "/api/v1/auth/guest";
+    && path !== "/api/v1/health" && path !== "/api/v1/upload-policy"
+    && !path.startsWith("/api/v1/auth/");
 }
 
-async function guestAccessToken(refresh = false): Promise<string> {
+async function ensureGuestSession(refresh = false): Promise<void> {
   if (typeof window === "undefined") throw new Error("This workspace needs a browser session.");
   if (guestSessionPromise) return guestSessionPromise;
   guestSessionPromise = (async () => {
-    if (refresh) window.localStorage.removeItem(GUEST_SESSION_KEY);
-    const saved = window.localStorage.getItem(GUEST_SESSION_KEY);
-    if (saved) {
-      try {
-        const session = JSON.parse(saved) as BrowserGuestSession;
-        if (session.access_token && session.expires_at > Date.now() + 60_000) {
-          return session.access_token;
-        }
-      } catch {
-        window.localStorage.removeItem(GUEST_SESSION_KEY);
-      }
-    }
-    let deviceId = window.localStorage.getItem(GUEST_DEVICE_KEY);
-    if (!deviceId) {
-      deviceId = crypto.randomUUID();
-      window.localStorage.setItem(GUEST_DEVICE_KEY, deviceId);
-    }
+    let legacyToken = "";
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(GUEST_SESSION_KEY) ?? "{}") as { access_token?: string };
+      legacyToken = saved.access_token ?? "";
+    } catch { /* An invalid legacy value cannot recover a workspace. */ }
     const response = await fetch(`${API}/api/v1/auth/guest`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ device_id: deviceId }),
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json", ...(legacyToken ? { Authorization: `Bearer ${legacyToken}` } : {}) },
+      body: JSON.stringify({})
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || typeof payload.access_token !== "string") {
-      throw new ApiError(responseError(payload.detail, response.status), response.status);
-    }
-    const session: BrowserGuestSession = {
-      access_token: payload.access_token,
-      expires_at: Date.now() + Number(payload.expires_in ?? 0) * 1000,
-    };
-    window.localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(session));
-    return session.access_token;
+    if (!response.ok) throw new ApiError(responseError(payload.detail, response.status), response.status);
+    window.localStorage.removeItem(GUEST_SESSION_KEY);
+    window.localStorage.removeItem(GUEST_DEVICE_KEY);
   })();
-  try {
-    return await guestSessionPromise;
-  } finally {
-    guestSessionPromise = null;
-  }
+  try { await guestSessionPromise; } finally { guestSessionPromise = null; }
 }
 
 function responseError(detail: unknown, status: number): string {
@@ -242,18 +223,19 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const needsSession = protectedWorkspaceRequest(path);
-  let accessToken = needsSession ? await guestAccessToken() : null;
+  // Cookie presence is checked by the API; legacy tokens are exchanged once.
+  if (needsSession && !guestReady) { await ensureGuestSession(); guestReady = true; }
   let response: Response;
   const send = () => {
     const headers = new Headers(init?.headers);
     if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-    return fetch(`${API}${path}`, { ...init, headers });
+    if (processingConsent) headers.set("X-BriefReady-AI-Consent", AI_CONSENT_VERSION);
+    return fetch(`${API}${path}`, { ...init, headers, credentials: "include" });
   };
   try {
     response = await send();
     if (needsSession && response.status === 401) {
-      accessToken = await guestAccessToken(true);
+      await ensureGuestSession(true);
       response = await send();
     }
   } catch (cause) {
@@ -302,8 +284,8 @@ export function originalUrl(project: string, id: string) {
 export async function fetchProtectedUpload(url: string): Promise<Blob> {
   const target = new URL(url, window.location.origin);
   if (target.origin !== new URL(API, window.location.origin).origin) throw new Error("Invalid upload URL.");
-  const accessToken = await guestAccessToken();
-  const response = await fetch(target, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (protectedWorkspaceRequest("/api/v1/projects")) { await ensureGuestSession(); guestReady = true; }
+  const response = await fetch(target, { credentials: "include" });
   if (!response.ok) throw new ApiError(responseError((await response.json().catch(() => ({}))).detail, response.status), response.status);
   return response.blob();
 }
@@ -317,12 +299,12 @@ export async function sendFile(project: string, file: File, progress: (message: 
     const id = crypto.randomUUID().replaceAll("-", "").toLowerCase();
     const extension = file.name.slice(file.name.lastIndexOf(".") + 1).toLowerCase();
     const pathname = `briefready/${project}/${id}/original.${extension}`;
-    const token = await guestAccessToken();
+    if (protectedWorkspaceRequest("/api/v1/projects")) { await ensureGuestSession(); guestReady = true; }
     const uploaded = await uploadPresigned(pathname, file, {
       access: "private",
       handleUploadUrl: "/api/uploads/presign",
       clientPayload: JSON.stringify({ project_id: project, id, filename: file.name, size: file.size, content_type: file.type }),
-      headers: { Authorization: `Bearer ${token}` },
+      headers: processingConsent ? { "X-BriefReady-AI-Consent": AI_CONSENT_VERSION } : {},
       contentType: file.type || "application/octet-stream",
       multipart: file.size > 16 * 1024 * 1024,
       onUploadProgress: (event) => progress(`Uploading ${Math.round(event.percentage)}%`),
@@ -336,6 +318,8 @@ export async function sendFile(project: string, file: File, progress: (message: 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", API + uploadPath(project) + "?filename=" + encodeURIComponent(file.name));
     xhr.responseType = "json";
+    xhr.withCredentials = true;
+    if (processingConsent) xhr.setRequestHeader("X-BriefReady-AI-Consent", AI_CONSENT_VERSION);
     xhr.upload.onprogress = event => progress("Uploading " + Math.round(100 * event.loaded / file.size) + "%");
     xhr.onerror = () => reject(new Error("Upload connection failed."));
     xhr.onload = () => xhr.status === 202 ? resolve(xhr.response) : reject(new Error(responseError(xhr.response?.detail, xhr.status)));

@@ -14,8 +14,9 @@ type UploadPayload = {
 
 export async function POST(request: Request): Promise<Response> {
   const authorization = request.headers.get("authorization");
-  const backend = process.env.NEXT_PUBLIC_API_URL;
-  if (!authorization || !backend) return Response.json({ error: "Upload authorization is unavailable." }, { status: 401 });
+  const cookie = request.headers.get("cookie");
+  const backend = process.env.BRIEFREADY_BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  if ((!authorization && !cookie) || !backend) return Response.json({ error: "Upload authorization is unavailable." }, { status: 401 });
 
   try {
     const body = await request.json() as HandleUploadPresignedBody;
@@ -32,7 +33,13 @@ export async function POST(request: Request): Promise<Response> {
 
         const response = await fetch(`${backend}/api/v1/projects/${encodeURIComponent(payload.project_id)}/uploads/blob-authorize`, {
           method: "POST",
-          headers: { Authorization: authorization, "Content-Type": "application/json" },
+          headers: {
+            ...(authorization ? { Authorization: authorization } : {}),
+            ...(cookie ? { Cookie: cookie } : {}),
+            Origin: request.headers.get("origin") ?? "",
+            "X-BriefReady-AI-Consent": request.headers.get("x-briefready-ai-consent") ?? "",
+            "Content-Type": "application/json"
+          },
           body: JSON.stringify({ id: payload.id, filename: payload.filename, size: payload.size, content_type: payload.content_type ?? "" }),
           cache: "no-store",
         });

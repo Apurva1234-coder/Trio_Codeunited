@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { Check, Languages, Layers3, LoaderCircle } from "lucide-react";
 import { VisualPreference } from "@/components/VisualPreference";
 import { CombinedDesignPreference, designNoteParts } from "@/components/CombinedDesignPreference";
+import AIPrivacyNotice from "@/components/AIPrivacyNotice";
 import questionnaireStyles from "./questionnaire.module.css";
 import {
   getAdaptiveSession, saveAdaptiveAnswer, checkAdaptiveSession, submitAdaptiveSession, uploadAdaptiveReference,
@@ -74,6 +75,7 @@ function QuestionnaireContent() {
   const [language, setLanguage] = useState<QuestionnaireLanguage>("en");
   const [answers, setAnswers] = useState<Record<string, AdaptiveAnswer>>({});
   const [clientName, setClientName] = useState("");
+  const [consent, setConsent] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -112,9 +114,10 @@ function QuestionnaireContent() {
 
   useEffect(() => {
     let active = true;
+    // Load English data first. Translation starts after acknowledgment.
     const saved = window.localStorage.getItem(languageKey(token)) as QuestionnaireLanguage | null;
-    const initial = languages.some((item) => item.code === saved) ? saved! : "en";
-    void getAdaptiveSession(token, initial).then((result) => {
+    const initial = languages.some(item => item.code === saved) ? saved! : "en";
+    void getAdaptiveSession(token, "en").then((result) => {
       if (active) { setLanguage(initial); accept(result, true); }
     }).catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : "Unable to load questions.");
@@ -188,8 +191,13 @@ function QuestionnaireContent() {
     return task;
   }
 
-  async function changeLanguage(next: QuestionnaireLanguage) {
-    if (next === language) return;
+  async function changeLanguage(next: QuestionnaireLanguage, force = false) {
+    if (next === language && !force) return;
+    if (!consent) {
+      setLanguage(next);
+      window.localStorage.setItem(languageKey(token), next);
+      return;
+    }
     setSwitching(true);
     setError("");
     try {
@@ -248,6 +256,15 @@ function QuestionnaireContent() {
   return <main className="public-shell"><form className={`public-card ${questionnaireStyles.form}`} onSubmit={submit}>
     <div className="public-topline"><Brand /><label className="public-language"><Languages size={16} /><span className="sr-only">Choose language</span><select aria-label="Choose language" value={language} onChange={(event) => void changeLanguage(event.target.value as QuestionnaireLanguage)} disabled={switching || saving || busy}>{languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label></div>
     <span className="public-kicker">{text.kicker}</span><h1>{session.project_name}</h1><p>{text.introduction}</p>
+    <AIPrivacyNotice checked={consent} language={language} onChange={value => {
+      setConsent(value);
+      if (value && language !== "en") {
+        // The notice sets the shared consent header before this callback.
+        void getAdaptiveSession(token, language).then(result => accept(result))
+          .catch(reason => setError(reason instanceof Error ? reason.message : "Translation unavailable."));
+      }
+    }} />
+    <fieldset className="privacy-gated-fields" disabled={!consent}>
     {(session.translation_status === "unavailable" || session.translation_status === "partial") && language !== "en" && <div className="public-warning" role="status">{text.translationUnavailable}</div>}
     {switching && <div className="public-language-loading" role="status"><LoaderCircle className="spin" size={15} />{text.translationLoading}</div>}
     <div className="public-progress">{session.questions.length - session.unanswered_ids.length} / {session.questions.length} · {text.progress}</div>
@@ -384,6 +401,7 @@ function QuestionnaireContent() {
       {busy ? <LoaderCircle className="spin" size={17} /> : null}{checking ? checkCopy[language].checking : busy ? text.submitting : checked ? checkCopy[language].finish : retryCheck ? retryLabel[language] : checkCopy[language].check}
     </button>
     <small className="public-footnote">{text.privacy}</small>
+    </fieldset>
   </form></main>;
 }
 

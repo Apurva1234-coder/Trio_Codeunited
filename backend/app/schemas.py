@@ -30,7 +30,7 @@ class LoginRequest(BaseModel):
 
 
 class GuestSessionCreate(BaseModel):
-    device_id: UUID4
+    device_id: UUID4 | None = None
 
 
 class UserRead(BaseModel):
@@ -39,15 +39,13 @@ class UserRead(BaseModel):
 
 
 class SessionRead(BaseModel):
-    access_token: str
+    access_token: str | None = None
     token_type: str = "bearer"
     expires_in: int
     user: UserRead
 
 
 class GuestSessionRead(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
     expires_in: int
 
 

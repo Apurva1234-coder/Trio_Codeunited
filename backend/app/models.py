@@ -21,6 +21,29 @@ def now_utc() -> datetime:
     return datetime.now(UTC)
 
 
+class SecurityCounter(Base):
+    __tablename__ = "security_counters"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ProcessingConsent(Base):
+    __tablename__ = "processing_consents"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    actor_key: Mapped[str] = mapped_column(String(64), index=True)
+    scope_key: Mapped[str] = mapped_column(String(64))
+    notice_version: Mapped[str] = mapped_column(String(32))
+    acknowledged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class ProcessingLease(Base):
+    __tablename__ = "processing_leases"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner: Mapped[str] = mapped_column(String(36))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 json_type = JSON().with_variant(JSONB, "postgresql")
 
 

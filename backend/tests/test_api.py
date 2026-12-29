@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient as FastAPITestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -26,8 +26,18 @@ from app.models import (
     User,
 )
 from app.schemas import AnalysisCandidate, QuestionnaireAnswerInput
+from app.security import CONSENT_VERSION
 from app.services.public_questionnaire import _display_answer, _requirement_answer
 from app.translation.service import translate_project_texts
+
+
+class TestClient(FastAPITestClient):
+    __test__ = False
+
+    def __init__(self, *args, **kwargs):
+        headers = dict(kwargs.pop("headers", {}) or {})
+        headers["X-BriefReady-AI-Consent"] = CONSENT_VERSION
+        super().__init__(*args, headers=headers, **kwargs)
 
 engine = create_engine(
     "sqlite://",
@@ -544,37 +554,19 @@ def test_guest_sessions_are_browser_scoped_and_can_be_renewed(monkeypatch):
 
     monkeypatch.setattr(main_module.settings, "guest_sessions_enabled", True)
     current_override = app.dependency_overrides.pop(get_current_user)
+    origin = {"Origin": "http://localhost:3000"}
     try:
-        with TestClient(app) as client:
-            first_device = str(uuid.uuid4())
-            started = client.post("/api/v1/auth/guest", json={"device_id": first_device})
-            assert started.status_code == 201, started.text
-            first = started.json()
-            assert first["expires_in"] == 30 * 24 * 60 * 60
-
-            project = client.post(
-                "/api/v1/projects",
-                json={"name": "Private guest workspace"},
-                headers={"Authorization": f"Bearer {first['access_token']}"},
-            )
+        with TestClient(app) as first, TestClient(app) as other:
+            device = str(uuid.uuid4())
+            started = first.post("/api/v1/auth/guest", json={"device_id": device}, headers=origin)
+            assert started.status_code == 201
+            assert "access_token" not in started.json()
+            project = first.post("/api/v1/projects", json={"name": "Private guest workspace"}, headers=origin)
             assert project.status_code == 201
-
-            renewed = client.post("/api/v1/auth/guest", json={"device_id": first_device})
-            assert renewed.status_code == 201
-            assert client.get(
-                "/api/v1/projects",
-                headers={"Authorization": f"Bearer {renewed.json()['access_token']}"},
-            ).json()[0]["id"] == project.json()["id"]
-
-            other = client.post(
-                "/api/v1/auth/guest", json={"device_id": str(uuid.uuid4())}
-            )
-            assert other.status_code == 201
-            assert other.json()["access_token"] != first["access_token"]
-            assert client.get(
-                "/api/v1/projects",
-                headers={"Authorization": f"Bearer {other.json()['access_token']}"},
-            ).json() == []
+            assert first.post("/api/v1/auth/guest", json={"device_id": device}, headers=origin).status_code == 201
+            assert first.get("/api/v1/projects").json()[0]["id"] == project.json()["id"]
+            assert other.post("/api/v1/auth/guest", json={"device_id": device}, headers=origin).status_code == 201
+            assert other.get("/api/v1/projects").json() == []
     finally:
         app.dependency_overrides[get_current_user] = current_override
 

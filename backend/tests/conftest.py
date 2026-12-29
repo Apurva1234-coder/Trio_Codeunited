@@ -1,5 +1,34 @@
 """Keep automated tests offline. Individual tests may override this provider."""
+from contextlib import contextmanager
+
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def isolated_security_storage(monkeypatch):
+    from sqlalchemy.orm import Session
+
+    from app import database, security
+    from app.main import app
+
+    class TestSessions:
+        def __call__(self):
+            override = app.dependency_overrides.get(database.get_db)
+            if not override:
+                return database.SessionLocal()
+            generator = override()
+            try:
+                bind = next(generator).get_bind()
+            finally:
+                generator.close()
+            return Session(bind=bind, expire_on_commit=False)
+
+        @contextmanager
+        def begin(self):
+            with self() as db, db.begin():
+                yield db
+
+    monkeypatch.setattr(security, "SessionLocal", TestSessions())
 
 
 @pytest.fixture(autouse=True)

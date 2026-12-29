@@ -1,17 +1,16 @@
 import json
 import logging
-from collections import defaultdict, deque
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
-from threading import Lock
-from time import monotonic
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.ai.prompts import HARNESS_VERSION
 from app.ai.provider import (
@@ -106,6 +105,14 @@ from app.schemas import (
     UserRead,
     WorkflowUpdate,
 )
+from app.security import (
+    SESSION_COOKIE,
+    check_origin,
+    guard_request,
+    release_lease,
+    request_actor,
+    set_session_cookie,
+)
 from app.services.adaptive_questioning.routes import router as adaptive_questionnaire_router
 from app.services.architecture import (
     project_graph,
@@ -167,61 +174,22 @@ from app.uploads import router as upload_router
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("briefready")
 settings = get_settings()
-_login_attempts: dict[str, list[float]] = {}
-_guest_session_attempts: dict[str, deque[float]] = defaultdict(deque)
-_guest_session_lock = Lock()
-_translation_request_attempts: dict[tuple[str, str], deque[float]] = defaultdict(deque)
-_translation_request_lock = Lock()
-
-
-def _enforce_translation_request_limit(request: Request, operation: str) -> None:
-    client_ip = request.client.host if request.client else "unknown"
-    limit = 10 if operation == "answer" else 30
-    now = monotonic()
-    key = (client_ip, operation)
-    with _translation_request_lock:
-        attempts = _translation_request_attempts[key]
-        while attempts and now - attempts[0] >= 60:
-            attempts.popleft()
-        if len(attempts) >= limit:
-            raise HTTPException(
-                429,
-                "Too many translation requests. Please wait a minute and try again.",
-                headers={"Retry-After": "60"},
-            )
-        attempts.append(now)
-        if len(_translation_request_attempts) > 5000:
-            expired_keys = [
-                item_key for item_key, values in _translation_request_attempts.items()
-                if not values or now - values[-1] >= 60
-            ]
-            for item_key in expired_keys:
-                _translation_request_attempts.pop(item_key, None)
-
-
-def _enforce_guest_session_limit(request: Request) -> None:
-    client_ip = request.client.host if request.client else "unknown"
-    now = monotonic()
-    with _guest_session_lock:
-        attempts = _guest_session_attempts[client_ip]
-        while attempts and now - attempts[0] >= 600:
-            attempts.popleft()
-        if len(attempts) >= 12:
-            raise HTTPException(
-                429,
-                "Too many workspace sessions were started from this network. Please try later.",
-                headers={"Retry-After": "600"},
-            )
-        attempts.append(now)
-        if len(_guest_session_attempts) > 5000:
-            expired = [
-                key for key, values in _guest_session_attempts.items()
-                if not values or now - values[-1] >= 600
-            ]
-            for key in expired:
-                _guest_session_attempts.pop(key, None)
-
 app = FastAPI(title="BriefReady API", version="0.2.0")
+
+
+@app.middleware("http")
+async def security_controls(request: Request, call_next):
+    lease = None
+    try:
+        lease = await run_in_threadpool(guard_request, request)
+        return await call_next(request)
+    except HTTPException as exc:
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
+    finally:
+        if lease:
+            await run_in_threadpool(release_lease, lease)
+
+
 app.include_router(upload_router)
 app.include_router(adaptive_questionnaire_router)
 
@@ -245,9 +213,9 @@ if settings.app_env.casefold() == "development":
 app.add_middleware(
     CORSMiddleware,
     allow_origins=sorted(allowed_origins),
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
-    allow_headers=["Content-Type", "Authorization", "Idempotency-Key"],
+    allow_headers=["Content-Type", "Authorization", "Idempotency-Key", "X-BriefReady-AI-Consent"],
 )
 
 
@@ -758,7 +726,9 @@ def health():
 
 
 @app.post("/api/v1/auth/register", response_model=SessionRead, status_code=201)
-def register(body: UserCreate, db: Session = Depends(get_db)):
+def register(body: UserCreate, request: Request, response: Response, db: Session = Depends(get_db)):
+    if request.headers.get("origin"):
+        check_origin(request)
     email = str(body.email).strip().casefold()
     if db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(409, "An account with this email already exists.")
@@ -774,8 +744,10 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
             db.add(ProjectMembership(project_id=project.id, user_id=user.id, role="owner"))
     token = issue_session(db, user)
     db.commit()
+    if request.headers.get("origin"):
+        set_session_cookie(response, token, 12 * 60 * 60)
     return SessionRead(
-        access_token=token,
+        access_token=None if request.headers.get("origin") else token,
         expires_in=12 * 60 * 60,
         user=UserRead(id=user.id, email=user.email),
     )
@@ -785,47 +757,55 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
 def create_guest_session(
     body: GuestSessionCreate,
     request: Request,
+    response: Response,
     db: Session = Depends(get_db),
 ):
     """Start or renew a browser-scoped workspace without a sign-in screen."""
     if not settings.guest_sessions_enabled:
         raise HTTPException(404, "Guest workspaces are not enabled.")
-    _enforce_guest_session_limit(request)
-    device_hash = sha256(str(body.device_id).encode()).hexdigest()
-    email = f"guest-{device_hash}@guest.briefready.com"
-    user = db.scalar(select(User).where(User.email == email))
+    check_origin(request)
+    # Only an existing authenticated session can recover an existing workspace.
+    # Legacy device IDs are deliberately ignored.
+    actor = request_actor(request)
+    user = db.get(User, actor) if actor else None
+    if user and request.cookies.get(SESSION_COOKIE) and not request.headers.get("authorization"):
+        return GuestSessionRead(expires_in=0)
+    if user and not user.email.endswith("@guest.briefready.com"):
+        user = None
+    old_token = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
     if user is None:
+        email = f"guest-{token_urlsafe(32).lower()}@guest.briefready.com"
         user = User(email=email, password_hash=hash_password(token_urlsafe(48)))
         db.add(user)
         db.flush()
     lifetime = timedelta(days=30)
     token = issue_session(db, user, lifetime=lifetime)
+    if old_token and actor == user.id:
+        previous = db.scalar(select(AuthSession).where(
+            AuthSession.token_hash == sha256(old_token.encode()).hexdigest()))
+        if previous:
+            previous.revoked_at = datetime.now(UTC)
     db.commit()
+    set_session_cookie(response, token, int(lifetime.total_seconds()))
     return GuestSessionRead(
-        access_token=token,
         expires_in=int(lifetime.total_seconds()),
     )
 
 
 @app.post("/api/v1/auth/login", response_model=SessionRead)
-def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
-    now = monotonic()
-    client_key = request.client.host if request.client else "unknown"
-    recent = [
-        timestamp for timestamp in _login_attempts.get(client_key, []) if now - timestamp < 600
-    ]
-    if len(recent) >= 10:
-        raise HTTPException(429, "Too many sign-in attempts. Wait a few minutes and try again.")
-    recent.append(now)
-    _login_attempts[client_key] = recent
+def login(body: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    if request.headers.get("origin"):
+        check_origin(request)
     email = str(body.email).strip().casefold()
     user = db.scalar(select(User).where(User.email == email))
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Email or password is incorrect.")
     token = issue_session(db, user)
     db.commit()
+    if request.headers.get("origin"):
+        set_session_cookie(response, token, 12 * 60 * 60)
     return SessionRead(
-        access_token=token,
+        access_token=None if request.headers.get("origin") else token,
         expires_in=12 * 60 * 60,
         user=UserRead(id=user.id, email=user.email),
     )
@@ -838,11 +818,13 @@ def current_account(user: User = Depends(get_current_user)):
 
 @app.post("/api/v1/auth/logout", status_code=204)
 def logout(
+    request: Request,
+    response: Response,
     authorization: str | None = Header(default=None),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    token = (authorization or "").removeprefix("Bearer ").strip()
+    token = (authorization or "").removeprefix("Bearer ").strip() or request.cookies.get(SESSION_COOKIE, "")
     token_hash = sha256(token.encode()).hexdigest()
     session = db.scalar(
         select(AuthSession).where(
@@ -852,6 +834,7 @@ def logout(
     if session and not session.revoked_at:
         session.revoked_at = datetime.now(UTC)
         db.commit()
+    response.delete_cookie(SESSION_COOKIE, path="/")
 
 
 @app.post("/api/v1/projects", response_model=ProjectRead, status_code=201)
@@ -1053,8 +1036,8 @@ def create_questionnaire_link(
     ).all()
     if not published_questions:
         raise HTTPException(422, "There are no active questions to share.")
-    from app.services.question_consolidation import consolidate_questions
     from app.services.adaptive_questioning.written_check import visual_kind
+    from app.services.question_consolidation import consolidate_questions
     requirements = db.scalars(select(Requirement).where(Requirement.project_id == project_id)).all()
     published_questions = sorted(published_questions, key=lambda q: (
         q.position, q.id
@@ -1156,7 +1139,6 @@ def read_public_questionnaire(
     translation_status = "not_needed" if requested_language == "en" else "translated"
     question_translation_failures: set[int] = set()
     if requested_language != "en":
-        _enforce_translation_request_limit(request, "questionnaire")
         translation_texts: list[str] = []
         translation_positions: list[tuple[int, str, int | None]] = []
         for question_index, question in enumerate(questions):
@@ -1299,7 +1281,6 @@ async def submit_public_questionnaire(
         elif answer.note.strip():
             translatable.append((question.id, answer.note.strip()))
     if language_code != "en" and translatable:
-        _enforce_translation_request_limit(request, "answer")
         try:
             provider = configured_provider(settings)
             translated = translate_project_texts(
