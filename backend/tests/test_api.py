@@ -3020,10 +3020,13 @@ def test_design_direction_answers_activate_only_the_relevant_followup(monkeypatc
         project = client.post('/api/v1/projects', json={'name': 'Design direction branches'}).json()
         base = f"/api/v1/projects/{project['id']}"
         analyzed = client.post(base + '/analyses', json={'source_text': 'We need a public website for our small business.'})
-        assert analyzed.status_code == 200
+        assert analyzed.status_code == 200, analyzed.text
         draft = client.get(base + '/questionnaire-draft').json()
-        question = next(q for q in draft['questions'] if q['question_type'] == 'single_choice')
-        req_id = question['related_requirement_ids'][0]
+        brief = client.get(base + '/brief').json()
+        brand_direction = next(r for r in brief['requirements'] if r['title'] == 'Brand direction')
+        question = next(q for q in draft['questions']
+                        if brand_direction['id'] in q['related_requirement_ids'])
+        req_id = brand_direction['id']
         link = client.post(base + '/questionnaire-links', json={'expires_in_days': 1})
         assert link.status_code == 201
         token = link.json()['url'].rstrip('/').split('/')[-1]
@@ -3046,6 +3049,52 @@ def test_design_direction_answers_activate_only_the_relevant_followup(monkeypatc
         resolved = next(r for r in repeated.json()['brief']['requirements'] if r['id'] == req_id)
         assert resolved['canonical_value'] == (None if answer == 'undecided' else answer)
         assert resolved['status'] == ('unclear' if answer == 'undecided' else 'confirmed')
+
+
+def test_generic_mobile_app_publishes_visual_direction_when_unspecified(monkeypatch):
+    async def fake_analysis(_source_text):
+        return AnalysisCandidate.model_validate({
+            'project_type': 'mobile application',
+            'requirements': [{
+                'title': 'Manage grooming visits',
+                'description': 'Manage home visits and customer notes.',
+                'status': 'confirmed',
+                'kind': 'requirement',
+                'evidence': [{'quote': 'manage home visits and customer notes.'}],
+            }],
+        }), 'test-model', 0, 0, 0
+
+    async def no_supplemental(_source_text, candidate, _context):
+        return candidate, {'status': 'test-disabled', 'target_count': 0, 'provider_requests': 0}, 0, 0, 0
+
+    monkeypatch.setattr('app.main.analyze_with_gemini', fake_analysis)
+    monkeypatch.setattr('app.main._run_targeted_gap_investigation', no_supplemental)
+    with TestClient(app) as client:
+        project = client.post('/api/v1/projects', json={'name': 'Grooming scheduler'}).json()
+        base = f"/api/v1/projects/{project['id']}"
+        analyzed = client.post(base + '/analyses', json={
+            'source_text': 'I need a mobile app for pet groomers to manage home visits and customer notes.'
+        })
+        assert analyzed.status_code == 200, analyzed.text
+        draft = client.get(base + '/questionnaire-draft').json()
+        direction = next(q for q in draft['questions'] if q['internal_intent'] == 'brand direction')
+        assert direction['question_type'] == 'single_choice'
+        link = client.post(base + '/questionnaire-links', json={'expires_in_days': 1})
+        assert link.status_code == 201
+        token = link.json()['url'].rstrip('/').split('/')[-1]
+        public = client.get(f'/api/v1/public/questionnaires/{token}')
+        assert public.status_code == 200
+        assert any(q['id'] == direction['id'] for q in public.json()['questions'])
+        submitted = client.post(
+            f'/api/v1/public/questionnaires/{token}/responses',
+            headers={'Idempotency-Key': 'mobile-app-design-direction'},
+            json={'answers': [{'question_id': direction['id'], 'value': 'simple_design'}]},
+        )
+        assert submitted.status_code == 200
+        brief = client.get(base + '/brief').json()
+        resolved = next(r for r in brief['requirements'] if r['title'] == 'Brand direction')
+        assert resolved['status'] == 'confirmed'
+        assert resolved['canonical_value'] == 'simple_design'
 
 
 def test_written_client_answer_resolves_target_and_creates_contextual_followup(monkeypatch):

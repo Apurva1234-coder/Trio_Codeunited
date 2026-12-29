@@ -1,12 +1,13 @@
-"""Prepare independent website preferences for the shared questionnaire."""
+"""Prepare visual-direction decisions for digital-product questionnaires."""
 import re
 from hashlib import sha256
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import select
 
-from app.models import ClarificationQuestion, Requirement, Source
 from app.engines import requirement_identity
+from app.models import ClarificationQuestion, Requirement, Source
+from app.registries import QUESTION_TEMPLATE_REGISTRY
 
 MARKER = "website_design_preferences"
 PREFERENCES = (
@@ -17,8 +18,56 @@ PREFERENCES = (
     ("website typography", "What font style would you prefer for headings and body text?",
      r"\b(?:typography|fonts?|typefaces?|headings|body text)\b.{0,35}\b(?:serif|sans[ -]serif|monospace|georgia|arial|inter|roboto|poppins|lato|montserrat|times new roman)\b|\b(?:serif|sans[ -]serif|monospace|georgia|arial|roboto|poppins|lato|montserrat)\s+(?:fonts?|typefaces?|typography|headings)\b"),
 )
-UNCERTAIN = re.compile(r"\b(?:undecided|unsure|not (?:yet |been )?decided|haven['’]?t (?:yet )?(?:chosen|selected|decided)|no preference|do not|don['’]?t|avoid|examples?|options?|compare|explore|whether|might|could|choose between)\b", re.I)
-WEB = re.compile(r"\b(?:website|web site|web app(?:lication)?|online store|web portal|e[- ]commerce)\b", re.I)
+UNCERTAIN = re.compile(r"\b(?:undecided|unsure|not (?:yet |been )?decided|haven['’]?t (?:yet )?(?:chosen|selected|decided)|no preference|do not|don['’]?t|avoid|examples?|options?|compare|explore|whether|might|could|choose between)\b", re.IGNORECASE)
+WEB = re.compile(r"\b(?:website|web site|web app(?:lication)?|online store|web portal|e[- ]commerce)\b", re.IGNORECASE)
+DIGITAL_PRODUCT = re.compile(
+    r"\b(?:website|web site|web app(?:lication)?|online store|web portal|e[- ]commerce|"
+    r"mobile app(?:lication)?|app(?:lication)?|software|platform|portal|dashboard|system)\b",
+    re.IGNORECASE,
+)
+# When the request already gives visual direction, asking the generic design
+# questions again adds noise. Functional screen details alone do not count.
+FRONTEND_DETAILS = re.compile(
+    r"\b(?:branding|brand identity|brand materials|brand guidelines|logo|mascot|visual identity|visual style|design style|design direction|"
+    r"design guidelines|design reference|look and feel|colour palette|color palette|colour scheme|"
+    r"color scheme|colou?rs?|palette|typography|fonts?|typefaces?|theme|"
+    r"reference (?:site|website|app)|style guide|dark mode|light mode|simple design)\b|"
+    r"\b(?:modern|minimalist|minimal|classic|corporate|elegant|creative)\s+"
+    r"(?:website|site|app|application|interface|design|style|look)\b",
+    re.IGNORECASE,
+)
+DESIGN_RESOLVED = re.compile(
+    r"\b(?:no preference|designer can decide|leave (?:the )?(?:design|style|visual direction) to you|"
+    r"you can decide (?:the )?(?:design|style|visual direction)|simple design is (?:fine|enough))\b",
+    re.IGNORECASE,
+)
+
+
+def has_frontend_details(text: str) -> bool:
+    """Ignore design terms that the client only described as undecided."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        for clause in re.split(r"\b(?:but|however|although|yet)\b|[,;]", sentence, flags=re.IGNORECASE):
+            if FRONTEND_DETAILS.search(clause) and not UNCERTAIN.search(clause):
+                return True
+    return False
+
+
+def deactivate_generated_design_questions(db, project, draft, marker: str) -> list[str]:
+    requirements = list(db.scalars(select(Requirement).where(Requirement.project_id == project.id)))
+    generated_ids = {
+        row.id for row in requirements
+        if row.activation_reason == marker and row.status in {"missing", "unclear"}
+    }
+    affected = []
+    if generated_ids:
+        for question in db.scalars(select(ClarificationQuestion).where(
+            ClarificationQuestion.draft_id == draft.id,
+            ClarificationQuestion.active.is_(True),
+        )):
+            if generated_ids.intersection(question.related_requirement_ids or []):
+                question.active = False
+                affected.append(question.id)
+    return affected
 ALIASES = {
     "website design style": ("design style", "web design style", "website style", "visual style", "website visual direction"),
     "website colour palette": ("website color palette", "colour palette", "color palette", "website colour scheme", "website color scheme"),
@@ -35,7 +84,7 @@ def specified_quote(pattern, sources):
     for source in reversed(sources):
         for match in re.finditer(r"[^.!?\n]+[.!?]?", source.original_text):
             sentence = match.group().strip()
-            if not sentence.endswith("?") and not UNCERTAIN.search(sentence) and re.search(pattern, sentence, re.I):
+            if not sentence.endswith("?") and not UNCERTAIN.search(sentence) and re.search(pattern, sentence, re.IGNORECASE):
                 start = source.original_text.find(sentence, match.start())
                 return {"source_id": source.id, "quote": sentence, "start_offset": start,
                         "end_offset": start + len(sentence), "verified": True}
@@ -47,6 +96,8 @@ def prepare_website_design_questions(db, project, draft):
     sources = list(db.scalars(select(Source).where(Source.project_id == project.id).order_by(Source.created_at)))
     if not any(WEB.search(s.original_text) for s in sources):
         return []
+    if any(DESIGN_RESOLVED.search(s.original_text) for s in sources):
+        return deactivate_generated_design_questions(db, project, draft, MARKER)
     requirements = list(db.scalars(select(Requirement).where(Requirement.project_id == project.id)))
     questions = list(db.scalars(select(ClarificationQuestion).where(ClarificationQuestion.draft_id == draft.id)))
     affected = []
@@ -118,3 +169,86 @@ def prepare_website_design_questions(db, project, draft):
         record_project_change(db, project, origin="system", operation_type="requirements_reconciled",
             affected_ids=changed_requirements, summary="Reconciled website design preference decisions.")
     return affected
+
+
+def prepare_application_design_question(db, project, draft):
+    """Ask once about visual direction when a digital product has no design guidance."""
+    sources = list(db.scalars(select(Source).where(Source.project_id == project.id).order_by(Source.created_at)))
+    # Website projects already receive the three existing progressive preference
+    # questions. Keep this general decision for other digital products only.
+    if any(WEB.search(source.original_text) for source in sources):
+        return []
+    if not any(DIGITAL_PRODUCT.search(source.original_text) for source in sources):
+        return []
+    if any(has_frontend_details(source.original_text) or DESIGN_RESOLVED.search(source.original_text)
+           for source in sources):
+        return deactivate_generated_design_questions(
+            db, project, draft, "application_design_preferences",
+        )
+
+    identity = "brand direction"
+    requirement_key = requirement_identity(identity)
+    requirements = list(db.scalars(select(Requirement).where(Requirement.project_id == project.id)))
+    row = next((item for item in requirements if requirement_identity(item.identity_key or item.title) == requirement_key), None)
+    if row and (row.status not in {"missing", "unclear"} or row.disposition == "excluded"
+                or row.review_state == "required"):
+        return []
+
+    questions = list(db.scalars(select(ClarificationQuestion).where(ClarificationQuestion.draft_id == draft.id)))
+    linked = next((question for question in questions if row and row.id in (question.related_requirement_ids or [])), None)
+    if linked:
+        if not linked.active and row.activation_reason == "application_design_preferences":
+            linked.active = True
+            db.flush()
+            return [linked.id]
+        return []
+    if row is None:
+        row = Requirement(
+            project_id=project.id,
+            identity_key=requirement_key,
+            title="Brand direction",
+            description="Whether the interface should follow existing materials, include identity work, or use a simple visual direction.",
+            category="design",
+            kind="decision",
+            status="missing",
+            applicability="applicable",
+            decision_owner="client",
+            disposition="included",
+            origin="rule_derived",
+            activation_reason="application_design_preferences",
+            evidence=[],
+        )
+        db.add(row)
+        db.flush()
+
+    template = next((item for item in QUESTION_TEMPLATE_REGISTRY.templates
+                     if requirement_identity(item.requirement_identity) == requirement_key), None)
+    text = (template.text if template else
+            "Should the interface follow existing brand materials, include a new visual identity, or keep things simple?")
+    options = ([item.model_dump(mode="json") for item in template.options]
+               if template else [
+                   {"value": "existing_materials", "label": "Use our existing brand materials"},
+                   {"value": "new_identity", "label": "Include a new visual identity"},
+                   {"value": "simple_design", "label": "A simple design is enough"},
+                   {"value": "undecided", "label": "Not sure yet"},
+               ])
+    stable = sha256(row.id.encode()).hexdigest()
+    db.add(ClarificationQuestion(
+        id=str(uuid5(NAMESPACE_URL, f"briefready:{project.id}:question:{stable}")),
+        draft_id=draft.id,
+        stable_key=stable,
+        text=text,
+        internal_intent=identity,
+        why_it_matters=(template.why_it_matters if template else
+                        "This establishes whether the requested interface needs existing assets or additional design work."),
+        priority=template.priority if template else "high",
+        question_type=template.question_type if template else "single_choice",
+        options=options,
+        related_requirement_ids=[row.id],
+        position=max((question.position for question in questions), default=-1) + 1,
+        active=True,
+        manual_fields=["text", "internal_intent", "question_type", "options", "help_text"],
+    ))
+    draft.revision += 1
+    db.flush()
+    return [row.id]

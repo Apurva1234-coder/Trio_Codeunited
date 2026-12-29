@@ -1027,8 +1027,12 @@ def create_questionnaire_link(
     draft = db.scalar(select(QuestionnaireDraft).where(QuestionnaireDraft.project_id == project_id))
     if not project or not draft:
         raise HTTPException(404, "Create a question draft before sharing a questionnaire.")
-    from app.services.website_design_questions import prepare_website_design_questions
+    from app.services.website_design_questions import (
+        prepare_application_design_question,
+        prepare_website_design_questions,
+    )
     design_ids = prepare_website_design_questions(db, project, draft)
+    design_ids.extend(prepare_application_design_question(db, project, draft))
     if design_ids:
         record_project_change(
             db, project, origin="system", operation_type="questionnaire_draft_reconciled",
@@ -2755,8 +2759,12 @@ async def analyze_project(
         questionnaire, questionnaire_changed, question_ids = reconcile_questionnaire_draft(
             db, project, questions
         )
-        from app.services.website_design_questions import prepare_website_design_questions
+        from app.services.website_design_questions import (
+            prepare_application_design_question,
+            prepare_website_design_questions,
+        )
         design_ids = prepare_website_design_questions(db, project, questionnaire)
+        design_ids.extend(prepare_application_design_question(db, project, questionnaire))
         if questionnaire_changed or design_ids:
             record_project_change(
                 db,

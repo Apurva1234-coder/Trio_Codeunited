@@ -408,3 +408,15 @@ and deferred decisions separately. Linked accepted workflows are flagged for
 review after their decisions are confirmed. The new answer-validation column
 requires the Alembic migration.
 
+# Interface design clarification
+
+Digital products without stated visual guidance now receive the existing
+reviewable `Brand direction` decision during analysis and questionnaire sharing.
+Specific visual guidance suppresses that generic question; websites retain the
+existing per-preference questions when those individual choices remain open.
+An explicit no-preference answer suppresses generic design questions. Focused
+verification: 13 related API/unit tests passed and changed-file Ruff passed.
+The live model comparison could not complete: Gemini returned HTTP 503 on the
+bounded retry, and the local persisted-run harness lacks its PostgreSQL service.
+No improvement to general Gemini question depth is claimed from this change.
+
