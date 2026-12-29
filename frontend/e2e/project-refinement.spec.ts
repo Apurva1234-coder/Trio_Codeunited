@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockIntelligence } from "./intelligence-mock";
 
-async function openProject(page: Page) {
+async function openProject(page: Page, conflictResponse: () => unknown = () => ({revision: 2, conflicts: []})) {
   const requirement = {id: "r1", title: "Payment methods", description: "Accept card payments", category: "payments",
     status: "unclear", kind: "decision", applicability: "applicable", activation_reason: "", parent_requirement_ids: [],
     parent_capability_keys: [], active_parent_capability_keys: [], canonical_value: null, parent_goal_id: null,
@@ -15,6 +15,7 @@ async function openProject(page: Page) {
       gaps: [{id: "g1", capability_label: "Payments", dimension_label: "Refunds", owner: "client", reason: "Review refund policy", requirement_ids: ["r1"]}]}};
   await page.route("**/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/decision-conflicts")) return route.fulfill({json: conflictResponse()});
     if (path.endsWith("/upload-policy")) return route.fulfill({json: {extensions: ["pdf", "png"], max_bytes: 104857600, max_seconds: 1800}});
     if (path.endsWith("/projects")) return route.fulfill({json: [{id: "project", name: "Studio", state_revision: 2}]});
     if (path.endsWith("/brief")) return route.fulfill({json: {...brief, ...(route.request().method() === "PATCH" ? {edited_text: route.request().postDataJSON().edited_text} : {})}});
@@ -41,9 +42,27 @@ async function openProject(page: Page) {
   await page.getByRole("button", {name: "Studio"}).click();
 }
 
+test("invalid conflict responses show a retry and recover to the empty state", async ({page}) => {
+  const responses: unknown[] = [
+    {revision: 2}, {revision: 2, conflicts: null}, {revision: 2, conflicts: {}},
+    {revision: 2, conflicts: "invalid"}, {revision: 2, conflicts: [null]},
+    {revision: 2, conflicts: [{id: "broken"}]}, {revision: 2, conflicts: []},
+  ];
+  let response = responses[0];
+  await openProject(page, () => response);
+  await page.getByRole("tab", {name: /Conflicts & Reviews/}).click();
+  const review = page.getByRole("region", {name: "Conflict review"});
+  for (let i = 0; i < 6; i++) {
+    await expect(review.getByRole("alert")).toHaveText("Unable to load conflicts. Please retry");
+    response = responses[i + 1];
+    await review.getByRole("button", {name: "Retry"}).click();
+  }
+  await expect(review.getByText("No open conflicts to review.")).toBeVisible();
+});
+
 test("project information preserves sources and evidence navigation", async ({page}) => {
   await openProject(page);
-  await expect(page.getByRole("tab")).toHaveCount(5);
+  await expect(page.getByRole("tab")).toHaveCount(6);
   await page.getByRole("button", {name: "Project information"}).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Accept cards for orders.")).toBeVisible();

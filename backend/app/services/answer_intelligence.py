@@ -28,8 +28,16 @@ class AnswerAnalysis(BaseModel):
     new_questions: list[QuestionCandidate] = Field(default_factory=list, max_length=64)
 
 
-async def interpret_answers(targets: list[dict]) -> AnswerAnalysis:
+async def interpret_answers(targets: list[dict], preferred_language: str = "en") -> AnswerAnalysis:
+    from app.translation.languages import normalize_language_code
+    preferred_language = normalize_language_code(preferred_language)
     instruction = (PROMPT_DIR / "tasks/answer_reconciliation.md").read_text(encoding="utf-8")
+    instruction += (
+        "\nThe client selected language code " + preferred_language + ". Interpret answers in that "
+        "language, including mixed-language answers. Keep canonical decision descriptions and "
+        "question intent in English for internal identity matching. Client-facing wording will "
+        "be generated separately in the selected language. Preserve exact original evidence quotes."
+    )
     combined = AnswerAnalysis()
     for start in range(0, len(targets), 12):
         batch = targets[start:start + 12]
@@ -38,7 +46,7 @@ async def interpret_answers(targets: list[dict]) -> AnswerAnalysis:
             result = await generate_intelligence_json(
                 instruction + ("\nReturn exactly one decision per supplied ID pair with an exact quote."
                                if attempt else ""),
-                {"targets": batch}, AnswerAnalysis,
+                {"targets": batch, "preferred_language": preferred_language}, AnswerAnalysis,
             )
             seen = set()
             problems = []

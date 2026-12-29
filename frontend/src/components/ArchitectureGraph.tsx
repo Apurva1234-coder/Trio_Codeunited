@@ -561,7 +561,7 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
             <button key={value} aria-pressed={scope === value} onClick={() => setScope(value)}>{value}</button>)}
           <button aria-pressed={focus} onClick={() => setFocus(!focus)}>Focus chain</button>
         </>}
-        <button className="graph-icon" title="Browse as list" aria-label="Browse as list" aria-pressed={directory} onClick={() => setDirectory(!directory)}><List size={18}/></button>
+        <button className="graph-text-toggle" aria-pressed={directory} onClick={() => setDirectory(!directory)}><List size={18} aria-hidden="true" /> Text view</button>
         <button className="graph-icon" title={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)}>{fullscreen ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}</button>
         <button className="graph-icon" title="Auto layout" aria-label="Auto layout" onClick={() => autoLayout(false)}><LayoutGrid size={18}/></button>
         {onRefresh && <button className="graph-icon" title="Refresh architecture proposals" aria-label="Refresh architecture proposals" onClick={() => void onRefresh()}><RefreshCw size={18}/></button>}
@@ -573,14 +573,14 @@ export default function ArchitectureGraph({ graph: canonicalGraph, onReview, onR
           <button onClick={() => autoLayout(true)}>Reset layout</button></div></details>
       </div>
       {directory && <section className="explorer-directory" aria-label="Modules and relationships">
-        <div><strong>Entities</strong>{visible.nodes.map(item =>
-          <button key={item.id} onClick={() => selectVisible(item.id)}>{item.label} · {(item.readiness_status || item.status || "Expand").replaceAll("_"," ")}</button>)}</div>
-        <div><strong>Relationships</strong>{visible.edges.map(item => {
+          <div><strong>Entities</strong><ul>{visible.nodes.map(item =>
+            <li key={item.id}><button onClick={() => selectVisible(item.id)}>{item.label} · {(item.readiness_status || item.status || "Expand").replaceAll("_"," ")}</button></li>)}</ul></div>
+          <div><strong>Relationships</strong><ul>{visible.edges.map(item => {
           const actual = visible.originals.get(item.id)!;
-          return <button key={item.id} onClick={() => chooseEdge(item.id)}>
+            return <li key={item.id}><button onClick={() => chooseEdge(item.id)}>
             {names.get(actual.source)} · {relation(actual).label} → {names.get(actual.target)} · {actual.explanation}
-          </button>;
-        })}</div>
+            </button></li>;
+          })}</ul></div>
       </section>}
       <div className={"architecture-layout" + (link || selected ? " has-selection" : "")} id="diagram-panel" role="tabpanel" aria-label={mode}>
         <div ref={canvasRef} className="architecture-canvas" onKeyDown={event => {

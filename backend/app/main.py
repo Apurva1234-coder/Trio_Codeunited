@@ -441,6 +441,7 @@ async def _run_targeted_gap_investigation(
 async def _interpret_written_questionnaire_answers(
     db: Session, project_id: str, answers: list,
     questions: dict[str, ClarificationQuestion], translations: dict[str, dict],
+    preferred_language: str = "en",
 ) -> tuple[AnalysisCandidate | None, dict[str, dict]]:
     """Validate written answers against their own decisions in one bounded call."""
     from app.services.answer_intelligence import interpret_answers
@@ -496,7 +497,7 @@ async def _interpret_written_questionnaire_answers(
     if not targets:
         return None, interpretations
     try:
-        result = await interpret_answers(targets)
+        result = await interpret_answers(targets, preferred_language)
     except (ProviderFailure, ProviderNotConfigured) as exc:
         logger.warning("Answer validation unavailable project=%s reason=%s", project_id,
                        getattr(exc, "category", type(exc).__name__))
@@ -1009,8 +1010,16 @@ def create_questionnaire_link(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    # Reuse the most recently submitted client language for subsequent links.
+    previous_language = db.scalar(
+        select(QuestionnaireAnswer.language_code)
+        .join(QuestionnaireResponse, QuestionnaireAnswer.response_id == QuestionnaireResponse.id)
+        .join(QuestionnaireShare, QuestionnaireResponse.share_id == QuestionnaireShare.id)
+        .where(QuestionnaireShare.project_id == project_id)
+        .order_by(QuestionnaireResponse.submitted_at.desc()).limit(1)
+    )
     try:
-        preferred_language = normalize_language_code(body.preferred_language)
+        preferred_language = normalize_language_code(body.preferred_language or previous_language)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     require_project_membership(db, project_id, user, write=True)
@@ -1318,7 +1327,7 @@ async def submit_public_questionnaire(
     db.commit()
     supplemental_answer_candidate, semantic_interpretations = (
         await _interpret_written_questionnaire_answers(
-            db, project.id, body.answers, question_map, translations_by_question
+            db, project.id, body.answers, question_map, translations_by_question, body.language_code
         )
     )
     db.rollback()

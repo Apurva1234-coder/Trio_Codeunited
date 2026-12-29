@@ -19,6 +19,7 @@ async function workspace(page: Page, count = 4, parallel = false, impact = false
   let applicability = "applicable";
   await page.route("**/api/v1/**", route => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/decision-conflicts")) return route.fulfill({json: {revision: 1, conflicts: []}});
     const project = path.includes("/beta/") ? "beta" : "alpha";
     const nodes = Array.from({length: count}, (_, index) => ({
       id: "module-" + index, type: "component", label: project + " " + index,

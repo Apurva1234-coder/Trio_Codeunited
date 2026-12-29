@@ -14,6 +14,7 @@ test("question controls and previews remain available", async ({ page }) => {
   });
   await page.route("**/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/decision-conflicts")) return route.fulfill({json: {revision: 1, conflicts: []}});
     if (path.endsWith("/upload-policy")) return route.fulfill({json: {extensions: ["pdf"], max_bytes: 100, max_seconds: 1800}});
     if (path.endsWith("/projects")) return route.fulfill({json: [{id: "p", name: "Studio", state_revision: 1}]});
     if (path.endsWith("/brief")) return route.fulfill({json: {overview: "", objective: "", project_type: "website", goals: [],

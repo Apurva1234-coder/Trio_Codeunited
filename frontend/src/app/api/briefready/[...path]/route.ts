@@ -2,7 +2,8 @@ import { type NextRequest } from "next/server";
 
 // Same-origin gateway keeps the API session cookie first-party on Vercel.
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
-  const backend = process.env.BRIEFREADY_BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL;
+  const backend = process.env.BRIEFREADY_BACKEND_URL ?? process.env.NEXT_PUBLIC_API_URL ??
+    (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8000" : undefined);
   if (!backend) return Response.json({ detail: "The API gateway is not configured." }, { status: 503 });
   const { path } = await context.params;
   if (path[0] !== "api" || path[1] !== "v1" || path.some(part => !/^[a-zA-Z0-9_-]+$/.test(part)))

@@ -1,4 +1,3 @@
-import re
 from hashlib import sha256
 
 from sqlalchemy import select
@@ -13,12 +12,17 @@ from app.models import (
     QuestionnaireResponse,
     QuestionnaireShare,
     Requirement,
-    RequirementConflict,
     Source,
 )
 from app.schemas import QuestionnaireAnswerInput
+from app.services.answer_validation import (
+    DEFERRED,
+    DEFERRED_REASON,
+    date_valid,
+    numeric_valid,
+    text_issue,
+)
 from app.services.reconciliation import _add_evidence
-from app.services.answer_validation import DEFERRED, DEFERRED_REASON, date_valid, numeric_valid, text_issue
 
 UNDECIDED_VALUES = {"undecided", "not_sure", "help_me_decide", "other"}
 AMBIGUOUS_TEXT_MARKERS = (
@@ -123,7 +127,7 @@ def validate_share_current(
 
 def _display_answer(question: ClarificationQuestion, answer: QuestionnaireAnswerInput) -> str:
     if answer.value == "undecided" or answer.value == ["undecided"]:
-        return "Not decided yet"
+        return f"Not decided yet: {answer.note.strip()}" if answer.note.strip() else "Not decided yet"
     if not question.options and answer.value in ("help_me_decide", "no_preference"):
         label = {"help_me_decide": "Let the designer decide", "no_preference": "No preference"}[answer.value]
         return f"{label}: {answer.note.strip()}" if answer.note.strip() else label
@@ -465,7 +469,7 @@ def apply_questionnaire_response(
                 # It cannot replace or contradict an established decision.
                 if mapped["status"] != "confirmed":
                     continue
-                from app.services.decision_review import compare, record_review, _meaningful_choice
+                from app.services.decision_review import _meaningful_choice, compare, record_review
                 candidate = {
                     "identity_key": row.identity_key or requirement_identity(row.title),
                     "title": row.title, "description": mapped["description"],
@@ -579,6 +583,10 @@ def _answer_evidence_quote(
         if answer.note.strip():
             return answer.note.strip()
         return f"Client selected canonical option: {answer.value}"
+    # The source block stores the human-readable label for this sentinel.
+    # Quote that same label rather than the internal option ID.
+    if isinstance(answer.value, str) and answer.value in {"undecided", "help_me_decide", "no_preference"}:
+        return display
     if isinstance(answer.value, str) and answer.value.strip():
         return answer.value.strip()
     if answer.note.strip():

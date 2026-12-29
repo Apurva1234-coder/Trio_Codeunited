@@ -4,6 +4,7 @@ import { mockIntelligence } from "./intelligence-mock";
 async function openSharingWorkspace(page: Page) {
   await page.route("**/api/v1/**", async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/decision-conflicts")) return route.fulfill({json: {revision: 1, conflicts: []}});
     if (path.endsWith("/upload-policy")) return route.fulfill({json: {extensions: ["pdf", "png"], max_bytes: 104857600, max_seconds: 1800}});
     if (path.endsWith("/questionnaire-responses")) return route.fulfill({json: []});
     if (path.endsWith("/questionnaire-links") || path.endsWith("/approval-links")) {

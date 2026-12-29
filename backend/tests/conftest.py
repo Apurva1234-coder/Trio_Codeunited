@@ -45,7 +45,7 @@ def offline_decision_intelligence(monkeypatch):
 def offline_answer_intelligence(monkeypatch):
     from app.services.answer_intelligence import AnswerAnalysis, AnswerDecision
 
-    async def interpret(targets):
+    async def interpret(targets, preferred_language="en"):
         return AnswerAnalysis(decisions=[
             AnswerDecision(question_id=t["question_id"], requirement_id=t["requirement_id"],
                            status="resolved", answer_quote=t["answer"], description=t["answer"])

@@ -51,7 +51,7 @@ class GuestSessionRead(BaseModel):
 
 class ShareCreate(BaseModel):
     expires_in_days: int = Field(default=14, ge=1, le=90)
-    preferred_language: str = "en"
+    preferred_language: str | None = None
 
 
 class QuestionnaireShareRead(BaseModel):

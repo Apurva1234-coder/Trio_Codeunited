@@ -1,0 +1,96 @@
+.trigger, .reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #79645a;
+  border-radius: .65rem;
+  background: #27211f;
+  color: #fff3e5;
+  cursor: pointer;
+  font: inherit;
+}
+.trigger:focus-visible, .reset:focus-visible, .dialog input:focus-visible {
+  outline: 3px solid #ff895c;
+  outline-offset: 3px;
+}
+.dialog {
+  color: #fff3e5;
+  background: #211d1b;
+  border: 1px solid #79645a;
+  border-radius: 1rem;
+  padding: 1.2rem;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  box-shadow: 0 12px 40px #0006;
+}
+.dialog::backdrop { background: #0009; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.heading h2 { font-size: 1.2em; margin: 0; }
+.toggle, .sizes label {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.dialog input { accent-color: #ff8050; width: 1.15em; height: 1.15em; flex-shrink: 0; }
+.sizes { border: 1px solid #79645a; border-radius: .6rem; margin: .5rem 0; padding: .4rem .8rem; }
+.reset { padding: .4rem .8rem; margin-top: .5rem; }
+
+.surface { min-width: 0; overflow-wrap: anywhere; }
+.surface :global(button:focus-visible),
+.surface :global(input:focus-visible),
+.surface :global(select:focus-visible),
+.surface :global(textarea:focus-visible),
+.surface :global(summary:focus-visible) {
+  outline: 3px solid #ff895c;
+  outline-offset: 3px;
+}
+.surface :global(.public-topline) { flex-wrap: wrap; }
+.surface :global(.public-controls) { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.surface :global(.public-card), .surface :global(fieldset) { min-width: 0; }
+.surface :global(.public-option), .surface :global(.public-submit),
+.surface :global(select), .surface :global(input[type="file"]) { min-height: 44px; }
+.surface :global(.public-options) { gap: .65rem; }
+.surface :global(.public-progress) { display: grid; gap: .4rem; }
+.surface :global(.public-progress progress) { width: 100%; accent-color: #e66c40; }
+.surface[data-size="large"] :global(.public-card) { font-size: 1.2rem; }
+.surface[data-size="extra"] :global(.public-card) { font-size: 1.45rem; }
+.surface[data-size="large"] :global(.public-card) :is(p, label, button, input, textarea, select, legend, small, span),
+.surface[data-size="extra"] :global(.public-card) :is(p, label, button, input, textarea, select, legend, small, span) {
+  font-size: inherit;
+}
+.surface[data-size="large"] :global(.public-card) :is(p, label, button, textarea, legend, small),
+.surface[data-size="extra"] :global(.public-card) :is(p, label, button, textarea, legend, small) { line-height: 1.55; }
+.surface[data-contrast="high"],
+.surface[data-contrast="high"] :global(.public-card) { background: #080808 !important; color: #fff !important; }
+.surface[data-contrast="high"] :global(.public-card) :is(p, small, legend, label, h1, h2, span) { color: #fff !important; }
+.surface[data-contrast="high"] :global(.public-card) :is(input, textarea, select, button),
+.surface[data-contrast="high"] :global(.public-option),
+.surface[data-contrast="high"] :global(.public-warning),
+.surface[data-contrast="high"] :global(.public-error) {
+  background-color: #111 !important; color: #fff !important; border-color: #fff !important;
+}
+.surface[data-contrast="high"] :global(.public-option.selected),
+.surface[data-contrast="high"] :global(button[aria-pressed="true"]) {
+  outline: 2px solid #ffbd69; background-color: #382000 !important;
+}
+.surface[data-motion="reduce"] :global(*):not(:global(.spin)),
+.surface[data-motion="reduce"] :global(*::before),
+.surface[data-motion="reduce"] :global(*::after) {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+@media (max-width: 560px) {
+  .surface :global(.public-controls) { gap: .35rem; }
+  .surface :global(.public-card) { padding: 1rem; }
+  .surface :global(.public-question) { margin-inline-start: 0 !important; }
+  .surface :global(.public-options), .surface :global(.public-note),
+  .surface :global(.public-input-label) { margin-inline-start: 0; }
+}

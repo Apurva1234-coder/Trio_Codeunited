@@ -62,6 +62,12 @@ body:has(.explorer-full) { overflow:hidden; }
 .explorer-directory { display:grid; grid-template-columns:1fr 2fr; gap:14px; padding:16px; background:#211917; max-height:300px; overflow:auto; }
 .explorer-directory button { background:none; color:#ffd2bd; padding:8px; text-align:left; display:block; overflow-wrap:anywhere; border:0; }
 .explorer-directory button:hover { text-decoration:underline; }
+.explorer-directory ul { list-style: none; padding: 0; margin: 4px 0; }
+.graph-text-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.architecture-workspace :is(button, select, summary, input):focus-visible {
+  outline: 3px solid #ffab80;
+  outline-offset: 3px;
+}
 .architecture-workspace .react-flow__edge:focus-visible .react-flow__edge-path { stroke:#fff !important; stroke-width:4px !important; }
 @media(max-width:1050px) {
   .architecture-workspace .architecture-layout { grid-template-columns:minmax(0,1fr); }

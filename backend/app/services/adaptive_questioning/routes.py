@@ -49,6 +49,7 @@ from app.services.conflict_session import (
 )
 from app.services.public_questionnaire import validate_share_current
 from app.services.question_consolidation import consolidate_questions
+from app.services.question_localization import cached_localizations, localize_reevaluation
 from app.translation.languages import normalize_language_code
 from app.translation.provider import TranslationError, configured_provider
 from app.translation.service import translate_project_texts
@@ -224,6 +225,30 @@ def _projection(db, project, share, session):
     return projection
 
 
+def _reevaluation_questions(db, project_id, questions):
+    # A new share after a client submission contains reevaluated questions.
+    previous_response = db.scalar(select(QuestionnaireResponse.id).join(
+        QuestionnaireShare, QuestionnaireResponse.share_id == QuestionnaireShare.id
+    ).where(QuestionnaireShare.project_id == project_id).limit(1))
+    return [q for q in questions if previous_response or q.get("adaptive")]
+
+
+async def _prepare_reevaluation(db, project, projection, language):
+    try:
+        language = normalize_language_code(language)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if language != "en":
+        try:
+            await localize_reevaluation(db, project.id,
+                _reevaluation_questions(db, project.id, projection["questions"]), language)
+        except (ProviderFailure, ProviderNotConfigured):
+            # The render path marks missing localized content unavailable. Saved
+            # answers remain intact and a later load/check can retry.
+            import logging
+            logging.getLogger(__name__).warning("Question localization unavailable project=%s", project.id)
+
+
 def _render(db, project, share, session, projection, language, previous=None):
     try:
         language = normalize_language_code(language or share.initial_language)
@@ -244,7 +269,24 @@ def _render(db, project, share, session, projection, language, previous=None):
     status = "not_needed"
     if language != "en":
         positions, texts = [], []
+        reevaluated = _reevaluation_questions(db, project.id, questions)
+        localized = cached_localizations(db, project.id, reevaluated, language)
+        reevaluated_ids = {q["id"] for q in reevaluated}
+        localized_complete = True
         for q in questions:
+            if q["id"] in reevaluated_ids:
+                for field in ("text", "help_text", "validation_hint"):
+                    if q.get(field):
+                        value = localized.get((q["id"], field))
+                        if not value:
+                            localized_complete = False
+                        q[field] = value or ""
+                for index, option in enumerate(q.get("options", [])):
+                    value = localized.get((q["id"], f"option:{index}"))
+                    if not value:
+                        localized_complete = False
+                    option["label"] = value or ""
+                continue
             for field in ("text", "help_text", "validation_hint"):
                 if q.get(field):
                     positions.append((q, field))
@@ -257,8 +299,8 @@ def _render(db, project, share, session, projection, language, previous=None):
             translated = translate_project_texts(
                 db, project, texts, "en", language, configured_provider(settings),
                 allow_partial=True, max_text_characters=settings.translation_max_text_characters,
-            )
-            status = "translated" if all(t is not None for t in translated) else "partial"
+            ) if texts else []
+            status = "translated" if localized_complete and all(t is not None for t in translated) else "partial"
             # Copy option objects before translating labels. Session rules always use original IDs.
             for (obj, field), text in zip(positions, translated, strict=True):
                 if text is not None:
@@ -296,11 +338,13 @@ def _render(db, project, share, session, projection, language, previous=None):
 
 
 @router.get("/{token}/adaptive-session")
-def load_session(token: str, request: Request, language_code: str | None = None,
+async def load_session(token: str, request: Request, language_code: str | None = None,
                  db: Session = Depends(get_db)):
     share = _share(db, token)
     project, _, session = _locked(db, share)
-    result = _render(db, project, share, session, _projection(db, project, share, session), language_code)
+    projection = _projection(db, project, share, session)
+    await _prepare_reevaluation(db, project, projection, language_code or share.initial_language)
+    result = _render(db, project, share, session, projection, language_code)
     db.commit()
     return result
 
@@ -369,7 +413,7 @@ async def check_session(token: str, body: Finish, request: Request, db: Session 
     previous = _projection(db, project, share, session)
     rows = db.scalars(select(Requirement).where(Requirement.project_id == project.id)).all()
     try:
-        await check_written(previous, rows, session)
+        await check_written(previous, rows, session, body.language_code)
     except (ProviderFailure, ProviderNotConfigured) as exc:
         db.rollback()
         raise HTTPException(503, "Answer validation is temporarily unavailable. Your saved answers are preserved. Check again to retry.") from exc
@@ -381,6 +425,7 @@ async def check_session(token: str, body: Finish, request: Request, db: Session 
                                           "status": "unchecked", "round": 0,
                                           "baseline_ids": previous["active_ids"]}]
     projection = _projection(db, project, share, session)
+    await _prepare_reevaluation(db, project, projection, body.language_code)
     status = "needs_answers" if projection["unanswered_ids"] or projection["correction_ids"] else "ready"
     last = _last_check(session)
     signature = sha256(json.dumps({"active": projection["active_ids"],
@@ -440,8 +485,6 @@ async def submit_session(token: str, body: Finish, request: Request,
         }) for q in projection["questions"] if q["id"] in questions]
         translations = {a.question_id: {"status": "not_needed"} for a in answers}
         if language != "en":
-            from app.main import _enforce_translation_request_limit
-            _enforce_translation_request_limit(request, "answer")
             texts = [(a.question_id, a.note.strip() if questions[a.question_id].options
                       else str(a.value or a.note).strip()) for a in answers]
             texts = [(qid, text) for qid, text in texts if text]
@@ -470,7 +513,7 @@ async def submit_session(token: str, body: Finish, request: Request,
                 row.status, row.disposition, row.review_state = "unclear", "conflicting", "required"
         ordinary_answers = [a for a in answers if a.question_id not in conflict_values]
         supplemental, interpretations = await _interpret_written_questionnaire_answers(
-            db, project.id, ordinary_answers, questions, translations
+            db, project.id, ordinary_answers, questions, translations, language
         )
         interpretations.update(conflict_values)
         # Keep reference identifiers in the preserved source without asking the

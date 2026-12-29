@@ -29,7 +29,7 @@ export default function WorkflowReview({ workflows, goals, onSave, onViewSource 
     <div className="panel-heading"><div><h2>User workflows</h2><p>Explore the journey or review its supporting details before approving it.</p></div></div>
     <div className="workflow-view-switch" role="group" aria-label="Workflow view">
       <button type="button" aria-pressed={view === "diagram"} onClick={() => setView("diagram")}><WorkflowIcon size={17} />Diagram</button>
-      <button type="button" aria-pressed={view === "details"} onClick={() => setView("details")}><ClipboardList size={17} />Details</button>
+      <button type="button" aria-pressed={view === "details"} onClick={() => setView("details")}><ClipboardList size={17} aria-hidden="true" />Text details</button>
     </div>
     <div className="workflow-review-list">{workflows.map((workflow) => <WorkflowReviewCard key={workflow.id} workflow={workflow} goals={goals} view={view} onSave={onSave} onViewSource={onViewSource} onDetails={() => setView("details")} />)}</div>
     {!workflows.length && <div className="empty-state"><GitBranch size={22} /><strong>No user workflows identified</strong><span>Journeys will appear here when the request describes how people use the product.</span></div>}

@@ -125,7 +125,7 @@ def add_written_followups(project_id, projection, rows, session):
                 projection["review_ids"].append(question["id"])
 
 
-async def check_written(projection, rows, session):
+async def check_written(projection, rows, session, preferred_language="en"):
     from app.services.answer_intelligence import interpret_answers
     by_id = {row.id: row for row in rows}
     cached = cached_checks(session)
@@ -153,7 +153,7 @@ async def check_written(projection, rows, session):
             "options": q.get("options", []), "selected_value": answer.get("value") if q.get("options") else None})
     if not targets:
         return
-    analysis = await interpret_answers(targets)
+    analysis = await interpret_answers(targets, preferred_language)
     questions = {q["id"]: q for q in projection["questions"]}
     results = {}
     for decision in analysis.decisions:

@@ -149,8 +149,8 @@ export type Brief = {
   };
 };
 
-const API = process.env.NODE_ENV === "production" ? "/api/briefready" :
-  (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000");
+// Keep browser requests on the frontend origin in development and production.
+const API = "/api/briefready";
 const GUEST_SESSION_KEY = "briefready_guest_session_v1";
 const GUEST_DEVICE_KEY = "briefready_guest_device_v1";
 export const AI_CONSENT_VERSION = "2026-12-v1";
@@ -476,8 +476,8 @@ export function uploadAdaptiveReference(token: string, questionId: string, file:
     method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
   });
 }
-export function getAdaptiveSession(token: string, language: QuestionnaireLanguage) {
-  return request<AdaptiveSession>(`${adaptivePath(token)}?language_code=${language}`);
+export function getAdaptiveSession(token: string, language?: QuestionnaireLanguage) {
+  return request<AdaptiveSession>(`${adaptivePath(token)}${language ? `?language_code=${language}` : ""}`);
 }
 export function saveAdaptiveAnswer(token: string, language: QuestionnaireLanguage, answer: AdaptiveAnswer, revision: number, mutationId: string) {
   return request<AdaptiveSession>(`${adaptivePath(token)}/answers?language_code=${language}`, {

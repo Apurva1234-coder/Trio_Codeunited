@@ -6,6 +6,8 @@ import { Check, Languages, Layers3, LoaderCircle } from "lucide-react";
 import { VisualPreference } from "@/components/VisualPreference";
 import { CombinedDesignPreference, designNoteParts } from "@/components/CombinedDesignPreference";
 import AIPrivacyNotice from "@/components/AIPrivacyNotice";
+import { ClientAccessibility, accessibilityCopy, useClientAccessibility } from "@/components/ClientAccessibility";
+import accessibilityStyles from "@/components/ClientAccessibility.module.css";
 import questionnaireStyles from "./questionnaire.module.css";
 import {
   getAdaptiveSession, saveAdaptiveAnswer, checkAdaptiveSession, submitAdaptiveSession, uploadAdaptiveReference,
@@ -64,6 +66,14 @@ const undecidedLabel: Record<QuestionnaireLanguage, string> = {
   bn: "এখনও সিদ্ধান্ত হয়নি", ta: "இன்னும் முடிவு செய்யவில்லை", te: "ఇంకా నిర్ణయించలేదు",
 };
 const languageKey = (token: string) => `briefready_client_language_${token}`;
+const requiredLabel: Record<QuestionnaireLanguage, string> = {
+  en: "Answer required", hi: "उत्तर आवश्यक है", mr: "उत्तर आवश्यक आहे",
+  bn: "উত্তর প্রয়োজন", ta: "பதில் தேவை", te: "సమాధానం అవసరం",
+};
+const languageLabel: Record<QuestionnaireLanguage, string> = {
+  en: "Choose language", hi: "भाषा चुनें", mr: "भाषा निवडा",
+  bn: "ভাষা বেছে নিন", ta: "மொழியைத் தேர்ந்தெடுக்கவும்", te: "భాషను ఎంచుకోండి",
+};
 
 export default function ClientQuestionnairePage() {
   return <Suspense fallback={<main className="public-shell"><div className="public-card">Loading questions…</div></main>}><QuestionnaireContent /></Suspense>;
@@ -96,6 +106,9 @@ function QuestionnaireContent() {
   const submissionKey = useRef("");
   const latestEdit = useRef(0);
   const latestResult = useRef<AdaptiveSession | null>(null);
+  const previousIds = useRef<Set<string> | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [preferences, updatePreferences] = useClientAccessibility();
   const text = copy[language];
 
   function accept(result: AdaptiveSession, restore = false) {
@@ -114,18 +127,38 @@ function QuestionnaireContent() {
 
   useEffect(() => {
     let active = true;
-    // Load English data first. Translation starts after acknowledgment.
+    // Restore the local choice or use the language selected when the link was created.
     const saved = window.localStorage.getItem(languageKey(token)) as QuestionnaireLanguage | null;
-    const initial = languages.some(item => item.code === saved) ? saved! : "en";
-    void getAdaptiveSession(token, "en").then((result) => {
-      if (active) { setLanguage(initial); accept(result, true); }
+    const initial = languages.some(item => item.code === saved) ? saved! : undefined;
+    void getAdaptiveSession(token, initial).then((result) => {
+      if (active) { setLanguage(result.language_code); accept(result, true); }
     }).catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : "Unable to load questions.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [token]);
 
-  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  useEffect(() => {
+    const previous = document.documentElement.lang;
+    document.documentElement.lang = language;
+    return () => { document.documentElement.lang = previous; };
+  }, [language]);
+
+  useEffect(() => {
+    if (!session) return;
+    const ids = new Set(session.questions.map(question => question.id));
+    const added = previousIds.current && [...ids].some(id => !previousIds.current?.has(id));
+    previousIds.current = ids;
+    if (added) {
+      setAnnouncement("");
+      const frame = requestAnimationFrame(() => setAnnouncement(accessibilityCopy[language][0]));
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [session, language]);
+
+  function scrollBehavior(): ScrollBehavior {
+    return preferences.reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  }
 
   function edit(id: string, value: AdaptiveAnswer["value"], note: string) {
     setChecked(false);
@@ -233,7 +266,7 @@ function QuestionnaireContent() {
         if (first) {
           requestAnimationFrame(() => {
             const field = document.getElementById(`question-${first.id}`);
-            field?.scrollIntoView({ behavior: "smooth", block: "center" });
+            field?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
             field?.querySelector<HTMLElement>("textarea, input, button")?.focus({ preventScroll: true });
           });
         }
@@ -248,13 +281,18 @@ function QuestionnaireContent() {
     } finally { submitting.current = false; setChecking(false); setBusy(false); }
   }
 
-  if (loading) return <main className="public-shell"><div className="public-card">{text.loading}</div></main>;
-  if (error && !session) return <main className="public-shell"><div className="public-card"><Brand /><h1>{text.linkUnavailable}</h1><p>{error}</p></div></main>;
-  if (submitted) return <main className="public-shell"><div className="public-card"><Brand /><div className="public-success"><Check size={24} /></div><h1>{text.submittedTitle}</h1><p>{text.submittedDescription}</p></div></main>;
+  if (loading) return <main className="public-shell"><div className="public-card" role="status">{text.loading}</div></main>;
+  if (error && !session) return <main className="public-shell"><div className="public-card" role="alert"><Brand /><h1>{text.linkUnavailable}</h1><p>{language === "en" ? error : accessibilityCopy[language][3]}</p></div></main>;
+  if (submitted) return <main className="public-shell"><div className="public-card" role="status"><Brand /><div className="public-success"><Check size={24} aria-hidden="true" /></div><h1>{text.submittedTitle}</h1><p>{text.submittedDescription}</p></div></main>;
   if (!session) return null;
 
-  return <main className="public-shell"><form className={`public-card ${questionnaireStyles.form}`} onSubmit={submit}>
-    <div className="public-topline"><Brand /><label className="public-language"><Languages size={16} /><span className="sr-only">Choose language</span><select aria-label="Choose language" value={language} onChange={(event) => void changeLanguage(event.target.value as QuestionnaireLanguage)} disabled={switching || saving || busy}>{languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}</select></label></div>
+  return <main className={`public-shell ${accessibilityStyles.surface}`} data-contrast={preferences.contrast ? "high" : "normal"}
+    data-size={preferences.size} data-motion={preferences.reduceMotion ? "reduce" : "system"}>
+    <form className={`public-card ${questionnaireStyles.form}`} onSubmit={submit}>
+    <div className="public-topline"><Brand /><div className="public-controls">
+      <ClientAccessibility language={language} preferences={preferences} onChange={updatePreferences} />
+      <label className="public-language"><Languages size={16} aria-hidden="true" /><span className="sr-only">{languageLabel[language]}</span><select value={language} onChange={(event) => void changeLanguage(event.target.value as QuestionnaireLanguage)} disabled={switching || saving || busy}>{languages.map((item) => <option key={item.code} value={item.code} lang={item.code}>{item.name}</option>)}</select></label>
+    </div></div>
     <span className="public-kicker">{text.kicker}</span><h1>{session.project_name}</h1><p>{text.introduction}</p>
     <AIPrivacyNotice checked={consent} language={language} onChange={value => {
       setConsent(value);
@@ -267,16 +305,18 @@ function QuestionnaireContent() {
     <fieldset className="privacy-gated-fields" disabled={!consent}>
     {(session.translation_status === "unavailable" || session.translation_status === "partial") && language !== "en" && <div className="public-warning" role="status">{text.translationUnavailable}</div>}
     {switching && <div className="public-language-loading" role="status"><LoaderCircle className="spin" size={15} />{text.translationLoading}</div>}
-    <div className="public-progress">{session.questions.length - session.unanswered_ids.length} / {session.questions.length} · {text.progress}</div>
-    {session.limit_reached && <div className="public-warning" role="status">Additional decisions may need the project owner’s review.</div>}
-    {session.review_ids.some((id) => !session.unanswered_ids.includes(id)) && <div className="public-warning" role="status">Some answers may need review after submission.</div>}
-    {error && <div className="public-error" role="alert">{error}</div>}
+    <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
+    <div className="public-progress"><span>{session.questions.length - session.unanswered_ids.length} / {session.questions.length} · {text.progress}</span>
+      <progress aria-label={text.progress} value={session.questions.length - session.unanswered_ids.length} max={Math.max(1, session.questions.length)} /></div>
+    {session.limit_reached && <div className="public-warning" role="status">⚠ {accessibilityCopy[language][2]}</div>}
+    {session.review_ids.some((id) => !session.unanswered_ids.includes(id)) && <div className="public-warning" role="status">⚠ {accessibilityCopy[language][1]}</div>}
+    {error && <div className="public-error" role="alert">{language === "en" ? error : accessibilityCopy[language][3]}</div>}
     {checking && <div className="public-warning" role="status">{checkCopy[language].checking}</div>}
     {!checking && session.clarification_check?.status === "needs_answers" && <div className="public-warning" role="status">
       {checkCopy[language].needed}
       {session.questions.filter(q => session.correction_ids?.includes(q.id) || session.unanswered_ids.includes(q.id)).map(q =>
         <button type="button" className="public-option" key={q.id}
-          onClick={() => document.getElementById(`question-${q.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+          onClick={() => document.getElementById(`question-${q.id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })}>
           {q.number} · {q.text}
         </button>)}
     </div>}
@@ -286,6 +326,7 @@ function QuestionnaireContent() {
       <fieldset id={`question-${question.id}`}
       className={`public-question${question.adaptive ? " adaptive-question" : ""}`}
       key={question.id} disabled={busy || switching}
+      aria-describedby={question.help_text || session.unanswered_ids.includes(question.id) || session.correction_ids?.includes(question.id) ? `help-${question.id}` : undefined}
       style={question.depth ? { marginInlineStart: `${Math.min(question.depth, 4) * 14}px` } : undefined}
     >
       <legend><span>{question.number}</span>{question.text}</legend>
@@ -294,8 +335,11 @@ function QuestionnaireContent() {
       {saving && savingQuestion === question.id && <div className="adaptive-question-loading" role="status">
         <LoaderCircle className="spin" size={14} />{updatingLabel[language]}
       </div>}
-      {question.help_text && <p className="public-help">{question.help_text}</p>}
-      {session.correction_ids?.includes(question.id) && <p className="public-error">{checkCopy[language].correction}</p>}
+      <div id={`help-${question.id}`}>
+        {session.unanswered_ids.includes(question.id) && <p className="public-help">{requiredLabel[language]}</p>}
+        {question.help_text && <p className="public-help">{question.help_text}</p>}
+        {session.correction_ids?.includes(question.id) && <p className="public-error" role="status">{checkCopy[language].correction}</p>}
+      </div>
       {question.validation_hint && session.correction_ids?.includes(question.id) &&
         <p className="public-help">{question.validation_hint}</p>}
       {question.visual_kind && (question.visual_kinds?.length ?? 0) > 1
