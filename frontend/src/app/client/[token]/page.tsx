@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, Fragment, Suspense, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
 import { Check, Languages, Layers3, LoaderCircle } from "lucide-react";
 import { VisualPreference } from "@/components/VisualPreference";
@@ -66,6 +66,15 @@ const undecidedLabel: Record<QuestionnaireLanguage, string> = {
   bn: "এখনও সিদ্ধান্ত হয়নি", ta: "இன்னும் முடிவு செய்யவில்லை", te: "ఇంకా నిర్ణయించలేదు",
 };
 const languageKey = (token: string) => `briefready_client_language_${token}`;
+const languagePreferenceEvent = "briefready:questionnaire-language";
+function subscribeLanguagePreference(onChange: () => void) {
+  window.addEventListener(languagePreferenceEvent, onChange);
+  return () => window.removeEventListener(languagePreferenceEvent, onChange);
+}
+function readLanguagePreference(token: string): QuestionnaireLanguage {
+  const saved = window.localStorage.getItem(languageKey(token)) as QuestionnaireLanguage | null;
+  return languages.some(item => item.code === saved) ? saved! : "en";
+}
 const requiredLabel: Record<QuestionnaireLanguage, string> = {
   en: "Answer required", hi: "उत्तर आवश्यक है", mr: "उत्तर आवश्यक आहे",
   bn: "উত্তর প্রয়োজন", ta: "பதில் தேவை", te: "సమాధానం అవసరం",
@@ -82,12 +91,18 @@ export default function ClientQuestionnairePage() {
 function QuestionnaireContent() {
   const { token } = useParams<{ token: string }>();
   const [session, setSession] = useState<AdaptiveSession | null>(null);
-  const [language, setLanguage] = useState<QuestionnaireLanguage>("en");
+  const getLanguageSnapshot = useCallback(() => readLanguagePreference(token), [token]);
+  const language = useSyncExternalStore(subscribeLanguagePreference, getLanguageSnapshot, (): QuestionnaireLanguage => "en");
+  function setLanguage(next: QuestionnaireLanguage) {
+    window.localStorage.setItem(languageKey(token), next);
+    window.dispatchEvent(new Event(languagePreferenceEvent));
+  }
+  const [consentStep, setConsentStep] = useState(true);
   const [answers, setAnswers] = useState<Record<string, AdaptiveAnswer>>({});
   const [clientName, setClientName] = useState("");
   const [consent, setConsent] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingQuestion, setSavingQuestion] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,6 +126,22 @@ function QuestionnaireContent() {
   const [preferences, updatePreferences] = useClientAccessibility();
   const text = copy[language];
 
+  async function loadSessionAfterConsent() {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await getAdaptiveSession(token, language);
+      setLanguage(result.language_code);
+      accept(result, true);
+      setConsentStep(false);
+      window.localStorage.setItem(languageKey(token), result.language_code);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load questions.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function accept(result: AdaptiveSession, restore = false) {
     revision.current = result.revision;
     latestResult.current = result;
@@ -124,19 +155,6 @@ function QuestionnaireContent() {
       setAnswers(result.answers);
     }
   }
-
-  useEffect(() => {
-    let active = true;
-    // Restore the local choice or use the language selected when the link was created.
-    const saved = window.localStorage.getItem(languageKey(token)) as QuestionnaireLanguage | null;
-    const initial = languages.some(item => item.code === saved) ? saved! : undefined;
-    void getAdaptiveSession(token, initial).then((result) => {
-      if (active) { setLanguage(result.language_code); accept(result, true); }
-    }).catch((reason: unknown) => {
-      if (active) setError(reason instanceof Error ? reason.message : "Unable to load questions.");
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [token]);
 
   useEffect(() => {
     const previous = document.documentElement.lang;
@@ -282,6 +300,18 @@ function QuestionnaireContent() {
   }
 
   if (loading) return <main className="public-shell"><div className="public-card" role="status">{text.loading}</div></main>;
+  if (consentStep && !session) return <main className={`public-shell ${accessibilityStyles.surface}`}>
+    <form className={`public-card ${questionnaireStyles.form}`} onSubmit={event => event.preventDefault()}>
+      <div className="public-topline"><Brand /><label className="public-language"><Languages size={16} aria-hidden="true" /><span className="sr-only">{languageLabel[language]}</span><select value={language} onChange={event => void changeLanguage(event.target.value as QuestionnaireLanguage)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option></select></label></div>
+      <span className="public-kicker">{text.kicker}</span><h1>{language === "en" ? "Before you begin" : languageLabel[language]}</h1>
+      <AIPrivacyNotice checked={consent} language={language} onChange={value => {
+        setConsent(value);
+        if (value) void loadSessionAfterConsent();
+      }} />
+      {error && <div className="public-error" role="alert">{language === "en" ? error : accessibilityCopy[language][3]}</div>}
+      {error && consent && <button type="button" className="public-option" onClick={() => void loadSessionAfterConsent()}>{language === "en" ? "Retry loading questions" : retryLabel[language]}</button>}
+    </form>
+  </main>;
   if (error && !session) return <main className="public-shell"><div className="public-card" role="alert"><Brand /><h1>{text.linkUnavailable}</h1><p>{language === "en" ? error : accessibilityCopy[language][3]}</p></div></main>;
   if (submitted) return <main className="public-shell"><div className="public-card" role="status"><Brand /><div className="public-success"><Check size={24} aria-hidden="true" /></div><h1>{text.submittedTitle}</h1><p>{text.submittedDescription}</p></div></main>;
   if (!session) return null;

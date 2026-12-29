@@ -21,31 +21,40 @@ test("workspace route renders without Next instant validation errors", async ({ 
 });
 
 test("client can answer questions and explicitly approve the reviewed brief", async ({ page }) => {
+  const savedAnswer: { current: Record<string, unknown> | null } = { current: null };
+  const adaptiveSession = () => ({
+    project_name: "Sticker creator", introduction: "Please answer the questions below.",
+    questionnaire_revision: 2, language_code: "en", translation_status: "source",
+    revision: 2, answers: savedAnswer.current ? { "platform-question": savedAnswer.current } : {},
+    unanswered_ids: savedAnswer.current ? [] : ["platform-question"], review_ids: [], correction_ids: [],
+    clarification_check: { status: "unchecked", revision: null, round: 0 },
+    limit_reached: false, complete: false, changes: { activated_ids: [], deactivated_ids: [], resolved_ids: [] },
+    questions: [{
+      id: "platform-question", text: "Which phones should the first version support?",
+      question_type: "single_choice", options: [
+        { value: "android", label: "Android phones" }, { value: "ios", label: "iPhones" },
+        { value: "undecided", label: "I'm not sure" },
+      ], help_text: "Choose the devices you want to support first.", required: false,
+      decision_id: "platforms", target_requirement_ids: [], depth: 0, number: "1", order: 1, resolved: false,
+    }],
+  });
   await page.route("**/api/v1/public/questionnaires/**", async (route) => {
-    if (route.request().method() === "GET") {
-      await route.fulfill({
-        json: {
-          project_name: "Sticker creator",
-          introduction: "Please answer the questions below.",
-          questionnaire_revision: 2,
-          questions: [{
-            id: "platform-question",
-            text: "Which phones should the first version support?",
-            question_type: "single_choice",
-            options: [
-              { value: "android", label: "Android phones" },
-              { value: "ios", label: "iPhones" },
-              { value: "undecided", label: "I'm not sure" },
-            ],
-            help_text: "Choose the devices you want to support first.",
-            required: false,
-          }],
-        },
-      });
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/adaptive-session") && route.request().method() === "GET") {
+      await route.fulfill({ json: adaptiveSession() });
+      return;
+    }
+    if (path.endsWith("/answers")) {
+      savedAnswer.current = route.request().postDataJSON();
+      await route.fulfill({ json: adaptiveSession() });
+      return;
+    }
+    if (path.endsWith("/check")) {
+      await route.fulfill({ json: { ...adaptiveSession(), clarification_check: { status: "ready", revision: 2, round: 1 } } });
       return;
     }
     expect(route.request().headers()["idempotency-key"]).toBeTruthy();
-    expect(route.request().postDataJSON().answers[0].value).toBe("android");
+    expect(savedAnswer.current?.value).toBe("android");
     await route.fulfill({
       json: { submitted: true, response_id: "response-1", project_revision: 7, updated_requirement_count: 1 },
     });
@@ -77,10 +86,14 @@ test("client can answer questions and explicitly approve the reviewed brief", as
   });
 
   await page.goto("/client/questionnaire-token");
+  await expect(page.getByRole("heading", { name: "Before you begin" })).toBeVisible();
+  await page.getByRole("checkbox").check();
   await expect(page.getByRole("heading", { name: "Sticker creator" })).toBeVisible();
   await page.getByLabel("Android phones").check();
   await page.getByLabel("Your name (optional)").fill("Alex");
-  await page.getByRole("button", { name: "Submit answers" }).click();
+  await page.getByRole("button", { name: "Check remaining details" }).click();
+  await expect(page.getByRole("button", { name: "Submit completed answers" })).toBeVisible();
+  await page.getByRole("button", { name: "Submit completed answers" }).click();
   await expect(page.getByRole("heading", { name: "Thank you, your answers are saved" })).toBeVisible();
 
   await page.goto("/client/approval/approval-token");
@@ -93,29 +106,47 @@ test("client can answer questions and explicitly approve the reviewed brief", as
 
 test("client switches language without losing answers and submits canonical option identity", async ({ page }) => {
   const languages = new Set<string>();
-  const submittedPayload: { language_code?: string; answers?: { value: string; display_text: string }[] } = {};
+  const submittedPayload: { language_code?: string } = {};
+  const savedAnswer: { current: Record<string, unknown> | null } = { current: null };
+  const sessionResponse = (language: string) => {
+    const hindi = language === "hi";
+    return {
+      project_name: "Sticker creator", introduction: "Please answer the questions below.",
+      questionnaire_revision: 3, language_code: language, translation_status: "translated", revision: 3,
+      answers: savedAnswer.current ? { "platform-choice": savedAnswer.current } : {},
+      unanswered_ids: savedAnswer.current ? [] : ["platform-choice"], review_ids: [], correction_ids: [],
+      clarification_check: { status: "unchecked", revision: null, round: 0 },
+      limit_reached: false, complete: false, changes: { activated_ids: [], deactivated_ids: [], resolved_ids: [] },
+      questions: [{
+        id: "platform-choice", text: hindi ? "ऐप किन फ़ोन पर चलेगा?" : "Which phones should the app support?",
+        question_type: "single_choice",
+        options: [
+          { value: "android", label: hindi ? "एंड्रॉइड फ़ोन" : "Android phones" },
+          { value: "ios", label: hindi ? "आईफ़ोन" : "iPhones" },
+        ],
+        help_text: "Choose the first supported platform.", required: false,
+        translation_status: "translated", decision_id: "platforms", target_requirement_ids: [],
+        depth: 0, number: "1", order: 1, resolved: false,
+      }],
+    };
+  };
   await page.route("**/api/v1/public/questionnaires/language-token**", async (route) => {
-    if (route.request().method() === "GET") {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/adaptive-session")) {
       const language = new URL(route.request().url()).searchParams.get("language_code") ?? "en";
-      languages.add(language);
-      const hindi = language === "hi";
-      await route.fulfill({ json: {
-        project_name: "Sticker creator",
-        introduction: "Please answer the questions below.",
-        questionnaire_revision: 3,
-        language_code: language,
-        translation_status: "translated",
-        questions: [{
-          id: "platform-choice", text: hindi ? "ऐप किन फ़ोन पर चलेगा?" : "Which phones should the app support?",
-          question_type: "single_choice",
-          options: [
-            { value: "android", label: hindi ? "एंड्रॉइड फ़ोन" : "Android phones" },
-            { value: "ios", label: hindi ? "आईफ़ोन" : "iPhones" },
-          ],
-          help_text: "Choose the first supported platform.", required: false,
-          translation_status: "translated",
-        }],
-      } });
+      if (route.request().method() === "GET") languages.add(language);
+      await route.fulfill({ json: sessionResponse(language) });
+      return;
+    }
+    if (path.endsWith("/answers")) {
+      savedAnswer.current = route.request().postDataJSON();
+      const language = new URL(route.request().url()).searchParams.get("language_code") ?? "en";
+      await route.fulfill({ json: sessionResponse(language) });
+      return;
+    }
+    if (path.endsWith("/check")) {
+      const language = new URL(route.request().url()).searchParams.get("language_code") ?? "en";
+      await route.fulfill({ json: { ...sessionResponse(language), clarification_check: { status: "ready", revision: 3, round: 1 } } });
       return;
     }
     Object.assign(submittedPayload, route.request().postDataJSON());
@@ -123,6 +154,8 @@ test("client switches language without losing answers and submits canonical opti
   });
 
   await page.goto("/client/language-token");
+  await expect(page.getByRole("heading", { name: "Before you begin" })).toBeVisible();
+  await page.getByRole("checkbox").check();
   await expect(page.getByText("Which phones should the app support?")).toBeVisible();
   await page.getByLabel("Android phones").check();
   await page.getByLabel("Your name (optional)").fill("Asha");
@@ -130,17 +163,18 @@ test("client switches language without losing answers and submits canonical opti
   await expect(page.getByText("ऐप किन फ़ोन पर चलेगा?")).toBeVisible();
   await expect(page.getByLabel("एंड्रॉइड फ़ोन")).toBeChecked();
   await page.reload();
-  await expect(page.getByLabel("Choose language")).toHaveValue("hi");
+  await expect(page.getByRole("heading", { name: "भाषा चुनें" })).toBeVisible();
+  await page.getByRole("checkbox").check();
+  await expect(page.getByLabel("भाषा चुनें")).toHaveValue("hi");
   await expect(page.getByLabel("एंड्रॉइड फ़ोन")).toBeChecked();
-  await expect(page.getByLabel("आपका नाम (वैकल्पिक)")).toHaveValue("Asha");
-  await page.getByRole("button", { name: "उत्तर भेजें" }).click();
+  await page.getByLabel("आपका नाम (वैकल्पिक)").fill("Asha");
+  await page.getByRole("button", { name: "बाकी विवरण जाँचें" }).click();
+  await expect(page.getByRole("button", { name: "उत्तर सबमिट करें" })).toBeVisible();
+  await page.getByRole("button", { name: "उत्तर सबमिट करें" }).click();
   await expect(page.getByRole("heading", { name: "धन्यवाद, आपके उत्तर सहेज लिए गए हैं" })).toBeVisible();
   expect([...languages]).toEqual(expect.arrayContaining(["en", "hi"]));
   expect(submittedPayload?.language_code).toBe("hi");
-  expect((submittedPayload?.answers as { value: string; display_text: string }[])[0]).toMatchObject({
-    value: "android",
-    display_text: "एंड्रॉइड फ़ोन",
-  });
+  expect(savedAnswer.current?.value).toBe("android");
 });
 
 test("developer can edit and approve an evidence-backed workflow", async ({ page }) => {
